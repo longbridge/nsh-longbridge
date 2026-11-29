@@ -3,8 +3,8 @@
 //! by its title and described by its description; a scope around it
 //! reaches its panel; Escape closes a popover inside it before it; the
 //! panel's width and its layout on narrow and wide windows; a controlled
-//! dialog waits for its app; `dialog-animate: 0`; pressed open, the panel
-//! grows out of the point pressed.
+//! dialog waits for its app; `dialog-animate: 0`; pressed open (from Rust
+//! and TSX), the panel grows out of the point pressed.
 
 mod common;
 
@@ -471,7 +471,20 @@ fn watch_graph(app: &mut Headless) -> Arc<Mutex<Graph>> {
 /// `dialog-from-press-scale` (0.2), and moves to its place as it grows.
 #[test]
 fn pressed_open_it_grows_out_of_the_point_pressed() {
-    let mut app = start::<Basic>(true);
+    grows_out_of_the_point_pressed(start::<Basic>(true));
+}
+
+/// From TSX, with a library `Button` as the trigger, the panel grows out
+/// of the point pressed too: the trigger slot hears the pointer go down on
+/// the `Button` as it does on a plain view.
+#[test]
+fn from_tsx_pressed_open_it_grows_out_of_the_point_pressed() {
+    grows_out_of_the_point_pressed(common::start_tsx("tests/tsx/dialog.tsx", true));
+}
+
+/// Presses `app`'s "Edit profile" trigger off its center and checks that
+/// the panel grows out of that point.
+fn grows_out_of_the_point_pressed(mut app: Headless) {
     let graph = watch_graph(&mut app);
     let trigger = bounds(&app, "role:button[Edit profile]");
     // Toward its end, off its center.

@@ -71,7 +71,7 @@ Every other part is a child component in its place: `DropdownMenuItem`, `Dropdow
 
 - **Structure**: `DropdownMenu` is a `#[component]` whose root is `nsh_base::menu()` with `open`, `defaultOpen`,
   `placement`, `align`, `trigger` and the children passed through; `offset` is `popover-offset`, `margin`
-  `popover-margin` (4) from the safe area's edges, as Popover's (submenus: [NSH gaps](#nsh-gaps) 9). It provides a `MenuLook` context (the `size`, the presentation) that every part reads, except a `DropdownMenuSubTrigger` a Rust app makes ([NSH gaps](#nsh-gaps) 12). Each item kind is
+  `popover-margin` (4) from the safe area's edges, as Popover's (submenus: [NSH gaps](#nsh-gaps) 9). It provides a `MenuLook` context (the `size`, the presentation) that every part reads (a `DropdownMenuSubTrigger` a Rust app makes: from the nsh release after 0.7.2, [NSH gaps](#nsh-gaps) 12). Each item kind is
   a component whose root is `nsh_base::menu_item()` (`menu_separator()`, `submenu()`), styled on its root element with
   bindings, the app's `class` / `style` merged last (as Checkbox's root).
 - **The popup surface** is `foundation::popup::surface(t)`, the one every popup shares (fill, edge, corners, shadow
@@ -545,11 +545,13 @@ dropdown_menu()
     table's hit layer does, and the item takes none: the pointer's presses and moves go to the view `nsh/base`
     opens the submenu from. Headless tests guard it from Rust and from TSX. A context that reaches slot content, or
     a typed `group_expanded`, would remove the workaround.
-12. **A `DropdownMenuSubTrigger` a Rust app makes takes `md` sizes.** Slot content a Rust app passes is made under
-    the app's component, so the menu's `MenuLook` (its `size`) never reaches it, while the items (children) and a
-    TSX app's trigger get it: in a `sm` menu its row, text, icon and chevron stay `md`. A layer drawn by
-    `DropdownMenuSub` could take the row's height, text and chevron, but not the item's own `icon`. Rust slot
-    content made under the component that places the slot, as children and TSX slot content are, would remove it.
+12. **A `DropdownMenuSubTrigger` a Rust app makes takes `md` sizes, with nsh 0.7.2 and earlier.** Slot content a
+    Rust app passed was made under the app's component, so the menu's `MenuLook` (its `size`) never reached it, while
+    the items (children) and a TSX app's trigger got it: in a `sm` menu its row, text, icon and chevron stayed `md`.
+    nsh now makes Rust slot content read the context where the component places it, as children and TSX slot
+    content do; an app gets that with the release after 0.7.2. This repository's tests run against that nsh already
+    (`[patch.crates-io]` in `Cargo.toml`) and check the trigger's size from Rust. Once the release is out, the
+    minimum moves to it, and gap 11's workaround can go as well.
 
 ## Decisions
 
