@@ -228,7 +228,8 @@ export function DesktopApp(props: { width: number; exportMenu?: JSX.Element }) {
         <Sidebar />
       </If>
       <View class="flex-1 min-w-0 bg-background">
-        <View class="h-12 flex-row items-center gap-2 border-b border-border px-5" style={{ zIndex: 2 }}>
+        {/* 48 inside its bottom edge (49 with it), so its search field and buttons center on whole points. */}
+        <View class="h-[49px] flex-row items-center gap-2 border-b border-border px-5" style={{ zIndex: 2 }}>
           <If when={props.width < 860}>
             <View class="mr-2">
               <TrafficLights />

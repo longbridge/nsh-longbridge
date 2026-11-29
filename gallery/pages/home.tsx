@@ -158,7 +158,8 @@ function Lights() {
 /** A label over a pane: what it shows, and a citrus dot when it is running. */
 function PaneLabel(props: { children: string; live?: boolean }) {
   return (
-    <View class="h-10 flex-row items-center gap-2 px-5" style={{ borderBottomWidth: 1, borderColor: site().line }}>
+    // 40 inside its bottom edge (41 with it), so what it holds centers on whole points.
+    <View class="h-[41px] flex-row items-center gap-2 px-5" style={{ borderBottomWidth: 1, borderColor: site().line }}>
       <If when={props.live}>
         <View class="size-1.5 rounded-full" style={{ backgroundColor: site().citrusFill, boxShadow: `0 0 0 3px ${site().citrusFill}33` }} />
       </If>
@@ -195,7 +196,8 @@ function CodeAndResult() {
     </View>
   );
   const code = () => (
-    <View class="min-w-0" style={split() ? { width: "56%", borderRightWidth: 1, borderColor: site().line } : { borderBottomWidth: 1, borderColor: site().line }}>
+    // 56% of the card inside its edges, in whole points, so the preview beside it starts on one.
+    <View class="min-w-0" style={split() ? { width: Math.round((siteWidth() - 2) * 0.56), borderRightWidth: 1, borderColor: site().line } : { borderBottomWidth: 1, borderColor: site().line }}>
       <PaneLabel>Source</PaneLabel>
       {split() ? (
         <View class="flex-1 px-5 py-5" style={{ backgroundColor: site().code.bg }}>
@@ -212,7 +214,8 @@ function CodeAndResult() {
     <View>
       <Heading title="Write it once." line="A component is a function in TSX. The card beside the file is that file, running: type an email and Send invite wakes up." />
       <View class="overflow-hidden" style={cardStyle()}>
-        <View class="h-11 flex-row items-center px-4" style={{ backgroundColor: site().raised, borderBottomWidth: 1, borderColor: site().line }}>
+        {/* 44 inside its bottom edge (45 with it), so the lights and the name center on whole points. */}
+        <View class="h-[45px] flex-row items-center px-4" style={{ backgroundColor: site().raised, borderBottomWidth: 1, borderColor: site().line }}>
           <Lights />
           <Text class="flex-1 text-center font-mono" style={{ color: site().muted, fontSize: 12, marginRight: 52 }}>
             {INVITE_FILE}

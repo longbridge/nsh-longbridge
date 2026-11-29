@@ -414,7 +414,7 @@ function Controls(props: {
       <View class="flex-row items-center gap-0.5" role="radiogroup" accessibilityLabel="Corners">
         {radii.map((r, i) => (
           <GlassButton on={props.radius === i} label={r.label} onPress={() => props.onRadius(i)}>
-            <View style={{ width: 13, height: 13, borderWidth: 1.5, borderColor: "#ffffff", borderRadius: r.glyph }} />
+            <View style={{ width: 14, height: 14, borderWidth: 1.5, borderColor: "#ffffff", borderRadius: r.glyph }} />
           </GlassButton>
         ))}
       </View>
@@ -429,7 +429,7 @@ function Controls(props: {
       </View>
       <Divider />
       <GlassButton label={props.playing ? "Pause the demo" : "Play the demo"} onPress={props.onPlay}>
-        <Glyph icon={props.playing ? Pause : Play} size={13} class="text-white" />
+        <Glyph icon={props.playing ? Pause : Play} size={14} class="text-white" />
       </GlassButton>
     </View>
   );

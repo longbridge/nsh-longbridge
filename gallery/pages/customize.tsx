@@ -413,8 +413,9 @@ function Export() {
       />
       <View class={wide() ? "flex-row items-start gap-10" : "gap-10"}>
         <View class="flex-1 min-w-0 overflow-hidden rounded-2xl" style={frame()}>
+          {/* 48 inside its bottom edge (49 with it), so its buttons center on whole points. */}
           <View
-            class="h-12 flex-row items-center gap-3 pl-5 pr-2"
+            class="h-[49px] flex-row items-center gap-3 pl-5 pr-2"
             style={{ borderBottomWidth: 1, borderColor: site().line }}
           >
             <Text class="flex-1 font-mono text-[13px]" style={{ color: site().ink }}>my-theme.json</Text>
