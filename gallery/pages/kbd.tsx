@@ -79,10 +79,10 @@ export function KbdPage() {
       <Section title="In a button and a tooltip" description="Inside a tooltip a cap takes the tooltip's inverted colors by itself.">
         <Demos>
           <Demo row label="A search button with its shortcut">
-            <Button variant="outline" class="w-72 justify-between" labelClass="font-normal">
+            <Button variant="outline" class="w-72 justify-between">
               <View class="flex-row items-center gap-2">
                 <Glyph icon={Search} size={14} class="text-muted-foreground" />
-                <Text class="text-muted-foreground">Search documentation…</Text>
+                <Text class="font-normal text-muted-foreground">Search documentation…</Text>
               </View>
               <Kbd>
                 <Text>{keymap.label("mod+k")}</Text>
