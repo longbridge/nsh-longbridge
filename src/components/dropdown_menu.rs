@@ -24,8 +24,8 @@ use crate::{
         labels::{self, Label},
         menu::{
             MENU_ITEM_FOCUS_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING, MENU_SHEET_PADDING,
-            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, highlight, item_row, menu_as_sheet,
-            menu_size, provide_menu_look, row_icon_color, separator, shortcut,
+            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight, item_row,
+            menu_as_sheet, menu_size, provide_menu_look, row_icon_color, separator, shortcut,
         },
         popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
         size::Size,
@@ -287,16 +287,19 @@ fn blank(t: Theme, size: Memo<Size>) -> View {
 
 /// A row's children, each in a `label` text; the first takes the room
 /// left (cut with an ellipsis), so a `DropdownMenuShortcut` after it sits
-/// at the row's end.
+/// at the row's end, in its lane ([`end_lane`]: the label of a child
+/// after the first, as a margin inside a text has no effect).
 fn labels_of<B: ParentElement>(
     el: B,
     children: Prop<Children>,
     class: Prop<Option<SharedString>>,
     style: Prop<TextPartStyle>,
 ) -> B {
+    let theme = theme();
     el.children_each(children, move |child, at| {
         text("")
             .when(at.index() == 0, |t| t.flex_1().min_w(px(0.0)).truncate())
+            .when(at.index() > 0, |t| end_lane(t, theme))
             .app_class(class)
             .inline_style(move || Style::from(style.get()))
             .child(child)
@@ -881,11 +884,12 @@ pub fn DropdownMenuSubTrigger(
     if is_terminal() {
         return el;
     }
-    el.child(
+    // At the end: the label before it takes the room left.
+    el.child(end_lane(
         lit_by_sub(
             row_icon_color(icon_view(t, || IconName::ChevronRight, side), t, || false),
             t,
-        )
-        .ml(auto()),
-    )
+        ),
+        t,
+    ))
 }

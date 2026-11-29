@@ -785,3 +785,31 @@ fn the_popup_keeps_the_popover_margin_from_the_edges() {
     let b = common::bounds(&app, &format!("view:{popup}"));
     assert_eq!((b.origin.x + b.size.width).0, 800.0 - 4.0, "{b:?}");
 }
+
+/// A row's icon is 4 from its label, parts of one control (the Design
+/// Guides' menu icon / label); the label keeps 8 to what sits at the row's
+/// end, another lane (a shortcut, a submenu's chevron).
+#[test]
+fn an_icon_is_4_from_its_label_and_the_end_8() {
+    let mut app = start::<Account>(true);
+    open(&mut app);
+    let settings = "role:menuitem[Settings]";
+    let icon = common::bounds(&app, &format!("view:{}", leading_icon(&app, settings)));
+    let label = common::bounds(&app, &format!("{settings} >> text:Settings"));
+    assert_eq!((label.origin.x - icon.origin.x - icon.size.width).0, 4.0);
+    let invite = common::bounds(&app, &format!("{SUB_TRIGGER} >> text:Invite users"));
+    let sub_icon = common::bounds(&app, &format!("view:{}", leading_icon(&app, SUB_TRIGGER)));
+    assert_eq!(
+        (invite.origin.x - sub_icon.origin.x - sub_icon.size.width).0,
+        4.0
+    );
+    // The end lane: the label (taking the room left), the row's gap of 4,
+    // then the shortcut's and the chevron's start margin of 4.
+    let profile = common::bounds(&app, "role:menuitem[Profile ⇧⌘P] >> text:Profile");
+    let keys = common::bounds(&app, "role:menuitem[Profile ⇧⌘P] >> text:⇧⌘P");
+    let arrow = common::bounds(&app, &format!("view:{}", chevron(&app, SUB_TRIGGER)));
+    let end = |b: nsh_core::geometry::Bounds<Points>| (b.origin.x + b.size.width).0;
+    assert_eq!(keys.origin.x.0 - end(profile), 8.0);
+    assert_eq!(arrow.origin.x.0 - end(invite), 8.0);
+    assert_eq!(arrow.size.width.0, 16.0);
+}

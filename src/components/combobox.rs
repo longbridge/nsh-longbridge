@@ -63,8 +63,14 @@ tokens! {
     COMBOBOX_CHIP: Color = "combobox-chip" => |t| t.color(MUTED),
     /// A chip's text.
     COMBOBOX_CHIP_FOREGROUND: Color = "combobox-chip-foreground" => |t| t.color(FOREGROUND),
-    /// A chip's height.
-    COMBOBOX_CHIP_HEIGHT: Length = "combobox-chip-height" => |t| t.length(SPACING) * 5.5,
+}
+
+/// A chip's height in a field of `size`: a button's in the field
+/// ([`field_button_side`]), so the chips sit 4 from the field's outer edge
+/// on every side, concentric with its corners, and keep a one-row field at
+/// its size; at least the chip's line of text.
+fn chip_side(t: Theme, size: Size) -> Points {
+    field_button_side(t, size).max(line_height(t.length(TEXT_XS)))
 }
 
 /// The props of [`Combobox`].
@@ -398,7 +404,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     let height = move || t.length(input::height_token(size()));
     let font_size = move || t.length(input::font_size_token(size()));
     let gap = move || t.length(SPACING) * 1.5;
-    let chip_height = move || t.length(COMBOBOX_CHIP_HEIGHT);
+    let chip_height = move || chip_side(t, size());
     root = root
         .items_center()
         .min_h(height)
@@ -411,9 +417,16 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
                 px(0.0)
             }
         })
-        .ps(move || if chips.get() { gap() } else { px(0.0) })
-        // Beside chips, the field grows as they wrap: its padding keeps the
-        // buttons' inset of 4 above and below.
+        // Beside chips, the buttons' inset of 4 from the outer edge at the
+        // start too, and the field grows as they wrap: its padding keeps
+        // that inset above and below.
+        .ps(move || {
+            if chips.get() {
+                field::field_button_inner_inset(t)
+            } else {
+                px(0.0)
+            }
+        })
         .py(move || {
             if chips.get() {
                 field::field_button_inner_inset(t)
@@ -649,7 +662,7 @@ fn chip_row(
                 .unwrap_or_else(|| value.clone())
         })
     };
-    let chip_height = move || t.length(COMBOBOX_CHIP_HEIGHT);
+    let chip_height = move || chip_side(t, props.size.get());
     let gap = move || t.length(SPACING) * 1.5;
     view()
         .flex_row()

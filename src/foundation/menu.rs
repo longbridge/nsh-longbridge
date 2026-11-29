@@ -71,8 +71,12 @@ tokens! {
     MENU_ITEM_FONT_SIZE_LG: Length = "menu-item-font-size-lg" => |t| t.pointer_touch(t.length(FONT_SIZE_LG), t.px(16.0)),
     /// A row's horizontal padding (`px-2`).
     MENU_ITEM_PADDING_X: Length = "menu-item-padding-x" => |t| t.length(SPACING) * 2.0,
-    /// The space between a row's icon or indicator, its label and its end.
-    MENU_ITEM_GAP: Length = "menu-item-gap" => |t| t.length(SPACING) * 2.0,
+    /// The space between a row's icon or indicator and its label: parts of
+    /// one control (the Design Guides' 4).
+    MENU_ITEM_GAP: Length = "menu-item-gap" => |t| t.length(SPACING),
+    /// The least space between a row's label and what sits at its end (a
+    /// shortcut, a submenu's chevron, a list's check): another lane.
+    MENU_ITEM_END_GAP: Length = "menu-item-end-gap" => |t| t.length(SPACING) * 2.0,
     /// A row's corner radius: concentric with the surface's, whose edge
     /// and padding lie between the two (8 − 1 − 4 = 3 by default, between
     /// the scale's tiers because it is derived). Drawn between 0 and half
@@ -175,7 +179,8 @@ pub fn item_font_size_token(size: Size) -> Token<kind::Length> {
 }
 
 /// A row's geometry and text on `el`: a row, its content centered
-/// vertically and `menu-item-gap` apart, `menu-item-height-<size>` tall,
+/// vertically and `menu-item-gap` apart (what sits at its end adds
+/// [`end_lane`]), `menu-item-height-<size>` tall,
 /// `menu-item-padding-x` at the sides, `menu-item-radius` corners,
 /// `menu-item-font-size-<size>` text in one line, regular weight, the arrow
 /// cursor. The caller adds its colors and states.
@@ -263,6 +268,14 @@ pub fn separator<E: Styled>(el: E, t: Theme) -> E {
         .mx(move || -t.length(MENU_PADDING))
         .my(move || t.length(MENU_PADDING))
         .bg(move || t.color(MENU_SEPARATOR))
+}
+
+/// What sits at a row's end (a shortcut, a submenu's chevron) on `el`:
+/// `menu-item-end-gap` from the label, the row's `menu-item-gap` and a
+/// start margin of the rest. The row's label before it takes the room
+/// left, which puts it at the end.
+pub fn end_lane<E: Styled>(el: E, t: Theme) -> E {
+    el.ml(move || (t.length(MENU_ITEM_END_GAP) - t.length(MENU_ITEM_GAP)).max(px(0.0)))
 }
 
 /// A shortcut's text on `el`: at the row's end (`margin-left: auto`),
@@ -377,7 +390,7 @@ pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
 /// How wide a list's surface must be for its widest title and group
 /// heading to show whole (read in a binding): the edges, `menu-padding`
 /// and `menu-item-padding-x` on both sides, and beside a title the check's
-/// room (`menu-item-gap` and the icon) where its row makes it
+/// room (`menu-item-end-gap` and the icon) where its row makes it
 /// ([`ListLook::keep_check_room`]: the chosen row only, unless every row
 /// keeps it). The titles are measured by the
 /// platform in the system font at the rows' size (in `title_weight` when
@@ -399,7 +412,7 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
             t.length(item_font_size_token(size)).0
         );
         let heading_font = format!("400 {}px system-ui", t.length(MENU_LABEL_FONT_SIZE).0);
-        let check = t.length(MENU_ITEM_GAP) + t.length(icon_size_token(size));
+        let check = t.length(MENU_ITEM_END_GAP) + t.length(icon_size_token(size));
         let (title, heading) = look.items.with(|items| {
             let mut groups = Vec::<&SharedString>::new();
             let title = items
@@ -549,7 +562,7 @@ pub(crate) fn list_row_with(
             .items_center()
             .gap(move || {
                 if room() {
-                    t.length(MENU_ITEM_GAP)
+                    t.length(MENU_ITEM_END_GAP)
                 } else {
                     Points::ZERO
                 }

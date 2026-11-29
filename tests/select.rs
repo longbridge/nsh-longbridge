@@ -944,7 +944,7 @@ fn only_the_chosen_row_makes_room_for_the_check() {
     open(&mut app, "Narrow");
     let chosen = popup_width(&app);
     assert!(title(&app) >= whole);
-    // `menu-item-gap` and the check's side (`md`): 8 + 16.
+    // `menu-item-end-gap` and the check's side (`md`): 8 + 16.
     assert_eq!(chosen.0 - unchosen.0, 24.0, "{unchosen:?} → {chosen:?}");
 }
 

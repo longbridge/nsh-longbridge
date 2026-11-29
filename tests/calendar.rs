@@ -110,16 +110,22 @@ fn screen_readers_get_buttons_headers_and_the_arrows_names() {
     assert!(screen.matches("role:columnheader").unwrap());
 }
 
-/// Calendars of each size on the desktop, and a medium one.
+/// Calendars of each size, wrapping in the window.
 #[component]
 fn Sizes() -> impl IntoElement {
     view()
         .flex_row()
+        .flex_wrap()
         .items_start()
         .child(
             calendar()
                 .size(Size::Xs)
                 .default_value(Date::Single(Some(d(2026, 1, 15)))),
+        )
+        .child(
+            calendar()
+                .size(Size::Sm)
+                .default_value(Date::Single(Some(d(2026, 4, 15)))),
         )
         .child(calendar().default_value(Date::Single(Some(d(2026, 2, 15)))))
         .child(
@@ -139,12 +145,60 @@ fn cells_take_the_control_heights_and_44_on_touch_screens() {
     assert_eq!(height(&desktop, &day("2026-01-15")), 24.0);
     assert_eq!(height(&desktop, &day("2026-02-15")), 32.0);
     assert_eq!(height(&desktop, &day("2026-03-15")), 36.0);
-    // As wide as tall: seven cells.
-    assert_eq!(common::size(&desktop, &day("2026-02-15")).0, 32.0);
+    assert_eq!(height(&desktop, &day("2026-04-15")), 28.0);
+    // As wide as tall at every size: the header (Previous, the month and
+    // year toggles, Next) fits in seven cells, so it does not widen the
+    // columns (it made them 27.14 at `xs`, 28.29 at `sm`).
+    for (iso, side) in [
+        ("2026-01-15", 24.0),
+        ("2026-04-15", 28.0),
+        ("2026-02-15", 32.0),
+        ("2026-03-15", 36.0),
+    ] {
+        assert_eq!(common::size(&desktop, &day(iso)), (side, side), "{iso}");
+    }
     let touch = start::<Sizes>(false);
     assert_eq!(height(&touch, &day("2026-01-15")), 44.0);
     assert_eq!(height(&touch, &day("2026-02-15")), 44.0);
     assert_eq!(height(&touch, &day("2026-03-15")), 48.0);
+}
+
+/// Calendars of each size in the compact preset's scope
+/// (`control-height` 28).
+#[component]
+fn CompactSizes() -> impl IntoElement {
+    let one = |size: Size, month: u32| {
+        calendar()
+            .size(size)
+            .default_value(Date::Single(Some(d(2026, month, 15))))
+    };
+    theme_scope()
+        .tokens(ScopeTokens::new().set("control-height", "28"))
+        .child(
+            view()
+                .flex_row()
+                .flex_wrap()
+                .items_start()
+                .child(one(Size::Xs, 1))
+                .child(one(Size::Sm, 4))
+                .child(one(Size::Md, 2))
+                .child(one(Size::Lg, 3)),
+        )
+}
+
+/// In the compact preset too, the header keeps the days square: 20, 24,
+/// 28, 32 (the medium one's columns were 28.29).
+#[test]
+fn compact_cells_stay_square() {
+    let app = start::<CompactSizes>(true);
+    for (iso, side) in [
+        ("2026-01-15", 20.0),
+        ("2026-04-15", 24.0),
+        ("2026-02-15", 28.0),
+        ("2026-03-15", 32.0),
+    ] {
+        assert_eq!(common::size(&app, &day(iso)), (side, side), "{iso}");
+    }
 }
 
 /// The library's drawing in a day: its band's two halves (toward the
