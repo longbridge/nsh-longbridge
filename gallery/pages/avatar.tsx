@@ -65,7 +65,7 @@ export function AvatarPage() {
         title="Groups"
         description="The first few, each over the one before with a ring in the page's color, then a count of the rest."
       >
-        <Demo class="items-center gap-6">
+        <Demo class="items-stretch">
           {sizes.map((size) => (
             <Row label={size}>
               <AvatarGroup
