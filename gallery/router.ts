@@ -91,7 +91,10 @@ export function startRouter(pageIds: string[]) {
   const old = fromHash(at.hash);
   const id = old && ids.has(old.id) ? old.id : idOf(at.path);
   Object.assign(launchParams, paramsOf(at.query), old ? paramsOf(old.query) : {});
-  if (id === "home" && leaveForHome(true)) return;
+  // Launched at the base itself, the gallery is what that address serves (a local `nsh run --target web`, where no
+  // website sits at the base): leaving for it would load this same address again, forever. Show the gallery's own
+  // home page there instead.
+  if (id === "home" && at.path !== base && leaveForHome(true)) return;
   route.set(id);
   if (old) UrlScheme.setUrl(urlOf(id, old.query || at.query), { history: "replace" });
 }
