@@ -41,8 +41,13 @@ const fullBleed = (id: string) => id === "home" || id === "customize";
 function Project(props: { name: string; line: string; label?: string; current?: boolean; external?: boolean; onPress: () => void }) {
   return (
     <View
-      class={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${focusRing}`}
-      style={{ backgroundColor: props.current ? site().hover : undefined, cursor: "pointer" }}
+      class={`flex-row items-center gap-3 px-2.5 py-2 ${focusRing}`}
+      style={{
+        // A menu's row: concentric with the popover across its padding and edge (`menu-item-radius`).
+        borderRadius: numberOf("menu-item-radius"),
+        backgroundColor: props.current ? site().hover : undefined,
+        cursor: "pointer",
+      }}
       hoverStyle={{ backgroundColor: site().hover }}
       role="link"
       accessibilityLabel={props.label ?? props.name}
@@ -91,8 +96,8 @@ function BrandMenu() {
         onOpenChange={(e) => open.set(e.open)}
         placement="bottom"
         align="start"
-        class="w-[360px] gap-0 p-1.5"
-        style={{ backgroundColor: site().card, borderColor: site().border }}
+        class="w-[360px] gap-0"
+        style={{ padding: numberOf("menu-padding"), backgroundColor: site().card, borderColor: site().border }}
         trigger={
           <View
             class={`h-8 flex-row items-center ${focusRing}`}
