@@ -481,7 +481,8 @@ function Scopes() {
       />
       <View class={mainWidth() >= 760 ? "flex-row gap-4" : "gap-4"}>
         <ScopeCell title="Its own appearance" line="The dark appearance, with its own surface.">
-          <ThemeScope appearance="dark" surface class="w-full max-w-[380px] rounded-xl p-4">
+          {/* The scope's surface concentric with the card it holds, 16 around it. */}
+          <ThemeScope appearance="dark" surface class="w-full max-w-[380px] p-4" style={{ borderRadius: numberOf("card-radius") + 16 }}>
             <NotificationsCard />
           </ThemeScope>
         </ScopeCell>
