@@ -296,14 +296,18 @@ function Header(props: { onMenu: () => void }) {
       </View>
     </View>
   );
+  // The header is the site's, not a demo: its library buttons keep the default height (32, square) whatever density
+  // the gallery shows, as the brand's and the theme's buttons beside them do.
   return (
-    <View style={{ backgroundColor: fill(), borderBottomWidth: 1, borderColor: edge(), boxShadow: own() ? `inset 0 1px 0 ${site().highlight}` : undefined }}>
-      {macos ? (
-        <TitleBar class="h-14 items-center">{content()}</TitleBar>
-      ) : (
-        <View class="h-14 flex-row items-center">{content()}</View>
-      )}
-    </View>
+    <ThemeScope tokens={{ "control-height": "32px" }}>
+      <View style={{ backgroundColor: fill(), borderBottomWidth: 1, borderColor: edge(), boxShadow: own() ? `inset 0 1px 0 ${site().highlight}` : undefined }}>
+        {macos ? (
+          <TitleBar class="h-14 items-center">{content()}</TitleBar>
+        ) : (
+          <View class="h-14 flex-row items-center">{content()}</View>
+        )}
+      </View>
+    </ThemeScope>
   );
 }
 
