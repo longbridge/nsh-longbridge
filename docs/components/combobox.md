@@ -225,8 +225,8 @@ No variants.
 
 | | |
 |---|---|
-| Field | At least `input-height-<size>` tall, growing as chips wrap; start padding `spacing × 1.5` (6) while there are chips; chips and input `spacing × 1.5` (6) apart; vertical padding 4 within the field (with its edge), the buttons' inset, so the chips sit centered beside the buttons |
-| Chip | `combobox-chip-height` (22) tall, corners `input-radius − 4` (4), concentric with the field's like the buttons', fill `combobox-chip` (`muted`), text 12 (`text-xs`) `font-weight-medium` `combobox-chip-foreground` (`foreground`), padding `spacing × 1.5` (6) at the start, the title cut with an ellipsis |
+| Field | At least `input-height-<size>` tall, growing as chips wrap; while there are chips, padding 4 within the field (with its edge) at the start, top and bottom, the buttons' inset, so the chips sit centered beside the buttons and a one-row field keeps its size; chips and input `spacing × 1.5` (6) apart |
+| Chip | As tall as a button in the field (`input-height-<size>` − 8: 24 at `md`, 20 at `sm`; at least 16, its line of text), corners `input-radius − 4` (4), concentric with the field's like the buttons', fill `combobox-chip` (`muted`), text 12 (`text-xs`) `font-weight-medium` `combobox-chip-foreground` (`foreground`), padding `spacing × 1.5` (6) at the start, the title cut with an ellipsis |
 | Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer, no fill |
 | Input | At least 64 wide, a chip's height, taking the room left |
 
@@ -292,7 +292,7 @@ The cursor is the I-beam over the input (native), the arrow on the buttons, chip
 | Focus | The edge and the ring | The edge only |
 | Opening | Typing, the arrow keys, a press on the input (not in a browser: NSH gaps 12) or the chevron | The tap that focuses the input, typing |
 | List | A popup below the field, at least as wide as it | A sheet at the bottom (`nsh/base`'s), the menu's sheet look, rows 44 / 44 / 44 / 48 |
-| Chip remove | 22 square | 22 square, a hit slop to 44 vertically |
+| Chip remove | The chip's height square: 16 / 20 / 24 / 28 | 24 / 28 / 32 / 40 square, a hit slop to 44 vertically |
 
 On a phone the sheet and the software keyboard share the bottom of the screen with the input typed into: whether
 the input stays visible above both is `nsh/base`'s placement, checked when phones are reviewed (the README's
@@ -324,7 +324,6 @@ declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps i
 | `combobox-empty-foreground` | color | `muted-foreground` |  |
 | `combobox-chip` | color | `muted` |  |
 | `combobox-chip-foreground` | color | `foreground` |  |
-| `combobox-chip-height` | length | `spacing × 5.5` | 22 |
 <!-- /tokens -->
 
 - `combobox-icon-foreground` is `muted-foreground`, stronger than Select's chevron (`select-icon-foreground`, muted at

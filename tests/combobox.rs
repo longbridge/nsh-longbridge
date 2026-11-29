@@ -4,7 +4,7 @@
 //! list's height capped (the popup shrinking with it), the field look's
 //! focus around the input, sizes, disabled, the matched part of each
 //! title, the create row, the query's resets, what TSX apps get, the end
-//! button's inset and the chips' corners, and the list's width against its
+//! button's inset, the chips' inset and corners, and the list's width against its
 //! titles and the field.
 
 mod common;
@@ -150,8 +150,69 @@ fn a_chip_takes_the_chip_fill_and_height() {
     let chip = nodes.iter().find(|n| n.id == title).unwrap().parent;
     let chip = format!("view:{chip}");
     assert_eq!(common::fill(&app, &chip), light(COMBOBOX_CHIP));
-    assert_eq!(size(&app, &chip).1, 22.0);
-    assert_eq!(size(&app, "role:button[Remove Astro]"), (22.0, 22.0));
+    // A button's in the field: 24 in a field of 32.
+    assert_eq!(size(&app, &chip).1, 24.0);
+    assert_eq!(size(&app, "role:button[Remove Astro]"), (24.0, 24.0));
+}
+
+/// The chip of `title`'s view and its field's bounds.
+fn chip_in_field(
+    app: &Headless,
+    name: &str,
+    title: &str,
+) -> (
+    nsh_core::geometry::Bounds<Points>,
+    nsh_core::geometry::Bounds<Points>,
+) {
+    let nodes = app.screen().layout_nodes();
+    let id = app.screen().id(&format!("text:{title}")).unwrap();
+    let chip = nodes.iter().find(|n| n.id == id).unwrap().parent;
+    (
+        bounds(app, &format!("view:{chip}")),
+        bounds(app, &field_of(app, name)),
+    )
+}
+
+/// The first chip sits 4 from the field's outer edge on top, bottom and
+/// start, as the end button does, so its corners are concentric with the
+/// field's; and chips keep a one-row field at its size (`sm` too, where a
+/// fixed 22 grew it to 30).
+#[test]
+fn chips_are_4_from_the_fields_outer_edge_and_keep_its_height() {
+    let app = start::<Chips>(true);
+    for (name, title, height) in [("Md", "Next.js", 32.0), ("Sm", "Remix", 28.0)] {
+        let (chip, field) = chip_in_field(&app, name, title);
+        assert_eq!(field.size.height.0, height, "{name}");
+        let top = (chip.origin.y - field.origin.y).0;
+        let bottom = (field.origin.y + field.size.height - chip.origin.y - chip.size.height).0;
+        let start = (chip.origin.x - field.origin.x).0;
+        assert_eq!((top, bottom, start), (4.0, 4.0, 4.0), "{name}");
+    }
+}
+
+/// Several values at `md` and at `sm`.
+#[component]
+fn Chips() -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap(px(12.0))
+        .p(px(20.0))
+        .w(px(320.0))
+        .child(
+            combobox()
+                .multiple(true)
+                .items(frameworks())
+                .default_value(vec![SharedString::from("next")])
+                .accessibility_label("Md"),
+        )
+        .child(
+            combobox()
+                .multiple(true)
+                .size(nsh_longbridge::Size::Sm)
+                .items(frameworks())
+                .default_value(vec![SharedString::from("remix")])
+                .accessibility_label("Sm"),
+        )
 }
 
 #[test]
