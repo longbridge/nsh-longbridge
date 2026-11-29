@@ -8,6 +8,7 @@ use std::rc::Rc;
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
+    components::table,
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
@@ -197,6 +198,9 @@ pub enum ButtonEvent {
 /// points around it.
 #[component]
 pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
+    // In a `TableHead` / `TableCell`: the cell places it as it is, centered
+    // on the row (in the cell's text it would sit on the baseline).
+    table::register_cell_block();
     draw(props, None, move || cx.emit(ButtonEvent::Press))
 }
 
