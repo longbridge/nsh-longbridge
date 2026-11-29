@@ -251,9 +251,9 @@ In classes:
 | Part | This library |
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
-| Item | A row, items centered, `menu-item-gap` (8) apart; height `menu-item-height-<size>`, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
+| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; height `menu-item-height-<size>`, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
-| Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (32 at `md`, `pl-8`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
+| Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
 | Shortcut | At the row's end (the item's first child takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
@@ -367,7 +367,8 @@ a test keeps it current.
 | `menu-item-font-size-md` | length | `pointer_touch(font-size-md, 16)` | 14 (touch 16) |
 | `menu-item-font-size-lg` | length | `pointer_touch(font-size-lg, 16)` | 14 (touch 16) |
 | `menu-item-padding-x` | length | `spacing × 2` | 8 |
-| `menu-item-gap` | length | `spacing × 2` | 8 |
+| `menu-item-gap` | length | `spacing` | 4 |
+| `menu-item-end-gap` | length | `spacing × 2` | 8 |
 | `menu-item-radius` | length | `popover-radius − menu-padding − border-width` | 3 |
 | `menu-item-focus` | color | `accent` |  |
 | `menu-item-focus-foreground` | color | `accent-foreground` |  |
