@@ -29,7 +29,7 @@ import { Glyph, RotateCcw } from "../ui/icons";
 import { NotificationsCard, PlanCard } from "../ui/showcase";
 import { Code as Source } from "../ui/code";
 import { DISPLAY, gutter, site } from "../ui/site";
-import { cardStyle, ink, Kicker } from "../ui/site-ui";
+import { cardStyle, focusRing, ink, Kicker } from "../ui/site-ui";
 import { Stage } from "../ui/stage";
 import { densityLabel, DensityTiles, presetLabel, PresetSwatches } from "../ui/theme-picker";
 
@@ -210,7 +210,7 @@ function ColorGroups(props: { open: () => string[]; toggle: (title: string) => v
             }}
           >
             <View
-              class="h-11 flex-row items-center gap-2.5 px-3 hover:bg-foreground/[0.03]"
+              class={`h-11 flex-row items-center gap-2.5 px-3 hover:bg-foreground/[0.03] ${focusRing}`}
               style={{ cursor: "default" }}
               role="button"
               accessibilityLabel={g.title}

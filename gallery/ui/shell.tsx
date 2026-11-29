@@ -28,7 +28,7 @@ import { compact, keyboardUsed, narrow, pagePadding, pageScroll, tiny } from "./
 import { GitHub, Glyph, Menu, Monitor, Moon, Search, Sun } from "./icons";
 import { DensityTiles, densityLabel, PresetSwatch, PresetSwatches, presetLabel } from "./theme-picker";
 import { DISPLAY, NSH_SITE, REPOSITORY, site } from "./site";
-import { ink, Segmented } from "./site-ui";
+import { focusRing, ink, Segmented } from "./site-ui";
 
 export { REPOSITORY };
 
@@ -37,28 +37,11 @@ const macos = platform.os === "macos";
 /** The pages drawn edge to edge on the site's ground, without the sidebar: the home page and the theme studio. */
 const fullBleed = (id: string) => id === "home" || id === "customize";
 
-/** A square button of the header, quiet until hovered, drawn in the site's colors. */
-function HeaderIcon(props: { icon: string; label: string; onPress?: () => void; size?: number; side?: number }) {
-  const side = props.side ?? 32;
-  return (
-    <View
-      class="items-center justify-center"
-      style={{ width: side, height: side, borderRadius: 8, cursor: "default" }}
-      hoverStyle={{ backgroundColor: site().hover }}
-      role="button"
-      accessibilityLabel={props.label}
-      onPress={props.onPress}
-    >
-      <Glyph icon={props.icon} size={props.size ?? 16} class={ink(site().muted)} />
-    </View>
-  );
-}
-
 /** One project of the NSH family, as the brand's menu lists it. */
 function Project(props: { name: string; line: string; label?: string; current?: boolean; external?: boolean; onPress: () => void }) {
   return (
     <View
-      class="flex-row items-center gap-3 rounded-lg px-2.5 py-2"
+      class={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${focusRing}`}
       style={{ backgroundColor: props.current ? site().hover : undefined, cursor: "pointer" }}
       hoverStyle={{ backgroundColor: site().hover }}
       role="link"
@@ -91,7 +74,7 @@ function BrandMenu() {
   return (
     <View class="flex-row items-center">
       <View
-        class="h-8 flex-row items-center"
+        class={`h-8 flex-row items-center ${focusRing}`}
         style={{ paddingHorizontal: 8, borderRadius: 8, cursor: "pointer" }}
         hoverStyle={{ backgroundColor: site().hover }}
         role="link"
@@ -112,7 +95,7 @@ function BrandMenu() {
         style={{ backgroundColor: site().card, borderColor: site().border }}
         trigger={
           <View
-            class="h-8 flex-row items-center"
+            class={`h-8 flex-row items-center ${focusRing}`}
             style={{ gap: 8, paddingLeft: 8, paddingRight: 7, borderRadius: 8, cursor: "default", backgroundColor: open() ? site().hover : undefined }}
             hoverStyle={{ backgroundColor: site().hover }}
             role="button"
@@ -159,7 +142,7 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       style={{ backgroundColor: s().card, borderColor: s().border }}
       trigger={
         <View
-          class="h-8 flex-row items-center gap-2 rounded-lg"
+          class={`h-8 flex-row items-center gap-2 rounded-lg ${focusRing}`}
           style={{ paddingLeft: props.iconOnly ? 0 : 8, paddingRight: props.iconOnly ? 0 : 6, width: props.iconOnly ? 32 : undefined, justifyContent: "center", cursor: "default" }}
           hoverStyle={{ backgroundColor: s().hover }}
           role="button"
@@ -191,7 +174,7 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       </View>
       <View style={{ height: 1, backgroundColor: s().line }} />
       <View
-        class="h-11 flex-row items-center justify-between px-5"
+        class={`h-11 flex-row items-center justify-between px-5 ${focusRing}`}
         style={{ cursor: "pointer" }}
         hoverStyle={{ backgroundColor: s().hover }}
         role="link"

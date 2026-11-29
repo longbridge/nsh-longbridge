@@ -16,7 +16,7 @@ import { Check, Copy, Glyph } from "../ui/icons";
 import { INVITE_FILE, INVITE_SOURCE, InviteCard } from "../ui/sample";
 import { pageScroll } from "../ui/screen";
 import { DISPLAY, gutter, NSH_SITE, REPOSITORY, site, siteWidth } from "../ui/site";
-import { cardStyle, ink, SiteButton } from "../ui/site-ui";
+import { cardStyle, focusRing, ink, SiteButton } from "../ui/site-ui";
 import { TokenDemo } from "../ui/token-demo";
 import { cssColor } from "../theme";
 
@@ -76,7 +76,7 @@ function InstallCommand() {
         {INSTALL}
       </Text>
       <View
-        class="size-8 items-center justify-center"
+        class={`size-8 items-center justify-center ${focusRing}`}
         style={{ borderRadius: 7, cursor: "default" }}
         hoverStyle={{ backgroundColor: s().hover }}
         role="button"
@@ -297,7 +297,7 @@ function Components() {
                 </View>
                 {g.pages.map((p) => (
                   <Text
-                    class="py-1"
+                    class={`self-start rounded-sm py-1 ${focusRing}`}
                     style={{ color: site().ink, fontSize: 14.5, cursor: "pointer" }}
                     hoverStyle={{ color: site().muted }}
                     role="link"
@@ -321,6 +321,7 @@ function Components() {
 function FooterLink(props: { label: string; onPress: () => void }) {
   return (
     <Text
+      class={`rounded-sm ${focusRing}`}
       style={{ color: site().muted, fontSize: 13.5, cursor: "pointer" }}
       hoverStyle={{ color: site().ink }}
       role="link"

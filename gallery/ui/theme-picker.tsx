@@ -8,6 +8,7 @@
 import { Text, View, type JSX } from "nsh";
 import { colorPreset, colorPresets, densityPreset, densityPresets, presetPrimary, scheme } from "../theme";
 import { site } from "./site";
+import { focusRing } from "./site-ui";
 
 /** Where a picker sits: on the page's surfaces, or on the stage's colored glass. */
 export type PickerTone = "surface" | "stage";
@@ -69,7 +70,7 @@ export function PresetSwatches(props: { tone?: PickerTone; size?: number; labels
         const on = () => colorPreset() === p.id;
         return (
           <View
-            class="items-center gap-2"
+            class={`items-center gap-2 rounded-lg ${focusRing}`}
             style={{ cursor: "default" }}
             role="radio"
             accessibilityState={{ checked: on() }}
@@ -118,7 +119,7 @@ export function DensityTiles(props: { width?: number; labels?: boolean }) {
         const r = rows[p.id] ?? rows.default;
         return (
           <View
-            class="items-center gap-2"
+            class={`items-center gap-2 rounded-lg ${focusRing}`}
             style={{ cursor: "default" }}
             role="radio"
             accessibilityState={{ checked: on() }}
