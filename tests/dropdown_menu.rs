@@ -747,6 +747,22 @@ fn from_tsx_a_button_trigger_opens_and_closes_it() {
     assert!(!app.shows("Settings"), "an item closes it");
 }
 
+/// From TSX, with a library `Button` as the trigger, the keys open it on
+/// its first item highlighted, as from Rust.
+#[test]
+fn from_tsx_the_keys_open_it_on_its_first_item_highlighted() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu.tsx", true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let style = app
+        .screen()
+        .view_style("role:menuitem[Profile]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(style.background_color, light(MENU_ITEM_FOCUS));
+}
+
 /// A menu whose trigger is at the window's right edge.
 #[component]
 fn AtTheEdge() -> impl IntoElement {
