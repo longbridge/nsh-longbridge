@@ -198,7 +198,7 @@ function TierDemo() {
             }`}
           >
             <View class="flex-1 gap-1.5">
-              <View class="flex-row items-center gap-2">
+              <View class="h-5 flex-row items-center gap-2">
                 <Text>{t.label}</Text>
                 <If when={t.badge}>
                   <Badge>
