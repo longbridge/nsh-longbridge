@@ -180,7 +180,12 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       <View style={{ height: 1, backgroundColor: s().line }} />
       <View
         class={`h-11 flex-row items-center justify-between px-5 ${focusRing}`}
-        style={{ cursor: "pointer" }}
+        style={{
+          // The popover's last row: its fill turns with the popover's bottom corners, inside the edge.
+          borderBottomLeftRadius: numberOf("popover-radius") - numberOf("border-width"),
+          borderBottomRightRadius: numberOf("popover-radius") - numberOf("border-width"),
+          cursor: "pointer",
+        }}
         hoverStyle={{ backgroundColor: s().hover }}
         role="link"
         accessibilityLabel="Open the theme studio"
