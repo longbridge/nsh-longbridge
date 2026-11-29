@@ -21,7 +21,7 @@ import {
 import { ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
 import { catalog, type PageEntry, pageById, pages } from "../catalog";
 import { navigate, route, solo } from "../router";
-import { appearance, type Appearance, colorPreset, cssColor } from "../theme";
+import { appearance, type Appearance, colorPreset, cssColor, numberOf } from "../theme";
 import { Brand, Logo, PRODUCT } from "./brand";
 import { GalleryToaster } from "./toaster";
 import { compact, keyboardUsed, narrow, pagePadding, pageScroll, tiny } from "./screen";
@@ -307,6 +307,9 @@ function Header(props: { onMenu: () => void }) {
   );
 }
 
+/** How far the filter's shortcut key is from the field's edge: centered in its height, as far from its end. */
+const keyInset = () => (numberOf("control-height-sm") - numberOf("kbd-height")) / 2;
+
 function Sidebar(props: { onSelect?: () => void; class?: string }) {
   const query = signal("");
   const field = signal<InputRef>();
@@ -321,7 +324,13 @@ function Sidebar(props: { onSelect?: () => void; class?: string }) {
   return (
     <View class={`w-64 bg-background ${props.class ?? ""}`}>
       <View class="px-4 pt-4 pb-2">
-        <ThemeScope tokens={{ "input-padding-x-sm": "30px" }}>
+        <ThemeScope
+          tokens={{
+            "input-padding-x-sm": "30px",
+            // The shortcut's key concentric with the field, as far from its end as from its top and bottom.
+            "kbd-radius": `${Math.max(0, numberOf("input-radius") - keyInset())}px`,
+          }}
+        >
           <View>
             <Input
               ref={field}
@@ -339,7 +348,10 @@ function Sidebar(props: { onSelect?: () => void; class?: string }) {
               <Glyph icon={Search} size={14} class="text-muted-foreground" />
             </View>
             <If when={query() === ""}>
-              <View class="absolute right-1.5 top-0 bottom-0 justify-center pointer-events-none">
+              <View
+                class="absolute top-0 bottom-0 justify-center pointer-events-none"
+                style={{ right: keyInset() }}
+              >
                 <Kbd>
                   <Text>{keymap.label("mod+k")}</Text>
                 </Kbd>
