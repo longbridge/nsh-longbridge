@@ -78,10 +78,10 @@ function derivedText(name: string): string {
   return formatDerived(d);
 }
 
-function TokenRow(props: { name: string; last: boolean }) {
+function TokenRow(props: { name: string }) {
   const kind = kindOf(props.name);
   return (
-    <View class={`min-h-12 flex-row items-center gap-4 px-4 py-2 ${props.last ? "" : "border-b border-border"}`}>
+    <View class="min-h-12 flex-row items-center gap-4 px-4 py-2">
       <View class="flex-1 gap-0.5">
         <View class="flex-row items-center gap-2">
           <Text class="font-mono text-xs text-foreground">
@@ -132,8 +132,15 @@ function TokenTable(props: { title: string; names: string[] }) {
     <View class="gap-2.5">
       <Text class="text-sm font-medium text-foreground">{props.title}</Text>
       <View class="rounded-xl border border-border overflow-hidden">
+        {/* Hairlines between the rows rather than on them: a row's own edge would leave its content an odd
+            height, the controls centered in it on half points. */}
         {props.names.map((name, i) => (
-          <TokenRow name={name} last={i === props.names.length - 1} />
+          <>
+            <If when={i > 0}>
+              <View class="h-px bg-border" />
+            </If>
+            <TokenRow name={name} />
+          </>
         ))}
       </View>
     </View>

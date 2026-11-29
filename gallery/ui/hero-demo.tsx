@@ -39,6 +39,7 @@ import { COLLECTED, DUE, heroLayout, money, OVERLAP } from "./hero-data";
 import { floatShadow, stageFill, windowShadow } from "./stage";
 import { keyboardUsed } from "./screen";
 import { PresetSwatches } from "./theme-picker";
+import { focusRing } from "./site-ui";
 
 const customers: SelectItem[] = [
   { value: "harbor", title: "Harbor & Pine" },
@@ -383,7 +384,7 @@ export function HeroDemo(props: { width: number; inView: boolean; bare?: boolean
 function GlassButton(props: { on?: boolean; label: string; onPress: () => void; children?: JSX.Element }) {
   return (
     <View
-      class="size-7 items-center justify-center rounded-full"
+      class={`size-7 items-center justify-center rounded-full ${focusRing}`}
       style={{ backgroundColor: props.on ? "#ffffff2e" : "transparent", cursor: "default" }}
       hoverStyle={props.on ? undefined : { backgroundColor: "#ffffff14" }}
       role="button"
@@ -413,7 +414,7 @@ function Controls(props: {
       <View class="flex-row items-center gap-0.5" role="radiogroup" accessibilityLabel="Corners">
         {radii.map((r, i) => (
           <GlassButton on={props.radius === i} label={r.label} onPress={() => props.onRadius(i)}>
-            <View style={{ width: 13, height: 13, borderWidth: 1.5, borderColor: "#ffffff", borderRadius: r.glyph }} />
+            <View style={{ width: 14, height: 14, borderWidth: 1.5, borderColor: "#ffffff", borderRadius: r.glyph }} />
           </GlassButton>
         ))}
       </View>
@@ -428,7 +429,7 @@ function Controls(props: {
       </View>
       <Divider />
       <GlassButton label={props.playing ? "Pause the demo" : "Play the demo"} onPress={props.onPlay}>
-        <Glyph icon={props.playing ? Pause : Play} size={13} class="text-white" />
+        <Glyph icon={props.playing ? Pause : Play} size={14} class="text-white" />
       </GlassButton>
     </View>
   );

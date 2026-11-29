@@ -25,11 +25,11 @@ import {
   themeJson,
 } from "../theme";
 import { ColorEdit } from "../ui/color-edit";
-import { Check, Copy, Glyph, RotateCcw } from "../ui/icons";
+import { Glyph, RotateCcw } from "../ui/icons";
 import { NotificationsCard, PlanCard } from "../ui/showcase";
 import { Code as Source } from "../ui/code";
 import { DISPLAY, gutter, site } from "../ui/site";
-import { cardStyle, ink, Kicker } from "../ui/site-ui";
+import { cardStyle, focusRing, ink, Kicker } from "../ui/site-ui";
 import { Stage } from "../ui/stage";
 import { densityLabel, DensityTiles, presetLabel, PresetSwatches } from "../ui/theme-picker";
 
@@ -66,8 +66,7 @@ const changes = () => (editCount() === 0 ? "No changes" : `${editCount()} ${edit
 
 function CopyButton(props: { size?: "sm" | "md"; class?: string }) {
   return (
-    <Button size={props.size ?? "sm"} class={props.class} onPress={copyTheme}>
-      <Glyph icon={copied() ? Check : Copy} size={14} />
+    <Button size={props.size ?? "sm"} class={props.class} icon={copied() ? "check" : "copy"} onPress={copyTheme}>
       <Text>{copied() ? "Copied" : "Copy theme"}</Text>
     </Button>
   );
@@ -211,7 +210,7 @@ function ColorGroups(props: { open: () => string[]; toggle: (title: string) => v
             }}
           >
             <View
-              class="h-11 flex-row items-center gap-2.5 px-3 hover:bg-foreground/[0.03]"
+              class={`h-11 flex-row items-center gap-2.5 px-3 hover:bg-foreground/[0.03] ${focusRing}`}
               style={{ cursor: "default" }}
               role="button"
               accessibilityLabel={g.title}
@@ -391,7 +390,8 @@ const nshJson = `{
 function Step(props: { n: string; children?: JSX.Element }) {
   return (
     <View class="flex-row gap-4">
-      <Text class="w-5 pt-px font-mono text-xs" style={{ color: site().citrus }}>{props.n}</Text>
+      {/* On the step's first line (`text-sm leading-6`): the same line, 1.5 lower, sets the 12-point figures on the 14-point text's baseline. */}
+      <Text class="w-5 font-mono text-xs leading-6" style={{ color: site().citrus, paddingTop: 1.5 }}>{props.n}</Text>
       <View class="flex-1 min-w-0 gap-3">{props.children}</View>
     </View>
   );
@@ -413,8 +413,9 @@ function Export() {
       />
       <View class={wide() ? "flex-row items-start gap-10" : "gap-10"}>
         <View class="flex-1 min-w-0 overflow-hidden rounded-2xl" style={frame()}>
+          {/* 48 inside its bottom edge (49 with it), so its buttons center on whole points. */}
           <View
-            class="h-12 flex-row items-center gap-3 pl-5 pr-2"
+            class="h-[49px] flex-row items-center gap-3 pl-5 pr-2"
             style={{ borderBottomWidth: 1, borderColor: site().line }}
           >
             <Text class="flex-1 font-mono text-[13px]" style={{ color: site().ink }}>my-theme.json</Text>
@@ -422,8 +423,7 @@ function Export() {
             <Button size="xs" variant="ghost" disabled={editCount() === 0} onPress={resetAll}>
               <Text>Reset</Text>
             </Button>
-            <Button size="xs" variant="outline" onPress={copyTheme}>
-              <Glyph icon={copied() ? Check : Copy} size={12} />
+            <Button size="xs" variant="outline" icon={copied() ? "check" : "copy"} onPress={copyTheme}>
               <Text>{copied() ? "Copied" : "Copy"}</Text>
             </Button>
           </View>
@@ -482,7 +482,8 @@ function Scopes() {
       />
       <View class={mainWidth() >= 760 ? "flex-row gap-4" : "gap-4"}>
         <ScopeCell title="Its own appearance" line="The dark appearance, with its own surface.">
-          <ThemeScope appearance="dark" surface class="w-full max-w-[380px] rounded-xl p-4">
+          {/* The scope's surface concentric with the card it holds, 16 around it. */}
+          <ThemeScope appearance="dark" surface class="w-full max-w-[380px] p-4" style={{ borderRadius: numberOf("card-radius") + 16 }}>
             <NotificationsCard />
           </ThemeScope>
         </ScopeCell>

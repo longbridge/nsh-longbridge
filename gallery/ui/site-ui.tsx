@@ -11,6 +11,9 @@ import { DISPLAY, site } from "./site";
 /** A text class in color `hex` (an arbitrary value: the site's colors are no tokens). */
 export const ink = (hex: string) => `text-[${hex}]`;
 
+/** The keyboard focus of the site's own controls: the library's focus ring (`ring`, 3 points, half opaque). */
+export const focusRing = "focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
 /** A button of the site: `primary` solid in the page's ink (one per view), `secondary` raised on the page. */
 export function SiteButton(props: {
   variant?: "primary" | "secondary";
@@ -26,7 +29,7 @@ export function SiteButton(props: {
   const h = (props.size ?? "lg") === "lg" ? 40 : 34;
   return (
     <View
-      class="flex-row items-center justify-center gap-2 active:opacity-90"
+      class={`flex-row items-center justify-center gap-2 active:opacity-90 ${focusRing}`}
       style={{
         height: h,
         paddingHorizontal: h === 40 ? 18 : 14,
@@ -35,7 +38,7 @@ export function SiteButton(props: {
         borderColor: primary() ? s().solid : s().border,
         backgroundColor: primary() ? s().solid : s().raised,
         boxShadow: primary() ? "inset 0 1px 0 #ffffff1f, 0 1px 2px #0000001f" : s().raisedShadow,
-        cursor: "default",
+        cursor: props.role === "link" ? "pointer" : "default",
       }}
       hoverStyle={primary() ? { backgroundColor: s().solidHover, borderColor: s().solidHover } : { backgroundColor: s().card }}
       role={props.role ?? "button"}
@@ -97,7 +100,7 @@ export function Segmented(props: {
         const on = () => props.value === seg.value;
         return (
           <View
-            class="items-center justify-center"
+            class={`items-center justify-center ${focusRing}`}
             style={{
               height: side,
               minWidth: seg.icon ? side + 2 : undefined,

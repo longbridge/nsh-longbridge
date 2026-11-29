@@ -21,14 +21,14 @@ import {
 import { ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
 import { catalog, type PageEntry, pageById, pages } from "../catalog";
 import { navigate, route, solo } from "../router";
-import { appearance, type Appearance, colorPreset, cssColor } from "../theme";
+import { appearance, type Appearance, colorPreset, cssColor, numberOf } from "../theme";
 import { Brand, Logo, PRODUCT } from "./brand";
 import { GalleryToaster } from "./toaster";
 import { compact, keyboardUsed, narrow, pagePadding, pageScroll, tiny } from "./screen";
 import { GitHub, Glyph, Menu, Monitor, Moon, Search, Sun } from "./icons";
 import { DensityTiles, densityLabel, PresetSwatch, PresetSwatches, presetLabel } from "./theme-picker";
 import { DISPLAY, NSH_SITE, REPOSITORY, site } from "./site";
-import { ink, Segmented } from "./site-ui";
+import { focusRing, ink, Segmented } from "./site-ui";
 
 export { REPOSITORY };
 
@@ -37,29 +37,17 @@ const macos = platform.os === "macos";
 /** The pages drawn edge to edge on the site's ground, without the sidebar: the home page and the theme studio. */
 const fullBleed = (id: string) => id === "home" || id === "customize";
 
-/** A square button of the header, quiet until hovered, drawn in the site's colors. */
-function HeaderIcon(props: { icon: string; label: string; onPress?: () => void; size?: number; side?: number }) {
-  const side = props.side ?? 32;
-  return (
-    <View
-      class="items-center justify-center"
-      style={{ width: side, height: side, borderRadius: 8, cursor: "default" }}
-      hoverStyle={{ backgroundColor: site().hover }}
-      role="button"
-      accessibilityLabel={props.label}
-      onPress={props.onPress}
-    >
-      <Glyph icon={props.icon} size={props.size ?? 16} class={ink(site().muted)} />
-    </View>
-  );
-}
-
 /** One project of the NSH family, as the brand's menu lists it. */
 function Project(props: { name: string; line: string; label?: string; current?: boolean; external?: boolean; onPress: () => void }) {
   return (
     <View
-      class="flex-row items-center gap-3 rounded-lg px-2.5 py-2"
-      style={{ backgroundColor: props.current ? site().hover : undefined, cursor: "default" }}
+      class={`flex-row items-center gap-3 px-2.5 py-2 ${focusRing}`}
+      style={{
+        // A menu's row: concentric with the popover across its padding and edge (`menu-item-radius`).
+        borderRadius: numberOf("menu-item-radius"),
+        backgroundColor: props.current ? site().hover : undefined,
+        cursor: "pointer",
+      }}
       hoverStyle={{ backgroundColor: site().hover }}
       role="link"
       accessibilityLabel={props.label ?? props.name}
@@ -91,8 +79,9 @@ function BrandMenu() {
   return (
     <View class="flex-row items-center">
       <View
-        class="h-8 flex-row items-center"
-        style={{ paddingHorizontal: 8, borderRadius: 9, cursor: "default" }}
+        class={`h-8 flex-row items-center ${focusRing}`}
+        style={{ paddingHorizontal: 8, borderRadius: 8, cursor: "pointer" }}
+        hoverStyle={{ backgroundColor: site().hover }}
         role="link"
         accessibilityLabel="NSH, nsh.dev"
         onPress={() => openUrl(NSH_SITE)}
@@ -107,12 +96,12 @@ function BrandMenu() {
         onOpenChange={(e) => open.set(e.open)}
         placement="bottom"
         align="start"
-        class="w-[360px] gap-0 p-1.5"
-        style={{ backgroundColor: site().card, borderColor: site().border }}
+        class="w-[360px] gap-0"
+        style={{ padding: numberOf("menu-padding"), backgroundColor: site().card, borderColor: site().border }}
         trigger={
           <View
-            class="h-8 flex-row items-center"
-            style={{ gap: 8, paddingLeft: 8, paddingRight: 7, borderRadius: 9, cursor: "default", backgroundColor: open() ? site().hover : undefined }}
+            class={`h-8 flex-row items-center ${focusRing}`}
+            style={{ gap: 8, paddingLeft: 8, paddingRight: 7, borderRadius: 8, cursor: "default", backgroundColor: open() ? site().hover : undefined }}
             hoverStyle={{ backgroundColor: site().hover }}
             role="button"
             accessibilityLabel={`${PRODUCT}, other projects`}
@@ -158,7 +147,7 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       style={{ backgroundColor: s().card, borderColor: s().border }}
       trigger={
         <View
-          class="h-8 flex-row items-center gap-2 rounded-lg"
+          class={`h-8 flex-row items-center gap-2 rounded-lg ${focusRing}`}
           style={{ paddingLeft: props.iconOnly ? 0 : 8, paddingRight: props.iconOnly ? 0 : 6, width: props.iconOnly ? 32 : undefined, justifyContent: "center", cursor: "default" }}
           hoverStyle={{ backgroundColor: s().hover }}
           role="button"
@@ -190,8 +179,13 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       </View>
       <View style={{ height: 1, backgroundColor: s().line }} />
       <View
-        class="h-11 flex-row items-center justify-between px-5"
-        style={{ cursor: "default" }}
+        class={`h-11 flex-row items-center justify-between px-5 ${focusRing}`}
+        style={{
+          // The popover's last row: its fill turns with the popover's bottom corners, inside the edge.
+          borderBottomLeftRadius: numberOf("popover-radius") - numberOf("border-width"),
+          borderBottomRightRadius: numberOf("popover-radius") - numberOf("border-width"),
+          cursor: "pointer",
+        }}
         hoverStyle={{ backgroundColor: s().hover }}
         role="link"
         accessibilityLabel="Open the theme studio"
@@ -275,8 +269,11 @@ function Header(props: { onMenu: () => void }) {
   const own = () => fullBleed(route());
   const fill = () => (own() ? site().ground : cssColor("background"));
   const edge = () => (own() ? site().line : cssColor("border"));
+  // The same inset at both ends (on macOS the start is beside the window's buttons): the brand's mark and GitHub's
+  // the same distance from the window's edges.
+  const inset = () => (narrow() ? 8 : compact() ? pagePadding() : 16);
   const content = () => (
-    <View class="flex-1 flex-row items-center justify-between gap-2 pr-3 sm:pr-5" style={{ paddingLeft: macos ? 8 : narrow() ? 8 : compact() ? pagePadding() : 16 }}>
+    <View class="flex-1 flex-row items-center justify-between gap-2" style={{ paddingLeft: macos ? 8 : inset(), paddingRight: inset() }}>
       <View class="flex-row items-center gap-1">
         <If when={compact()}>
           <Button variant="ghost" size="md" class="px-0 w-8" accessibilityLabel="Pages" onPress={props.onMenu}>
@@ -285,23 +282,30 @@ function Header(props: { onMenu: () => void }) {
         </If>
         <BrandMenu />
       </View>
-      <View class="flex-row items-center gap-1.5">
+      <View class="flex-row items-center gap-2">
         <ThemeMenu iconOnly={narrow()} />
         {narrow() ? <AppearanceMenu /> : <AppearanceSwitch />}
         <GitHubButton />
       </View>
     </View>
   );
+  // The header is the site's, not a demo: its library buttons keep the default height (32, square) whatever density
+  // the gallery shows, as the brand's and the theme's buttons beside them do.
   return (
-    <View style={{ backgroundColor: fill(), borderBottomWidth: 1, borderColor: edge(), boxShadow: own() ? `inset 0 1px 0 ${site().highlight}` : undefined }}>
-      {macos ? (
-        <TitleBar class="h-14 items-center">{content()}</TitleBar>
-      ) : (
-        <View class="h-14 flex-row items-center">{content()}</View>
-      )}
-    </View>
+    <ThemeScope tokens={{ "control-height": "32px" }}>
+      <View style={{ backgroundColor: fill(), borderBottomWidth: 1, borderColor: edge(), boxShadow: own() ? `inset 0 1px 0 ${site().highlight}` : undefined }}>
+        {macos ? (
+          <TitleBar class="h-14 items-center">{content()}</TitleBar>
+        ) : (
+          <View class="h-14 flex-row items-center">{content()}</View>
+        )}
+      </View>
+    </ThemeScope>
   );
 }
+
+/** How far the filter's shortcut key is from the field's edge: centered in its height, as far from its end. */
+const keyInset = () => (numberOf("control-height-sm") - numberOf("kbd-height")) / 2;
 
 function Sidebar(props: { onSelect?: () => void; class?: string }) {
   const query = signal("");
@@ -317,7 +321,13 @@ function Sidebar(props: { onSelect?: () => void; class?: string }) {
   return (
     <View class={`w-64 bg-background ${props.class ?? ""}`}>
       <View class="px-4 pt-4 pb-2">
-        <ThemeScope tokens={{ "input-padding-x-sm": "30px" }}>
+        <ThemeScope
+          tokens={{
+            "input-padding-x-sm": "30px",
+            // The shortcut's key concentric with the field, as far from its end as from its top and bottom.
+            "kbd-radius": `${Math.max(0, numberOf("input-radius") - keyInset())}px`,
+          }}
+        >
           <View>
             <Input
               ref={field}
@@ -335,7 +345,10 @@ function Sidebar(props: { onSelect?: () => void; class?: string }) {
               <Glyph icon={Search} size={14} class="text-muted-foreground" />
             </View>
             <If when={query() === ""}>
-              <View class="absolute right-1.5 top-0 bottom-0 justify-center pointer-events-none">
+              <View
+                class="absolute top-0 bottom-0 justify-center pointer-events-none"
+                style={{ right: keyInset() }}
+              >
                 <Kbd>
                   <Text>{keymap.label("mod+k")}</Text>
                 </Kbd>

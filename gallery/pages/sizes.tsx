@@ -63,7 +63,7 @@ export function SizesPage() {
         description="A control's size sets its height, with a pointer and on touch screens. Controls of one size line up in a row, whatever they are."
       >
         <View class="rounded-xl border border-border">
-          <View class="h-10 flex-row items-center gap-4 border-b border-border px-5">
+          <View class="h-10 flex-row items-center gap-4 px-5">
             <Text class="w-10 text-xs font-medium text-muted-foreground">Size</Text>
             <Text class="w-20 text-xs font-medium text-muted-foreground">Pointer</Text>
             <Text class="w-20 text-xs font-medium text-muted-foreground">Touch</Text>
@@ -71,22 +71,26 @@ export function SizesPage() {
               <Text class="flex-1 text-xs font-medium text-muted-foreground">With a pointer</Text>
             </If>
           </View>
-          {sizes.map((size, i) => (
-            <View class={`min-h-16 flex-row flex-wrap content-center items-center gap-x-4 gap-y-3 px-5 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
-              <Text class="w-10 font-mono text-xs text-foreground">{size}</Text>
-              <Text class="w-20 font-mono text-xs tabular-nums text-foreground">{formatValue(`control-height-${size}`)}</Text>
-              <Text class="w-20 font-mono text-xs tabular-nums text-muted-foreground">{formatValue(`control-height-touch-${size}`)}</Text>
-              <View class="min-w-[240px] flex-1 flex-row flex-wrap items-center gap-3">
-                <Button size={size}>
-                  <Text>Save</Text>
-                </Button>
-                <View class="w-32">
-                  <Input size={size} placeholder="Search" accessibilityLabel={`Search, ${size}`} />
+          {/* Hairlines of their own between the rows: a row's own edge would leave its content an odd height. */}
+          {sizes.map((size) => (
+            <>
+              <View class="h-px bg-border" />
+              <View class="min-h-16 flex-row flex-wrap content-center items-center gap-x-4 gap-y-3 px-5 py-3">
+                <Text class="w-10 font-mono text-xs text-foreground">{size}</Text>
+                <Text class="w-20 font-mono text-xs tabular-nums text-foreground">{formatValue(`control-height-${size}`)}</Text>
+                <Text class="w-20 font-mono text-xs tabular-nums text-muted-foreground">{formatValue(`control-height-touch-${size}`)}</Text>
+                <View class="min-w-[240px] flex-1 flex-row flex-wrap items-center gap-3">
+                  <Button size={size}>
+                    <Text>Save</Text>
+                  </Button>
+                  <View class="w-32">
+                    <Input size={size} placeholder="Search" accessibilityLabel={`Search, ${size}`} />
+                  </View>
+                  <Checkbox size={size} checked={checked()} onChange={(e) => checked.set(e.checked)} accessibilityLabel={`Checkbox, ${size}`} />
+                  <Switch size={size} checked={on()} onChange={(e) => on.set(e.checked)} accessibilityLabel={`Switch, ${size}`} />
                 </View>
-                <Checkbox size={size} checked={checked()} onChange={(e) => checked.set(e.checked)} accessibilityLabel={`Checkbox, ${size}`} />
-                <Switch size={size} checked={on()} onChange={(e) => on.set(e.checked)} accessibilityLabel={`Switch, ${size}`} />
               </View>
-            </View>
+            </>
           ))}
         </View>
       </Section>
@@ -122,11 +126,16 @@ export function SizesPage() {
       <Section title="Lines, focus and states">
         <View class="rounded-xl border border-border">
           {lines.map((l, i) => (
-            <View class={`h-12 flex-row items-center gap-4 px-5 ${i > 0 ? "border-t border-border" : ""}`}>
-              <Text class="w-40 font-mono text-xs text-foreground">{l.name}</Text>
-              <Text class="flex-1 text-sm text-muted-foreground">{l.note}</Text>
-              <Text class="font-mono text-xs tabular-nums text-foreground">{formatValue(l.name)}</Text>
-            </View>
+            <>
+              <If when={i > 0}>
+                <View class="h-px bg-border" />
+              </If>
+              <View class="h-12 flex-row items-center gap-4 px-5">
+                <Text class="w-40 font-mono text-xs text-foreground">{l.name}</Text>
+                <Text class="flex-1 text-sm text-muted-foreground">{l.note}</Text>
+                <Text class="font-mono text-xs tabular-nums text-foreground">{formatValue(l.name)}</Text>
+              </View>
+            </>
           ))}
         </View>
       </Section>
