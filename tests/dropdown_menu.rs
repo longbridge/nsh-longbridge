@@ -621,6 +621,44 @@ fn popup_of(app: &Headless) -> NodeId {
     }
 }
 
+/// A `sm` menu a Rust app makes, with a submenu whose trigger it passes as
+/// the submenu's slot content.
+#[component]
+fn SmallSubs() -> impl IntoElement {
+    view().child(
+        dropdown_menu()
+            .size(Size::Sm)
+            .default_open(true)
+            .trigger(button().child("Open"))
+            .child(dropdown_menu_item().icon(IconName::User).child("Profile"))
+            .child(
+                dropdown_menu_sub()
+                    .trigger(
+                        dropdown_menu_sub_trigger()
+                            .icon(IconName::User)
+                            .child("Share"),
+                    )
+                    .child(dropdown_menu_item().child("Email")),
+            ),
+    )
+}
+
+/// From Rust, a submenu's trigger takes the menu's size as the items do:
+/// its row as tall as theirs and its icon as large (the menu's context
+/// reaches slot content where the submenu places it).
+#[test]
+fn from_rust_a_sub_trigger_takes_the_menus_size() {
+    let app = start::<SmallSubs>(true);
+    let item = "role:menuitem[Profile]";
+    let trigger = &sub_row("Share");
+    assert_eq!(common::size(&app, item).1, 24.0);
+    assert_eq!(common::size(&app, trigger).1, 24.0);
+    let icon =
+        |selector: &str| common::size(&app, &format!("view:{}", leading_icon(&app, selector)));
+    assert_eq!(icon(item), (14.0, 14.0));
+    assert_eq!(icon(trigger), (14.0, 14.0));
+}
+
 /// A small menu and a large one.
 #[component]
 fn Sizes() -> impl IntoElement {
