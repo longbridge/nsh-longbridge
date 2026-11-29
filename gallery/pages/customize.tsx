@@ -25,7 +25,7 @@ import {
   themeJson,
 } from "../theme";
 import { ColorEdit } from "../ui/color-edit";
-import { Check, Copy, Glyph, RotateCcw } from "../ui/icons";
+import { Glyph, RotateCcw } from "../ui/icons";
 import { NotificationsCard, PlanCard } from "../ui/showcase";
 import { Code as Source } from "../ui/code";
 import { DISPLAY, gutter, site } from "../ui/site";
@@ -66,8 +66,7 @@ const changes = () => (editCount() === 0 ? "No changes" : `${editCount()} ${edit
 
 function CopyButton(props: { size?: "sm" | "md"; class?: string }) {
   return (
-    <Button size={props.size ?? "sm"} class={props.class} onPress={copyTheme}>
-      <Glyph icon={copied() ? Check : Copy} size={14} />
+    <Button size={props.size ?? "sm"} class={props.class} icon={copied() ? "check" : "copy"} onPress={copyTheme}>
       <Text>{copied() ? "Copied" : "Copy theme"}</Text>
     </Button>
   );
@@ -422,8 +421,7 @@ function Export() {
             <Button size="xs" variant="ghost" disabled={editCount() === 0} onPress={resetAll}>
               <Text>Reset</Text>
             </Button>
-            <Button size="xs" variant="outline" onPress={copyTheme}>
-              <Glyph icon={copied() ? Check : Copy} size={12} />
+            <Button size="xs" variant="outline" icon={copied() ? "check" : "copy"} onPress={copyTheme}>
               <Text>{copied() ? "Copied" : "Copy"}</Text>
             </Button>
           </View>

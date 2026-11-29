@@ -23,7 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "nsh-longbridge";
-import { ChartColumn, Check, FileText, LayoutDashboard, Package, Settings, Users } from "nsh-icon-lucide";
+import { ChartColumn, Check, FileText, LayoutDashboard, Package, Users } from "nsh-icon-lucide";
 import { scheme } from "../theme";
 import { presetLabel, PresetSwatches } from "./theme-picker";
 import { Glyph } from "./icons";
@@ -87,8 +87,7 @@ function Sidebar() {
       </View>
       <View class="flex-1" />
       <View class="gap-0.5 px-2 pb-2">
-        <Button size="sm" variant="ghost" class="w-full justify-start px-2" labelClass="font-normal">
-          <Glyph icon={Settings} size={15} class="text-muted-foreground" />
+        <Button size="sm" variant="ghost" class="w-full justify-start px-2" labelClass="font-normal" icon="settings" iconClass="text-muted-foreground">
           <Text>Settings</Text>
         </Button>
       </View>
