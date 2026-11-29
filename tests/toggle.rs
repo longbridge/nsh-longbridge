@@ -16,7 +16,7 @@ use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, ViewStyle, prelude::*};
 use nsh_longbridge::{
     IconName, ScopeTokens, Size, ToggleVariant,
-    components::toggle::{TOGGLE_HOVER, TOGGLE_PRESSED},
+    components::toggle::{TOGGLE_HOVER, TOGGLE_OUTLINE_HOVER, TOGGLE_PRESSED},
     icon, theme_scope, toggle,
 };
 use nsh_testing::Headless;
@@ -145,6 +145,23 @@ fn the_pointer_over_an_off_toggle_shows_the_hover_fill() {
     app.hover("role:button[Bold]").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert_eq!(fill(&app, "role:button[Bold]"), light(TOGGLE_HOVER));
+}
+
+/// Off under the pointer reads lighter than on, in both variants: the
+/// hover fills are `muted` / `accent` at 50 %, and the on fill is `accent`,
+/// which every preset gives `muted`'s value.
+#[test]
+fn an_off_toggle_under_the_pointer_does_not_look_on() {
+    let mut app = start::<Toggles>(true);
+    for name in ["Bold", "Italic"] {
+        app.hover(&format!("role:button[{name}]")).unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        let hover = fill(&app, &format!("role:button[{name}]"));
+        assert!(hover.is_some(), "{name}: a hover fill");
+        assert_ne!(hover, light(TOGGLE_PRESSED), "{name}");
+    }
+    assert_eq!(light(TOGGLE_HOVER).map(|c| c & 0xff), Some(0x80));
+    assert_eq!(light(TOGGLE_OUTLINE_HOVER).map(|c| c & 0xff), Some(0x80));
 }
 
 #[test]

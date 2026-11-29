@@ -53,8 +53,10 @@ tokens! {
     TOGGLE_PADDING_X_LG: Length = "toggle-padding-x-lg" => |t| t.length(SPACING) * 2.5,
     /// The text and icons while off.
     TOGGLE_FOREGROUND: Color = "toggle-foreground" => |t| t.color(FOREGROUND),
-    /// The fill under the pointer while off (`default` variant).
-    TOGGLE_HOVER: Color = "toggle-hover" => |t| t.color(MUTED),
+    /// The fill under the pointer while off (`default` variant): `muted`
+    /// at 50 %, lighter than the fill while on (`accent`, which every preset
+    /// gives `muted`'s value), so hover never reads as on.
+    TOGGLE_HOVER: Color = "toggle-hover" => |t| t.color(MUTED).opacity(0.5),
     /// The text under the pointer while off (`default` variant).
     TOGGLE_HOVER_FOREGROUND: Color = "toggle-hover-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// The fill while on.
@@ -63,8 +65,9 @@ tokens! {
     TOGGLE_PRESSED_FOREGROUND: Color = "toggle-pressed-foreground" => |t| t.color(ACCENT_FOREGROUND),
     /// The `outline` variant's edge.
     TOGGLE_OUTLINE_BORDER: Color = "toggle-outline-border" => |t| t.color(INPUT),
-    /// The fill under the pointer while off (`outline` variant).
-    TOGGLE_OUTLINE_HOVER: Color = "toggle-outline-hover" => |t| t.color(ACCENT),
+    /// The fill under the pointer while off (`outline` variant): `accent`
+    /// at 50 %, lighter than the fill while on, so hover never reads as on.
+    TOGGLE_OUTLINE_HOVER: Color = "toggle-outline-hover" => |t| t.color(ACCENT).opacity(0.5),
     /// The text under the pointer while off (`outline` variant).
     TOGGLE_OUTLINE_HOVER_FOREGROUND: Color = "toggle-outline-hover-foreground" => |t| t.color(ACCENT_FOREGROUND),
     /// The `outline` variant's shadow level (1: `xs`; 0 for none).

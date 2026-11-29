@@ -89,16 +89,18 @@ library draws the press feedback).
 ## Variants and sizes
 
 A row, centered, its content on one line at `font-weight-medium`, corners `toggle-radius`. Under the pointer it takes
-a muted fill; on, the `accent` fill; the keyboard focus draws a ring; disabled, it is dimmed.
+`muted` at half strength; on, the full `accent` fill; the keyboard focus draws a ring; disabled, it is dimmed.
 
 ### Variants
 
 | `variant` | At rest | Hover (pointer) | Pressed (on) |
 |---|---|---|---|
-| `default` | No fill, text `toggle-foreground` | Fill `toggle-hover` (`muted`), text `toggle-hover-foreground` (`muted-foreground`) | Fill `toggle-pressed` (`accent`), text `toggle-pressed-foreground` (`accent-foreground`) |
-| `outline` | As `default`, and an edge `border-width` × `toggle-outline-border` (`input`), shadow tier `toggle-outline-shadow` (1, `xs`) | Fill `toggle-outline-hover` (`accent`), text `toggle-outline-hover-foreground` (`accent-foreground`) | As `default` |
+| `default` | No fill, text `toggle-foreground` | Fill `toggle-hover` (`muted` at 50 %), text `toggle-hover-foreground` (`muted-foreground`) | Fill `toggle-pressed` (`accent`), text `toggle-pressed-foreground` (`accent-foreground`) |
+| `outline` | As `default`, and an edge `border-width` × `toggle-outline-border` (`input`), shadow tier `toggle-outline-shadow` (1, `xs`) | Fill `toggle-outline-hover` (`accent` at 50 %), text `toggle-outline-hover-foreground` (`accent-foreground`) | As `default` |
 
 Pressed wins over hover, so an on toggle under the pointer keeps its pressed fill: the pointer never hides the value.
+The hover fills are their color at 50 %: `accent` and `muted` are the same color in every preset, and a full hover
+fill would make an off toggle under the pointer look on.
 Dark has no values of its own: it takes the same roles in their dark values.
 
 ### Sizes
@@ -170,12 +172,12 @@ Values are those of `nsh/base`'s default theme.
 | `toggle-padding-x-md` | length | `spacing × 2` | 8 |
 | `toggle-padding-x-lg` | length | `spacing × 2.5` | 10 |
 | `toggle-foreground` | color | `foreground` |  |
-| `toggle-hover` | color | `muted` |  |
+| `toggle-hover` | color | `muted × 50%` |  |
 | `toggle-hover-foreground` | color | `muted-foreground` |  |
 | `toggle-pressed` | color | `accent` |  |
 | `toggle-pressed-foreground` | color | `accent-foreground` |  |
 | `toggle-outline-border` | color | `input` |  |
-| `toggle-outline-hover` | color | `accent` |  |
+| `toggle-outline-hover` | color | `accent × 50%` |  |
 | `toggle-outline-hover-foreground` | color | `accent-foreground` |  |
 | `toggle-outline-shadow` | number | `1` | 1 |
 | `toggle-border-focus` | color | `ring` |  |
