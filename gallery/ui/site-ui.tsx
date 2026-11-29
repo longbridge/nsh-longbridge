@@ -35,7 +35,7 @@ export function SiteButton(props: {
         borderColor: primary() ? s().solid : s().border,
         backgroundColor: primary() ? s().solid : s().raised,
         boxShadow: primary() ? "inset 0 1px 0 #ffffff1f, 0 1px 2px #0000001f" : s().raisedShadow,
-        cursor: "default",
+        cursor: props.role === "link" ? "pointer" : "default",
       }}
       hoverStyle={primary() ? { backgroundColor: s().solidHover, borderColor: s().solidHover } : { backgroundColor: s().card }}
       role={props.role ?? "button"}

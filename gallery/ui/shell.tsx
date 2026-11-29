@@ -59,7 +59,7 @@ function Project(props: { name: string; line: string; label?: string; current?: 
   return (
     <View
       class="flex-row items-center gap-3 rounded-lg px-2.5 py-2"
-      style={{ backgroundColor: props.current ? site().hover : undefined, cursor: "default" }}
+      style={{ backgroundColor: props.current ? site().hover : undefined, cursor: "pointer" }}
       hoverStyle={{ backgroundColor: site().hover }}
       role="link"
       accessibilityLabel={props.label ?? props.name}
@@ -92,7 +92,8 @@ function BrandMenu() {
     <View class="flex-row items-center">
       <View
         class="h-8 flex-row items-center"
-        style={{ paddingHorizontal: 8, borderRadius: 9, cursor: "default" }}
+        style={{ paddingHorizontal: 8, borderRadius: 8, cursor: "pointer" }}
+        hoverStyle={{ backgroundColor: site().hover }}
         role="link"
         accessibilityLabel="NSH, nsh.dev"
         onPress={() => openUrl(NSH_SITE)}
@@ -112,7 +113,7 @@ function BrandMenu() {
         trigger={
           <View
             class="h-8 flex-row items-center"
-            style={{ gap: 8, paddingLeft: 8, paddingRight: 7, borderRadius: 9, cursor: "default", backgroundColor: open() ? site().hover : undefined }}
+            style={{ gap: 8, paddingLeft: 8, paddingRight: 7, borderRadius: 8, cursor: "default", backgroundColor: open() ? site().hover : undefined }}
             hoverStyle={{ backgroundColor: site().hover }}
             role="button"
             accessibilityLabel={`${PRODUCT}, other projects`}
@@ -191,7 +192,7 @@ function ThemeMenu(props: { iconOnly?: boolean }) {
       <View style={{ height: 1, backgroundColor: s().line }} />
       <View
         class="h-11 flex-row items-center justify-between px-5"
-        style={{ cursor: "default" }}
+        style={{ cursor: "pointer" }}
         hoverStyle={{ backgroundColor: s().hover }}
         role="link"
         accessibilityLabel="Open the theme studio"

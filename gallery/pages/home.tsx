@@ -298,7 +298,7 @@ function Components() {
                 {g.pages.map((p) => (
                   <Text
                     class="py-1"
-                    style={{ color: site().ink, fontSize: 14.5, cursor: "default" }}
+                    style={{ color: site().ink, fontSize: 14.5, cursor: "pointer" }}
                     hoverStyle={{ color: site().muted }}
                     role="link"
                     accessibilityHint={about[p.id]?.[1]}
@@ -321,7 +321,7 @@ function Components() {
 function FooterLink(props: { label: string; onPress: () => void }) {
   return (
     <Text
-      style={{ color: site().muted, fontSize: 13.5, cursor: "default" }}
+      style={{ color: site().muted, fontSize: 13.5, cursor: "pointer" }}
       hoverStyle={{ color: site().ink }}
       role="link"
       onPress={props.onPress}
