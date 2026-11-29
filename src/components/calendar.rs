@@ -367,14 +367,22 @@ pub(crate) fn look(t: Theme, config: LookConfig) -> Look {
     let header_style = bound_style(move || {
         // Previous and Next at the ends, as wide as a cell; the toggles (or
         // one title per month) share the rest, so the two toggles meet in
-        // the middle and each title is over its month.
+        // the middle and each title is over its month. The header adds
+        // nothing to the calendar's width (none of its own, at least the
+        // calendar's) and its shares start at 0, not at their content: it
+        // never widens the calendar past its days, which made every
+        // column wider than a cell, on fractional points. A toggle wider
+        // than its share (a compact theme's small calendar) runs into the
+        // gap beside it.
         let n = months.get().max(1);
         let columns = if n == 1 {
-            "auto 1fr 1fr auto".to_string()
+            "auto minmax(0, 1fr) minmax(0, 1fr) auto".to_string()
         } else {
-            format!("auto repeat({n}, 1fr) auto")
+            format!("auto repeat({n}, minmax(0, 1fr)) auto")
         };
         let look = StyleRefinement::default()
+            .w(px(0.0))
+            .min_w(Length::Definite(relative(1.0)))
             .grid()
             .grid_template_columns(SharedString::from(columns))
             .items_center()
@@ -661,12 +669,26 @@ fn content(
 /// ghost button a cell tall; the month's toggle sits at the end of its
 /// column, the year's at the start, so they meet in the middle. A short
 /// name keeps the header within seven cells whatever the month, so the
-/// calendar keeps its width as it turns.
+/// calendar keeps its width as it turns. Smaller calendars take smaller
+/// toggles (the size's type and icon, at most the caption's, and 4 at the
+/// start at `xs`), which keeps the header within seven of their cells too:
+/// a wider header widened every column past a cell.
 fn toggle(t: Theme, entry: &CalendarEntry, size: Memo<Size>) -> View {
     let month = entry.kind == CalendarItemKind::MonthToggle;
     let value = entry.value;
     let cell = move || t.length(cell_size_token(size.get()));
-    let font_size = move || t.length(CALENDAR_CAPTION_FONT_SIZE);
+    let font_size = move || {
+        t.length(CALENDAR_CAPTION_FONT_SIZE)
+            .min(t.length(font_size_token(size.get())))
+    };
+    let icon_side = move || px(14.0).min(t.length(icon_size_token(size.get())));
+    let start = move || {
+        if size.get() == Size::Xs {
+            t.length(SPACING)
+        } else {
+            t.length(SPACING) * 2.0
+        }
+    };
     let label = move || -> SharedString {
         if month {
             labels::text(Label::month_short(value.max(1) as u32))
@@ -679,7 +701,7 @@ fn toggle(t: Theme, entry: &CalendarEntry, size: Memo<Size>) -> View {
         .items_center()
         .gap(move || t.length(SPACING))
         .h(cell)
-        .pl(move || t.length(SPACING) * 2.0)
+        .pl(start)
         .pr(move || t.length(SPACING))
         .rounded(move || t.length(BUTTON_RADIUS))
         .text_size(font_size)
@@ -695,7 +717,7 @@ fn toggle(t: Theme, entry: &CalendarEntry, size: Memo<Size>) -> View {
         .app_class(move || Some(toggle_class(t)))
         .child(text(label))
         .child(
-            icon_view(t, || IconName::ChevronDown, || px(14.0))
+            icon_view(t, || IconName::ChevronDown, icon_side)
                 .text_color(move || t.color(CALENDAR_WEEKDAY_FOREGROUND)),
         );
     if month {
