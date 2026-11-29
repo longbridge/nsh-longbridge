@@ -10,7 +10,10 @@ use nsh_core::{
 };
 
 use crate::{
-    components::label::{LABEL_FONT_WEIGHT, LABEL_FOREGROUND},
+    components::{
+        label::{LABEL_FONT_WEIGHT, LABEL_FOREGROUND},
+        table,
+    },
     foundation::{
         choice::{choice_hit_slop, choice_label, choice_offset},
         field::{self, Joined, Kind},
@@ -152,6 +155,10 @@ impl SwitchApi {
 #[component(methods = SwitchApi)]
 pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
     provide_text_color();
+    // In a `TableHead` / `TableCell`: the cell places it as it is, centered
+    // on the row (in the cell's text it would sit on the baseline), and keeps
+    // its padding (a switch is often the row's last cell).
+    table::register_cell_block();
     let t = theme();
     let size = move || props.size.get();
     let checked = props.checked;
