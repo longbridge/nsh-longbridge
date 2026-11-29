@@ -500,6 +500,12 @@ pub(crate) fn root(
     let close_on_escape = p.close_on_escape;
     let children = p.children;
     view()
+        // Pointers going down on the trigger or inside it (a `Button` there
+        // takes the press itself), heard here, around the trigger slot: in
+        // the nsh releases apps build with (0.7.0), a slot filled from TSX
+        // hears no touches until it is placed again, so the first press
+        // would find none.
+        .on_touch(move |e: &TouchEvent| down.hear(e))
         .child(p.trigger.place(move |trigger| {
             let change = trigger_change.clone();
             trigger
@@ -508,9 +514,6 @@ pub(crate) fn root(
                     has_popup: true,
                     ..AccessibilityState::default()
                 })
-                // Pointers going down on the trigger or inside it (a
-                // `Button` there takes the press itself).
-                .on_touch(move |e: &TouchEvent| down.hear(e))
                 .on_press(move || {
                     if one.first() {
                         press();
