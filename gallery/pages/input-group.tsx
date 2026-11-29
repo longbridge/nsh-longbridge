@@ -131,7 +131,7 @@ export function InputGroupPage() {
                   <Input placeholder="Min" keyboardType="decimal-pad" accessibilityLabel="Lowest price in dollars" />
                 </InputGroup>
               </View>
-              <Text class="text-sm text-muted-foreground">to</Text>
+              <Text class="w-4 text-center text-sm text-muted-foreground">to</Text>
               <View class="flex-1">
                 <InputGroup>
                   <InputGroupAddon>
