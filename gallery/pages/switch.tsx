@@ -73,7 +73,7 @@ function SettingsDemo() {
           </If>
           <View class="flex-row items-center gap-6 p-4">
             <View class="flex-1 gap-1">
-              <View class="flex-row items-center gap-2">
+              <View class="h-5 flex-row items-center gap-2">
                 <Text class="text-sm font-medium text-card-foreground">{s.title}</Text>
                 <If when={s.id === "beta"}>
                   <Badge variant="outline">

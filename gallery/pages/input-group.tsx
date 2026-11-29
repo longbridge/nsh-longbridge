@@ -131,7 +131,7 @@ export function InputGroupPage() {
                   <Input placeholder="Min" keyboardType="decimal-pad" accessibilityLabel="Lowest price in dollars" />
                 </InputGroup>
               </View>
-              <Text class="text-sm text-muted-foreground">to</Text>
+              <Text class="w-4 text-center text-sm text-muted-foreground">to</Text>
               <View class="flex-1">
                 <InputGroup>
                   <InputGroupAddon>
@@ -230,12 +230,12 @@ export function InputGroupPage() {
   );
 }
 
-/** A sign-up form: an email with its icon, a password with its eye and a hint, in Fields. */
+/** A sign-up form: an email with its icon, a password with its eye and a hint, in Fields 16 apart, the action 24 below. */
 function SignUp() {
   const password = signal("");
   const short = () => password().length > 0 && password().length < 8;
   return (
-    <View class="w-full max-w-[380px] gap-5">
+    <View class="w-full max-w-[380px] gap-4">
       <Field>
         <FieldLabel>
           <Text>Email</Text>
@@ -279,7 +279,7 @@ function SignUp() {
           </FieldDescription>
         )}
       </Field>
-      <Button disabled={password().length < 8}>
+      <Button class="mt-2" disabled={password().length < 8}>
         <Text>Create account</Text>
       </Button>
     </View>
@@ -289,7 +289,7 @@ function SignUp() {
 function ShownPassword() {
   const shown = signal(true);
   return (
-    <View class="w-full max-w-72 gap-2">
+    <View class="w-full max-w-72 gap-1">
       <InputGroup>
         <Input masked defaultValue="correct horse" accessibilityLabel="Password, shown" />
         <InputGroupAddon align="inlineEnd">
@@ -360,7 +360,7 @@ function UserName() {
     timer = setTimeout(() => checking.set(false), 900);
   };
   return (
-    <View class="w-full max-w-72 gap-2">
+    <View class="w-full max-w-72 gap-1">
       <InputGroup>
         <InputGroupAddon>
           <Text>@</Text>
@@ -416,24 +416,26 @@ function StateGroup(props: { label: string; note: string; value: string; invalid
   return (
     <View class="flex-1 min-w-56 gap-2">
       <Text class="text-sm font-medium text-foreground">{props.label}</Text>
-      <InputGroup>
-        <InputGroupAddon>
-          <Icon name="search" />
-        </InputGroupAddon>
-        <Input
-          defaultValue={props.value}
-          invalid={props.invalid}
-          readonly={props.readonly}
-          disabled={props.disabled}
-          accessibilityLabel={props.label}
-        />
-        <InputGroupAddon align="inlineEnd">
-          <InputGroupButton icon="copy" accessibilityLabel={`Copy, ${props.label}`}>
-            <Text>Copy</Text>
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <Text class={`text-xs ${props.invalid ? "text-destructive" : "text-muted-foreground"}`}>{props.note}</Text>
+      <View class="gap-1">
+        <InputGroup>
+          <InputGroupAddon>
+            <Icon name="search" />
+          </InputGroupAddon>
+          <Input
+            defaultValue={props.value}
+            invalid={props.invalid}
+            readonly={props.readonly}
+            disabled={props.disabled}
+            accessibilityLabel={props.label}
+          />
+          <InputGroupAddon align="inlineEnd">
+            <InputGroupButton icon="copy" accessibilityLabel={`Copy, ${props.label}`}>
+              <Text>Copy</Text>
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        <Text class={`text-xs ${props.invalid ? "text-destructive" : "text-muted-foreground"}`}>{props.note}</Text>
+      </View>
     </View>
   );
 }

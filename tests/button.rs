@@ -4,7 +4,10 @@
 
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{ButtonVariant, IconName, ScopeTokens, Size, button, theme_scope};
+use nsh_longbridge::{
+    ButtonVariant, IconName, ScopeTokens, Size, button, table, table_body, table_cell, table_row,
+    theme_scope,
+};
 use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -207,4 +210,40 @@ fn a_scope_primary_reaches_the_default_fill() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, "role:button[Inside]"), blue);
     assert_ne!(fill(&app, "role:button[Outside]"), blue);
+}
+
+/// A table row: a name, and a button in a cell of its own width.
+#[component]
+fn InATable() -> impl IntoElement {
+    view().w(px(400.0)).child(
+        table().accessibility_label("Members").child(
+            table_body().child(
+                table_row().child(table_cell().child("Ada")).child(
+                    table_cell()
+                        .test_id("cell")
+                        .app_class(Some("flex-none".into()))
+                        .child(button().size(Size::Sm).child("Remove")),
+                ),
+            ),
+        ),
+    )
+}
+
+/// A button in a `TableCell` is centered on the row (in the cell's text it
+/// stood on the baseline, 2.5 high), the cell's padding kept on both sides.
+#[test]
+fn a_button_in_a_table_cell_is_centered_on_the_row() {
+    let app = start::<InATable>(true);
+    let at = |selector: &str| app.screen().layout(selector).unwrap().unwrap().bounds;
+    let cell = at("id:cell");
+    let root = at("role:button[Remove]");
+    let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!(
+        (middle(root) - middle(cell)).abs() <= 0.5,
+        "centered: {root:?} in {cell:?}"
+    );
+    let start_pad = root.origin.x.0 - cell.origin.x.0;
+    let end_pad = cell.origin.x.0 + cell.size.width.0 - (root.origin.x.0 + root.size.width.0);
+    assert!(start_pad > 0.0, "start padding kept");
+    assert_eq!(start_pad, end_pad, "end padding kept");
 }
