@@ -390,7 +390,8 @@ const nshJson = `{
 function Step(props: { n: string; children?: JSX.Element }) {
   return (
     <View class="flex-row gap-4">
-      <Text class="w-5 pt-px font-mono text-xs" style={{ color: site().citrus }}>{props.n}</Text>
+      {/* On the step's first line (`text-sm leading-6`): the same line, 1.5 lower, sets the 12-point figures on the 14-point text's baseline. */}
+      <Text class="w-5 font-mono text-xs leading-6" style={{ color: site().citrus, paddingTop: 1.5 }}>{props.n}</Text>
       <View class="flex-1 min-w-0 gap-3">{props.children}</View>
     </View>
   );
