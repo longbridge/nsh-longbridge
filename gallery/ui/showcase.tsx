@@ -444,7 +444,7 @@ export function RevenueCard(props: { class?: string } = {}) {
         <CardDescription>
           <Text>Total revenue</Text>
         </CardDescription>
-        <CardTitle class="text-2xl tabular-nums">
+        <CardTitle class="text-2xl leading-none tabular-nums">
           <Text>$15,231.89</Text>
         </CardTitle>
         <CardAction>
