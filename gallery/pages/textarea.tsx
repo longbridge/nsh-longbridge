@@ -50,14 +50,16 @@ export function TextareaPage() {
                 <Label disabled={s.disabled}>
                   <Text>{s.label}</Text>
                 </Label>
-                <Textarea
-                  defaultValue={s.value}
-                  invalid={s.invalid}
-                  readonly={s.readonly}
-                  disabled={s.disabled}
-                  accessibilityLabel={s.label}
-                />
-                <Text class={`text-xs ${s.invalid ? "text-destructive" : "text-muted-foreground"}`}>{s.note}</Text>
+                <View class="gap-1">
+                  <Textarea
+                    defaultValue={s.value}
+                    invalid={s.invalid}
+                    readonly={s.readonly}
+                    disabled={s.disabled}
+                    accessibilityLabel={s.label}
+                  />
+                  <Text class={`text-xs ${s.invalid ? "text-destructive" : "text-muted-foreground"}`}>{s.note}</Text>
+                </View>
               </View>
             ))}
           </View>
@@ -106,7 +108,7 @@ function FeedbackForm() {
         <Label htmlFor={field()}>
           <Text>Feedback</Text>
         </Label>
-        <View class="flex-row flex-wrap gap-1.5">
+        <View class="flex-row flex-wrap gap-1">
           {["Bug", "Idea", "Question"].map((t) => (
             <Button size="xs" variant={topic() === t ? "secondary" : "ghost"} onPress={() => topic.set(t)}>
               <Text>{t}</Text>

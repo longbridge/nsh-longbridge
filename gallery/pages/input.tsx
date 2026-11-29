@@ -116,23 +116,28 @@ function StateField(props: (typeof states)[number]) {
       <Label htmlFor={field()} disabled={props.disabled}>
         <Text>{props.label}</Text>
       </Label>
-      <Input
-        ref={field}
-        placeholder={props.placeholder}
-        defaultValue={props.value}
-        invalid={props.invalid}
-        readonly={props.readonly}
-        disabled={props.disabled}
-        accessibilityLabel={props.label}
-      />
-      <Text class={`text-xs ${props.invalid ? "text-destructive" : "text-muted-foreground"}`}>
-        {props.invalid ? "Enter a whole address, with a domain." : props.note}
-      </Text>
+      <View class="gap-1">
+        <Input
+          ref={field}
+          placeholder={props.placeholder}
+          defaultValue={props.value}
+          invalid={props.invalid}
+          readonly={props.readonly}
+          disabled={props.disabled}
+          accessibilityLabel={props.label}
+        />
+        <Text class={`text-xs ${props.invalid ? "text-destructive" : "text-muted-foreground"}`}>
+          {props.invalid ? "Enter a whole address, with a domain." : props.note}
+        </Text>
+      </View>
     </View>
   );
 }
 
-/** A profile form: labels pressed focus their fields; the email checks itself as it is typed. */
+/**
+ * A profile form, spaced as `Field`s are (label → field 8, field → its note 4, fields 16 apart): labels pressed
+ * focus their fields; the email checks itself as it is typed.
+ */
 function ProfileForm() {
   const name = signal<InputRef>();
   const email = signal<InputRef>();
@@ -140,7 +145,7 @@ function ProfileForm() {
   const address = signal("ada@");
   const invalid = () => address().length > 0 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address());
   return (
-    <View class="w-full max-w-[400px] gap-5">
+    <View class="w-full max-w-[400px] gap-4">
       <View class="gap-2">
         <Label htmlFor={name()}>
           <Text>Name</Text>
@@ -151,19 +156,21 @@ function ProfileForm() {
         <Label htmlFor={email()}>
           <Text>Email</Text>
         </Label>
-        <Input
-          ref={email}
-          value={address()}
-          onChange={(e) => address.set(e.value)}
-          invalid={invalid()}
-          keyboardType="email-address"
-          autoComplete="email"
-          autoCapitalize="none"
-          accessibilityLabel="Email"
-        />
-        <Text class={`text-xs ${invalid() ? "text-destructive" : "text-muted-foreground"}`}>
-          {invalid() ? "Finish the address: it turns valid as you type." : "We send receipts here."}
-        </Text>
+        <View class="gap-1">
+          <Input
+            ref={email}
+            value={address()}
+            onChange={(e) => address.set(e.value)}
+            invalid={invalid()}
+            keyboardType="email-address"
+            autoComplete="email"
+            autoCapitalize="none"
+            accessibilityLabel="Email"
+          />
+          <Text class={`text-xs ${invalid() ? "text-destructive" : "text-muted-foreground"}`}>
+            {invalid() ? "Finish the address: it turns valid as you type." : "We send receipts here."}
+          </Text>
+        </View>
       </View>
       <View class="gap-2">
         <Label htmlFor={site()}>
@@ -171,7 +178,7 @@ function ProfileForm() {
         </Label>
         <Input ref={site} placeholder="https://" keyboardType="url" autoCapitalize="none" accessibilityLabel="Website" />
       </View>
-      <View class="flex-row justify-end gap-2 pt-1">
+      <View class="flex-row justify-end gap-2 pt-2">
         <Button variant="ghost">
           <Text>Cancel</Text>
         </Button>
