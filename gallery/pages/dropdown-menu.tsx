@@ -320,10 +320,10 @@ function FileRow(props: { name: string; note: string; last: boolean }) {
         align="end"
         trigger={<Button variant="ghost" size="sm" iconOnly icon="ellipsis" accessibilityLabel={`Actions for ${props.name}`} />}
       >
-        <DropdownMenuItem>
+        <DropdownMenuItem inset>
           <Text>Rename</Text>
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem inset>
           <Text>Duplicate</Text>
           <DropdownMenuShortcut>
             <Text>{keymap.label("mod+d")}</Text>
