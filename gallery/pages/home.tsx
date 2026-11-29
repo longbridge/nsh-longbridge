@@ -322,7 +322,8 @@ function FooterLink(props: { label: string; onPress: () => void }) {
   return (
     <Text
       class={`rounded-sm ${focusRing}`}
-      style={{ color: site().muted, fontSize: 13.5, cursor: "pointer" }}
+      // On the footer's line height (21, as its lines under the name): the links share the name's baseline beside them.
+      style={{ color: site().muted, fontSize: 13.5, lineHeight: 21, cursor: "pointer" }}
       hoverStyle={{ color: site().ink }}
       role="link"
       onPress={props.onPress}
