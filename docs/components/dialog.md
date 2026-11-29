@@ -252,7 +252,7 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 - No `variant`: one look.
 - No `size`: the panel is as wide as `dialog-max-width` (512, `sm:max-w-lg`) and no wider than the window
   less `dialog-margin` on each side (`max-w-[calc(100%-2rem)]`). A wider or narrower dialog sets a width on
-  `DialogContent` (`class="max-w-[640px]"`, `class="max-w-[425px]"`).
+  `DialogContent` (`class="max-w-[640px]"`, `class="max-w-md"`).
 
 ### Look
 
@@ -394,7 +394,7 @@ const nameField = signal<InputRef>(); // read by the Label above it: kept in a s
 
 // Uncontrolled, opened by its trigger.
 <Dialog trigger={<Button variant="outline">Edit profile</Button>}>
-  <DialogContent class="max-w-[425px]">
+  <DialogContent class="max-w-md">
     <DialogHeader>
       <DialogTitle>Edit profile</DialogTitle>
       <DialogDescription>Make changes to your profile here. Click save when you're done.</DialogDescription>

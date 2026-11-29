@@ -44,8 +44,10 @@ tokens! {
     BADGE_RADIUS: Length = "badge-radius" => |t| t.px(9999.0),
     /// The horizontal padding (`px-2`).
     BADGE_PADDING_X: Length = "badge-padding-x" => |t| t.length(SPACING) * 2.0,
-    /// The vertical padding (`py-0.5`).
-    BADGE_PADDING_Y: Length = "badge-padding-y" => |t| t.length(SPACING) * 0.5,
+    /// The vertical padding (`py-px`): with the edge, 2 from the text to
+    /// the outer edge, and the badge (20) as tall as a line of `text-sm`
+    /// beside it, so it does not make that line taller.
+    BADGE_PADDING_Y: Length = "badge-padding-y" => |t| t.length(SPACING) * 0.25,
     /// The gap between an icon and the text.
     BADGE_GAP: Length = "badge-gap" => |t| t.length(SPACING),
     /// The text size.

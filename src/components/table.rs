@@ -309,6 +309,12 @@ pub fn TableRow(props: TableRowProps, _cx: Scope<NoEvent>) -> impl IntoElement {
 
 /// A row's classes: its height, its bottom edge (none on the last row of
 /// the body or the footer), its fill.
+///
+/// The edge is an inset shadow along the bottom, drawn over the fill and
+/// taking no room: the cells get the row's whole height, so a control of
+/// the table's size fits a row and what is centered on it lands on whole
+/// points (an edge in the layout, `border-b`, would leave a 32-point row
+/// 31 for its cells).
 fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> SharedString {
     let height = match group {
         Group::Header => t.length(head_height_token(size)),
@@ -321,13 +327,15 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
     } else {
         AdaptiveColor::TRANSPARENT
     };
-    let mut c = Classes::new()
+    let c = Classes::new()
         .push("flex-row items-stretch")
-        .length("", "min-h", height)
-        .length("", "border-b", t.length(BORDER_WIDTH))
-        .color("", "border", t.color(TABLE_BORDER))
-        .push_if(group != Group::Header, "last:border-b-0")
-        .color("", "bg", fill);
+        .length("", "min-h", height);
+    let mut c = bottom_edge(c, t);
+    if group != Group::Header {
+        // In the dark too: NSH ranks the `dark:` rules among themselves.
+        c = c.push("last:inset-shadow-none dark:last:inset-shadow-none");
+    }
+    let mut c = c.color("", "bg", fill);
     if group != Group::Header && pointer() {
         let hover = if selected {
             t.color(TABLE_ROW_SELECTED)
@@ -337,6 +345,21 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
         c = c.color("hover", "bg", hover);
     }
     c.build()
+}
+
+/// A row's bottom edge as an inset shadow (`inset-shadow-[0_-1px_0_…]`) in
+/// `table-border`, `border-width` thick, with its dark value.
+fn bottom_edge(c: Classes, t: Theme) -> Classes {
+    let width = (t.length(BORDER_WIDTH).0 * 1000.0).round() / 1000.0;
+    let color = t.color(TABLE_BORDER);
+    c.push(&format!(
+        "inset-shadow-[0_-{width}px_0_{}]",
+        color.light.to_hex()
+    ))
+    .push(&format!(
+        "dark:inset-shadow-[0_-{width}px_0_{}]",
+        color.dark.to_hex()
+    ))
 }
 
 /// The props of [`TableHead`] and [`TableCell`].
@@ -364,7 +387,7 @@ pub fn TableHead(props: TableCellProps, _cx: Scope<NoEvent>) -> impl IntoElement
     trigger::provide_holds_overlay(holds);
     base_table_head()
         .font_weight(medium(t))
-        .app_class(move || Some(cell_class(t, controls.get() > 0, true)))
+        .app_class(move || Some(cell_class(t, controls.get() > 0, holds.get(), true)))
         .children_each(props.children, move |child, _| {
             cell_content(holds, props.label_class, props.label_style, child)
         })
@@ -382,21 +405,31 @@ pub fn TableCell(props: TableCellProps, _cx: Scope<NoEvent>) -> impl IntoElement
     provide_context(Some(CellControls(controls, holds)));
     trigger::provide_holds_overlay(holds);
     base_table_cell()
-        .app_class(move || Some(cell_class(t, controls.get() > 0, false)))
+        .app_class(move || Some(cell_class(t, controls.get() > 0, holds.get(), false)))
         .children_each(props.children, move |child, _| {
             cell_content(holds, props.label_class, props.label_style, child)
         })
 }
 
 /// A cell's classes: an equal share of the row, its padding (none at the
-/// end beside a control), its content centered on the row at the start.
-fn cell_class(t: Theme, control: bool, head: bool) -> SharedString {
+/// end beside a control; none above and below while it holds a library
+/// control or block, so one of the table's size fits the row), its content
+/// centered on the row at the start.
+fn cell_class(t: Theme, control: bool, holds: bool, head: bool) -> SharedString {
     let x = t.length(TABLE_CELL_PADDING_X);
     let c = Classes::new()
         .push("flex-1 min-w-0 flex-col justify-center items-start")
         .length("", "pl", x)
         .length("", "pr", if control { px(0.0) } else { x })
-        .length("", "py", t.length(TABLE_CELL_PADDING_Y));
+        .length(
+            "",
+            "py",
+            if holds {
+                px(0.0)
+            } else {
+                t.length(TABLE_CELL_PADDING_Y)
+            },
+        );
     if head {
         c.color("", "text", t.color(TABLE_HEAD_FOREGROUND)).build()
     } else {

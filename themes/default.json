@@ -60,7 +60,7 @@
       "input-shadow": "1",
       "badge-radius": "9999px",
       "badge-padding-x": "calc(var(--spacing) * 2)",
-      "badge-padding-y": "calc(var(--spacing) * 0.5)",
+      "badge-padding-y": "calc(var(--spacing) * 0.25)",
       "badge-gap": "calc(var(--spacing))",
       "badge-font-size": "calc(var(--font-size-xs))",
       "button-radius": "calc(var(--radius-md))",

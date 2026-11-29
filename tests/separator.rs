@@ -1,10 +1,11 @@
 //! `Separator` in a headless engine: it spans its parent across, takes
-//! `separator-thickness`, stops stretching at an explicit length, is out of
+//! `separator-thickness`, stops stretching at an explicit length, sits on
+//! a row's middle with `self-center`, is out of
 //! the accessibility tree, and a scope's tokens reach it.
 
 mod common;
 
-use common::{css, fill, light, size, start};
+use common::{bounds, css, fill, light, size, start};
 use nsh_core::{geometry::Axis, prelude::*};
 use nsh_longbridge::{ScopeTokens, components::separator::SEPARATOR, separator, theme_scope};
 
@@ -31,6 +32,12 @@ fn Lines() -> impl IntoElement {
                         .test_id("short")
                         .orientation(Axis::Vertical)
                         .h(px(12.0)),
+                )
+                .child(
+                    separator()
+                        .test_id("centered")
+                        .orientation(Axis::Vertical)
+                        .app_class(Some("h-3 self-center".into())),
                 ),
         )
         .child(
@@ -55,6 +62,17 @@ fn a_separator_spans_its_parent() {
 fn an_explicit_length_stops_the_stretch() {
     let app = start::<Lines>(true);
     assert_eq!(size(&app, "id:short"), (1.0, 12.0));
+}
+
+/// uisweep invariant: the stretch is a class, so the app's class places a
+/// shorter line on the row's middle.
+#[test]
+fn a_shorter_line_with_self_center_sits_on_the_rows_middle() {
+    let app = start::<Lines>(true);
+    let line = bounds(&app, "id:centered");
+    let row = bounds(&app, "id:vertical");
+    assert_eq!((line.size.width.0, line.size.height.0), (1.0, 12.0));
+    assert_eq!(line.origin.y.0 - row.origin.y.0, 4.0, "{line:?} in {row:?}");
 }
 
 #[test]

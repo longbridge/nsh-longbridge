@@ -39,10 +39,10 @@ export function SeparatorPage() {
 
       <Section title="Lengths" description="It stretches across its parent: the column's width, the row's height. A length in class stops the stretch.">
         <Demos>
-          <Demo row label="Shorter than its row, with h-4">
+          <Demo row label="Shorter than its row, with h-4 self-center">
             <View class="h-8 flex-row items-center gap-3 rounded-md border border-border px-3">
               {formats.flatMap((f, i) => [
-                ...(i > 0 ? [<Separator orientation="vertical" class="h-4" />] : []),
+                ...(i > 0 ? [<Separator orientation="vertical" class="h-4 self-center" />] : []),
                 <Text class="text-sm text-foreground">{f}</Text>,
               ])}
             </View>
