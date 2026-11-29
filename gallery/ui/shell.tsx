@@ -276,8 +276,11 @@ function Header(props: { onMenu: () => void }) {
   const own = () => fullBleed(route());
   const fill = () => (own() ? site().ground : cssColor("background"));
   const edge = () => (own() ? site().line : cssColor("border"));
+  // The same inset at both ends (on macOS the start is beside the window's buttons): the brand's mark and GitHub's
+  // the same distance from the window's edges.
+  const inset = () => (narrow() ? 8 : compact() ? pagePadding() : 16);
   const content = () => (
-    <View class="flex-1 flex-row items-center justify-between gap-2 pr-3 sm:pr-5" style={{ paddingLeft: macos ? 8 : narrow() ? 8 : compact() ? pagePadding() : 16 }}>
+    <View class="flex-1 flex-row items-center justify-between gap-2" style={{ paddingLeft: macos ? 8 : inset(), paddingRight: inset() }}>
       <View class="flex-row items-center gap-1">
         <If when={compact()}>
           <Button variant="ghost" size="md" class="px-0 w-8" accessibilityLabel="Pages" onPress={props.onMenu}>
@@ -286,7 +289,7 @@ function Header(props: { onMenu: () => void }) {
         </If>
         <BrandMenu />
       </View>
-      <View class="flex-row items-center gap-1.5">
+      <View class="flex-row items-center gap-2">
         <ThemeMenu iconOnly={narrow()} />
         {narrow() ? <AppearanceMenu /> : <AppearanceSwitch />}
         <GitHubButton />
