@@ -69,19 +69,19 @@ With NSH 0.7.0, write a string child inside `<Text>` for now (`Button`'s G0).
 
 ### Look
 
-In classes: `inline-flex w-fit min-w-[22px] shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border
-border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap`, icons `size-3`.
+In classes: `inline-flex w-fit min-w-[20px] shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border
+border-transparent px-2 py-px text-xs font-medium whitespace-nowrap`, icons `size-3`.
 
 | | Value |
 |---|---|
 | Layout | A row, centered both ways, as wide as its content (`w-fit`: a column that stretches its children does not widen it, and a row's `items-center` still centers it), `shrink-0`, at most as wide as its parent (`max-w-full`); a width `class` goes over `w-fit` |
 | Border | `border-width` (1), colored per variant (transparent except `outline`: it keeps its room, so all variants are the same height) |
-| Padding | `badge-padding-x` (8) horizontally, `badge-padding-y` (2) vertically |
+| Padding | `badge-padding-x` (8) horizontally, `badge-padding-y` (1) vertically: with the border, the text is 2 from the outer edge |
 | Corners | `badge-radius` |
 | Text | `badge-font-size` (12), `font-weight-medium`, line height from the foundation's font size → line height (12 → 16, Tailwind's `text-xs`), one line |
 | Icons | 12 (the `xs` icon size the badge gives as context), colored as the text; `badge-gap` (4) between icon and text |
-| Height | 16 line height + 2 × 2 padding + 2 × 1 border = 22 |
-| Least width | Its height (22), as a class (`min-w-[22px]`, from the tokens) the app's `class` goes over: one character (a count) makes a circle, not a pill narrower than it is tall |
+| Height | 16 line height + 2 × 1 padding + 2 × 1 border = 20: a line of `text-sm` (14 / 20), so a badge beside text (a table cell, a list row, a card's description) does not make the line taller (`py-0.5`'s 22 did, by 2) |
+| Least width | Its height (20), as a class (`min-w-[20px]`, from the tokens) the app's `class` goes over: one character (a count) makes a circle, not a pill narrower than it is tall |
 
 Long text is truncated with an ellipsis (one line, as Rust's `number_of_lines(1)`) at the parent's width, rather than
 clipped (`overflow-hidden whitespace-nowrap`) with the badge overflowing a narrower parent. An ellipsis is the desktop
@@ -121,7 +121,7 @@ Values are those of `nsh/base`'s default theme.
 | `badge-outline-foreground` | color | `foreground` |  |
 | `badge-radius` | length | `9999` | 9999 |
 | `badge-padding-x` | length | `spacing × 2` | 8 |
-| `badge-padding-y` | length | `spacing × 0.5` | 2 |
+| `badge-padding-y` | length | `spacing × 0.25` | 1 |
 | `badge-gap` | length | `spacing` | 4 |
 | `badge-font-size` | length | `font-size-xs` | 12 |
 <!-- /tokens -->

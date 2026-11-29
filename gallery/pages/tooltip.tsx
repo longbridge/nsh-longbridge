@@ -136,7 +136,7 @@ export function TooltipPage() {
 /** An editor's toolbar: icon buttons named by their tooltips, the first held open while `shown`. */
 function Toolbar(props: { shown: boolean }) {
   return (
-    <View class="flex-row items-center gap-1 rounded-lg border border-border bg-background p-1 shadow-xs">
+    <View class="flex-row items-center gap-1 rounded-xl border border-border bg-background p-1 shadow-xs">
       {tools.map((t, i) => (
         <Button
           variant="ghost"

@@ -155,6 +155,36 @@ fn an_id_changes_a_toast_in_place() {
     assert!(!app.shows("Uploading"), "one toast, changed");
 }
 
+/// A loading toast changed in place to another kind shows that kind's icon
+/// upright: the spinner's turn goes with the spinner, rather than leaving
+/// the new icon at the angle it stopped at.
+#[test]
+fn a_loading_toast_changed_in_place_stops_turning() {
+    let mut app = start::<Upload>(true);
+    let styles = common::watch_styles(&mut app);
+    let turning = |app: &Headless| {
+        let styles = styles.lock().unwrap();
+        app.screen()
+            .layout_nodes()
+            .iter()
+            .filter(|n| {
+                styles.get(&n.id).is_some_and(|s| {
+                    s.transform
+                        .ops()
+                        .iter()
+                        .any(|op| op.kind == nsh_core::TransformKind::Rotate)
+                })
+            })
+            .count()
+    };
+    show(&mut app);
+    assert!(app.shows("Uploading"));
+    assert_eq!(turning(&app), 1, "the spinner turns");
+    show(&mut app);
+    assert!(app.shows("Uploaded"));
+    assert_eq!(turning(&app), 0, "the success icon is still");
+}
+
 fn make_numbered(n: u32) -> nsh_longbridge::ToastBuilder {
     toast(format!("Toast {n}")).duration(None)
 }

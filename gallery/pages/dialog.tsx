@@ -87,7 +87,7 @@ function ProfileFields(props: { name?: Signal<InputRef | undefined> }) {
 /** The panel drawn in place: the look of an open dialog. */
 function ProfilePanel() {
   return (
-    <DialogContent class="max-w-[425px]">
+    <DialogContent class="max-w-md">
       <DialogHeader>
         <DialogTitle>
           <Text>Edit profile</Text>
@@ -112,7 +112,7 @@ function ProfilePanel() {
 function EditProfileDialog() {
   return (
     <Dialog trigger={<Button variant="outline"><Text>Edit profile</Text></Button>}>
-      <DialogContent class="max-w-[425px]">
+      <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle>
             <Text>Edit profile</Text>
@@ -251,7 +251,7 @@ function ControlledDemo() {
           }}
           onClose={() => note("close")}
         >
-          <DialogContent class="max-w-[425px]">
+          <DialogContent class="max-w-md">
             <DialogHeader>
               <DialogTitle>
                 <Text>Edit profile</Text>

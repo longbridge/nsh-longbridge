@@ -59,12 +59,17 @@ cells' padding and one-line text, and the caption's place.
 
 - Each part is a `#[component]` whose root is the `nsh/base` part. Its look is **classes generated from the resolved
   tokens** (`foundation::class`), before the app's `class`: an inline style would win over every class, and the app's
-  column classes (`w-24 flex-none`, `items-end`, `pr-0`, `border-b-0`) must win over the library's look.
+  column classes (`w-24 flex-none`, `items-end`, `pr-0`, `inset-shadow-none`) must win over the library's look.
 - `Table` provides its `size` in context (`TableSize`); every part reads it. A `TableHead` / `TableCell` outside a
   `Table` takes `md`.
 - `TableHeader` provides "in the header" in context; `TableRow` reads it to draw no hover there (Decisions 3).
-- Body and footer rows take `last:border-b-0`: NSH's `last:` variant drops the last row's bottom edge and follows rows
-  added and removed, so the body does not count its rows. Header rows keep theirs (the line under the titles).
+- A row's bottom edge is an inset shadow along its bottom (`inset-shadow-[0_-1px_0_<table-border>]`), not a
+  `border-b`: it is drawn over the row's fill and takes no room, so the cells get the row's whole height (a 32-point
+  row gives its cells 32, not 31). A control of the table's size then fits a row, and what a cell centers lands on
+  whole points (Decisions 7).
+- Body and footer rows take `last:inset-shadow-none`: NSH's `last:` variant drops the last row's bottom edge and
+  follows rows added and removed, so the body does not count its rows. Header rows keep theirs (the line under the
+  titles).
 - A `TableCell` / `TableHead` provides a context a library `Checkbox` inside it registers with (as `CardAction` does in
   a `CardHeader`), and drops its end padding while it holds one (NSH has no `:has()`; NSH gaps 2). This is a small
   addition to `Checkbox` (it reports to an enclosing cell).
@@ -79,8 +84,10 @@ cells' padding and one-line text, and the caption's place.
 - A cell that holds a library control (a `Checkbox`, which registers with it, or an overlay such as a `DropdownMenu`,
   which reports to it through `foundation::trigger`) places its children as they are, not inside the text part: a
   view inside a text sits on the text's baseline, which sets a box or a button about 2 points above the row's middle.
-  A `Skeleton` or a `Progress` registers too, keeping the padding: inside a text it would have no width, so a
-  `w-full` bar would not show. The cell keeps that form once it has held one.
+  A `Skeleton` or a `Progress` registers too: inside a text it would have no width, so a `w-full` bar would not
+  show. The cell keeps that form once it has held one, and drops its padding above and below meanwhile, so a control
+  of the table's size (a `md` `Button` in a `md` row) fills the row's height instead of making the row taller; a cell
+  of text keeps it, which only shows when its content is taller than the row (two lines, an avatar).
 
 ## API
 
@@ -203,8 +210,8 @@ No variants.
 | `TableHeader` | `[&_tr]:border-b` | Its rows keep their bottom edge (the line under the titles); no fill unless `sticky` |
 | `TableBody` | `[&_tr:last-child]:border-0` | The last row draws no bottom edge |
 | `TableFooter` | `border-t bg-muted/50 font-medium [&>tr]:last:border-b-0` | Top edge `border-width` × `table-border`, fill `table-footer`, `font-weight-medium`; its last row no bottom edge |
-| `TableRow` | `border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted` | Bottom edge `border-width` × `table-border`; min height `table-row-height-<size>` (header rows `table-head-height-<size>`); hover fill `table-row-hover` (pointer only, not in the header); `selected` fill `table-row-selected`; colors transition over `duration` |
-| `TableHead` | `h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0` | Padding `table-cell-padding-x` at the sides, `table-cell-padding-y` above and below; centered vertically, at the start; text `table-head-foreground`, `font-weight-medium`, one line cut with an ellipsis; no end padding while it holds a `Checkbox` |
+| `TableRow` | `border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted` | Bottom edge `border-width` × `table-border`, an inset shadow taking no room; min height `table-row-height-<size>` (header rows `table-head-height-<size>`); hover fill `table-row-hover` (pointer only, not in the header); `selected` fill `table-row-selected`; colors transition over `duration` |
+| `TableHead` | `h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0` | Padding `table-cell-padding-x` at the sides, `table-cell-padding-y` above and below; centered vertically, at the start; text `table-head-foreground`, `font-weight-medium`, one line cut with an ellipsis; no end padding while it holds a `Checkbox`, none above and below while it holds a library control or block |
 | `TableCell` | `p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0` | As `TableHead`, without the weight and color (the table's) |
 | `TableCaption` | `mt-4 text-sm text-muted-foreground` | `table-caption-gap` (16) above, 14 / 20, `table-caption-foreground`, centered (HTML's caption is centered) |
 
@@ -225,7 +232,8 @@ centers its content, so it is not needed.
   an `h-10` header, 40); `md`, one step down, is the library's desktop density, as every control here (gpui-kit's
   tables use 26 / 30 / 32 / 40).
 - Heights are minimums: a cell with an avatar and two lines makes its row taller, keeping `table-cell-padding-y` above
-  and below.
+  and below. A cell holding a library control has no padding above and below, so a control of the table's `size`
+  fills the row without making it taller.
 - Type is `font-size-<size>`, its line height foundation's `line_height`, its figures tabular, so a column of numbers
   at the end (`items-end`) lines up digit under digit; an icon in a cell without a size takes
   `icon-size-<size>` (the `Size` context, as in a `Button`).
@@ -241,7 +249,7 @@ table, prefer [DataTable](data-table.md), which keeps its header by construction
 
 | State | Look | In classes |
 |---|---|---|
-| Row at rest | Bottom edge `table-border`, no fill | `border-b` |
+| Row at rest | Bottom edge `table-border` (an inset shadow), no fill | `border-b` |
 | Row hover (pointer, body and footer rows) | Fill `table-row-hover` (`muted` at 50%) | `hover:bg-muted/50` |
 | Row `selected` | Fill `table-row-selected` (`muted`); with hover still `table-row-selected` | `data-[state=selected]:bg-muted` |
 | Row holding an open menu or popover | As hover, while the menu is open (Decisions 4) | `has-aria-expanded:bg-muted/50` |
@@ -473,3 +481,8 @@ Settled in review.
    rows, from a token, which a class cannot follow in a `ThemeScope`.
 6. **One line per cell by default, cut with an ellipsis** (a web table's `whitespace-nowrap` scrolls instead):
    columns are shares of the width here. A cell that wraps sets `labelClass="whitespace-normal"` (NSH gaps 5).
+7. **The rows' edges take no room.** A `border-b` inside a row's height left a 32-point row 31 for its cells, so
+   whatever they centered sat on half points (a line of text at 5.5 from the top, a box at 7.5), and with the cell's
+   4 points above and below even an `xs` `Button` made a `md` row taller (33; a `md` one, 41). The edge is an inset
+   shadow instead and a cell holding a control drops its padding above and below: the rows keep their heights
+   (32 / 36), the cells get all of it.

@@ -933,6 +933,24 @@ fn veiled<E: Styled>(el: E, behind: Memo<bool>) -> E {
         .duration(400.0)
 }
 
+/// A toast's icon: its kind's, spinning when `spins` (a loading toast).
+fn toast_icon(
+    t: Theme,
+    props: ToasterProps,
+    behind: Memo<bool>,
+    kind: impl Fn() -> ToastKind + Copy + 'static,
+    spins: bool,
+) -> AnyElement {
+    let side = move || t.length(TOAST_ICON_SIZE);
+    let icon = icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side);
+    let icon = if spins { motion::spin(icon) } else { icon };
+    veiled(icon, behind)
+        .flex_shrink_0()
+        .app_class(props.icon_class)
+        .inline_style(move || props.icon_style.get())
+        .into_element()
+}
+
 /// A toast's box: its look, the "×", the icon, the text and the buttons.
 fn boxed(
     t: Theme,
@@ -979,24 +997,17 @@ fn boxed(
         move || countdown.with(Option::is_some),
         move || vec![timer(t, props, behind, countdown).into_element()],
     ))
+    // The kind's icon: a spinning one while loading, a still one for the
+    // other kinds, each made when its branch comes, so a loading toast
+    // changed in place shows its new icon upright, not at the angle the
+    // spinner stopped at.
     .child(when(
-        move || kind().icon().is_some(),
-        move || {
-            let side = move || t.length(TOAST_ICON_SIZE);
-            let icon = icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side);
-            let icon = if kind() == ToastKind::Loading {
-                motion::spin(icon)
-            } else {
-                icon
-            };
-            vec![
-                veiled(icon, behind)
-                    .flex_shrink_0()
-                    .app_class(props.icon_class)
-                    .inline_style(move || props.icon_style.get())
-                    .into_element(),
-            ]
-        },
+        move || kind() == ToastKind::Loading,
+        move || vec![toast_icon(t, props, behind, kind, true)],
+    ))
+    .child(when(
+        move || kind() != ToastKind::Loading && kind().icon().is_some(),
+        move || vec![toast_icon(t, props, behind, kind, false)],
     ))
     .child(
         veiled(view(), behind)

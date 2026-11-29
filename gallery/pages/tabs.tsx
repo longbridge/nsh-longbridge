@@ -21,6 +21,7 @@ import {
   TabsTrigger,
   type TabsVariant,
 } from "nsh-longbridge";
+import { numberOf } from "../theme";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
@@ -288,12 +289,17 @@ function WizardDemo() {
   );
 }
 
-/** A switch that keeps its own state. */
+/**
+ * A switch that keeps its own state, on a row as tall as the list: centered on the first trigger beside it (the
+ * list's padding is even, so its first trigger is centered in the list's height).
+ */
 function Setting(props: { label: string; on?: boolean }) {
   const on = signal(props.on ?? false);
   return (
-    <Switch checked={on()} onChange={(e) => on.set(e.checked)}>
-      <Text>{props.label}</Text>
-    </Switch>
+    <View class={`justify-center h-[${numberOf("tabs-list-height-md")}px]`}>
+      <Switch checked={on()} onChange={(e) => on.set(e.checked)}>
+        <Text>{props.label}</Text>
+      </Switch>
+    </View>
   );
 }
