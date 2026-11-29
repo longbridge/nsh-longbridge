@@ -54,7 +54,7 @@ export function CardPage() {
                 <CardDescription>
                   <Text>{s.title}</Text>
                 </CardDescription>
-                <CardTitle class="text-2xl tabular-nums">
+                <CardTitle class="text-2xl leading-none tabular-nums">
                   <Text>{s.value}</Text>
                 </CardTitle>
                 <CardAction>
