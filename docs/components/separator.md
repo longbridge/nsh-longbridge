@@ -43,11 +43,12 @@ No events, no children, no parts (`*Class` / `*Style`).
 | Layout | `shrink-0`, height `separator-thickness`, `self-stretch` (spans the parent's width) | `shrink-0`, width `separator-thickness`, `self-stretch` (spans the parent's height) |
 | Color | `separator` | `separator` |
 
-Why `self-stretch` and not `w-full` / `h-full`: in a row, a vertical `h-full` needs a
-parent with a definite height (a common pitfall: the line ends up 0 high and the app adds `h-4`); NSH lays out with flex,
-so `self-stretch` fills the row's height. For a shorter vertical line, give `class="h-4"` (`class` is merged
-last and wins over `self-stretch`). An explicit height stops the stretch (Taffy's `align-self: stretch` leaves a definite
-size alone, as CSS does): verified by a headless test.
+Why `self-stretch` and not `w-full` / `h-full`: in a row, a vertical `h-full` needs a parent with a definite height (a
+common pitfall: the line ends up 0 high and the app adds `h-4`); NSH lays out with flex, so `self-stretch` fills the
+row's height (`class` is merged last and wins over it). For a shorter vertical line, give `class="h-4 self-center"`:
+an explicit height stops the stretch (Taffy's `align-self: stretch` leaves a definite size alone, as CSS does), but a
+stretched item of a definite height sits at the row's start, so `self-center` puts it on the row's middle. Both
+verified by a headless test.
 
 ## States
 

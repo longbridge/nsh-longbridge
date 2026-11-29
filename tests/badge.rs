@@ -85,14 +85,16 @@ fn Layouts() -> impl IntoElement {
         )
 }
 
+/// uisweep invariant: as tall as a line of `text-sm` (20), so a badge beside
+/// one does not make it taller.
 #[test]
-fn a_badge_is_22_high_on_every_screen() {
+fn a_badge_is_20_high_on_every_screen() {
     for desktop in [true, false] {
         let app = start::<Badges>(desktop);
         for id in ["default", "outline", "icon"] {
             assert_eq!(
                 size(&app, &format!("id:{id}")).1,
-                22.0,
+                20.0,
                 "{id}, desktop {desktop}"
             );
         }
@@ -105,7 +107,7 @@ fn a_badge_is_22_high_on_every_screen() {
 fn a_one_character_badge_is_as_wide_as_it_is_tall() {
     for desktop in [true, false] {
         let app = start::<Badges>(desktop);
-        assert_eq!(size(&app, "id:count"), (22.0, 22.0), "desktop {desktop}");
+        assert_eq!(size(&app, "id:count"), (20.0, 20.0), "desktop {desktop}");
     }
 }
 

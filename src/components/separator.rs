@@ -23,8 +23,8 @@ tokens! {
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct SeparatorProps {
     /// Its direction: `"horizontal"` (the default) spans its parent's
-    /// width, `"vertical"` its parent's height (`class="h-4"` for a
-    /// shorter one).
+    /// width, `"vertical"` its parent's height (`class="h-4 self-center"`
+    /// for a shorter one on the row's middle).
     #[prop(default = Axis::Horizontal)]
     pub orientation: Prop<Axis>,
 }

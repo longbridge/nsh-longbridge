@@ -1,7 +1,8 @@
 //! `Table` in a headless engine: the roles screen readers get, row heights
 //! on a pointer and on a touch screen, the selected and lit rows, the
-//! body's last row without its edge, a cell holding a `Checkbox` without
-//! its end padding, a `Skeleton` and a `Progress` as wide as their cells, a
+//! body's last row without its edge (an edge taking no room), a control
+//! of the table's size fitting its row on whole points, a cell holding a
+//! `Checkbox` without its end padding, a `Skeleton` and a `Progress` as wide as their cells, a
 //! label that wraps, figures of one width, and a scope's tokens reaching
 //! the look.
 
@@ -9,7 +10,7 @@ mod common;
 
 use std::time::Duration;
 
-use common::{bounds, fill, light, start};
+use common::{Styles, bounds, fill, light, start, start_styled, style};
 use nsh_core::{FontVariant, prelude::*};
 use nsh_longbridge::{
     ButtonVariant, ScopeTokens, Size, button, checkbox,
@@ -107,9 +108,10 @@ fn Invoices() -> impl IntoElement {
         .child(view().test_id("away").w(px(200.0)).h(px(40.0)))
 }
 
-/// The row's bottom edge: what its height leaves its cells (they stretch
-/// across the rest).
-fn bottom_edge(app: &Headless, selector: &str) -> f32 {
+/// The row's bottom edge: how thick a line its inset shadow draws along
+/// its bottom (0 without one); and how much of its height it leaves its
+/// cells (they stretch across the rest), which must be all of it.
+fn bottom_edge(app: &Headless, styles: &Styles, selector: &str) -> f32 {
     let row = height(app, selector);
     let cell = app
         .screen()
@@ -125,7 +127,16 @@ fn bottom_edge(app: &Headless, selector: &str) -> f32 {
         .size
         .height
         .0;
-    row - cell
+    assert_eq!(cell, row, "the edge takes no room from {selector}'s cells");
+    style(app, styles, selector)
+        .effects
+        .as_ref()
+        .and_then(|e| {
+            e.box_shadows
+                .iter()
+                .find(|b| b.inset && b.is_visible() && b.offset_x.0 == 0.0 && b.blur.0 == 0.0)
+        })
+        .map_or(0.0, |b| -b.offset_y.0)
 }
 
 fn height(app: &Headless, selector: &str) -> f32 {
@@ -159,18 +170,107 @@ fn rows_are_the_control_height_and_the_header_a_step_taller() {
 /// row has none.
 #[test]
 fn the_last_row_of_the_body_draws_no_edge() {
-    let mut app = start::<Invoices>(true);
-    assert_eq!(bottom_edge(&app, "id:head"), 1.0);
-    assert_eq!(bottom_edge(&app, "id:r1"), 1.0);
-    assert_eq!(bottom_edge(&app, "id:r3"), 0.0);
-    assert_eq!(bottom_edge(&app, "id:foot"), 0.0);
+    let (mut app, styles) = start_styled::<Invoices>(true);
+    assert_eq!(bottom_edge(&app, &styles, "id:head"), 1.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:r1"), 1.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:r3"), 0.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:foot"), 0.0);
     app.press("id:add").unwrap();
     app.run_for(Duration::from_millis(50)).unwrap();
-    assert_eq!(bottom_edge(&app, "id:r3"), 1.0);
-    assert_eq!(bottom_edge(&app, "id:r4"), 0.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:r3"), 1.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:r4"), 0.0);
     app.press("id:add").unwrap();
     app.run_for(Duration::from_millis(50)).unwrap();
-    assert_eq!(bottom_edge(&app, "id:r3"), 0.0);
+    assert_eq!(bottom_edge(&app, &styles, "id:r3"), 0.0);
+}
+
+/// Rows of each size holding a `Checkbox` and a menu's `Button` of that
+/// size, over a row of text.
+#[component]
+fn Controls() -> impl IntoElement {
+    view()
+        .w(px(400.0))
+        .child(sized(
+            Size::Xs,
+            ["xs-controls", "xs-box", "xs-button", "xs-text"],
+        ))
+        .child(sized(
+            Size::Sm,
+            ["sm-controls", "sm-box", "sm-button", "sm-text"],
+        ))
+        .child(sized(
+            Size::Md,
+            ["md-controls", "md-box", "md-button", "md-text"],
+        ))
+        .child(sized(
+            Size::Lg,
+            ["lg-controls", "lg-box", "lg-button", "lg-text"],
+        ))
+}
+
+/// A table of `size`: a row of controls and a row of text, with these ids.
+fn sized(size: Size, [controls, boxed, pressed, text]: [&'static str; 4]) -> impl IntoElement {
+    table().size(size).child(
+        table_body()
+            .child(
+                table_row()
+                    .test_id(controls)
+                    .child(
+                        table_cell().child(
+                            checkbox()
+                                .test_id(boxed)
+                                .size(size)
+                                .accessibility_label("Pick"),
+                        ),
+                    )
+                    .child(
+                        table_cell().child(
+                            dropdown_menu()
+                                .trigger(button().test_id(pressed).size(size).child("Actions"))
+                                .child(dropdown_menu_item().child("Copy")),
+                        ),
+                    ),
+            )
+            .child(
+                table_row()
+                    .test_id(text)
+                    .child(table_cell().child("INV001")),
+            ),
+    )
+}
+
+/// uisweep invariant: the edge takes no room, so a control of the table's
+/// size fits a row of that size without making it taller, and what is
+/// centered on a row (a box, a button, a line of text) lands on whole
+/// points.
+#[test]
+fn a_control_of_the_tables_size_fits_its_row_on_whole_points() {
+    let app = start::<Controls>(true);
+    for name in ["xs", "sm", "md", "lg"] {
+        let row = bounds(&app, &format!("id:{name}-controls"));
+        let text_row = bounds(&app, &format!("id:{name}-text"));
+        assert_eq!(
+            row.size.height.0, text_row.size.height.0,
+            "{name}: a row holding controls is as tall as a row of text"
+        );
+        let button = bounds(&app, &format!("id:{name}-button"));
+        assert_eq!(
+            button.size.height.0, row.size.height.0,
+            "{name}: the button fills the row"
+        );
+        for part in [
+            bounds(&app, &format!("id:{name}-box")),
+            button,
+            bounds(&app, &format!("id:{name}-text >> text:INV001")),
+        ] {
+            let top = part.origin.y.0 - row.origin.y.0;
+            assert_eq!(
+                top,
+                top.round(),
+                "{name}: {part:?} on whole points in {row:?}"
+            );
+        }
+    }
 }
 
 /// ★ NSH gaps 2 / 6: a cell holding a library `Checkbox` drops its end
