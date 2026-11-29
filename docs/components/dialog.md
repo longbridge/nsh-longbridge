@@ -289,10 +289,12 @@ tune). The values are animated values (the core's `animated_value`, bound with `
 it animates back from where it is, and neither `onClose` nor `onOpen` fires. `dialog-animate: 0` turns the motion off.
 
 **Growing from the press.** When a pointer (the mouse, a finger, a pen) presses the trigger open, the panel comes out
-of the point it pressed, as a window grows out of what opened it, so the eye follows it from there. The trigger slot's
-view hears the pointer go down on it or inside it (`onTouch`, which desktops report the mouse through, so a library
-`Button` there, which takes the press itself, counts too) and keeps where, in the window; the press that opens the
-dialog within a second takes it. The panel then moves by that point less its place (the middle of the window above a
+of the point it pressed, as a window grows out of what opened it, so the eye follows it from there. The dialog's own
+view around the trigger slot hears the pointer go down on the trigger or inside it (`onTouch`, which desktops report
+the mouse through, so a library `Button` there, which takes the press itself, counts too) and keeps where, in the
+window; the press that opens the dialog within a second takes it. It listens around the slot, not on it: in the nsh
+releases apps build with (0.7.0), a slot filled from TSX hears no touches until it is placed again, so the first press
+would find no point. The panel then moves by that point less its place (the middle of the window above a
 software keyboard, where the layer centers it) times `1 − fade`, before it is scaled, so its center runs straight from
 the point to its place while it grows. Opened from the keyboard, by an assistive technology or by the app (`open`),
 there is no point and it zooms from 95% in place, as does every dialog with `dialog-from-press: 0`. The point is
