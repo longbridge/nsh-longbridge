@@ -47,6 +47,8 @@ Migration:
 - `Button` (and `AlertDialogAction`): `selected`, `expanded`, `role`, `hitSlop`; with `AlertDialogCancel` and
   `DialogClose`, `onFocus` and `onBlur`.
 - `DropdownMenuItem`: `role`.
+- `Button`: `hasPopup`; with it, `expanded` is announced to screen readers (a button that opens the app's own menu
+  or popover), passed to `nsh/base`'s `Button`.
 
 ### Fixed
 

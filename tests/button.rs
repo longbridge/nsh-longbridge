@@ -428,3 +428,54 @@ fn from_tsx_a_string_child_is_the_label_and_an_element_sits_beside_it() {
     assert_beside_words(&app, "id:glyph", "Save");
     assert_strut_fits_words(&app, "Save");
 }
+
+/// A button opening a menu the app shows itself, one lit by `expanded`
+/// alone, and one in a menu's trigger slot.
+#[component]
+fn Openers() -> impl IntoElement {
+    let open = signal(false);
+    view()
+        .items_start()
+        .child(
+            button()
+                .has_popup(true)
+                .expanded(move || open.get())
+                .on_press(move |_: &PressEvent| open.update(|o| *o = !*o))
+                .child("Sort"),
+        )
+        .child(button().expanded(true).child("Lit"))
+        .child(
+            nsh_longbridge::dropdown_menu()
+                .trigger(button().has_popup(true).child("Menu"))
+                .child(nsh_longbridge::dropdown_menu_item().child("Item")),
+        )
+}
+
+#[test]
+fn has_popup_announces_expanded_and_a_trigger_slot_announces_its_own() {
+    let mut app = common::start::<Openers>(true);
+    let state = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:button[{name}]"))
+            .unwrap()
+    };
+    let sort = state(&app, "Sort");
+    assert!(sort.has_popup, "it opens a popup");
+    assert_eq!(sort.expanded, Some(false));
+    app.press("role:button[Sort]").unwrap();
+    assert_eq!(state(&app, "Sort").expanded, Some(true));
+    app.press("role:button[Sort]").unwrap();
+    assert_eq!(state(&app, "Sort").expanded, Some(false));
+    // `expanded` alone is the look: not announced as expanded or not.
+    let lit = state(&app, "Lit");
+    assert_eq!(lit.expanded, None);
+    assert!(!lit.has_popup);
+    // In a trigger slot the menu announces it, once: one element says it
+    // opens a popup, and it follows the menu.
+    let menu = |app: &Headless| state(app, "Menu");
+    assert!(menu(&app).has_popup);
+    assert_eq!(menu(&app).expanded, Some(false));
+    app.press("role:button[Menu]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(menu(&app).expanded, Some(true));
+}

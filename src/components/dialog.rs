@@ -1182,6 +1182,7 @@ impl DialogCloseProps {
             accessibility_hint: self.accessibility_hint,
             selected: Default::default(),
             expanded: Default::default(),
+            has_popup: Default::default(),
             role: Default::default(),
             hit_slop: Default::default(),
             label_class: self.label_class,
