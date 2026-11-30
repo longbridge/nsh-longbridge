@@ -115,11 +115,11 @@ fn Account() -> impl IntoElement {
         .child(text(move || format!("log:{}", log.get().join(","))))
 }
 
-/// The submenu's trigger row, inside the slot `nsh/base` gives the focus
-/// and the expanded state (the menu item).
+/// The submenu's trigger row, by the app's test id.
 const SUB_TRIGGER: &str = "id:sub-invite";
 
-/// That slot: what opens the submenu when pressed.
+/// The same row by its role: `nsh/base` makes it the submenu's item, which
+/// opens the submenu when pressed.
 const SUB_SLOT: &str = "role:menuitem[Invite users] >> nth=0";
 
 fn open(app: &mut Headless) {
@@ -1033,4 +1033,67 @@ fn the_keys_open_a_submenu_on_its_first_item() {
         app.press_key("Enter").unwrap();
         app.wait_for("text:/email/").unwrap();
     }
+}
+
+/// A menu whose submenu trigger the app holds a ref to, focused once the
+/// menu is open (some frames on, after the opening's own focus), as an
+/// item's ref focuses the item.
+#[component]
+fn HeldTrigger() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let trigger = element_ref();
+    trigger.on_focus_in(move || log.update(|l| l.push("focus-in".into())));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            dropdown_menu()
+                .trigger(button().variant(ButtonVariant::Outline).child("Open"))
+                .on_open_change(move |e: &DropdownMenuEvent| {
+                    if let DropdownMenuEvent::OpenChange(true, _) = e {
+                        spawn(async move {
+                            for _ in 0..10 {
+                                next_frame().await;
+                            }
+                            trigger.focus();
+                        });
+                    }
+                })
+                .child(dropdown_menu_item().child("Profile"))
+                .child(
+                    dropdown_menu_sub()
+                        .trigger(
+                            dropdown_menu_sub_trigger()
+                                .element_ref(&trigger)
+                                .child("Invite users"),
+                        )
+                        .child(
+                            dropdown_menu_item()
+                                .on_select(move || log.update(|l| l.push("email".into())))
+                                .child("Email"),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+#[test]
+fn a_ref_on_the_sub_trigger_focuses_the_item() {
+    let mut app = start::<HeldTrigger>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(
+        highlighted(&app, "role:menuitem[Invite users]"),
+        "the ref's focus lands on the item"
+    );
+    assert!(!highlighted(&app, "role:menuitem[Profile]"));
+    assert!(app.shows("log:focus-in"), "the ref hears the focus come in");
+    // The item's keys: Right opens the submenu on its first item.
+    app.press_key("ArrowRight").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(highlighted(&app, "role:menuitem[Email]"));
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:/email/").unwrap();
 }

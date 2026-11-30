@@ -104,9 +104,11 @@ Building them:
   color with its `dark:` value, a state as a variant: `hover:`, `selected:`), the app's class appended last.
 - A rule about a child's place uses NSH's `first:` / `last:` variants on the child (`last:border-b-0`, `first:ml-0`),
   not a count the parent keeps of its children: the variants follow children as they are added and removed.
-- Slot content (`trigger`, `overflow`, `fallback`) is made where the app writes it and does not see the context a
-  component provides in its body. What depends on that context (a group's size) is drawn on the slot's box, which the
-  component places, not by the content.
+- Slot content (`trigger`, `overflow`, `fallback`) is made where the app writes it; a Rust app's sees the context a
+  component provides in its body only with the nsh release after 0.7.2 ([DropdownMenu](components/dropdown-menu.md)'s
+  NSH gaps 12). What depends on that context (a group's size) is drawn on the slot's box, which the component places,
+  not by the content, unless the slot must hold the app's element as it is (a submenu's trigger, which `nsh/base`
+  makes the item: [DropdownMenu](components/dropdown-menu.md)'s NSH gaps 11).
 - A part of an `nsh/base` component that the app must be able to restyle (`<part>Style` from Rust takes only fixed
   styles there) is drawn by the library, on `nsh/base`'s behavior, rather than styled through `nsh/base`'s part.
 - Decorative components (`Separator`, `Skeleton`) are hidden from accessibility: `accessible(false)` and
