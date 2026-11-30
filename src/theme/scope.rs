@@ -9,7 +9,7 @@ use std::{
 
 use nsh_core::{
     JsonValue,
-    element::{JsHost, JsIn, JsOwned, PropError, TsTypes},
+    element::{IntoProp, JsHost, JsIn, JsOwned, PropError, Reactive, TsTypes},
     prelude::*,
 };
 
@@ -341,17 +341,16 @@ pub(crate) fn provide_over(
 }
 
 /// Provides a theme scope to what the current component makes from now
-/// on, however deep, without a view: `ThemeScope`'s values, nesting and
-/// forced appearance, for a component that wraps the library's components
-/// and would otherwise put a `ThemeScope` around each instance. Returns
-/// the scope's theme (to paint the component's own root, as `ThemeScope`'s
-/// `surface` does).
+/// on, however deep, without a view: `ThemeScope`'s values and nesting, for
+/// a component that wraps the library's components and would otherwise put
+/// a `ThemeScope` around each instance. Returns the scope's theme (to paint
+/// the component's own root, as `ThemeScope`'s `surface` does).
 ///
-/// `tokens` and `appearance` are values, signals, memos or props; a change
-/// reaches what read them. `appearance` `None` keeps the one around it.
-/// A `ScopeTokens` is parsed once and shared by its clones: pass clones of
-/// one table kept for every instance (a `static`), not a table made per
-/// instance.
+/// `tokens` takes what `ThemeScope`'s `tokens` setter takes: a value, a
+/// signal, memo or prop of it, or a closure returning one; a change reaches
+/// what read it. A `ScopeTokens` is parsed once and shared by its clones:
+/// pass clones of one table kept for every instance (a `static`), not a
+/// table made per instance.
 ///
 /// ```ignore
 /// static TOOLBAR: LazyLock<ScopeTokens> =
@@ -359,17 +358,24 @@ pub(crate) fn provide_over(
 ///
 /// #[component]
 /// fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-///     provide_theme_scope(TOOLBAR.clone(), None);
+///     provide_theme_scope(TOOLBAR.clone());
 ///     button().variant(ButtonVariant::Ghost).child(props.children)
 /// }
 /// ```
-pub fn provide_theme_scope(
-    tokens: impl Into<Prop<ScopeTokens>>,
-    appearance: impl Into<Prop<Option<ThemeAppearance>>>,
+pub fn provide_theme_scope<M>(tokens: impl IntoProp<ScopeTokens, M>) -> Theme {
+    provide_theme_scope_with(tokens, Reactive::Static(None))
+}
+
+/// [`provide_theme_scope`] that also forces `appearance` (as `ThemeScope`'s
+/// `appearance`: a `ThemeAppearance`, `None` keeping the one around it, or a
+/// signal, memo, prop or closure of it).
+pub fn provide_theme_scope_with<M, N>(
+    tokens: impl IntoProp<ScopeTokens, M>,
+    appearance: impl IntoProp<Option<ThemeAppearance>, N>,
 ) -> Theme {
-    let tokens = tokens.into();
-    let appearance = appearance.into();
-    provide_with(move |parent| tokens.with(|t| Scoped::over(parent, t, appearance.get())))
+    let tokens = tokens.into_prop();
+    let appearance = appearance.into_prop();
+    provide_with(move |parent| Scoped::over(parent, &tokens.get(), appearance.get()))
 }
 
 /// The props of [`ThemeScope`].
@@ -401,7 +407,7 @@ pub struct ThemeScopeProps {
 /// gives the scope without one).
 #[component]
 pub fn ThemeScope(props: ThemeScopeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-    let t = provide_theme_scope(props.tokens, props.appearance);
+    let t = provide_theme_scope_with(props.tokens, props.appearance);
     view()
         .style_when(props.surface, move |s| {
             s.bg(move || t.color(BACKGROUND))

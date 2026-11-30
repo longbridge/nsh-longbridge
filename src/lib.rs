@@ -196,7 +196,7 @@ pub use crate::{
     },
     theme::{
         ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps,
-        provide_theme_scope, theme, theme_scope,
+        provide_theme_scope, provide_theme_scope_with, theme, theme_scope,
     },
 };
 

@@ -186,29 +186,31 @@ static TOOLBAR: LazyLock<ScopeTokens> =
 
 #[component]
 fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-    provide_theme_scope(TOOLBAR.clone(), None);
+    provide_theme_scope(TOOLBAR.clone());
     button().variant(ButtonVariant::Ghost).child(props.children)
 }
 ```
 
-- `provide_theme_scope(tokens, appearance)` provides the scope to what the current component makes after the call,
-  however deep, and returns its [`Theme`](#resolution). It adds no view. `ThemeScope` is this call and a view.
+- `provide_theme_scope(tokens)` provides the scope to what the current component makes after the call, however deep,
+  and returns its [`Theme`](#resolution). It adds no view. `provide_theme_scope_with(tokens, appearance)` also forces
+  an appearance (`ThemeAppearance::Dark`; `None` keeps the one around it), the option as an argument of a `_with`
+  function as NSH's Rust functions take theirs. `ThemeScope` is `provide_theme_scope_with` and a view.
 - The rules are `ThemeScope`'s: the same resolution order; scopes nest with `ThemeScope`s and with each other, the
   inner one winning and the outer one's other values kept; defaults derived inside it follow it (`button-default`
-  follows its `primary`, an app value equal to a default too); `appearance` forces one (`None`: the one around it);
-  overlays opened from inside it read it.
-- Each argument is a value, a signal, a memo or a prop (`props.tokens` of a wrapper passed on); a change reaches what
-  read it.
+  follows its `primary`, an app value equal to a default too); overlays opened from inside it read it.
+- Each argument takes what `ThemeScope`'s setter of the same name takes (NSH's `IntoProp`, as every component's prop
+  setter): a value, a signal, memo or prop of it (`props.tokens` of a wrapper passed on), or a closure returning one;
+  a change reaches what read it.
 - It paints nothing. A wrapper that wants `surface`'s look paints its own root with the returned `Theme`
   (`t.color(BACKGROUND)`).
 - **Cost.** A `ScopeTokens` is parsed once, when it is first read, and its clones share that parse: one table kept by
-  the wrapper (a `static`, a value made once) is parsed once however many instances read it. Each instance adds one
-  small node pointing at the shared values and at the scope around it; nothing is copied. A changed table (`set`, a
+  the wrapper (a `static`, a value made once) is parsed once however many instances read it. Each instance adds at most
+  one small node pointing at the shared values and at the scope around it; nothing is copied. A changed table (`set`, a
   new value) is parsed again, once.
-- **TSX has no counterpart.** A TSX component provides a native component's context only by making an element, so a
-  TSX app keeps `ThemeScope`: one around a whole list or region scopes every instance in it with a single view and a
-  single parse, and one instance's look goes through `class` and `style`. A `tokens` object passed to many
-  `ThemeScope`s is converted, and parsed, once per `ThemeScope`.
+- **Rust only.** A TSX component provides a native component's context only by making an element, so a TSX app keeps
+  `ThemeScope`: one around a whole list or region scopes every instance in it with a single view and a single parse,
+  and one instance's look goes through `class` and `style`. A `tokens` object passed to many `ThemeScope`s is
+  converted, and parsed, once per `ThemeScope`.
 
 ## Theme files
 

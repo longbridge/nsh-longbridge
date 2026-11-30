@@ -12,7 +12,7 @@ use nsh_core::{NodeId, prelude::*};
 use nsh_longbridge::{
     BadgeVariant, ScopeTokens, ThemeAppearance, badge, button,
     components::badge::{BADGE_DEFAULT, BADGE_SECONDARY},
-    provide_theme_scope, theme_scope,
+    provide_theme_scope, provide_theme_scope_with, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -36,18 +36,32 @@ struct WrappedProps {
 /// passed on from its props, and no view around it.
 #[component]
 fn Wrapped(props: WrappedProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-    provide_theme_scope(props.tokens, props.appearance);
+    provide_theme_scope_with(props.tokens, props.appearance);
     badge().variant(props.variant).child("Wrapped")
 }
 
-/// Wrapped badges reading one shared table, in a row, beside a plain one.
+/// Another library's badge that always reads [`SHARED`].
+#[component]
+fn SharedBadge() -> impl IntoElement {
+    provide_theme_scope(SHARED.clone());
+    badge().child("Shared")
+}
+
+/// Another library's badge that is always dark.
+#[component]
+fn DarkBadge() -> impl IntoElement {
+    provide_theme_scope_with(ScopeTokens::new(), ThemeAppearance::Dark);
+    badge().child("Dark")
+}
+
+/// Badges reading one shared table, in a row, beside a plain one.
 #[component]
 fn Shared() -> impl IntoElement {
     view()
         .test_id("row")
         .flex_row()
-        .child(wrapped().test_id("a").tokens(SHARED.clone()))
-        .child(wrapped().test_id("b").tokens(SHARED.clone()))
+        .child(shared_badge().test_id("a"))
+        .child(shared_badge().test_id("b"))
         .child(wrapped().test_id("c").tokens(SHARED.clone()))
         .child(badge().test_id("plain").child("Plain"))
 }
@@ -122,10 +136,11 @@ fn it_nests_with_theme_scope_the_inner_one_winning() {
 #[component]
 fn Forced() -> impl IntoElement {
     view()
+        .child(dark_badge().test_id("dark"))
         .child(
             wrapped()
-                .test_id("dark")
-                .appearance(Some(ThemeAppearance::Dark)),
+                .test_id("dark-prop")
+                .appearance(ThemeAppearance::Dark),
         )
         .child(
             theme_scope()
@@ -154,6 +169,7 @@ fn it_forces_an_appearance_or_keeps_the_one_around_it() {
         Some(nsh_core::Color::from(c.dark).0)
     };
     assert_eq!(fill(&app, "dark"), dark(BADGE_DEFAULT));
+    assert_eq!(fill(&app, "dark-prop"), dark(BADGE_DEFAULT));
     assert_ne!(dark(BADGE_DEFAULT), light(BADGE_DEFAULT));
     assert_eq!(fill(&app, "kept"), dark(BADGE_SECONDARY));
     assert_ne!(dark(BADGE_SECONDARY), light(BADGE_SECONDARY));
