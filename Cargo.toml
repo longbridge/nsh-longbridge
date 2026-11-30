@@ -25,7 +25,11 @@ path = "src/lib.rs"
 # move to the next line (`0.8`) together with the CLI.
 [dependencies]
 nsh-core = { version = "0.7" }
-nsh-base = { version = "0.7" }
+# Without its default features (`Editor`, `Terminal`, the charts, syntax
+# highlighting), which no component here uses: Cargo turns on every feature
+# any crate asks for, so with them an app or host that installs this crate
+# links those parts though it switched them off.
+nsh-base = { version = "0.7", default-features = false }
 # The dates of `Calendar` and `DatePicker` (`nsh/base`'s), re-exported as
 # `nsh_longbridge::chrono` so apps build them with the same crate.
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
