@@ -67,6 +67,7 @@ impl JsValue for AutoComplete {
 
 /// A pasted file with its bytes (`onPaste`'s `files`).
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
 pub struct InputPastedFile {
     /// Its name (`image.png` for an image without one).
     pub name: String,
@@ -81,6 +82,7 @@ pub struct InputPastedFile {
 /// A pasted file larger than `pasteMaxSize`, whose bytes were not read
 /// (`onPaste`'s `tooLarge`).
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
 pub struct InputUnreadFile {
     /// Its name.
     pub name: String,
@@ -92,6 +94,7 @@ pub struct InputUnreadFile {
 
 /// What the user pasted into a field (`onPaste`): NSH's `PasteEvent`.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
 pub struct InputPasteEvent {
     /// The plain text, empty when there was none.
     pub text: String,

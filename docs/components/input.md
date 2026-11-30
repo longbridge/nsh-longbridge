@@ -90,6 +90,10 @@ No `type` prop: what HTML tells apart with `type` is separate props in NSH (`mas
 These are the host element's events under its names and with its payloads, passed through as they come: a chat
 field sends on Return unless a composition is going on, a search field empties on Escape, a field takes a pasted
 image. In Rust a variant with named fields hands the listener the event (`InputEvent::SelectionChange { start, end }`).
+`onSelectionChange`'s payload is the host field's exactly, `{ start: number; end: number }` (a test compares the
+declarations), so a controlled selection added later can pair with it without changing its shape. `InputPasteEvent`,
+`InputPastedFile` and `InputUnreadFile` are `#[non_exhaustive]` (api-design.md X5): read their fields in Rust, do not
+build them, so a field NSH's `PasteEvent` gains can be added.
 Not passed through yet: `onCaretMove` and the controlled `selectedRange` (the ref's `setSelection` sets one).
 
 ### Keys
