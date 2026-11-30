@@ -21,7 +21,6 @@ import {
   type ToastPlacement,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Section } from "../ui/layout";
-import type { UploadData } from "../ui/toaster";
 import { TokensSection } from "../ui/tokens";
 import { toasterCloseButton, toasterPlacement, toasterTimer } from "../ui/toaster";
 
@@ -83,14 +82,6 @@ export function ToastPage() {
           <RetryDemo />
         </Demos>
         <TimerDemo />
-      </Section>
-
-      <Section title="A press, a shortcut, content of the app's own" description="pressAction makes the toast itself a button that answers an id. A button's shortcut is a hint after its label; the app binds the keys. A toast shown with data is drawn by the Toaster's renderContent inside the same box, and changes in place.">
-        <Demos>
-          <PressDemo />
-          <ShortcutDemo />
-          <ProgressDemo />
-        </Demos>
       </Section>
 
       <Section title="Where the stack is" description="The Toaster's placement; on touch screens and windows narrower than 600 the stack spans the window at that edge. Toasts show above an open dialog.">
@@ -206,70 +197,6 @@ function UndoDemo() {
       </Button>
       <Button variant="ghost" disabled={projects() === 3} onPress={() => projects.set(3)}>
         <Text>Reset</Text>
-      </Button>
-    </Demo>
-  );
-}
-
-/** New messages: a press on the toast opens them. */
-function PressDemo() {
-  const said = signal("Nothing yet");
-  const notify = async () => {
-    const { action } = await toast("3 new messages", {
-      description: "From Sofia, Liam and one more.",
-      kind: "info",
-      pressAction: "open",
-      action: { id: "mute", label: "Mute" },
-      duration: 8000,
-    });
-    said.set(action === "open" ? "Opened the inbox" : action === "mute" ? "Muted" : "Left alone");
-  };
-  return (
-    <Demo row label={`A press on the toast: ${said()}`}>
-      <Button variant="outline" onPress={notify}>
-        <Text>New messages</Text>
-      </Button>
-    </Demo>
-  );
-}
-
-/** An archive with Undo and the keys that do it. */
-function ShortcutDemo() {
-  return (
-    <Demo row label="A shortcut hint">
-      <Button
-        variant="outline"
-        onPress={() =>
-          toast("Message archived", {
-            action: { id: "undo", label: "Undo", shortcut: "mod+z" },
-            cancel: { id: "dismiss", label: "Dismiss", shortcut: "escape" },
-            duration: 8000,
-          })
-        }
-      >
-        <Text>Archive</Text>
-      </Button>
-    </Demo>
-  );
-}
-
-/** An upload whose toast shows its progress, drawn from `data`. */
-function ProgressDemo() {
-  const running = signal(false);
-  const upload = async () => {
-    running.set(true);
-    for (let progress = 0; progress <= 100; progress += 20) {
-      const data: UploadData = { progress, size: "48 MB" };
-      toast("Uploading report.pdf", { id: "report", duration: Infinity, data });
-      await new Promise((done) => setTimeout(done, 600));
-    }
-    toast("Uploaded report.pdf", { id: "report", kind: "success" });
-    running.set(false);
-  };
-  return (
-    <Demo row label="Content drawn from data">
-      <Button variant="outline" disabled={running()} onPress={upload}>
-        <Text>Upload</Text>
       </Button>
     </Demo>
   );

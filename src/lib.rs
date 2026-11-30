@@ -186,9 +186,9 @@ pub use crate::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
         toast::{
-            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastEntry, ToastKind,
-            ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps,
-            dismiss_toast, toast, toaster,
+            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastKind, ToastOptions,
+            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps, dismiss_toast,
+            toast, toaster,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{
