@@ -40,6 +40,7 @@ left unset derives from the tier below, so hover, press and focus states follow 
 - [Components](docs/components/README.md): find one by what it is for; each has a spec
 - [Tokens](docs/tokens.md): the tiers, the names and how values derive
 - [Conventions](docs/conventions.md): how a component is built and drawn
+- [API design](docs/api-design.md): the rules of the public API, and what is breaking
 - `gallery/`: an app showing every component in light and dark, with its tokens editable live
 
 ## License
