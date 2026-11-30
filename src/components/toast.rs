@@ -24,6 +24,7 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{Style, TextPartStyle, global, layout_rtl, module, try_global},
+    platform::Lifecycle,
     prelude::*,
     time::{Instant, now},
 };
@@ -159,7 +160,8 @@ pub struct ToastOptions {
     pub kind: ToastKind,
     /// How long it stays, in milliseconds (`Infinity`: until dismissed);
     /// left out, the `Toaster`'s `duration`. Paused while the stack is
-    /// expanded.
+    /// expanded, while the keyboard focus is in it and while the app is out
+    /// of sight.
     pub duration: Option<f64>,
     /// A button after the text; a press closes the toast and answers its
     /// `id`.
@@ -747,8 +749,15 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         untracked(|| change(|inner| ((inner.duration = Some(ms)), false)));
     });
     // The lifecycle advances while toasts are there, paused while the
-    // stack is expanded.
+    // stack is expanded (the pointer on it, a finger down on it), while the
+    // keyboard focus is in it (a toast's button reached with Tab: the toast
+    // must not go from under the focus) and while the app is out of sight
+    // (nobody can read a toast then).
     let state = ToastStackState::new();
+    let focused = signal(false);
+    let paused = computed(move || {
+        state.is_expanded() || focused.get() || lifecycle() == Lifecycle::Background
+    });
     let queue = global::<Queue>();
     let any = computed(move || queue.with(|q| !q.inner.borrow().manager.is_empty()));
     let owner = Owner::current();
@@ -759,7 +768,7 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             (true, None) => {
                 let ticker = owner.run(|| {
                     set_interval(TICK, move || {
-                        let paused = state.is_expanded();
+                        let paused = paused.get_untracked();
                         tick(paused, paused);
                     })
                 });
@@ -773,18 +782,19 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         });
     });
     // The pause starts and ends the moment the stack expands and
-    // collapses, not at the next tick.
-    let expanded = stored(false);
+    // collapses (or the focus or the app's sight changes), not at the next
+    // tick.
+    let was_paused = stored(false);
     effect(move || {
-        let now_expanded = state.is_expanded();
-        let was = expanded.replace(now_expanded);
-        if was != now_expanded {
-            untracked(|| tick(was, now_expanded));
+        let now_paused = paused.get();
+        let was = was_paused.replace(now_paused);
+        if was != now_paused {
+            untracked(|| tick(was, now_paused));
         }
     });
     let scope = capture_scope();
     let draw: Rc<dyn Fn() -> AnyElement> =
-        Rc::new(move || stack(props, scope, state).into_element());
+        Rc::new(move || stack(props, scope, state, focused, paused).into_element());
     slot.update(|s| s.draw = Some(draw.clone()));
     let modals = global::<OpenModals>();
     view()
@@ -797,8 +807,27 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
 
 /// The stack where it is drawn: an overlay at the placement's edge, the
 /// `Toaster`'s scope provided.
-fn stack(props: ToasterProps, scope: CapturedScope, state: ToastStackState) -> impl IntoElement {
+/// `focused` follows the keyboard focus in and out of it; `paused` is
+/// what stops the toasts' time.
+fn stack(
+    props: ToasterProps,
+    scope: CapturedScope,
+    state: ToastStackState,
+    focused: Signal<bool>,
+    paused: Memo<bool>,
+) -> impl IntoElement {
     scope.provide();
+    // The keyboard focus in the stack, wherever it is drawn. Moved (into a
+    // dialog, back to the page) or gone with the focus inside, the stack
+    // no longer holds it.
+    let within = element_ref();
+    within.on_focus_in(move || focused.set(true));
+    within.on_focus_out(move || focused.set(false));
+    cleanup(move || {
+        if focused.get_untracked() {
+            focused.set(false);
+        }
+    });
     let t = theme();
     let queue = global::<Queue>();
     let shown = computed(move || {
@@ -826,6 +855,7 @@ fn stack(props: ToasterProps, scope: CapturedScope, state: ToastStackState) -> i
     let offset = move || t.length(TOAST_OFFSET);
     let inset = move || safe_area();
     overlay()
+        .element_ref(&within)
         .inset_0()
         .focusable(false)
         .pointer_events(PointerEvents::BoxNone)
@@ -873,7 +903,7 @@ fn stack(props: ToasterProps, scope: CapturedScope, state: ToastStackState) -> i
                 .child(each(
                     move || shown.get(),
                     |(id, _, _)| id.clone(),
-                    move |item, _| one(t, props, state, front, move || item.get()),
+                    move |item, _| one(t, props, state, paused, front, move || item.get()),
                 )),
         )
 }
@@ -894,6 +924,7 @@ fn one(
     t: Theme,
     props: ToasterProps,
     state: ToastStackState,
+    paused: Memo<bool>,
     front: Memo<Option<SharedString>>,
     item: impl Fn() -> Item + Copy + 'static,
 ) -> impl IntoElement {
@@ -926,7 +957,7 @@ fn one(
         .swiping_class(move || Some(SharedString::from("transition-none")))
         .transition_all()
         .duration(400.0)
-        .child(boxed(t, props, state, id, behind, item))
+        .child(boxed(t, props, paused, id, behind, item))
 }
 
 /// `el` hidden while its toast is `behind` the front layer.
@@ -964,7 +995,7 @@ fn toast_icon(
 fn boxed(
     t: Theme,
     props: ToasterProps,
-    state: ToastStackState,
+    paused: Memo<bool>,
     id: SharedString,
     behind: Memo<bool>,
     item: impl Fn() -> Item + Copy + 'static,
@@ -978,7 +1009,7 @@ fn boxed(
             .unwrap_or_else(|| props.close_button.get())
     };
     let kind = move || toast().options.kind;
-    let countdown = countdown(props, state, id.clone(), item);
+    let countdown = countdown(props, paused, id.clone(), item);
     let (close_id, cancel_id, action_id) = (id.clone(), id.clone(), id);
     let el = reset_inherited(view())
         .relative()
@@ -1124,11 +1155,12 @@ struct Countdown {
 
 /// The remaining-time bar of toast `id`: `None` when it shows none (it
 /// does not time out, `timer` says no, reduced motion, the terminal).
-/// Computed again only as the toast changes phase or content and as the
-/// stack expands or collapses; in between the bar's transition moves it.
+/// Computed again only as the toast changes phase or content and as its
+/// time stops or runs again (`paused`); in between the bar's transition
+/// moves it.
 fn countdown(
     props: ToasterProps,
-    state: ToastStackState,
+    paused: Memo<bool>,
     id: SharedString,
     item: impl Fn() -> Item + 'static,
 ) -> Memo<Option<Countdown>> {
@@ -1142,7 +1174,7 @@ fn countdown(
         if !wanted || reduce_motion() || is_terminal() {
             return None;
         }
-        let paused = state.is_expanded();
+        let paused = paused.get();
         let clock = clock(&id)?;
         let left = clock.left(now());
         let share = if clock.total.is_zero() {
