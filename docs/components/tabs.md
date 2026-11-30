@@ -167,7 +167,8 @@ In classes (the list's `h-9` is `lg`):
   `tabs-list-padding` (2) on every side, so its corners are concentric with the list's (gpui-kit's Design Guides: the
   selected fill shares the container's silhouette). It has no vertical padding (a fixed `py-1` would fit one size
   only). Horizontal padding `tabs-trigger-padding-x` (8), icon-to-label gap 4 at `xs` and `sm`, 8 at `md` and `lg`
-  (Button's), text `font-size-<size>` at `font-weight-medium`, one line.
+  (Button's), text `tabs-trigger-font-size-<size>` (`font-size-<size>` by default, by the list's `size`) at
+  `font-weight-medium`, one line.
 - Triggers share the list's width, each growing from its content (`flex: 1 1 auto`; see [NSH gaps](#nsh-gaps) 5); the
   list is as wide as its content (`w-fit`, and `h-fit` beside vertical panels: a root that stretches its children does
   not stretch the list, and a row's `items-center` still centers it), or as the app's `class` sets (`w-full`,
@@ -233,6 +234,10 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-list-height-lg` | length | `pointer_touch(control-height-lg, control-height-touch-lg)` | 36 (touch 48) |
 | `tabs-trigger-radius` | length | `tabs-list-radius − tabs-list-padding` | 8 |
 | `tabs-trigger-padding-x` | length | `spacing × 2` | 8 |
+| `tabs-trigger-font-size-xs` | length | `font-size-xs` | 12 |
+| `tabs-trigger-font-size-sm` | length | `font-size-sm` | 13 |
+| `tabs-trigger-font-size-md` | length | `font-size-md` | 14 |
+| `tabs-trigger-font-size-lg` | length | `font-size-lg` | 14 |
 | `tabs-trigger-foreground` | color | `light_dark(foreground × 60%, muted-foreground)` |  |
 | `tabs-trigger-hover-foreground` | color | `foreground` |  |
 | `tabs-trigger-selected` | color | `light_dark(background, input × 30%)` |  |
@@ -253,7 +258,7 @@ Values are those of `nsh/base`'s default theme.
   filled line tab writes `class` on its triggers.
 - `tabs-trigger-radius` is drawn between 0 and half the trigger's height.
 
-Other tokens it reads: `spacing`, `font-size-*`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
+Other tokens it reads: `spacing`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
 `opacity-disabled`, `touch-target`, `shadow`, `duration`.
 
 ## Examples

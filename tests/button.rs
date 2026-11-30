@@ -2,6 +2,8 @@
 //! what screen readers get, pointer and touch sizes, the gap between an
 //! icon and its label at each size, and a scope's tokens reaching its look.
 
+mod common;
+
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -210,6 +212,67 @@ fn a_scope_primary_reaches_the_default_fill() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, "role:button[Inside]"), blue);
     assert_ne!(fill(&app, "role:button[Outside]"), blue);
+}
+
+/// A button outside and inside a scope that gives buttons their own text
+/// size, and secondary buttons a shadow that deepens under the pointer.
+#[component]
+fn Themed() -> impl IntoElement {
+    let secondary = |name: &'static str| button().variant(ButtonVariant::Secondary).child(name);
+    view()
+        .items_start()
+        .child(button().child("Plain"))
+        .child(secondary("Flat"))
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("button-font-size-md", "18px")
+                        .set("button-secondary-shadow", "1")
+                        .set("button-secondary-shadow-hover", "2"),
+                )
+                .child(button().child("Large"))
+                .child(secondary("Raised"))
+                .child(secondary("Disabled").disabled(true)),
+        )
+}
+
+#[test]
+fn a_scope_gives_buttons_their_own_text_size() {
+    let app = start::<Themed>(true);
+    let font = |label: &str| {
+        app.screen()
+            .span_style(&format!("text:{label}"))
+            .unwrap()
+            .font_size
+            .0
+    };
+    assert_eq!(font("Plain"), 14.0);
+    assert_eq!(font("Large"), 18.0);
+}
+
+#[test]
+fn a_variant_shadow_deepens_under_the_pointer() {
+    let (mut app, styles) = common::start_styled::<Themed>(true);
+    let layers = |app: &Headless, name: &str| {
+        common::style(app, &styles, &format!("role:button[{name}]"))
+            .effects
+            .as_ref()
+            .map(|e| e.box_shadows.len())
+            .unwrap_or(0)
+    };
+    // `secondary` has no shadow by default; the scope gives it `xs`.
+    assert_eq!(layers(&app, "Flat"), 0);
+    assert_eq!(layers(&app, "Raised"), 1);
+    // Under the pointer: `sm`, two layers. A disabled one keeps its own.
+    app.hover("role:button[Raised]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(layers(&app, "Raised"), 2);
+    assert_eq!(layers(&app, "Disabled"), 1);
+    app.hover("role:button[Flat]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(layers(&app, "Raised"), 1);
+    assert_eq!(layers(&app, "Flat"), 0);
 }
 
 /// A table row: a name, and a button in a cell of its own width.

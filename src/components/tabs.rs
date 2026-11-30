@@ -21,7 +21,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         motion, shadow,
         size::Size,
-        typography::{font_size_token, line_height, medium},
+        typography::{line_height, medium},
     },
     theme::{
         TRANSPARENT, Token, kind,
@@ -29,8 +29,9 @@ use crate::{
         semantic::{
             ACCENT, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RING, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_LG,
+            FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND,
+            OPACITY_DISABLED, RADIUS_LG, RING, RING_OPACITY,
         },
         theme,
     },
@@ -61,6 +62,14 @@ tokens! {
     TABS_TRIGGER_RADIUS: Length = "tabs-trigger-radius" => |t| t.length(TABS_LIST_RADIUS) - t.length(TABS_LIST_PADDING),
     /// A trigger's horizontal padding (`px-2`).
     TABS_TRIGGER_PADDING_X: Length = "tabs-trigger-padding-x" => |t| t.length(SPACING) * 2.0,
+    /// A trigger's text size in an extra small list.
+    TABS_TRIGGER_FONT_SIZE_XS: Length = "tabs-trigger-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A trigger's text size in a small list.
+    TABS_TRIGGER_FONT_SIZE_SM: Length = "tabs-trigger-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A trigger's text size in a medium list.
+    TABS_TRIGGER_FONT_SIZE_MD: Length = "tabs-trigger-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A trigger's text size in a large list.
+    TABS_TRIGGER_FONT_SIZE_LG: Length = "tabs-trigger-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// A trigger's text and icon at rest: `foreground` at 60 %,
     /// `muted-foreground` in the dark.
     TABS_TRIGGER_FOREGROUND: Color = "tabs-trigger-foreground" => |t| t.light_dark(t.color(FOREGROUND).opacity(0.6), t.color(MUTED_FOREGROUND)),
@@ -595,5 +604,16 @@ pub fn list_height_token(size: Size) -> Token<kind::Length> {
         TABS_LIST_HEIGHT_SM,
         TABS_LIST_HEIGHT_MD,
         TABS_LIST_HEIGHT_LG,
+    )
+}
+
+/// The text size token of a trigger in a list of `size`
+/// (`tabs-trigger-font-size-<size>`).
+fn font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        TABS_TRIGGER_FONT_SIZE_XS,
+        TABS_TRIGGER_FONT_SIZE_SM,
+        TABS_TRIGGER_FONT_SIZE_MD,
+        TABS_TRIGGER_FONT_SIZE_LG,
     )
 }
