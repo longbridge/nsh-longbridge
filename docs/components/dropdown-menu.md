@@ -4,8 +4,8 @@ Status: implemented (P2). A menu of commands and settings that a trigger (usuall
 checkbox and radio items, labels, separators, shortcuts, submenus and destructive items.
 
 This spec also owns the **menu look** (`foundation::menu`, the `menu-*` tokens under [Tokens](#tokens)): the popup
-list's surface and its rows, which [Select](select.md)'s list shares now and the later ContextMenu, Combobox and
-Command will share, as `foundation::field` is shared by every field. A change to the menu look is made here and
+list's surface and its rows, which [ContextMenu](context-menu.md) and [Select](select.md)'s and Combobox's lists
+share and the later Command will share, as `foundation::field` is shared by every field. A change to the menu look is made here and
 applies to all of them.
 
 ## Usage
@@ -21,7 +21,7 @@ applies to all of them.
 |---|---|
 | Choosing a value a form submits, shown in the trigger | [Select](select.md) (its trigger shows the value; the menu's does not) |
 | Searching many commands | Command (later) or Combobox (P3) |
-| A menu opened by the secondary button or a held finger | ContextMenu (later; `nsh/base`'s `ContextMenu` with this look) |
+| A menu opened by the secondary button or a held finger | [ContextMenu](context-menu.md), with these items |
 | Content that is not a list of commands (a form, a preview) | Popover (P2) |
 | The system's own menu (native look, drawn by the OS) | `nsh/base`'s `MenuButton` (iOS and Android draw the system menu; desktops the platform's context menu) |
 | The app's menu bar | `nsh/desktop`'s menus |
@@ -130,6 +130,9 @@ Every component takes `class` and `style` on its root, merged last.
 | `align` | `align` | `"start"` \| `"center"` \| `"end"` (`Align`) | `"start"` | Alignment along that side (`nsh/base`'s default; the desktops' pull-down menus start at the trigger's edge) |
 | `size` | `size` | `Size` | `"md"` | The items' height, type, icon and padding; see [Variants and sizes](#variants-and-sizes) |
 | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The popup (or sheet) surface. `contentStyle` is merged after the library's look and wins (a width, `{ width: 224 }`); `contentClass` is applied before the library's inline look, so it can add (`w-56`) but not override what the look sets (fill, edge, corners, padding, shadow): change those with tokens or `contentStyle` (NSH gaps 1) |
+| `contentStartingClass` / `contentEndingClass` | `content_starting_class` / `content_ending_class` | `string` | The library's | The popup's entrance and exit, in place of the library's: the classes the popup has in its first frame and the ones it goes to as it closes (`""`: none). See [Motion](#motion) |
+| `contentStartingStyle` / `contentEndingStyle` | `content_starting_style` / `content_ending_style` | `Style` | | The popup's inline style in its first frame and as it closes, with `contentStartingClass` / `contentEndingClass` (the library's when those are left out); where both set one property, the class wins, as in `nsh/base`. Not used by a sheet. See [Motion](#motion) |
+| `indicatorPlacement` | `indicator_placement` | `"start"` \| `"end"` (`MenuIndicatorPlacement`) | `"start"` | Where checkbox and radio items show their check or dot: before the label, or at the row's end. Read as the menu opens |
 | `class` / `style` | `class` / `style` | | | The root (`nsh/base`'s wrapper around the trigger): layout only |
 
 The distance to the trigger is the `popover-offset` token, not a prop, as Tooltip's.
@@ -157,6 +160,7 @@ are added under these names when a need comes.
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say and typeahead matches, when the text is not enough |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
+| `role` | `role` | `AccessibilityRole` | `"menuitem"` | What it is for screen readers when not a menu item (`nsh/base`'s): `"link"` for one that opens a page |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
 
 Event: `onSelect` (`DropdownMenuItemEvent::Select`, `.on_select(..)`), `nsh/base`'s, when it is chosen (a press,
@@ -168,12 +172,13 @@ otherwise.
 
 ### `DropdownMenuCheckboxItem`
 
-As `DropdownMenuItem` without `variant` and `icon`, plus:
+As `DropdownMenuItem` without `variant` and `inset`, plus:
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
-| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the start that holds the check |
+| `icon` | `icon` | `IconName` | — | An icon before the label: after the check when that is at the row's start, the row's first part when the menu's `indicatorPlacement` is `"end"` |
+| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box that holds the check (at the start, or at the end with `indicatorPlacement="end"`) |
 
 Event: `onChange({ checked })` (`DropdownMenuCheckboxItemEvent::Change(bool)`, `#[args(checked)]`), the value it asks
 for (the opposite of `checked`), as the library's `Checkbox`. `nsh/base` reports `onSelect`; the library turns it into
@@ -186,7 +191,7 @@ the requested value. Choosing it closes the menu unless `closeOnSelect={false}`.
 | Group | `value` | `value` | `string` | The value of the checked item (controlled) |
 | Group | `children` | `.child(..)` | radio items, labels, separators | |
 | Item | `value` | `value` | `string` | What choosing it sets the group's value to |
-| Item | `disabled`, `closeOnSelect`, `accessibilityLabel`, `indicatorClass` / `indicatorStyle` | | | As the checkbox item's |
+| Item | `disabled`, `closeOnSelect`, `accessibilityLabel`, `icon`, `iconClass` / `iconStyle`, `indicatorClass` / `indicatorStyle` | | | As the checkbox item's |
 
 Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), when an item other than
 the checked one is chosen. The group provides its value and change through context; each item is `nsh/base`'s
@@ -211,6 +216,7 @@ unchecked and logs a warning in development builds.
 | Sub | `open` | `open` | `boolean` | Uncontrolled | Controlled, as `nsh/base`'s `Submenu` |
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |
 | Sub | `backLabel` | `back_label` | `string` | "Back" (`labels`) | In a sheet: the text of the row that goes back up |
+| Sub | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The box around its items inside its popup: a width of its own (`w-56`, `{ width: 224 }`), which the popup takes. The surface's look stays the menu's (NSH gaps 3). Not used in a sheet |
 | SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end |
 
 Event: the sub's `onOpenChange({ open, reason })` (`DropdownMenuSubEvent::OpenChange`), `nsh/base`'s.
@@ -222,14 +228,16 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 
 | Part | On | Customize with |
 |---|---|---|
-| content | The popup or sheet (`nsh/base`'s popup part) | `contentClass` / `contentStyle` on `DropdownMenu` |
+| content | The popup or sheet (`nsh/base`'s popup part) | `contentClass` / `contentStyle` on `DropdownMenu`; its entrance and exit with `contentStartingClass` / `contentStartingStyle` / `contentEndingClass` / `contentEndingStyle` |
+| sub content | The column of a submenu's items inside its popup | `contentClass` / `contentStyle` on `DropdownMenuSub` |
 | item root | Each item kind, the label, the separator | `class` / `style` |
 | `label` | The text wrapping an item's children | `labelClass` / `labelStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
 | `indicator` | The check or dot box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
 
-The indicator is a view of this library's in `nsh/base`'s `indicator` slot, not `nsh/base`'s indicator view (whose
-Rust style setter takes a fixed style; Checkbox's gap 3).
+The indicator is a view of this library's among the row's children (its first, or its last with
+`indicatorPlacement="end"`), not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
+gap 3) nor the content of its `indicator` slot (whose place in the row is `nsh/base`'s: NSH gaps 13).
 
 ## Variants and sizes
 
@@ -253,6 +261,7 @@ In classes:
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
 | Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; height `menu-item-height-<size>`, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
+| Indicator at the end | With the menu's `indicatorPlacement="end"`: the same box is the row's last part, in the end lane (`menu-item-end-gap` from the label, after a shortcut), kept while unchecked so the marks and the shortcuts before them line up; the label starts where a plain item's does, after the item's `icon` if it has one |
 | Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
@@ -299,6 +308,7 @@ is 16 at `md` / `lg` (iOS's and Android's menus use 16–17), 14 at `xs` / `sm`.
 | Reduced motion | No transition (`nsh/base` skips the state looks) |
 | Sheet | `nsh/base`'s sheet motion; the backdrop fades with it |
 | Switch | `popover-animate` 0: no state looks, shown and gone in one frame (every popup at once) |
+| The app's own | `contentStartingClass` / `contentEndingClass` replace the library's starting and ending looks (not added to them): the popup moves from the first to its look and from its look to the second, over the surface's transition (`duration`, every property) and around its scale origin, both of which `contentStyle` overrides (`transitionDuration`, `transformOrigin`). `""` gives no entrance or no exit. `contentStartingStyle` / `contentEndingStyle` add an inline style to them (or to the library's). Submenus take them with the menu's looks; `popover-animate` 0 and reduced motion still turn them off; a sheet keeps its own motion |
 
 The motion is [Popover](popover.md)'s, shared by every popup; the menu defines none of its own.
 
@@ -345,8 +355,8 @@ All of it is `nsh/base`'s:
 
 ## Tokens
 
-The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and read by DropdownMenu and Select (later
-ContextMenu, Combobox and Command); a theme that changes `menu-item-focus` changes them all. The surface's tokens are
+The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and read by DropdownMenu, ContextMenu, Select and
+Combobox (later Command); a theme that changes `menu-item-focus` changes them all. The surface's tokens are
 Popover's (`popover-border`, `popover-radius`, `popover-shadow`, `popover-offset`, `popover-animate`), read directly: a
 theme that changes `popover-radius` changes popovers, menus and Select's list together. Values are those of
 `nsh/base`'s default theme. Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`);
@@ -461,6 +471,28 @@ const position = signal("bottom");
   </DropdownMenuCheckboxItem>
   <DropdownMenuItem variant="destructive" disabled={!canDelete()} onSelect={remove}>Delete</DropdownMenuItem>
 </DropdownMenu>
+
+// A list of the current choice: icons at the rows' start, the dot at their end; a wider submenu.
+<DropdownMenu indicatorPlacement="end" trigger={<Button variant="outline">Speed</Button>}>
+  <DropdownMenuRadioGroup value={speed()} onChange={({ value }) => speed.set(value)}>
+    <DropdownMenuRadioItem icon="activity" value="fast">Fast</DropdownMenuRadioItem>
+    <DropdownMenuRadioItem icon="search" value="thorough">Thorough</DropdownMenuRadioItem>
+  </DropdownMenuRadioGroup>
+  <DropdownMenuSeparator />
+  <DropdownMenuSub contentClass="w-64" trigger={<DropdownMenuSubTrigger>More options</DropdownMenuSubTrigger>}>
+    <DropdownMenuItem onSelect={openSettings}>Settings</DropdownMenuItem>
+  </DropdownMenuSub>
+</DropdownMenu>
+
+// An entrance of the app's: the popup grows out of its top start corner, over 300 ms.
+<DropdownMenu
+  contentStartingClass="opacity-0 scale-50"
+  contentEndingClass="opacity-0"
+  contentStyle={{ transformOrigin: "top left", transitionDuration: 300 }}
+  trigger={<Button>New</Button>}
+>
+  <DropdownMenuItem onSelect={newFile}>File</DropdownMenuItem>
+</DropdownMenu>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here (`settings`,
@@ -518,6 +550,9 @@ dropdown_menu()
    NSH).
 3. **Submenus take their menu's popup class and style**, so a submenu cannot have a `shadow-lg` while the menu
    has `shadow-md`: both use `popover-shadow` (3). A per-level popup look in `nsh/base` would allow the `lg` tier.
+   What a submenu most often needs of its own, its width, goes on a column the library puts around its items
+   (`DropdownMenuSub`'s `contentClass` / `contentStyle`): the popup is as wide as its content. The surface (fill,
+   edge, corners, shadow, padding) and the motion stay the menu's.
 4. ★ **The slide follows the side only if `onPosition` comes before the first frame.** `Menu` reports its placement,
    but the starting look is applied as the popup is made. Checked with Popover's headless test: it comes before the
    first frame, so the slide is kept. Submenus take the menu's starting look, so they slide from the menu's side,
@@ -554,6 +589,11 @@ dropdown_menu()
     (`[patch.crates-io]` in `Cargo.toml`) and check the trigger's size from Rust. Once the release is out, the
     minimum moves to it, and gap 11's workaround can go as well.
 
+13. **The `indicator` slot's place in the row is `nsh/base`'s.** `MenuItem` lays its `indicator` slot's content out
+    in a view of its own beside the children; with the nsh this repository tests against that view came after the
+    children, so a check meant for the row's start was drawn at its end. The library places the indicator box itself,
+    as a child of the row, at the side the menu asks for; a headless test checks both sides.
+
 ## Decisions
 
 1. **`trigger` is a prop and `DropdownMenu` takes the content's props**, not `DropdownMenuTrigger` /
@@ -570,6 +610,12 @@ dropdown_menu()
 4. **Checkable items report `onChange({ checked })`**, as the library's `Checkbox`, rather than `nsh/base`'s bare
    `onSelect`; radio groups report `onChange({ value })`.
 5. **The menu look is shared** (`foundation::menu`, `menu-*`: the rows, separators, shortcuts, the sheet), owned by
-   this spec: Select's list uses it now; Combobox, ContextMenu and Command will. The surface is Popover's
+   this spec: ContextMenu and Select's and Combobox's lists use it; Command will. The surface is Popover's
    (`foundation::popup::surface`, `popover-*`).
 6. **Close reasons are `nsh/base`'s** (`"select"`, `"cancel"`, …); none is added.
+7. **The indicator's place is the menu's choice** (`indicatorPlacement`), not each item's: the marks of a menu line
+   up in one column, at the start (the desktops' menus) or at the end (lists of a current choice, whose rows start
+   with an icon). At the end the box is kept on unchecked rows, as at the start. `Select`'s list already checks at
+   the end.
+8. **The app's entrance and exit replace the library's**, they are not merged with it: a class list has no way to
+   take one transform out of another's. An app that only wants to turn the motion off for one menu passes `""`.

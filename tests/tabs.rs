@@ -3,8 +3,8 @@
 //! alone made, disabled tabs, what screen readers get, pointer and touch
 //! sizes, the variants' looks (the selected segment concentric in the
 //! list, a `line` tab underlined in a row and filled in a column), the
-//! indicator travelling to the selected tab, and a scope's tokens reaching
-//! them.
+//! indicator travelling to the selected tab, a scope's tokens reaching
+//! them, and a trigger's own presses and focus.
 
 mod common;
 
@@ -12,12 +12,12 @@ use std::time::Duration;
 
 use common::{bounds, css, fill, length, light, radius, size, start, start_styled};
 use nsh_core::{
-    NodeId,
+    Checked, NodeId,
     geometry::{Axis, Bounds},
     prelude::*,
 };
 use nsh_longbridge::{
-    ScopeTokens, Size, TabsVariant,
+    PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
         TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
         TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
@@ -463,6 +463,76 @@ fn a_scope_reaches_the_list_and_the_selected_tab() {
     );
 }
 
+/// A list that filters, as a radio group: three triggers, the last
+/// disabled, and a change counter.
+#[component]
+fn Filter() -> impl IntoElement {
+    let changes = signal(Vec::<String>::new());
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("all")))
+                .on_change(move |value: &SharedString| {
+                    changes.update(|c| c.push(value.to_string()))
+                })
+                .child(
+                    tabs_list()
+                        .role(Some(AccessibilityRole::Radiogroup))
+                        .accessibility_label("Status")
+                        .child(tabs_trigger().value("all").child("All"))
+                        .child(tabs_trigger().value("open").child("Open"))
+                        .child(
+                            tabs_trigger()
+                                .value("closed")
+                                .disabled(true)
+                                .child("Closed"),
+                        ),
+                ),
+        )
+        .child(text(move || format!("changes:{}", changes.get().join(","))))
+}
+
+#[test]
+fn the_radiogroup_role_makes_the_list_a_radio_group() {
+    let mut app = start::<Filter>(true);
+    let checked = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:radio[{name}]"))
+            .unwrap()
+            .checked
+    };
+    assert!(app.screen().matches("role:radiogroup[Status]").unwrap());
+    assert!(!app.screen().matches("role:tablist[Status]").unwrap());
+    assert_eq!(checked(&app, "All"), Some(Checked::True));
+    assert_eq!(checked(&app, "Open"), Some(Checked::False));
+    // The segmented look is the tabs': the list's fill, the raised segment
+    // on the selected trigger.
+    assert_eq!(fill(&app, "role:radiogroup[Status]"), light(TABS_LIST));
+    assert_eq!(
+        indicator_fill(&app, "role:radiogroup[Status]"),
+        light(TABS_TRIGGER_SELECTED)
+    );
+    app.press("role:radio[Open]").unwrap();
+    app.wait_for("text:changes:open").unwrap();
+    assert_eq!(checked(&app, "Open"), Some(Checked::True));
+    assert_eq!(checked(&app, "All"), Some(Checked::False));
+    // The selected one pressed again, and a disabled one: nothing.
+    app.press("role:radio[Open]").unwrap();
+    let _ = app.press("role:radio[Closed]");
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("changes:open"));
+    assert!(!app.shows("changes:open,"));
+}
+
+#[test]
+fn the_arrows_select_in_a_radio_list() {
+    let mut app = start::<Filter>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:changes:open").unwrap();
+}
+
 /// A small list outside and inside a scope that gives a small list's
 /// triggers their own text size.
 #[component]
@@ -568,4 +638,73 @@ fn a_vertical_list_is_as_tall_as_its_triggers_not_the_panel() {
     let (w, h) = size(&app, "id:vertical");
     assert!(h < 120.0, "as tall as its two triggers: {h}");
     assert!(w < 200.0, "as wide as its triggers: {w}");
+}
+
+/// Tabs whose first trigger reports its presses, their data and its
+/// focus.
+#[component]
+fn Reporting() -> impl IntoElement {
+    let presses = signal(0u32);
+    let seen = signal(String::from("none"));
+    let focus = signal(String::from("idle"));
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("two")))
+                .child(
+                    tabs_list()
+                        .accessibility_label("Views")
+                        .child(
+                            tabs_trigger()
+                                .value("one")
+                                .on_press(move |e: &PressEvent| {
+                                    presses.update(|n| *n += 1);
+                                    seen.set(format!("{:?}:{}", e.pointer_type, e.click_count))
+                                })
+                                .on_focus(move || focus.set("focused".into()))
+                                .on_blur(move || focus.set("blurred".into()))
+                                .child("One"),
+                        )
+                        .child(tabs_trigger().value("two").child("Two")),
+                )
+                .child(tabs_content().value("one").child("First panel"))
+                .child(tabs_content().value("two").child("Second panel")),
+        )
+        .child(text(move || {
+            format!(
+                "presses:{} seen:{} focus:{}",
+                presses.get(),
+                seen.get(),
+                focus.get()
+            )
+        }))
+}
+
+#[test]
+fn a_trigger_reports_its_presses_with_their_data_and_its_focus() {
+    let mut app = start::<Reporting>(true);
+    app.press("role:tab[One]").unwrap();
+    app.wait_for("text:presses:1 seen:Some(Mouse):1 focus:idle")
+        .unwrap();
+    assert!(app.shows("First panel"));
+    // Pressed again while selected: reported again, a double click.
+    app.press("role:tab[One]").unwrap();
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:idle")
+        .unwrap();
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:focused")
+        .unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:blurred")
+        .unwrap();
+    // The arrows reaching it select it without a press.
+    app.press_key("ArrowLeft").unwrap();
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:focused")
+        .unwrap();
+    assert!(app.shows("First panel"));
+    // The keyboard presses it without a pointer.
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:presses:3 seen:None:0 focus:focused")
+        .unwrap();
 }

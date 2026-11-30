@@ -4,7 +4,7 @@
 //! "nsh-longbridge"`) and Rust apps (`use nsh_longbridge::button`).
 //!
 //! - [`theme`]: tokens in three layers (seeds, semantic, per component),
-//!   how a read resolves (a `ThemeScope`, the app's tokens, the derived
+//!   how a read resolves (a scope, the app's tokens, the derived
 //!   default), and the registry `themes/default.json` is made of.
 //! - [`foundation`]: `Size`, control heights and hit slop, text sizes and
 //!   line heights, focus ring, press feedback, motion, shadows, icons, the
@@ -62,6 +62,9 @@ pub use crate::{
             Checkbox, CheckboxApi, CheckboxElement, CheckboxEvent, CheckboxProps, checkbox,
         },
         combobox::{Combobox, ComboboxElement, ComboboxEvent, ComboboxProps, combobox},
+        context_menu::{
+            ContextMenu, ContextMenuElement, ContextMenuEvents, ContextMenuProps, context_menu,
+        },
         data_table::{
             DataTable, DataTableAlign, DataTableApi, DataTableCell, DataTableCellClass,
             DataTableClasses, DataTableColumn, DataTableColumnGroup, DataTableColumnMove,
@@ -79,9 +82,10 @@ pub use crate::{
             Dialog, DialogClose, DialogCloseElement, DialogCloseProps, DialogContent,
             DialogContentElement, DialogContentProps, DialogDescription, DialogDescriptionElement,
             DialogDescriptionProps, DialogElement, DialogEvent, DialogFooter, DialogFooterElement,
-            DialogFooterProps, DialogHeader, DialogHeaderElement, DialogHeaderProps, DialogProps,
-            DialogTitle, DialogTitleElement, DialogTitleProps, dialog, dialog_close,
-            dialog_content, dialog_description, dialog_footer, dialog_header, dialog_title,
+            DialogFooterProps, DialogHeader, DialogHeaderElement, DialogHeaderProps,
+            DialogPlacement, DialogProps, DialogTitle, DialogTitleElement, DialogTitleProps,
+            dialog, dialog_close, dialog_content, dialog_description, dialog_footer, dialog_header,
+            dialog_title,
         },
         dropdown_menu::{
             DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemElement,
@@ -96,11 +100,11 @@ pub use crate::{
             DropdownMenuSeparatorProps, DropdownMenuShortcut, DropdownMenuShortcutElement,
             DropdownMenuShortcutProps, DropdownMenuSub, DropdownMenuSubElement,
             DropdownMenuSubEvent, DropdownMenuSubProps, DropdownMenuSubTrigger,
-            DropdownMenuSubTriggerElement, DropdownMenuSubTriggerProps, MenuItemVariant,
-            dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_group, dropdown_menu_item,
-            dropdown_menu_label, dropdown_menu_radio_group, dropdown_menu_radio_item,
-            dropdown_menu_separator, dropdown_menu_shortcut, dropdown_menu_sub,
-            dropdown_menu_sub_trigger,
+            DropdownMenuSubTriggerElement, DropdownMenuSubTriggerProps, MenuIndicatorPlacement,
+            MenuItemVariant, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_group,
+            dropdown_menu_item, dropdown_menu_label, dropdown_menu_radio_group,
+            dropdown_menu_radio_item, dropdown_menu_separator, dropdown_menu_shortcut,
+            dropdown_menu_sub, dropdown_menu_sub_trigger,
         },
         field::{
             Field, FieldContent, FieldContentElement, FieldContentProps, FieldDescription,
@@ -114,7 +118,10 @@ pub use crate::{
             field_error, field_group, field_label, field_legend, field_separator, field_set,
             field_title,
         },
-        input::{AutoComplete, Input, InputApi, InputElement, InputEvent, InputProps, input},
+        input::{
+            AutoComplete, Input, InputApi, InputElement, InputEvent, InputPasteEvent,
+            InputPastedFile, InputProps, InputUnreadFile, InputVariant, input,
+        },
         input_group::{
             InputGroup, InputGroupAddon, InputGroupAddonElement, InputGroupAddonProps,
             InputGroupAlign, InputGroupButton, InputGroupButtonElement, InputGroupButtonEvent,
@@ -172,15 +179,16 @@ pub use crate::{
         tabs::{
             Tabs, TabsContent, TabsContentElement, TabsContentProps, TabsElement, TabsEvent,
             TabsList, TabsListElement, TabsListProps, TabsProps, TabsTrigger, TabsTriggerElement,
-            TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list, tabs_trigger,
+            TabsTriggerEvent, TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list,
+            tabs_trigger,
         },
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
         toast::{
-            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastKind, ToastOptions,
-            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps, dismiss_toast,
-            toast, toaster,
+            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastEntry, ToastKind,
+            ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps,
+            dismiss_toast, toast, toaster,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{
@@ -191,12 +199,12 @@ pub use crate::{
         tooltip::{Tooltip, TooltipElement, TooltipEvent, TooltipProps, tooltip},
     },
     foundation::{
-        FieldRef, Icon, IconElement, IconName, IconProps, Size, icon,
+        FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
         labels::{self, set_translator},
     },
     theme::{
-        ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps, theme,
-        theme_scope,
+        ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps,
+        provide_theme_scope, provide_theme_scope_with, theme, theme_scope,
     },
 };
 
@@ -231,6 +239,7 @@ fn native(registry: &mut Registry) {
         .register::<DataTable>()
         .register::<DatePicker>()
         .register::<Combobox>()
+        .register::<ContextMenu>()
         .register::<Dialog>()
         .register::<DialogClose>()
         .register::<DialogContent>()

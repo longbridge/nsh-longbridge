@@ -134,7 +134,8 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
   *(naming, "Payloads" and its `onPress` row: NSH made every element's `onPress` pass a `PressEvent`; review)*
 - **E5. One act, one event.** An act is not reported twice (no `onPressInfo` / `on<Event>Details` beside
   `on<Event>`): data an event lacks is added to its payload (E3, V2). In Rust, giving a data-less event a payload
-  changes its listeners' type (`.on_press(move || ..)` becomes `.on_press(move |e| ..)`), a breaking change (V1):
+  changes its listeners' type (`.on_press(move || ..)` becomes `.on_press(move |e: &PressEvent| ..)`, or
+  `move |_: &_| ..`), a breaking change (V1):
   the library's press events (`Button` and the parts that take its props, `Toggle`, `TabsTrigger`, the actions of
   `SelectionBar` and `InputGroup`) gain E4's payload together, once, as one recorded exception to V1 with its
   migration in the release notes. A new press event has E4's payload from its first release. *(naming,
@@ -307,6 +308,17 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
 A rule an already released name breaks is not fixed by renaming it (V1). The name is listed in `tests/api.rs` with
 its reason (`NAMES`, `CONTROLLED`, `WITHOUT_SPEC`, `KEBAB_VALUES`, `NSH_TYPES`), so new code cannot copy it unnoticed,
 and a test fails once an exception no longer applies. The next minor release revisits each one.
+
+A breaking change within `0.1.x` is made only as a maintainer's decision, recorded here with its migration and in
+`CHANGELOG.md`. Recorded:
+
+- **Press events carry a `PressEvent` (E4, E5).** `Button`'s `onPress` (and so `AlertDialogAction`,
+  `AlertDialogCancel` and `DialogClose`'s), `SelectionBarAction`'s and `InputGroupButton`'s, data-less until then,
+  pass a `PressEvent`, together with the new `onPress(e)` of `Toggle` and `TabsTrigger`. TSX listeners are
+  unchanged. Rust listeners take the event: `.on_press(move || ..)` becomes `.on_press(move |_: &_| ..)` (`move |_|
+  ..` does not compile: the argument must be a reference), or `.on_press(move |e: &PressEvent| ..)` to read it;
+  with NSH's prelude glob-imported too, name `nsh_longbridge::PressEvent` by its path or rename it on import. The
+  only exception to V1 within `0.1.x`; a press event added later has the payload from its first release.
 
 ## What review checks
 

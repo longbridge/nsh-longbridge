@@ -33,8 +33,8 @@ As Input: NSH's host element `Input`, with `multiline` on (natively UITextView, 
 ### Props
 
 These are [Input's props](input.md#props), with the same meaning, type and default: `value`, `defaultValue`,
-`placeholder`, `size`, `disabled`, `readonly`, `invalid`, `autoCapitalize`, `autoCorrect`, `maxLength`, `autoFocus`,
-`accessibilityLabel`, `class`, `style`.
+`placeholder`, `size`, `variant`, `disabled`, `readonly`, `invalid`, `autoCapitalize`, `autoCorrect`, `maxLength`, `autoFocus`,
+`pasteBehavior`, `pasteMaxSize`, `accessibilityLabel`, `class`, `style`.
 
 Left out: `masked`, `keyboardType`, `returnKeyType`, `autoComplete`, `selectTextOnFocus` (of no use for several lines, or
 inconsistent across platforms there).
@@ -54,6 +54,18 @@ off.
 
 As Input: `onChange({ value })`, `onSubmit({ value })` (only when `submitBehavior` is not `"newline"`), `onFocus`,
 `onBlur`. In Rust, `TextareaEvent`'s `Change(String)` / `Submit(String)` / `Focus` / `Blur`.
+
+And the host element's own events, as [Input's](input.md#events), with the same payloads: `onKeyPress({ key })`,
+`onPaste(…)`, `onSelectionChange({ start, end })`, `onCompositionChange({ composing, text })`,
+`onContentSizeChange({ size })`; `TextareaEvent`'s `KeyPress(String)`, `Paste(InputPasteEvent)`, `SelectionChange { start, end }`, `CompositionChange { composing, text }`,
+`ContentSizeChange(Size<Points>)`. A message field uses them so:
+
+- Return sends: `submitBehavior="submit"` and `onSubmit` (Shift / Option / Alt + Return still break the line; a
+  Return that commits a composition does not submit). `onCompositionChange` tells the app a composition is going on.
+- A pasted image: `onPaste`'s `files`; with `pasteBehavior="report"` the text is the app's to insert.
+- Keys the app takes over (the arrows in a list of suggestions, Escape): `nsh/keymap` bindings
+  ([Input's Keys](input.md#keys)); `onKeyPress` only reports what was typed.
+- The field grows by itself; `onContentSizeChange` is for what follows its height (a list scrolled to its end).
 
 ### Ref
 
@@ -76,7 +88,12 @@ The root alone, no `<part>Class` / `<part>Style` (as Input).
 
 ## Variants and sizes
 
-No variants. All four sizes, which change **only the text size, the line height and the horizontal padding**, so an
+`variant` is Input's: `default`, or `unstyled` for a text area whose frame something else draws (a message box
+with its buttons under the text). Unstyled, it has no edge, fill, shadow, corners, padding or focus ring, no invalid
+or disabled look, and its least height is one line; it keeps the behavior, the text size, line height and colors,
+`w-full`, and it still grows with its text. Inside an `InputGroup` `variant` changes nothing.
+
+All four sizes, which change **only the text size, the line height and the horizontal padding**, so an
 Input and a Textarea in one form line up their text; the height follows the content, not `size`:
 
 | `size` | Text (pointer / touch) | Horizontal padding | Vertical padding |
@@ -135,9 +152,11 @@ As [Input's](input.md#accessibility), with a multi-line text field's role. Keys 
 
 ## Tokens
 
-Every field look token is Input's (`input-radius`, `input-border*`, `input-background`, `input-foreground`,
+Every field look token is Input's, but the corners (`input-border*`, `input-background`, `input-foreground`,
 `input-placeholder-foreground`, `input-ring*`, `input-shadow`, `input-font-size-*`, `input-padding-x-*`):
-[Input's Tokens](input.md#tokens) (decided in review: shared, no `textarea-*` copies). Textarea's own:
+[Input's Tokens](input.md#tokens) (decided in review: shared, no `textarea-*` copies). Textarea's own, among them
+its corners: a text area has no height of a size for its corners to follow, and themes often give it a rounder
+corner than a one-line field, so it reads `textarea-radius` (`input-radius` by default) at every size:
 
 Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
@@ -146,6 +165,7 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 |---|---|---|---|
 | `textarea-min-height` | length | `spacing × 16` | 64 |
 | `textarea-padding-y` | length | `spacing × 2` | 8 |
+| `textarea-radius` | length | `input-radius` | 8 |
 <!-- /tokens -->
 
 `textarea-min-height` is `min-h-16`, `textarea-padding-y` is `py-2`.

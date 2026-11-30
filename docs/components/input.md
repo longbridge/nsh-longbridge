@@ -51,6 +51,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `defaultValue` | `default_value` | `string` / `SharedString` | `""` | The first value of an uncontrolled field |
 | `placeholder` | `placeholder` | `string` | — | Shown while empty (the app's words) |
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | [Variants and sizes](#variants-and-sizes) |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | `"unstyled"` leaves the frame to what is around the field: [Variants and sizes](#variants-and-sizes). Decided when the field is made |
 | `disabled` | `disabled` | `boolean` | `false` | No editing, no focus, out of the Tab order; look under [States](#states) |
 | `readonly` | `readonly` | `boolean` | `false` | Focusable, selectable and copyable, not editable; looks as at rest |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: a red edge, a red ring while focused; screen readers say invalid (`accessibilityState.invalid`, so `aria-invalid:` classes apply) |
@@ -63,6 +64,8 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `maxLength` | `max_length` | `number` (Rust: `Option<u32>`) | — | Passed through; set only when given when the field is made |
 | `autoFocus` | `auto_focus` | `boolean` | `false` | Passed through; ignored while `disabled` |
 | `selectTextOnFocus` | `select_text_on_focus` | `boolean` | `false` | Passed through |
+| `pasteBehavior` | `paste_behavior` | NSH's `PasteBehavior`: `"insert"` \| `"report"` | `"insert"` | Whether a paste inserts its text, passed through. With `"report"` nothing is inserted: the app does what it wants with `onPaste`'s content (`insertText` on the ref puts text in) |
+| `pasteMaxSize` | `paste_max_size` | `number` (Rust: `Option<u64>`) | — (every file is read) | Pasted files larger than this many bytes are not read: `onPaste` lists them in `tooLarge`. Passed through; set only when given when the field is made |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | The name screen readers say. **Set it even with a visible label**: NSH has no labelledby between elements (G1 under [NSH gaps](#nsh-gaps)) |
 | `role` | `role` | `AccessibilityRole?` | the text field's | What it is for screen readers when it is more than a text field: `"combobox"` for a field that drives a list of results ([A field that drives a list](#a-field-that-drives-a-list)), `"search"` for a search field. Read when the field is made |
 | `expanded` | `expanded` | `boolean?` | — | Whether the list it drives is shown (`aria-expanded`); when set, the field is announced as one that opens a popup. It is the field's `accessibilityState.expanded` (see [A field that drives a list](#a-field-that-drives-a-list)). It draws nothing |
@@ -70,7 +73,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor` |
 
 No `type` prop: what HTML tells apart with `type` is separate props in NSH (`masked`, `keyboardType`,
-`autoComplete`), under NSH's names. No `variant`: an Input has one look.
+`autoComplete`), under NSH's names.
 
 ### Events
 
@@ -81,9 +84,32 @@ No `type` prop: what HTML tells apart with `type` is separate props in NSH (`mas
 | `onFocus` | `Focus` / `.on_focus(..)` | — | The field took the keyboard focus |
 | `onBlur` | `Blur` / `.on_blur(..)` | — | The field lost the keyboard focus |
 
-The host element also has `onSelectionChange`, `onCaretMove`, `onPaste`, `onKeyPress`, `onCompositionChange` and more.
-P1 does not pass them through (a styled field does not need them); an app that needs them uses `nsh/base`'s `Input`
-directly for now (end of [Examples](#examples)). They are added later under their own names when a real need comes up.
+| `onKeyPress` | `KeyPress(String)` / `.on_key_press(move \|key: &String\| ..)` | `{ key }` | Before the text changes: the typed text, `Backspace`, `Enter` (and `Escape`, `ArrowUp`, `ArrowDown` where the platform's field reports them). The host's notification; it prevents nothing (see [Keys](#keys)) |
+| `onPaste` | `Paste(InputPasteEvent)` / `.on_paste(move \|e: &InputPasteEvent\| ..)` | `{ text, html, files, tooLarge, uris }` | The user pasted, before the `onChange` of the text it inserts: the text (and its HTML), files with their bytes (a screenshot: `{ name, type, size, data }`), the files over `pasteMaxSize` (`{ name, type, size }`), local files' `file:` URLs |
+| `onSelectionChange` | `SelectionChange { start, end }` / `.on_selection_change(..)` | `{ start, end }` | The selection or the caret moved (UTF-16 units; a caret when equal) |
+| `onCompositionChange` | `CompositionChange { composing, text }` / `.on_composition_change(..)` | `{ composing, text }` | An input method's composition started, changed or ended: `text` is what is being composed, empty once it ends. The committed text reaches `onChange` first |
+| `onContentSizeChange` | `ContentSizeChange(Size<Points>)` / `.on_content_size_change(..)` | `{ size }` | The size of the text changed (`{ width, height }`) |
+
+These are the host element's events under its names and with its payloads, passed through as they come: a chat
+field sends on Return unless a composition is going on, a search field empties on Escape, a field takes a pasted
+image. In Rust a variant with named fields hands the listener the event (`InputEvent::SelectionChange { start, end }`).
+`onSelectionChange`'s payload is the host field's exactly, `{ start: number; end: number }` (a test compares the
+declarations), so a controlled selection added later can pair with it without changing its shape. `InputPasteEvent`,
+`InputPastedFile` and `InputUnreadFile` are `#[non_exhaustive]` (api-design.md X5): read their fields in Rust, do not
+build them, so a field NSH's `PasteEvent` gains can be added.
+Not passed through yet: `onCaretMove` and the controlled `selectedRange` (the ref's `setSelection` sets one).
+
+### Keys
+
+A listener cannot stop a key in NSH: the platform decides what a key does before the app hears of it, and a focused
+text field owns its keys (a view's `captureKeys` and `onKeyDown` do not reach it, so the field has neither).
+
+- `onKeyPress` tells the app what was typed, after the fact: enough to note a key, not to replace what it does.
+- What Return does is declared: `onSubmit` here, `submitBehavior` on a [Textarea](textarea.md).
+- A key the app takes over while the field has the focus (Escape emptying a search field, the arrows moving
+  through a list of suggestions) is a binding of `nsh/keymap` (`keymap.bind`, Rust `on_key`) set to fire while a
+  text field has the focus (its `when` option). The platforms ask the app's bindings before the field, so it runs
+  instead of the field's default.
 
 ### Ref
 
@@ -155,7 +181,20 @@ set in the root's `class` / `style`.
 
 ## Variants and sizes
 
-No variants. All four sizes; height, text size and horizontal padding change together:
+Two variants:
+
+| `variant` | Look |
+|---|---|
+| `default` | The field look: edge, fill, shadow, corners, focus ring, the invalid and disabled looks |
+| `unstyled` | No frame of its own: no edge, fill, shadow, corners, padding or focus ring, and no invalid or disabled look. It keeps the behavior, the height, the text size and color of its `size`, the placeholder's color, and `w-full` |
+
+`unstyled` is for a field whose frame something else draws: a search bar, a command palette's first row, a message
+box with buttons under the text. That frame shows the states the field no longer does: the focus
+(`focus-within:` classes on it), invalid and disabled. Screen readers get the field's states as before. Inside an
+`InputGroup` the group draws the frame either way and `variant` changes nothing; reach for the group first when its
+addons fit (it brings the focus ring and the states), and for `unstyled` when the frame is the app's own.
+
+All four sizes; height, text size, horizontal padding and corners change together:
 
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Horizontal padding | For |
 |---|---|---|---|---|
@@ -169,8 +208,10 @@ gpui-kit's Design Guides). For 36 use `size="lg"`, or `control-height: 36` in th
 Button of the same `size` line up in a row. Text of 16 on touch screens at `md` / `lg` is conventions.md's rule (iOS
 Safari zooms the page into fields with smaller text).
 
-Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. Every size
-uses `input-radius` (Button's step; if P0's Button gives `xs` a smaller radius, Input follows the same rule). One line of
+Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. The corners
+of a size are `input-radius-<size>`, each `input-radius` by default: a theme with concentric corners gives the small
+sizes smaller ones (`input-radius-xs: 4px`), and every field of that size follows (a select's, a combobox's and a
+date picker's trigger, an input group and the buttons in it). One line of
 text is centered vertically in the fixed height, with no line height set.
 
 ## States
@@ -250,6 +291,10 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `input-radius` | length | `radius-md` | 8 |
+| `input-radius-xs` | length | `input-radius` | 8 |
+| `input-radius-sm` | length | `input-radius` | 8 |
+| `input-radius-md` | length | `input-radius` | 8 |
+| `input-radius-lg` | length | `input-radius` | 8 |
 | `input-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
 | `input-height-sm` | length | `pointer_touch(control-height-sm, control-height-touch-sm)` | 28 (touch 36) |
 | `input-height-md` | length | `pointer_touch(control-height-md, control-height-touch-md)` | 32 (touch 40) |
@@ -351,7 +396,7 @@ fn email_field() -> impl IntoElement {
 input().size(Size::Sm).placeholder("Filter")
 ```
 
-An app that needs all of the host element (`onPaste`, `selectedRange`, `onCaretMove`, ...) uses `nsh/base`'s `Input`
+An app that needs the rest of the host element (`selectedRange`, `onCaretMove`, ...) uses `nsh/base`'s `Input`
 with styles of its own for now; whether TSX exports the field look (`fieldLook`) is decided after P1 is built.
 
 This library's `Input` and `nsh/base`'s `Input` share a name; an app using both aliases one, per conventions.md
@@ -371,6 +416,17 @@ This library's `Input` and `nsh/base`'s `Input` share a name; an app using both 
 - **G4 The selection takes only a fill.** The selected text's color cannot be set, the selection's alpha differs per
   platform, and iOS tints the selection and the caret with one color. Workaround: `selectionColor` is left unset (the
   platform's); an app that wants its brand color sets it in `style`.
+- **G5 A Rust component cannot hand JS a `File`.** The host element's `onPaste` gives TSX its files as `File`s; a
+  component's event carries plain values. So `onPaste`'s `files` are `{ name, type, size, data }` with `data` a
+  `Uint8Array` (`new File([f.data], f.name, { type: f.type })` makes one). If NSH let a component's event carry a
+  `File`, they would be `File`s as the host's.
+- **G6 A component cannot tell whether an event is listened to.** The field listens to all of its host element's
+  events to pass them on, so a paste reads the clipboard's files (up to `pasteMaxSize`) whether or not the app has
+  an `onPaste`.
+- **G7 A key's default cannot be prevented per field.** NSH has no veto in a key listener, and its capture rule
+  (`captureKeys`) leaves a focused text field its keys. Workaround: `nsh/keymap` bindings that fire while a text
+  field has the focus ([Keys](#keys)). A capture rule a text field honors would let the field take a `captureKeys`
+  of its own.
 - **G8 A Rust app cannot name the list and its row.** `accessibilityControls` and `accessibilityActiveDescendant` are
   host props (`ViewRef | null`, an `ElementTarget` in Rust). TSX gives them to `Input` and they reach the field, but in
   Rust a component's element takes no host accessibility props, and a host element takes these two from an

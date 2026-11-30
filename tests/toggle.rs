@@ -2,7 +2,8 @@
 //! toggle shows the one passed back, disabled, what screen readers get,
 //! pointer and touch sizes, the pressed and hover fills from the tokens,
 //! the outline edge and shadow, an icon alone in a square in both variants,
-//! and a scoped token reaching the look.
+//! a scoped token reaching the look, and how a press was made and the
+//! focus reported.
 
 mod common;
 
@@ -15,7 +16,7 @@ use std::{
 use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, ViewStyle, prelude::*};
 use nsh_longbridge::{
-    IconName, ScopeTokens, Size, ToggleVariant,
+    IconName, PressEvent, ScopeTokens, Size, ToggleVariant,
     components::toggle::{TOGGLE_HOVER, TOGGLE_OUTLINE_HOVER, TOGGLE_PRESSED},
     icon, theme_scope, toggle,
 };
@@ -284,4 +285,48 @@ fn a_scope_toggle_pressed_reaches_the_fill() {
     let app = start::<Scoped>(true);
     assert_eq!(fill(&app, "role:button[Inside]"), common::css("#2563eb"));
     assert_eq!(fill(&app, "role:button[Outside]"), light(TOGGLE_PRESSED));
+}
+
+/// A toggle reporting its presses' data and its focus.
+#[component]
+fn Reporting() -> impl IntoElement {
+    let on = signal(false);
+    let seen = signal(String::from("none"));
+    let focus = signal(String::from("idle"));
+    view()
+        .items_start()
+        .child(
+            toggle()
+                .pressed(on)
+                .on_change(move |p: &bool| on.set(*p))
+                .on_press(move |e: &PressEvent| {
+                    seen.set(format!("{:?}:{}", e.pointer_type, e.click_count))
+                })
+                .on_focus(move || focus.set("focused".into()))
+                .on_blur(move || focus.set("blurred".into()))
+                .accessibility_label("Bold")
+                .child(text("B")),
+        )
+        .child(toggle().accessibility_label("Italic").child(text("I")))
+        .child(text(move || {
+            format!("on:{} seen:{} focus:{}", on.get(), seen.get(), focus.get())
+        }))
+}
+
+#[test]
+fn a_press_carries_its_event_and_the_focus_is_reported() {
+    let mut app = start::<Reporting>(true);
+    app.press("role:button[Bold]").unwrap();
+    app.wait_for("text:on:true seen:Some(Mouse):1 focus:idle")
+        .unwrap();
+    app.run_for(Duration::from_secs(2)).unwrap();
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:on:true seen:Some(Mouse):1 focus:focused")
+        .unwrap();
+    app.press_key("Space").unwrap();
+    app.wait_for("text:on:false seen:None:0 focus:focused")
+        .unwrap();
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:on:false seen:None:0 focus:blurred")
+        .unwrap();
 }

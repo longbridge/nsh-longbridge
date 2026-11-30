@@ -15,6 +15,7 @@ export const components: { id: string; label: string; kind: Kind; line: string }
   { id: 'card', label: 'Card', kind: 'Display', line: 'A surface with header, body, actions.' },
   { id: 'checkbox', label: 'Checkbox', kind: 'Forms', line: 'On, off or mixed, with its label.' },
   { id: 'combobox', label: 'Combobox', kind: 'Forms', line: 'Filters a long list as you type.' },
+  { id: 'context-menu', label: 'Context Menu', kind: 'Actions', line: 'The actions of a row, at the pointer.' },
   { id: 'data-table', label: 'Data Table', kind: 'Display', line: 'Sort, select and resize columns.' },
   { id: 'date-picker', label: 'Date Picker', kind: 'Forms', line: 'A field that opens a calendar.' },
   { id: 'dialog', label: 'Dialog', kind: 'Overlays', line: 'A modal panel that holds the focus.' },

@@ -92,7 +92,7 @@ export function SpinnerPage() {
         </Demos>
       </Section>
 
-      <TokensSection prefix="spinner" component="Spinner" note="has no tokens of its own: its size is the icon size of its size, and its color is foreground, the text color of the part it sits in, or its class's." />
+      <TokensSection prefix="spinner" component="Spinner" note="Its size is the icon size of its size, and its color is foreground, the text color of the part it sits in, or its class's: neither is a token of its own." />
     </Page>
   );
 }

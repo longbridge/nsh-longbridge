@@ -102,7 +102,8 @@ card-shadow                = 2 (sm)
 ```
 
 Families share one set of tokens instead of each declaring its own: fields read `input-*` (`foundation::field`),
-popup surfaces read `popover-*` (`foundation::popup`), menu-like lists read `menu-*` (`foundation::menu`). The
+popup surfaces read `popover-*` (`foundation::popup`), menu-like lists read `menu-*` (`foundation::menu`). A
+family's token may have a step per size that falls back on it (`input-radius-sm` = `input-radius`). The
 family's owner declares them; a member adds tokens only for what it alone has (`select-trigger-hover`).
 
 Each component's tokens are listed in its spec (`docs/components/<component>.md`) in a block generated from its
@@ -116,7 +117,7 @@ the block and the code the same.
 
 A component reading a token takes the first of these that has a value:
 
-1. the nearest `ThemeScope`'s;
+1. the nearest scope's (`ThemeScope`, `provide_theme_scope`);
 2. the app's (its theme file, `setTheme`, `set_tokens`, an embedding host's);
 3. the default this library derives (from semantic and seed tokens, **resolved the same way**: a scope that changes
    `primary` changes `button-default` too).
@@ -172,6 +173,50 @@ view().bg(move || t.color(BUTTON_DEFAULT)).rounded(move || t.length(BUTTON_RADIU
 - `appearance`: `"light"`, `"dark"`, or unset (the app's). When set, this library takes both values of a color from
   that appearance. What this library does not draw (the app's own Tailwind classes, NSH's native controls) is not
   affected.
+- A `ThemeScope` is a plain view the app's `class` and `style` lay out. Its scope reaches what is made inside it,
+  however deep, overlays opened from inside it included.
+
+### A scope without a view (Rust)
+
+A Rust component that wraps this library's components (another component library's button built on `Button`) would
+need a `ThemeScope` around every instance: a layout node of its own, the instance's size constraints moved onto it.
+It provides the scope in its own body instead:
+
+```rust
+use std::sync::LazyLock;
+use nsh_longbridge::{ButtonVariant, ScopeTokens, button, provide_theme_scope};
+
+/// One table for every instance: parsed once, shared by all of them.
+static TOOLBAR: LazyLock<ScopeTokens> =
+    LazyLock::new(|| ScopeTokens::new().set("button-radius", "0px").set("control-height", 28));
+
+#[component]
+fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+    provide_theme_scope(TOOLBAR.clone());
+    button().variant(ButtonVariant::Ghost).child(props.children)
+}
+```
+
+- `provide_theme_scope(tokens)` provides the scope to what the current component makes after the call, however deep,
+  and returns its [`Theme`](#resolution). It adds no view. `provide_theme_scope_with(tokens, appearance)` also forces
+  an appearance (`ThemeAppearance::Dark`; `None` keeps the one around it), the option as an argument of a `_with`
+  function as NSH's Rust functions take theirs. `ThemeScope` is `provide_theme_scope_with` and a view.
+- The rules are `ThemeScope`'s: the same resolution order; scopes nest with `ThemeScope`s and with each other, the
+  inner one winning and the outer one's other values kept; defaults derived inside it follow it (`button-default`
+  follows its `primary`, an app value equal to a default too); overlays opened from inside it read it.
+- Each argument takes what `ThemeScope`'s setter of the same name takes (NSH's `IntoProp`, as every component's prop
+  setter): a value, a signal, memo or prop of it (`props.tokens` of a wrapper passed on), or a closure returning one;
+  a change reaches what read it.
+- It paints nothing. A wrapper that wants `surface`'s look paints its own root with the returned `Theme`
+  (`t.color(BACKGROUND)`).
+- **Cost.** A `ScopeTokens` is parsed once, when it is first read, and its clones share that parse: one table kept by
+  the wrapper (a `static`, a value made once) is parsed once however many instances read it. Each instance adds at most
+  one small node pointing at the shared values and at the scope around it; nothing is copied. A changed table (`set`, a
+  new value) is parsed again, once.
+- **Rust only.** A TSX component provides a native component's context only by making an element, so a TSX app keeps
+  `ThemeScope`: one around a whole list or region scopes every instance in it with a single view and a single parse,
+  and one instance's look goes through `class` and `style`. A `tokens` object passed to many `ThemeScope`s is
+  converted, and parsed, once per `ThemeScope`.
 
 ## Theme files
 

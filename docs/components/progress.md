@@ -57,7 +57,10 @@ move, not a width, so it can transition), and the indeterminate form's moving se
   beyond the start to beyond the end, again and again, each pass taking `progress-indeterminate-duration` (1500 ms),
   with the standard easing. With reduced motion it stays still across the whole track at 50% opacity (a full bar
   would read as done; an empty one as not started). A timer drives the loop (NSH gaps 1): each pass moves the segment
-  with a transition, then puts it back at the start without one; it runs only while indeterminate and shown.
+  with a transition, then puts it back at the start without one; it runs only while indeterminate and shown. While
+  the app is out of sight (`lifecycle()` is `background`) or pauses the library's loops
+  (`foundation::motion::set_loops_paused`, [Skeleton](skeleton.md)'s "Pausing"), the timer stops and the bar takes
+  its still look, and the passes start again after.
 - `children` go under the track (`nsh/base` places them after it): the root is a column with `progress-gap` (8)
   between the track and them when there are any.
 
@@ -105,7 +108,7 @@ state, and its terminal form moves a segment along the bar; this library does th
 |---|---|
 | Segment | `progress-indeterminate-width` (40%) of the track, fill `progress-indicator` |
 | Motion | From fully before the track's start to fully past its end, `progress-indeterminate-duration` (1500 ms) a pass, ease in-out, repeating |
-| Reduced motion | No motion: the whole track at `progress-indicator`, 50% opacity |
+| Reduced motion, or the loops paused | No motion, no timer: the whole track at `progress-indicator`, 50% opacity |
 
 ## States
 
@@ -196,7 +199,9 @@ progress().indeterminate(true).accessibility_label("Connecting")
 1. ★ **A repeating motion.** NSH runs Tailwind's `spin`, `ping`, `pulse` and `bounce` keyframes only: a library cannot
    name keyframes of its own (a slide across). **The fallback is taken**: the library drives the segment with a timer
    (`set_interval`, as `nsh/base`'s terminal bar): every pass sets it back to the start without a transition, then to
-   past the end with one. The motion runs only while indeterminate and shown, and not with reduced motion. Headless
+   past the end with one. The motion runs only while indeterminate and shown, not with reduced motion, and not
+   while the app is out of sight or pauses the library's loops (a timer, unlike frames, would keep firing in a hidden
+   window). Headless
    test: the segment is 40% of the track and keeps it through passes; with reduced motion it is the whole track at
    50%.
 2. ★ **A width does not transition** (NSH animates transforms, not layout): the indicator moves instead (see

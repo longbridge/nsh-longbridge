@@ -124,7 +124,9 @@ any `Button` works as an action too (a filled "Merge").
 | `class` / `style` | `class` / `style` | | | The button (the action's root), merged last |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | | | | Button's parts |
 
-Event: `onPress()` (`SelectionBarActionEvent::Press`), never while disabled or loading. Left out, `size` is the
+Event: `onPress(e)` (`SelectionBarActionEvent::Press(PressEvent)`, `.on_press(move |_: &_| ..)`), never while
+disabled or loading, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: `null` from the
+keyboard, ...). Left out, `size` is the
 bar's, so a bar's actions always match.
 
 ### `SelectionBarSeparator`
@@ -336,7 +338,7 @@ selection_bar()
     .count(move || picked.with(|p| p.len() as u32))
     .on_clear(move || picked.set(Vec::new()))
     .on_inset_change(move |v: &f32| inset.set(*v))
-    .child(selection_bar_action().icon(IconName::Archive).label("Archive").on_press(archive))
+    .child(selection_bar_action().icon(IconName::Archive).label("Archive").on_press(move |_: &_| archive()))
     .child(selection_bar_separator())
     .child(
         selection_bar_action()
@@ -344,7 +346,7 @@ selection_bar()
             .icon_only(true)
             .variant(SelectionBarActionVariant::Destructive)
             .label("Delete")
-            .on_press(delete),
+            .on_press(move |_: &_| delete()),
     )
 ```
 

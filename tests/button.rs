@@ -1,14 +1,16 @@
-//! `Button` in a headless engine: presses, the disabled and loading states,
-//! what screen readers get, pointer and touch sizes, the gap between an
-//! icon and its label at each size, and a scope's tokens reaching its look.
+//! `Button` in a headless engine: presses and their data, the
+//! focus coming and going, the disabled, loading, selected and expanded
+//! states, what screen readers get, pointer and touch sizes and the press
+//! area, the gap between an icon and its label at each size, and a scope's
+//! tokens reaching its look.
 
 mod common;
 
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    ButtonVariant, IconName, ScopeTokens, Size, button, table, table_body, table_cell, table_row,
-    theme_scope,
+    ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, table, table_body, table_cell,
+    table_row, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -37,19 +39,19 @@ fn Buttons() -> impl IntoElement {
     view()
         .child(
             button()
-                .on_press(move || presses.update(|n| *n += 1))
+                .on_press(move |_: &_| presses.update(|n| *n += 1))
                 .child("Save"),
         )
         .child(
             button()
                 .disabled(true)
-                .on_press(move || disabled.update(|n| *n += 1))
+                .on_press(move |_: &_| disabled.update(|n| *n += 1))
                 .child("Disabled"),
         )
         .child(
             button()
                 .loading(true)
-                .on_press(move || loading.update(|n| *n += 1))
+                .on_press(move |_: &_| loading.update(|n| *n += 1))
                 .child("Saving"),
         )
         .child(
@@ -309,4 +311,132 @@ fn a_button_in_a_table_cell_is_centered_on_the_row() {
     let end_pad = cell.origin.x.0 + cell.size.width.0 - (root.origin.x.0 + root.size.width.0);
     assert!(start_pad > 0.0, "start padding kept");
     assert_eq!(start_pad, end_pad, "end padding kept");
+}
+
+/// A button reporting its presses' data, a loading one, and the focus
+/// coming and going.
+#[component]
+fn Reporting() -> impl IntoElement {
+    let seen = signal(String::from("none"));
+    let focus = signal(String::from("idle"));
+    let loading = signal(0u32);
+    view()
+        .child(
+            button()
+                .on_press(move |e: &PressEvent| {
+                    seen.set(format!(
+                        "{:?}:{}:{}:{},{}",
+                        e.pointer_type,
+                        e.click_count,
+                        e.modifiers.shift,
+                        e.position.x.0,
+                        e.position.y.0
+                    ))
+                })
+                .on_focus(move || focus.set("focused".into()))
+                .on_blur(move || focus.set("blurred".into()))
+                .child("Open"),
+        )
+        .child(
+            button()
+                .loading(true)
+                .on_press(move |_: &_| loading.update(|n| *n += 1))
+                .child("Busy"),
+        )
+        .child(button().child("Other"))
+        .child(text(move || {
+            format!(
+                "seen:{} focus:{} loading:{}",
+                seen.get(),
+                focus.get(),
+                loading.get()
+            )
+        }))
+}
+
+#[test]
+fn a_press_carries_its_event() {
+    let mut app = start::<Reporting>(true);
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):1:false:5,6 focus:idle loading:0")
+        .unwrap();
+    // A second press at once is a double click.
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):2:false:5,6 focus:idle loading:0")
+        .unwrap();
+    // A loading button reports none.
+    let _ = app.press("text:Busy");
+    app.press("text:Other").unwrap();
+    app.wait_for("text:seen:Some(Mouse):2:false:5,6 focus:idle loading:0")
+        .unwrap();
+}
+
+#[test]
+fn a_press_carries_the_modifier_keys() {
+    let mut app = start::<Reporting>(true);
+    app.hold_keys("shift", true).unwrap();
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):1:true:5,6 focus:idle loading:0")
+        .unwrap();
+}
+
+#[test]
+fn the_keyboard_presses_without_a_pointer_and_the_focus_is_reported() {
+    let mut app = start::<Reporting>(true);
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:seen:none focus:focused loading:0")
+        .unwrap();
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:seen:None:0:false:0,0 focus:focused loading:0")
+        .unwrap();
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:seen:None:0:false:0,0 focus:blurred loading:0")
+        .unwrap();
+}
+
+#[test]
+fn a_press_on_a_touch_screen_is_a_touch() {
+    let mut app = start::<Reporting>(false);
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Touch):1:false:5,6 focus:idle loading:0")
+        .unwrap();
+}
+
+/// Ghost buttons: at rest, selected, expanded, and a link by role.
+#[component]
+fn Lit() -> impl IntoElement {
+    let ghost = || button().variant(ButtonVariant::Ghost);
+    view()
+        .items_start()
+        .child(ghost().child("Rest"))
+        .child(ghost().selected(true).child("Selected"))
+        .child(ghost().expanded(true).child("Expanded"))
+        .child(ghost().role(Some(AccessibilityRole::Link)).child("Website"))
+}
+
+#[test]
+fn selected_and_expanded_buttons_are_lit_and_selected_is_announced() {
+    let app = start::<Lit>(true);
+    assert_eq!(fill(&app, "role:button[Rest]"), None);
+    let lit = fill(&app, "role:button[Selected]");
+    assert!(lit.is_some(), "a selected ghost button has the hover fill");
+    assert_eq!(fill(&app, "role:button[Expanded]"), lit);
+    let screen = app.screen();
+    assert!(
+        screen
+            .accessibility_state("role:button[Selected]")
+            .unwrap()
+            .selected
+    );
+    assert!(
+        !screen
+            .accessibility_state("role:button[Rest]")
+            .unwrap()
+            .selected
+    );
+    assert!(screen.matches("role:link[Website]").unwrap());
 }

@@ -42,16 +42,40 @@ In classes: `animate-pulse rounded-md bg-accent`.
 |---|---|
 | Fill | `skeleton` |
 | Corners | `skeleton-radius`; a round avatar placeholder takes `class="rounded-full"` (`class` is merged last and wins over the token) |
-| Animation | Tailwind's `animate-pulse`: 2 s per cycle, `cubic-bezier(0.4, 0, 0.6, 1)`, opacity 1 → 0.5 → 1, endless. NSH supports `animate-pulse` |
+| Animation | Tailwind's `animate-pulse`: 2 s per cycle, `cubic-bezier(0.4, 0, 0.6, 1)`, opacity 1 → 0.5 → 1, endless, while `skeleton-animate` is not 0 and nothing stops it (see "States"). NSH supports `animate-pulse` |
 
-The animation is not a token: its period and curve are Tailwind's fixed values, and NSH tokens cannot hold a curve.
+The animation's period and curve are no tokens: they are Tailwind's fixed values, and NSH tokens cannot hold a curve.
+`skeleton-animate` only turns the pulse on (1) or off (0).
 
 ## States
 
 - **Reduced motion**: no pulse, it stays opaque (`motion-reduce:animate-none`), in line with conventions.md (transitions
-  go to zero under reduced motion). NSH's core starts no keyframe animation under reduced motion, so the component needs
-  nothing of its own for it. The pulse is decoration only, so stopping it loses nothing.
+  go to zero under reduced motion). The component takes the animation off itself, and follows the setting as it
+  changes; it does not rely on NSH's core starting no keyframe animation then. The pulse is decoration only, so
+  stopping it loses nothing.
+- **Out of sight**: no pulse while the app is not visible (`lifecycle()` is `background`: its windows minimized, covered
+  or hidden, a hidden browser tab), nor while the app pauses the library's loops; it pulses again when that ends. See
+  "Pausing".
+- **`skeleton-animate` 0**: no pulse, for the app or for a `ThemeScope`.
 - No hover / active / focus / disabled.
+
+## Pausing
+
+An endless animation keeps the display's clock running, so the pulse runs only while it can be seen and is wanted
+(conventions.md, "Drawing"):
+
+| What | How it stops |
+|---|---|
+| The app is out of sight | By itself: the skeleton reads NSH's `lifecycle()`, and the platforms give a hidden window no frames |
+| Reduced motion | By itself |
+| What only the app knows: one hidden window of several, a pane behind another, a list scrolled away, a power-saving mode | Rust: `foundation::motion::set_loops_paused(move \|\| hidden.get())`, which pauses every loop of the library on the surface (skeletons, spinners, indeterminate bars) while the closure holds; it is read as a binding, so it follows the signals it reads. TSX and Rust: `skeleton-animate: 0` in the theme (`setTheme`, `set_tokens`) or in a `ThemeScope` around the part |
+
+`foundation::motion::loops_paused()` is what the library's loops read (out of sight, or paused by the app); an app's
+own loops can read it in a binding too.
+
+`set_loops_paused` and `loops_paused` are Rust only, with no TSX counterpart (api-design.md X3): they take and read a
+binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate` and `spinner-animate` tokens,
+in its theme or in a `ThemeScope`.
 
 ## Pointer and touch
 
@@ -74,6 +98,7 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `skeleton` | color | `accent` |  |
 | `skeleton-radius` | length | `radius-md` | 8 |
+| `skeleton-animate` | number | `1` | 1 |
 <!-- /tokens -->
 
 `skeleton` follows `accent` (`neutral`: light `oklch(0.97 0 0)`, dark `oklch(0.269 0 0)`).
@@ -108,9 +133,13 @@ In Rust `skeleton()` implements `Styled`: size and corners chain on it and win o
 
 ## NSH gaps
 
-None. `animate-pulse` and `motion-reduce:` are classes NSH supports (`docs/dev/styles.md`). To verify in the
-implementation: whether the platforms stop endless animations in a hidden window or off screen. If they do not, that is
-an NSH performance issue, not worked around here.
+- **A view scrolled out of sight keeps animating.** Verified on NSH 0.7: a window none of which shows gets no frames
+  (endless keyframes have no deadline, so only frames move them: NSH's `docs/dev/animation.md`, "Deadlines"), and
+  `lifecycle()` says `background` on every platform, which the skeleton follows. What NSH does not tell a view is
+  that it is clipped away by a scroll view or covered inside its own window, and one frame clock drives every window
+  of an app, so a hidden window's loops step while another window shows. Workaround: the app says so
+  (`motion::set_loops_paused`, or `skeleton-animate: 0` in a scope). A per-view "on screen" signal would let the
+  loops stop by themselves there too.
 
 ## Decisions
 

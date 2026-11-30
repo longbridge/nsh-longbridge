@@ -146,10 +146,11 @@ those entries' `group`; `onValueChange` is `onChange`.
 | `empty` | `empty` | element (slot) | "No items found." (`labels`) | What the list shows while no option does (a search that matches nothing) |
 | `cleanable` | `cleanable` | `boolean` | `false` | A clear button on the trigger while a value is set; a press reports `onChange({ value: null })` |
 | `renderItem` | `render_item` | `(entry: SelectEntry) => element` / `Renderer<SelectEntry>` | — | A row's content in place of its title (an icon and a title, a flag); the library still draws the row and its check. `entry` is what the item is (`value`, `title`, `disabled`, `index`, `group`), never its state |
+| `renderValue` | `render_value` | `(entry: SelectEntry) => element` / `Renderer<SelectEntry>` | — | The trigger's content in place of the chosen item's title: a shorter text, words before it ("Sort: Newest"), an icon or an avatar beside it. Called for the chosen item only (the placeholder stays the library's), with what `renderItem` gets. Screen readers still hear the title. Decided when the select is made |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call it (what the choice is about); set it even beside a `Label` (Input's G1) |
 | `class` / `style` | `class` / `style` | | | The root, the box the trigger fills: width and layout (`w-[180px]`, `w-full`) |
 | `triggerClass` / `triggerStyle` | `trigger_class` / `trigger_style` | | | The trigger, merged over the field look |
-| `valueClass` / `valueStyle` | `value_class` / `value_style` | | | The trigger's text (the title or the placeholder) |
+| `valueClass` / `valueStyle` | `value_class` / `value_style` | | | The trigger's text (the title or the placeholder), or the box around what `renderValue` draws |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The trigger's chevron and the clear button's cross |
 | `searchClass` / `searchStyle` | `search_class` / `search_style` | | | The search field: `searchStyle` (text styles too: `color`, `fontSize`, `placeholderColor`) is merged after the library's look and wins |
 | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The popup or sheet surface, as DropdownMenu's: `contentStyle` wins over the library's look, `contentClass` only adds to it |
@@ -190,7 +191,7 @@ which describes the trigger for screen readers; its `FieldLabel` focuses the tri
 |---|---|---|
 | root | `nsh/base`'s wrapper: the box the trigger fills | `class` / `style` |
 | trigger | The field: value, chevron | `triggerClass` / `triggerStyle` |
-| value | The chosen title or the placeholder | `valueClass` / `valueStyle` |
+| value | The chosen title or the placeholder; with `renderValue`, the box holding what it draws for the chosen item | `valueClass` / `valueStyle`, `renderValue` |
 | icon | The `chevron-down`, and the clear button's `x` | `iconClass` / `iconStyle` |
 | clear | The clear button over the trigger's end (`cleanable`) | its icon: `iconClass` / `iconStyle` |
 | content | The popup or sheet | `contentClass` / `contentStyle` |
@@ -222,6 +223,9 @@ invalid and disabled classes.
 - A row: the value (one line, cut with an ellipsis, `flex: 1`, left-aligned), then the chevron (`icon-size-<size>`,
   `select-icon-foreground`), `spacing × 2` (8) apart.
 - The value's color is `input-foreground`; the placeholder's `input-placeholder-foreground`.
+- With `renderValue`, the value's place (`flex: 1`, no least width, clipped) holds the app's content in a row,
+  centered across, `spacing × 2` (8) between its children; its text takes the trigger's size and `input-foreground`.
+  The app sizes its icons (`size`) and cuts its own text (`class="truncate"`).
 - Width: as wide as its content, `w-fit` (a column that stretches its children does not widen it, and a row's
   `items-center` still centers it); the app sets one with `class` (`w-[180px]`, `w-full`), which goes over `w-fit` and
   the trigger fills.
@@ -260,7 +264,7 @@ There is no search icon at the field's start: `nsh/base` gives its search field 
 | `lg` | 28 / 40 | 16 |
 
 A square of the trigger's height less 8 at its end, inset 4 from the edge at the end, above and below; corners
-`input-radius` less 4 (concentric); the `x` at `icon-size-<size>` in `select-clear-foreground` (`muted-foreground`,
+`input-radius-<size>` less 4 (concentric); the `x` at `icon-size-<size>` in `select-clear-foreground` (`muted-foreground`,
 Combobox's cross: a button of its own, stronger than the chevron's mark); under the pointer the ghost button's fill
 (`button-ghost-hover`), none while pressed. The chevron, transparent while the cross shows, keeps its place, so the
 value is cut at the same width with or without the cross.
@@ -376,6 +380,15 @@ const fruit = signal<string | null>(null);
 // Uncontrolled, small, invalid until chosen.
 <Select size="sm" items={timeZones} defaultValue="utc" accessibilityLabel="Time zone" />
 <Select items={plans} value={plan()} invalid={plan() === null} onChange={({ value }) => plan.set(value)} placeholder="Choose a plan" accessibilityLabel="Plan" />
+
+// The trigger says more, or less, than the chosen row: words before the title, an icon, a shorter name.
+<Select
+  items={orders}
+  value={order()}
+  onChange={({ value }) => order.set(value)}
+  renderValue={(entry) => <Text class="truncate">{`Sort: ${entry.title}`}</Text>}
+  accessibilityLabel="Sort order"
+/>
 
 // Rows with an icon: the library still draws the row and the check.
 <Select
@@ -495,9 +508,9 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
    `itemClass` appended (its classes follow the library's, so an app's `focus:` fill wins); the check is bound to the
    value the library holds. Named `group_focus_named` / `group_selected_named` / `group_disabled_named` in nsh-core, or
    states in an inline style, would let the library draw the highlight without generated classes.
-2. **The trigger shows the title only**, not the chosen item's children (an icon too).
-   `nsh/base` gives the trigger nothing but the value; the library shows the chosen item's title. A `renderValue`
-   would follow `renderItem` later, if asked for.
+2. **The trigger's content is the library's to draw.** `nsh/base` gives the trigger nothing but the value, so the
+   library finds the chosen item and shows its title, or what the app's `renderValue` makes of it. What screen
+   readers hear as the trigger's value is `nsh/base`'s: the title, whatever `renderValue` draws.
 3. **No separators in the list**: `nsh/base`'s rows are items and headers; groups are split by their headers only.
    Separators between groups are rarely needed; a separator row kind in `listbox.rs` would add it.
 4. **String children** do not apply (titles are data); `renderItem`'s elements follow Button's G0 in TSX.
@@ -582,6 +595,13 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     grows only when a title needs it. The list's width may differ by the check's room between openings (with a long
     title chosen or not); a select closes on a choice, so no title moves under the pointer. Combobox's `multiple`
     list, which stays open while rows are checked, keeps the room on every row. No API changes.
+16. **`renderValue`, not `valuePrefix` and `icon` props**: what apps ask of the trigger is a text other than the
+    row's title (an abbreviation), words before it ("Sort:"), or an icon or avatar beside it. Two simple props would
+    cover the prefix and one fixed icon, not a text or an icon that depends on the item, and would grow by a prop
+    with each new case. One function of the chosen entry covers them all, mirrors `renderItem` (same argument, same
+    rules: what the item is, never its state), and leaves the library the trigger itself: its field look, the
+    placeholder, the chevron and the clear button, and the value screen readers hear (the title). The cost is that
+    the app lays out and cuts its own content; a title that only needs a class keeps `valueClass`.
 
 ## Later
 

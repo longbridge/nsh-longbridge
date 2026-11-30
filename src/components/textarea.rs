@@ -2,17 +2,19 @@
 //! lines. Foundation's field look with Input's tokens; it grows with its
 //! text from `textarea-min-height`. API: `docs/components/textarea.md`.
 
-use nsh_core::{element::input as host_input, prelude::*};
+use nsh_core::{Size as Extent, element::input as host_input, prelude::*};
 
 use super::{
-    input::{font_size_token, padding_token},
+    input::{
+        HostEvent, InputPasteEvent, InputVariant, font_size_token, padding_token, pass_host_events,
+    },
     input_group,
 };
 use crate::{
     foundation::{
         field::{
-            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind,
-            field_look,
+            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS,
+            Joined, Kind, field_look,
         },
         field_ref::FieldRef,
         size::Size,
@@ -27,6 +29,8 @@ tokens! {
     TEXTAREA_MIN_HEIGHT: Length = "textarea-min-height" => |t| t.length(SPACING) * 16.0,
     /// The space above and below the text.
     TEXTAREA_PADDING_Y: Length = "textarea-padding-y" => |t| t.length(SPACING) * 2.0,
+    /// The textarea's corner radius, at every size.
+    TEXTAREA_RADIUS: Length = "textarea-radius" => |t| t.length(INPUT_RADIUS),
 }
 
 /// The props of [`Textarea`].
@@ -47,6 +51,12 @@ pub struct TextareaProps {
     /// taken instead.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// `unstyled` leaves the frame to what is around the textarea (a
+    /// message box with its buttons), which then shows the focus too: no
+    /// edge, fill, padding or ring, a least height of one line. Read when
+    /// the textarea is made; nothing inside an `InputGroup`.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// No editing and no focus, out of the Tab order, at half opacity. Or'ed
     /// with an enclosing `Field`'s or `FieldSet`'s.
     #[prop(default)]
@@ -73,6 +83,13 @@ pub struct TextareaProps {
     /// Focused when it appears (not while `disabled`).
     #[prop(default)]
     pub auto_focus: Prop<bool>,
+    /// Whether a paste inserts its text (`insert`, the default) or only
+    /// reports it to `onPaste` (`report`).
+    #[prop(default)]
+    pub paste_behavior: Prop<PasteBehavior>,
+    /// Pasted files larger than this many bytes are not read: `onPaste`
+    /// lists them in `tooLarge`. Every file is read by default.
+    pub paste_max_size: Prop<Option<u64>>,
     /// What screen readers call it. Set it even beside a visible `Label`:
     /// a label does not name its field for screen readers.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -92,6 +109,49 @@ pub enum TextareaEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
+    /// A key was pressed, before the text changes: the typed text,
+    /// `Backspace`, `Enter` (and `Escape`, `ArrowUp`, `ArrowDown` where
+    /// the platform's field reports them). It prevents nothing: a key the
+    /// app takes over is bound with `nsh/keymap`.
+    #[args(key)]
+    KeyPress(String),
+    /// The user pasted, before the `onChange` of the text it inserts: the
+    /// text, files with their bytes, local files' URLs.
+    #[args(event)]
+    Paste(InputPasteEvent),
+    /// The selection or the caret moved (UTF-16 units; a caret when
+    /// equal).
+    SelectionChange {
+        /// Where it starts.
+        start: u32,
+        /// Where it ends.
+        end: u32,
+    },
+    /// An input method's composition started, changed or ended. The
+    /// committed text reaches `onChange` first.
+    CompositionChange {
+        /// A composition is going on.
+        composing: bool,
+        /// The text being composed, empty once it ends.
+        text: String,
+    },
+    /// The size of the text changed.
+    #[args(size)]
+    ContentSizeChange(Extent<Points>),
+}
+
+impl From<HostEvent> for TextareaEvent {
+    fn from(event: HostEvent) -> Self {
+        match event {
+            HostEvent::KeyPress(key) => Self::KeyPress(key),
+            HostEvent::Paste(paste) => Self::Paste(paste),
+            HostEvent::SelectionChange(start, end) => Self::SelectionChange { start, end },
+            HostEvent::CompositionChange(composing, text) => {
+                Self::CompositionChange { composing, text }
+            }
+            HostEvent::ContentSizeChange(size) => Self::ContentSizeChange(size),
+        }
+    }
 }
 
 /// The methods of a [`Textarea`]'s ref.
@@ -143,7 +203,12 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
     });
     let disabled = move || props.disabled.get() || joined.disabled();
     // Its first line under its edge and its padding.
+    // Its frame is drawn around it (not in a group, which draws one).
+    let bare = group.is_none() && props.variant.get_untracked() == InputVariant::Unstyled;
     joined.report_first_line(move || {
+        if bare {
+            return line_height(font_size()) / 2.0;
+        }
         t.length(INPUT_BORDER_WIDTH) + t.length(TEXTAREA_PADDING_Y) + line_height(font_size()) / 2.0
     });
     let invalid = move || props.invalid.get() || joined.invalid();
@@ -208,16 +273,31 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
         // No height: the host measures its text as it lays out, so the
         // field grows in the same layout as the edit (no frame late).
         .min_h(move || {
+            if bare {
+                return line_height(font_size());
+            }
             t.length(TEXTAREA_MIN_HEIGHT)
                 .max(line_height(font_size()) + t.length(INPUT_BORDER_WIDTH) * 2.0)
         })
-        .py(move || t.length(TEXTAREA_PADDING_Y))
+        .py(move || {
+            if bare {
+                px(0.0)
+            } else {
+                t.length(TEXTAREA_PADDING_Y)
+            }
+        })
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .style_when(true, move |s| {
             s.placeholder_color(move || t.color(INPUT_PLACEHOLDER_FOREGROUND))
         })
         .disabled_style(|s| s.cursor(Cursor::Default));
+    let el = pass_host_events(
+        el,
+        props.paste_behavior,
+        props.paste_max_size,
+        move |event| cx.emit(event.into()),
+    );
     match group {
         // The group draws the frame: a transparent area, the whole width of
         // a column (header, area, footer), or the room inline addons leave.
@@ -233,9 +313,14 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
                 .w_full()
                 // Beside a label in a horizontal field: an equal share of
                 // the row.
-                .style_when(move || joined.in_row(), |s| s.flex_1().min_w(px(0.0)))
-                .px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid)
+                .style_when(move || joined.in_row(), |s| s.flex_1().min_w(px(0.0)));
+            if bare {
+                return el
+                    .bg(AdaptiveColor::TRANSPARENT)
+                    .text_color(move || t.color(INPUT_FOREGROUND));
+            }
+            let el = el.px(move || t.length(padding_token(size())));
+            field_look(el, t, invalid).rounded(move || t.length(TEXTAREA_RADIUS))
         }
     }
 }

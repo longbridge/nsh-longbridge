@@ -392,7 +392,7 @@ fn Live() -> impl IntoElement {
     let blue = signal(false);
     view()
         .items_start()
-        .child(button().on_press(move || blue.set(true)).child("Blue"))
+        .child(button().on_press(move |_: &_| blue.set(true)).child("Blue"))
         .child(
             theme_scope()
                 .tokens(move || {

@@ -4,8 +4,9 @@
 //! `docs/components/input.md`.
 
 use nsh_core::{
+    Size as Extent,
     element::{
-        AutoFill, EdgeInsets, JsIn, JsOwned, JsValue, PropError, Selection, TsTypes,
+        AutoFill, Composition, EdgeInsets, JsIn, JsOwned, JsValue, PropError, Selection, TsTypes,
         input as host_input,
     },
     js::host::HostValue,
@@ -21,7 +22,8 @@ use crate::{
             self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
             INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
             INPUT_PADDING_X_LG, INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_look,
+            INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS_LG, INPUT_RADIUS_MD, INPUT_RADIUS_SM,
+            INPUT_RADIUS_XS, Joined, Kind, field_corners, field_look,
         },
         field_ref::FieldRef,
         size::{Size, pointer},
@@ -64,6 +66,126 @@ impl JsValue for AutoComplete {
     }
 }
 
+/// A pasted file with its bytes (`onPaste`'s `files`).
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct InputPastedFile {
+    /// Its name (`image.png` for an image without one).
+    pub name: String,
+    /// Its media type (`image/png`).
+    pub r#type: String,
+    /// Its size in bytes.
+    pub size: u64,
+    /// Its bytes.
+    pub data: Vec<u8>,
+}
+
+/// A pasted file larger than `pasteMaxSize`, whose bytes were not read
+/// (`onPaste`'s `tooLarge`).
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct InputUnreadFile {
+    /// Its name.
+    pub name: String,
+    /// Its media type.
+    pub r#type: String,
+    /// Its size in bytes.
+    pub size: u64,
+}
+
+/// What the user pasted into a field (`onPaste`): NSH's `PasteEvent`.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct InputPasteEvent {
+    /// The plain text, empty when there was none.
+    pub text: String,
+    /// The same content as HTML, empty when there was none.
+    pub html: String,
+    /// Files with their bytes: images (a screenshot, an image copied from
+    /// a page).
+    pub files: Vec<InputPastedFile>,
+    /// Files larger than `pasteMaxSize`, not read.
+    pub too_large: Vec<InputUnreadFile>,
+    /// `file:` URLs of local files copied in a file manager.
+    pub uris: Vec<String>,
+}
+
+impl From<&PasteEvent> for InputPasteEvent {
+    fn from(paste: &PasteEvent) -> Self {
+        Self {
+            text: paste.text.clone(),
+            html: paste.html.clone(),
+            files: paste
+                .files
+                .iter()
+                .map(|f| InputPastedFile {
+                    name: f.name.clone(),
+                    r#type: f.mime.clone(),
+                    size: f.len,
+                    data: f.data.clone(),
+                })
+                .collect(),
+            too_large: paste
+                .too_large
+                .iter()
+                .map(|f| InputUnreadFile {
+                    name: f.name.clone(),
+                    r#type: f.mime.clone(),
+                    size: f.len,
+                })
+                .collect(),
+            uris: paste.uris.clone(),
+        }
+    }
+}
+
+/// What the host text field reports beyond its text, submit and focus:
+/// `Input` and `Textarea` pass each on as their own event of the same
+/// name.
+pub(crate) enum HostEvent {
+    KeyPress(String),
+    Paste(InputPasteEvent),
+    SelectionChange(u32, u32),
+    CompositionChange(bool, String),
+    ContentSizeChange(Extent<Points>),
+}
+
+/// The host field's key press, paste, selection, composition and content size
+/// events, handed to `emit`, and the props that go with them. A component
+/// cannot tell which of its events the app listens to, so all are heard.
+pub(crate) fn pass_host_events(
+    el: nsh_core::element::Input,
+    paste_behavior: Prop<PasteBehavior>,
+    paste_max_size: Prop<Option<u64>>,
+    emit: impl Fn(HostEvent) + Copy + 'static,
+) -> nsh_core::element::Input {
+    el.paste_behavior(paste_behavior)
+        .when(paste_max_size.get_untracked().is_some(), |el| {
+            el.paste_max_size(move || paste_max_size.get().unwrap_or(u64::MAX))
+        })
+        .on_key_press(move |key: &str| emit(HostEvent::KeyPress(key.to_owned())))
+        .on_paste(move |paste: &PasteEvent| emit(HostEvent::Paste(paste.into())))
+        .on_selection_change(move |s: &Selection| emit(HostEvent::SelectionChange(s.start, s.end)))
+        .on_composition_change(move |c: &Composition| {
+            emit(HostEvent::CompositionChange(c.composing, c.text.clone()))
+        })
+        .on_content_size_change(move |size: &Extent<Points>| {
+            emit(HostEvent::ContentSizeChange(*size))
+        })
+}
+
+/// Who draws a field's frame (`Input`'s and `Textarea`'s `variant`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
+pub enum InputVariant {
+    /// The field look: edge, fill, shadow, corners, focus ring.
+    #[default]
+    Default,
+    /// No frame of its own (no edge, fill, shadow, corners, padding or
+    /// focus ring, no invalid or disabled look): what is around the field
+    /// draws it. The behavior, the text and the height stay.
+    Unstyled,
+}
+
 /// The props of [`Input`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct InputProps {
@@ -80,6 +202,11 @@ pub struct InputProps {
     /// together. Inside an `InputGroup`, the group's size is taken instead.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// `unstyled` leaves the frame to what is around the field (a search
+    /// bar, a command palette's row), which then shows the focus too.
+    /// Read when the field is made; nothing inside an `InputGroup`.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// No editing and no focus, out of the Tab order, at half opacity. Or'ed
     /// with an enclosing `Field`'s or `FieldSet`'s. Inside an `InputGroup`,
     /// the whole group dims and its buttons are disabled too.
@@ -120,6 +247,13 @@ pub struct InputProps {
     /// Selects its whole text when it takes the focus.
     #[prop(default)]
     pub select_text_on_focus: Prop<bool>,
+    /// Whether a paste inserts its text (`insert`, the default) or only
+    /// reports it to `onPaste` (`report`).
+    #[prop(default)]
+    pub paste_behavior: Prop<PasteBehavior>,
+    /// Pasted files larger than this many bytes are not read: `onPaste`
+    /// lists them in `tooLarge`. Every file is read by default.
+    pub paste_max_size: Prop<Option<u64>>,
     /// What screen readers call it. Set it even beside a visible `Label`:
     /// a label does not name its field for screen readers.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -149,6 +283,49 @@ pub enum InputEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
+    /// A key was pressed, before the text changes: the typed text,
+    /// `Backspace`, `Enter` (and `Escape`, `ArrowUp`, `ArrowDown` where
+    /// the platform's field reports them). It prevents nothing: a key the
+    /// app takes over is bound with `nsh/keymap`.
+    #[args(key)]
+    KeyPress(String),
+    /// The user pasted, before the `onChange` of the text it inserts: the
+    /// text, files with their bytes, local files' URLs.
+    #[args(event)]
+    Paste(InputPasteEvent),
+    /// The selection or the caret moved (UTF-16 units; a caret when
+    /// equal).
+    SelectionChange {
+        /// Where it starts.
+        start: u32,
+        /// Where it ends.
+        end: u32,
+    },
+    /// An input method's composition started, changed or ended. The
+    /// committed text reaches `onChange` first.
+    CompositionChange {
+        /// A composition is going on.
+        composing: bool,
+        /// The text being composed, empty once it ends.
+        text: String,
+    },
+    /// The size of the text changed.
+    #[args(size)]
+    ContentSizeChange(Extent<Points>),
+}
+
+impl From<HostEvent> for InputEvent {
+    fn from(event: HostEvent) -> Self {
+        match event {
+            HostEvent::KeyPress(key) => Self::KeyPress(key),
+            HostEvent::Paste(paste) => Self::Paste(paste),
+            HostEvent::SelectionChange(start, end) => Self::SelectionChange { start, end },
+            HostEvent::CompositionChange(composing, text) => {
+                Self::CompositionChange { composing, text }
+            }
+            HostEvent::ContentSizeChange(size) => Self::ContentSizeChange(size),
+        }
+    }
 }
 
 /// The methods of an [`Input`]'s ref.
@@ -283,6 +460,12 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
             s.placeholder_color(move || t.color(INPUT_PLACEHOLDER_FOREGROUND))
         })
         .disabled_style(|s| s.cursor(Cursor::Default));
+    let el = pass_host_events(
+        el,
+        props.paste_behavior,
+        props.paste_max_size,
+        move |event| cx.emit(event.into()),
+    );
     let el = if props.masked.get_untracked() {
         keep_selection(el, field, masked, focused)
     } else {
@@ -303,9 +486,15 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 // Beside a label in a horizontal field: an equal share of
                 // the row.
                 .style_when(move || joined.in_row(), |s| s.flex_1())
-                .h(height)
-                .px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid)
+                .h(height);
+            if props.variant.get_untracked() == InputVariant::Unstyled {
+                // The frame is drawn around it: only its text is its own.
+                return el
+                    .bg(AdaptiveColor::TRANSPARENT)
+                    .text_color(move || t.color(INPUT_FOREGROUND));
+            }
+            let el = el.px(move || t.length(padding_token(size())));
+            field_corners(field_look(el, t, invalid), t, size)
         }
     }
 }
@@ -352,6 +541,16 @@ pub fn height_token(size: Size) -> Token<kind::Length> {
         INPUT_HEIGHT_SM,
         INPUT_HEIGHT_MD,
         INPUT_HEIGHT_LG,
+    )
+}
+
+/// The field's corner radius token at `size` (every field with a size).
+pub fn radius_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        INPUT_RADIUS_XS,
+        INPUT_RADIUS_SM,
+        INPUT_RADIUS_MD,
+        INPUT_RADIUS_LG,
     )
 }
 

@@ -1,0 +1,608 @@
+//! `Tabs` in a headless engine: presses and the arrow keys selecting tabs
+//! and reporting values, controlled and uncontrolled, the selected panel
+//! alone made, disabled tabs, what screen readers get, pointer and touch
+//! sizes, the variants' looks (the selected segment concentric in the
+//! list, a `line` tab underlined in a row and filled in a column), the
+//! indicator travelling to the selected tab, and a scope's tokens reaching
+//! them.
+
+mod common;
+
+use std::time::Duration;
+
+use common::{bounds, css, fill, length, light, radius, size, start, start_styled};
+use nsh_core::{
+    Checked, NodeId,
+    geometry::{Axis, Bounds},
+    prelude::*,
+};
+use nsh_longbridge::{
+    ScopeTokens, Size, TabsVariant,
+    components::tabs::{
+        TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
+        TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
+    },
+    tabs, tabs_content, tabs_list, tabs_trigger, theme_scope,
+};
+use nsh_testing::Headless;
+
+/// Controlled tabs (the last one disabled) with a change counter, and
+/// uncontrolled ones.
+#[component]
+fn Settings() -> impl IntoElement {
+    let tab = signal(SharedString::from("account"));
+    let changes = signal(0u32);
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .value(move || Some(tab.get()))
+                .on_change(move |value: &SharedString| {
+                    changes.update(|n| *n += 1);
+                    tab.set(value.clone());
+                })
+                .child(
+                    tabs_list()
+                        .accessibility_label("Settings")
+                        .child(tabs_trigger().value("account").child("Account"))
+                        .child(tabs_trigger().value("password").child("Password"))
+                        .child(
+                            tabs_trigger()
+                                .value("billing")
+                                .disabled(true)
+                                .child("Billing"),
+                        ),
+                )
+                .child(tabs_content().value("account").child("Account panel"))
+                .child(tabs_content().value("password").child("Password panel"))
+                .child(tabs_content().value("billing").child("Billing panel")),
+        )
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("one")))
+                .child(
+                    tabs_list()
+                        .accessibility_label("Free")
+                        .child(tabs_trigger().value("one").child("One"))
+                        .child(tabs_trigger().value("two").child("Two")),
+                )
+                .child(tabs_content().value("one").child("First panel"))
+                .child(tabs_content().value("two").child("Second panel")),
+        )
+        .child(text(move || {
+            format!("tab:{} changes:{}", tab.get(), changes.get())
+        }))
+}
+
+#[test]
+fn a_press_selects_a_tab_and_reports_it_once() {
+    let mut app = start::<Settings>(true);
+    assert!(app.shows("Account panel"));
+    assert!(!app.shows("Password panel"));
+    app.press("role:tab[Password]").unwrap();
+    app.wait_for("text:tab:password changes:1").unwrap();
+    app.wait_for("text:Password panel").unwrap();
+    assert!(!app.shows("Account panel"));
+    // The selected tab reports nothing.
+    app.press("role:tab[Password]").unwrap();
+    app.press("role:tab[Account]").unwrap();
+    app.wait_for("text:tab:account changes:2").unwrap();
+}
+
+#[test]
+fn uncontrolled_tabs_keep_their_own_value() {
+    let mut app = start::<Settings>(true);
+    assert!(app.shows("First panel"));
+    app.press("role:tab[Two]").unwrap();
+    app.wait_for("text:Second panel").unwrap();
+    assert!(!app.shows("First panel"));
+    assert!(
+        app.screen()
+            .accessibility_state("role:tab[Two]")
+            .unwrap()
+            .selected
+    );
+}
+
+#[test]
+fn the_arrows_select_skipping_disabled_tabs() {
+    let mut app = start::<Settings>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:tab:password changes:1").unwrap();
+    // Past the disabled tab, around the end.
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:tab:account changes:2").unwrap();
+    app.press_key("End").unwrap();
+    app.wait_for("text:tab:password changes:3").unwrap();
+}
+
+#[test]
+fn a_disabled_tab_does_not_select_and_is_dimmed() {
+    let mut app = start::<Settings>(true);
+    assert!(!app.screen().enabled("role:tab[Billing]").unwrap());
+    let _ = app.press("role:tab[Billing]");
+    app.press("role:tab[Password]").unwrap();
+    app.wait_for("text:tab:password changes:1").unwrap();
+    let style = app
+        .screen()
+        .view_style("role:tab[Billing]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(style.opacity, 0.5);
+}
+
+#[test]
+fn screen_readers_get_the_roles_and_states() {
+    let app = start::<Settings>(true);
+    let screen = app.screen();
+    assert!(screen.matches("role:tablist[Settings]").unwrap());
+    assert_eq!(
+        screen
+            .accessibility_orientation("role:tablist[Settings]")
+            .unwrap(),
+        Some(Axis::Horizontal)
+    );
+    assert!(
+        screen
+            .accessibility_state("role:tab[Account]")
+            .unwrap()
+            .selected
+    );
+    assert!(
+        !screen
+            .accessibility_state("role:tab[Password]")
+            .unwrap()
+            .selected
+    );
+    assert!(
+        screen
+            .accessibility_state("role:tab[Billing]")
+            .unwrap()
+            .disabled
+    );
+    // One panel each for the two `Tabs`, the others hidden.
+    assert_eq!(screen.count("role:tabpanel").unwrap(), 2);
+}
+
+/// A medium list and an extra small one, each with one tab.
+#[component]
+fn Sizes() -> impl IntoElement {
+    let list = |size: Size, name: &'static str| {
+        tabs().default_value(Some(SharedString::from(name))).child(
+            tabs_list()
+                .size(size)
+                .accessibility_label(name)
+                .child(tabs_trigger().value(name).child(name)),
+        )
+    };
+    view()
+        .items_start()
+        .child(list(Size::Md, "Medium"))
+        .child(list(Size::Xs, "Small"))
+}
+
+#[test]
+fn touch_screens_get_taller_lists() {
+    let desktop = start::<Sizes>(true);
+    assert_eq!(size(&desktop, "role:tablist[Medium]").1, 32.0);
+    assert_eq!(size(&desktop, "role:tab[Medium]").1, 28.0);
+    assert_eq!(size(&desktop, "role:tablist[Small]").1, 24.0);
+    assert_eq!(size(&desktop, "role:tab[Small]").1, 20.0);
+    let touch = start::<Sizes>(false);
+    assert_eq!(size(&touch, "role:tablist[Medium]").1, 40.0);
+    assert_eq!(size(&touch, "role:tab[Medium]").1, 36.0);
+    assert_eq!(size(&touch, "role:tablist[Small]").1, 32.0);
+}
+
+/// The two variants, and a vertical list.
+#[component]
+fn Variants() -> impl IntoElement {
+    let list = |variant: TabsVariant, label: &'static str, a: &'static str, b: &'static str| {
+        tabs().default_value(Some(SharedString::from(a))).child(
+            tabs_list()
+                .variant(variant)
+                .accessibility_label(label)
+                .child(tabs_trigger().value(a).child(a))
+                .child(tabs_trigger().value(b).child(b)),
+        )
+    };
+    view()
+        .items_start()
+        .child(list(TabsVariant::Default, "Segmented", "Alpha", "Beta"))
+        .child(list(TabsVariant::Line, "Line", "Gamma", "Delta"))
+        .child(
+            tabs()
+                .orientation(Axis::Vertical)
+                .default_value(Some(SharedString::from("general")))
+                .child(
+                    tabs_list()
+                        .accessibility_label("Preferences")
+                        .child(tabs_trigger().value("general").child("General"))
+                        .child(tabs_trigger().value("appearance").child("Appearance")),
+                )
+                .child(tabs_content().value("general").child("General panel")),
+        )
+}
+
+/// The indicator of the tab list `selector` names: its shown child with a
+/// fill (the triggers have none), and its frame.
+fn indicator(app: &Headless, selector: &str) -> Option<(NodeId, Bounds<Points>)> {
+    let screen = app.screen();
+    let list = screen.id(selector).unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == list && !n.hidden)
+        .find(|n| {
+            let style = screen
+                .view_style(&format!("view:{}", n.id))
+                .unwrap()
+                .unwrap();
+            style.background_color.is_some() && style.opacity > 0.0
+        })
+        .map(|n| (n.id, n.bounds))
+}
+
+/// The fill of the indicator of the tab list `selector` names.
+fn indicator_fill(app: &Headless, selector: &str) -> Option<u32> {
+    let (id, _) = indicator(app, selector).expect("an indicator");
+    fill(app, &format!("view:{id}"))
+}
+
+/// The selected tab is raised by the list's indicator behind it, spanning
+/// it; the triggers themselves have no fill.
+#[test]
+fn the_segmented_list_raises_the_selected_tab() {
+    let app = start::<Variants>(true);
+    assert_eq!(fill(&app, "role:tablist[Segmented]"), light(TABS_LIST));
+    assert_eq!(
+        indicator_fill(&app, "role:tablist[Segmented]"),
+        light(TABS_TRIGGER_SELECTED)
+    );
+    let (_, segment) = indicator(&app, "role:tablist[Segmented]").unwrap();
+    assert_eq!(segment, bounds(&app, "role:tab[Alpha]"));
+    assert_eq!(fill(&app, "role:tab[Alpha]"), None);
+    assert_eq!(fill(&app, "role:tab[Beta]"), None);
+}
+
+/// Another tab selected, the indicator travels to it and settles on it.
+#[test]
+fn the_indicator_travels_to_the_selected_tab() {
+    let mut app = start::<Variants>(true);
+    app.press("role:tab[Beta]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    let (_, segment) = indicator(&app, "role:tablist[Segmented]").unwrap();
+    assert_eq!(segment, bounds(&app, "role:tab[Beta]"));
+    app.press("role:tab[Delta]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    let (_, line) = indicator(&app, "role:tablist[Line]").unwrap();
+    let delta = bounds(&app, "role:tab[Delta]");
+    assert_eq!(
+        (line.origin.x, line.size.width),
+        (delta.origin.x, delta.size.width)
+    );
+}
+
+/// The selected segment sits `tabs-list-padding` (2) inside the list on
+/// every side, its corners `tabs-list-radius` less that (8 in 10).
+#[test]
+fn the_selected_segment_is_concentric_in_the_list() {
+    let (app, styles) = start_styled::<Sizes>(true);
+    let padding = length(TABS_LIST_PADDING);
+    assert_eq!(padding, 2.0);
+    for name in ["Medium", "Small"] {
+        let list = bounds(&app, &format!("role:tablist[{name}]"));
+        let tab = bounds(&app, &format!("role:tab[{name}]"));
+        let insets = (
+            (tab.origin.x - list.origin.x).0,
+            (tab.origin.y - list.origin.y).0,
+            (list.origin.x + list.size.width - tab.origin.x - tab.size.width).0,
+            (list.origin.y + list.size.height - tab.origin.y - tab.size.height).0,
+        );
+        assert_eq!(insets, (padding, padding, padding, padding), "{name}");
+        // The segment drawn behind the tab spans it.
+        let (segment, frame) = indicator(&app, &format!("role:tablist[{name}]")).unwrap();
+        assert_eq!(frame, tab, "{name}");
+        let corners = radius(&app, &styles, &format!("view:{segment}"));
+        assert_eq!(corners, length(TABS_LIST_RADIUS) - padding, "{name}");
+        assert_eq!(corners, 8.0, "{name}");
+    }
+}
+
+/// A `line` list in a row and one in a column.
+#[component]
+fn Lines() -> impl IntoElement {
+    let list = |name: &'static str, a: &'static str, b: &'static str| {
+        tabs_list()
+            .variant(TabsVariant::Line)
+            .accessibility_label(name)
+            .child(tabs_trigger().value(a).child(a))
+            .child(tabs_trigger().value(b).child(b))
+    };
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("Overview")))
+                .child(list("Row", "Overview", "Activity")),
+        )
+        .child(
+            tabs()
+                .orientation(Axis::Vertical)
+                .default_value(Some(SharedString::from("General")))
+                .child(list("Column", "General", "Security"))
+                .child(tabs_content().value("General").child("General panel")),
+        )
+}
+
+/// In a row the selected `line` tab is underlined on no fill, the
+/// underline as long as the tab and on the list's bottom edge; in a column
+/// the selected tab is filled with `tabs-line-selected`.
+#[test]
+fn a_line_tab_is_underlined_in_a_row_and_filled_in_a_column() {
+    let mut app = start::<Lines>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:tab[Overview]"), None);
+    assert_eq!(
+        indicator_fill(&app, "role:tablist[Row]"),
+        light(TABS_LINE_INDICATOR)
+    );
+    let (_, underline) = indicator(&app, "role:tablist[Row]").unwrap();
+    let overview = bounds(&app, "role:tab[Overview]");
+    let row = bounds(&app, "role:tablist[Row]");
+    assert_eq!(
+        (underline.origin.x, underline.size.width),
+        (overview.origin.x, overview.size.width)
+    );
+    assert_eq!(underline.size.height.0, length(TABS_LINE_INDICATOR_WIDTH));
+    assert_eq!(
+        underline.origin.y + underline.size.height,
+        row.origin.y + row.size.height
+    );
+    assert_eq!(
+        indicator_fill(&app, "role:tablist[Column]"),
+        light(TABS_LINE_SELECTED)
+    );
+    let (_, filled) = indicator(&app, "role:tablist[Column]").unwrap();
+    assert_eq!(filled, bounds(&app, "role:tab[General]"));
+    assert_eq!(fill(&app, "role:tab[General]"), None);
+    assert_eq!(fill(&app, "role:tab[Security]"), None);
+}
+
+/// Labels of different lengths in a list as wide as its triggers.
+#[component]
+fn Ranges() -> impl IntoElement {
+    view().items_start().child(
+        tabs()
+            .default_value(Some(SharedString::from("week")))
+            .child(
+                tabs_list()
+                    .accessibility_label("Range")
+                    .child(tabs_trigger().value("day").child("Day"))
+                    .child(tabs_trigger().value("week").child("Week"))
+                    .child(tabs_trigger().value("month").child("Month"))
+                    .child(tabs_trigger().value("year").child("Year")),
+            ),
+    )
+}
+
+/// Every label, a long one too, keeps `tabs-trigger-padding-x` (and the
+/// edge) on both sides: the triggers grow from their content.
+#[test]
+fn every_label_keeps_the_trigger_padding() {
+    let app = start::<Ranges>(true);
+    for name in ["Day", "Week", "Month", "Year"] {
+        let tab = bounds(&app, &format!("role:tab[{name}]"));
+        let label = bounds(&app, &format!("text:{name}"));
+        let start = (label.origin.x - tab.origin.x).0;
+        let end = (tab.origin.x + tab.size.width - label.origin.x - label.size.width).0;
+        assert_eq!((start, end), (9.0, 9.0), "{name}");
+    }
+}
+
+#[test]
+fn the_line_list_has_no_fills() {
+    let app = start::<Variants>(true);
+    assert_eq!(fill(&app, "role:tablist[Line]"), None);
+    assert_eq!(fill(&app, "role:tab[Gamma]"), None);
+}
+
+#[test]
+fn a_vertical_list_is_a_column_of_full_width_tabs() {
+    let app = start::<Variants>(true);
+    assert_eq!(
+        app.screen()
+            .accessibility_orientation("role:tablist[Preferences]")
+            .unwrap(),
+        Some(Axis::Vertical)
+    );
+    let general = common::bounds(&app, "role:tab[General]");
+    let appearance = common::bounds(&app, "role:tab[Appearance]");
+    assert_eq!(general.origin.x, appearance.origin.x);
+    assert_eq!(general.size.width, appearance.size.width);
+    assert!(appearance.origin.y > general.origin.y);
+    assert_eq!(general.size.height.0, 28.0);
+    // The panel is beside the list.
+    let panel = common::bounds(&app, "text:General panel");
+    assert!(panel.origin.x > general.origin.x + general.size.width);
+}
+
+/// The same tabs outside and inside a scope that changes `tabs-list` and
+/// `background`.
+#[component]
+fn Scoped() -> impl IntoElement {
+    let list = |name: &'static str| {
+        tabs().default_value(Some(SharedString::from(name))).child(
+            tabs_list()
+                .accessibility_label(name)
+                .child(tabs_trigger().value(name).child(name)),
+        )
+    };
+    view().child(list("Outside")).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("tabs-list", "#2563eb")
+                    .set("background", "#16a34a"),
+            )
+            .child(list("Inside")),
+    )
+}
+
+#[test]
+fn a_scope_reaches_the_list_and_the_selected_tab() {
+    let app = start::<Scoped>(true);
+    assert_eq!(fill(&app, "role:tablist[Inside]"), css("#2563eb"));
+    assert_ne!(fill(&app, "role:tablist[Outside]"), css("#2563eb"));
+    // `tabs-trigger-selected` derives from `background`.
+    assert_eq!(indicator_fill(&app, "role:tablist[Inside]"), css("#16a34a"));
+    assert_ne!(
+        indicator_fill(&app, "role:tablist[Outside]"),
+        css("#16a34a")
+    );
+}
+
+/// A list that filters, as a radio group: three triggers, the last
+/// disabled, and a change counter.
+#[component]
+fn Filter() -> impl IntoElement {
+    let changes = signal(Vec::<String>::new());
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("all")))
+                .on_change(move |value: &SharedString| {
+                    changes.update(|c| c.push(value.to_string()))
+                })
+                .child(
+                    tabs_list()
+                        .role(Some(AccessibilityRole::Radiogroup))
+                        .accessibility_label("Status")
+                        .child(tabs_trigger().value("all").child("All"))
+                        .child(tabs_trigger().value("open").child("Open"))
+                        .child(
+                            tabs_trigger()
+                                .value("closed")
+                                .disabled(true)
+                                .child("Closed"),
+                        ),
+                ),
+        )
+        .child(text(move || format!("changes:{}", changes.get().join(","))))
+}
+
+#[test]
+fn the_radiogroup_role_makes_the_list_a_radio_group() {
+    let mut app = start::<Filter>(true);
+    let checked = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:radio[{name}]"))
+            .unwrap()
+            .checked
+    };
+    assert!(app.screen().matches("role:radiogroup[Status]").unwrap());
+    assert!(!app.screen().matches("role:tablist[Status]").unwrap());
+    assert_eq!(checked(&app, "All"), Some(Checked::True));
+    assert_eq!(checked(&app, "Open"), Some(Checked::False));
+    // The segmented look is the tabs': the list's fill, the raised segment
+    // on the selected trigger.
+    assert_eq!(fill(&app, "role:radiogroup[Status]"), light(TABS_LIST));
+    assert_eq!(
+        indicator_fill(&app, "role:radiogroup[Status]"),
+        light(TABS_TRIGGER_SELECTED)
+    );
+    app.press("role:radio[Open]").unwrap();
+    app.wait_for("text:changes:open").unwrap();
+    assert_eq!(checked(&app, "Open"), Some(Checked::True));
+    assert_eq!(checked(&app, "All"), Some(Checked::False));
+    // The selected one pressed again, and a disabled one: nothing.
+    app.press("role:radio[Open]").unwrap();
+    let _ = app.press("role:radio[Closed]");
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("changes:open"));
+    assert!(!app.shows("changes:open,"));
+}
+
+#[test]
+fn the_arrows_select_in_a_radio_list() {
+    let mut app = start::<Filter>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:changes:open").unwrap();
+}
+
+/// A list in a column that stretches its children, a list in a centered
+/// toolbar row beside taller content, and a vertical list beside a tall
+/// panel.
+#[component]
+fn Layouts() -> impl IntoElement {
+    view()
+        .w(px(500.0))
+        .child(
+            tabs().default_value(Some(SharedString::from("day"))).child(
+                tabs_list()
+                    .test_id("in-column")
+                    .child(tabs_trigger().value("day").child("Day"))
+                    .child(tabs_trigger().value("week").child("Week")),
+            ),
+        )
+        .child(
+            tabs().default_value(Some(SharedString::from("day"))).child(
+                view()
+                    .test_id("row")
+                    .flex_row()
+                    .items_center()
+                    .child(
+                        tabs_list()
+                            .test_id("in-row")
+                            .child(tabs_trigger().value("day").child("Day"))
+                            .child(tabs_trigger().value("week").child("Week")),
+                    )
+                    .child(view().w(px(120.0)).h(px(60.0))),
+            ),
+        )
+        .child(
+            tabs()
+                .orientation(Axis::Vertical)
+                .default_value(Some(SharedString::from("general")))
+                .child(
+                    tabs_list()
+                        .test_id("vertical")
+                        .child(tabs_trigger().value("general").child("General"))
+                        .child(tabs_trigger().value("security").child("Security")),
+                )
+                .child(
+                    tabs_content()
+                        .value("general")
+                        .child(view().w(px(200.0)).h(px(240.0))),
+                ),
+        )
+}
+
+#[test]
+fn a_stretching_column_does_not_widen_the_list() {
+    let app = start::<Layouts>(true);
+    let (w, _) = size(&app, "id:in-column");
+    assert!(w < 200.0, "as wide as its triggers, not the column: {w}");
+}
+
+#[test]
+fn a_row_centers_the_list_beside_taller_content() {
+    let app = start::<Layouts>(true);
+    let row = bounds(&app, "id:row");
+    let list = bounds(&app, "id:in-row");
+    let above = list.origin.y.0 - row.origin.y.0;
+    let below = row.size.height.0 - above - list.size.height.0;
+    assert_eq!(row.size.height.0, 60.0);
+    assert_eq!(above, below, "centered in the row, not at its top");
+}
+
+#[test]
+fn a_vertical_list_is_as_tall_as_its_triggers_not_the_panel() {
+    let app = start::<Layouts>(true);
+    let (w, h) = size(&app, "id:vertical");
+    assert!(h < 120.0, "as tall as its two triggers: {h}");
+    assert!(w < 200.0, "as wide as its triggers: {w}");
+}

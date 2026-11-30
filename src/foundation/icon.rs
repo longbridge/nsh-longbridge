@@ -227,8 +227,10 @@ pub fn Icon(props: IconProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         (None, Some(side)) => side.get(),
         (None, None) => t.length(icon_size_token(here.get())),
     };
-    let icon =
-        icon_view(t, move || props.name.get(), side).style_when(props.spin, |s| s.animate_spin());
+    let icon = icon_view(t, move || props.name.get(), side).style_when(
+        move || props.spin.get() && !super::motion::loops_paused(),
+        |s| s.animate_spin(),
+    );
     // Inside a part that colors its text, it takes that color; elsewhere
     // the text color NSH passes is black whatever the appearance.
     if text_color_here() {

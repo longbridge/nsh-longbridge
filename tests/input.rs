@@ -1,12 +1,16 @@
 //! `Input` in a headless engine: controlled and uncontrolled values, the
-//! events, the disabled, read-only and invalid states, what screen readers
-//! get, pointer and touch sizes, and a scope's tokens reaching its look.
+//! events, the host field's own events passed on (keys, a paste, the
+//! selection, a composition, the text's size), the disabled, read-only and
+//! invalid states, what screen readers get, pointer and touch sizes, and a
+//! scope's tokens reaching its look.
+
+mod common;
 
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    InputApi, ScopeTokens, Size, components::input::font_size_token, input,
-    theme::resolve_number_in, theme_scope,
+    InputApi, InputEvent, InputPasteEvent, InputVariant, ScopeTokens, Size,
+    components::input::font_size_token, input, theme::resolve_number_in, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -282,4 +286,174 @@ fn the_list_and_its_highlighted_row_pass_through_to_the_field() {
         assert!(host.contains(&name), "{name} is a host prop of `Input`");
         assert!(spec.props.iter().all(|p| p.name != name));
     }
+}
+
+/// A search field that notes what its host field reports, and one whose
+/// pastes are only reported.
+#[component]
+fn Reporting() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |line: String| log.update(|l| l.push(line));
+    let pasted = move |p: &InputPasteEvent| {
+        note(format!(
+            "paste {} files:{} bytes:{} large:{}",
+            p.text,
+            p.files.len(),
+            p.files.iter().map(|f| f.data.len()).sum::<usize>(),
+            p.too_large.len()
+        ))
+    };
+    view()
+        .gap(px(8.0))
+        .child(
+            input()
+                .accessibility_label("Search")
+                .on_key_press(move |key: &String| note(format!("press {key}")))
+                .on_selection_change(move |e: &InputEvent| {
+                    if let InputEvent::SelectionChange { start, end } = e {
+                        note(format!("select {start}-{end}"))
+                    }
+                })
+                .on_composition_change(move |e: &InputEvent| {
+                    if let InputEvent::CompositionChange { composing, text } = e {
+                        note(format!("compose {composing} {text}"))
+                    }
+                })
+                .on_content_size_change(move |size: &Viewport<Points>| {
+                    note(format!("size {}", size.height.0 > 0.0))
+                })
+                .on_paste(pasted),
+        )
+        .child(
+            input()
+                .accessibility_label("Reported")
+                .paste_behavior(PasteBehavior::Report)
+                .on_paste(pasted),
+        )
+        .child(text(move || log.get().join("|")))
+}
+
+#[test]
+fn it_passes_on_the_keys_and_the_selection() {
+    let mut app = start::<Reporting>(true);
+    app.type_text("label:Search", "ab").unwrap();
+    app.wait_for("text:/press a/").unwrap();
+    app.wait_for("text:/press b/").unwrap();
+    app.wait_for("text:/select 2-2/").unwrap();
+    app.wait_for("text:/size true/").unwrap();
+}
+
+#[test]
+fn it_passes_on_a_composition() {
+    let mut app = start::<Reporting>(true);
+    app.compose("label:Search", "ni").unwrap();
+    app.wait_for("text:/compose true ni/").unwrap();
+    app.compose("label:Search", "").unwrap();
+    app.wait_for("text:/compose false /").unwrap();
+}
+
+/// A paste is reported with its text and its files' bytes; `report` leaves
+/// the text to the app.
+#[test]
+fn it_passes_on_a_paste_and_report_inserts_nothing() {
+    let mut app = start::<Reporting>(true);
+    let mut content = PasteEvent::default();
+    content.text = "hello".into();
+    content
+        .files
+        .push(PastedFile::new("shot.png", "image/png", vec![1, 2, 3]));
+    app.paste("label:Search", &content).unwrap();
+    app.wait_for("text:/paste hello files:1 bytes:3 large:0/")
+        .unwrap();
+    assert_eq!(
+        app.screen().input_text("label:Search").unwrap(),
+        Some("hello")
+    );
+    app.paste("label:Reported", &content).unwrap();
+    assert_eq!(app.screen().input_text("label:Reported").unwrap(), Some(""));
+}
+
+/// TSX apps' declarations: the host field's events and props under its
+/// names, on `Input` and `Textarea`.
+#[test]
+fn tsx_gets_the_host_fields_events() {
+    let registry = nsh_longbridge::registry();
+    assert_eq!(registry.undocumented(), Vec::<String>::new());
+    let ts = nsh_core::element::declarations(&registry, &[]);
+    for name in ["InputProps", "TextareaProps"] {
+        let start = ts
+            .find(&format!("export interface {name}"))
+            .unwrap_or_else(|| panic!("{name}"));
+        let props = &ts[start..start + ts[start..].find("\n}").unwrap()];
+        for wanted in [
+            "pasteBehavior?:",
+            "pasteMaxSize?: number",
+            "onKeyPress?: (event: { key: string }) => void;",
+            "onPaste?: (event: InputPasteEvent) => void;",
+            "onSelectionChange?: (event: { start: number; end: number }) => void;",
+            "onCompositionChange?: (event: { composing: boolean; text: string }) => void;",
+            "onContentSizeChange?: (event: { size:",
+        ] {
+            assert!(props.contains(wanted), "{name}: {wanted} in:\n{props}");
+        }
+    }
+    assert!(
+        ts.contains("tooLarge: (InputUnreadFile)[];"),
+        "InputPasteEvent"
+    );
+    assert!(ts.contains("data: Uint8Array;"), "InputPastedFile");
+}
+
+/// A field with the look, one without, and small and medium ones in a
+/// scope that gives the small size its own corners.
+#[component]
+fn Looks() -> impl IntoElement {
+    view()
+        .w(px(300.0))
+        .gap(px(8.0))
+        .child(input().accessibility_label("Framed"))
+        .child(
+            input()
+                .variant(InputVariant::Unstyled)
+                .accessibility_label("Bare"),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-radius-sm", "2px"))
+                .child(input().size(Size::Sm).accessibility_label("Small"))
+                .child(input().accessibility_label("Medium")),
+        )
+}
+
+/// An unstyled field leaves its frame to what is around it: no fill, no
+/// corners, no padding; it keeps its height and takes text.
+#[test]
+fn an_unstyled_input_draws_no_frame() {
+    let (mut app, styles) = common::start_styled::<Looks>(true);
+    let framed = common::style(&app, &styles, "label:Framed");
+    assert_eq!(framed.border_radius.0, 8.0);
+    // Nothing of a frame reaches the host: no style at all, or one
+    // without corners and edges.
+    let bare = app.screen().id("label:Bare").unwrap();
+    let bare = styles.lock().unwrap().get(&bare).cloned();
+    assert!(
+        bare.is_none_or(|s| s.border_radius.0 == 0.0 && s.borders != framed.borders),
+        "an unstyled field has no edge and no corners"
+    );
+    assert_eq!(common::fill(&app, "label:Bare"), None);
+    assert_eq!(common::size(&app, "label:Bare"), (300.0, 32.0));
+    app.type_text("label:Bare", "query").unwrap();
+    assert_eq!(
+        app.screen().input_text("label:Bare").unwrap(),
+        Some("query")
+    );
+}
+
+/// Each size has its corners (`input-radius-<size>`), `input-radius` by
+/// default.
+#[test]
+fn a_size_takes_its_own_corners() {
+    let (app, styles) = common::start_styled::<Looks>(true);
+    assert_eq!(common::radius(&app, &styles, "label:Small"), 2.0);
+    assert_eq!(common::radius(&app, &styles, "label:Medium"), 8.0);
 }

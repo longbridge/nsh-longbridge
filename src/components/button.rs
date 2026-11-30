@@ -14,7 +14,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, press_scaled},
+        press::{BUTTON_SCALE, PressEvent, Reports, press_scaled},
         shadow,
         size::{Size, hit_slop},
         trigger,
@@ -202,6 +202,23 @@ pub struct ButtonProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// What pressing it does, for screen readers.
     pub accessibility_hint: Prop<Option<SharedString>>,
+    /// It is the chosen one of a set, or stays on (the current view's
+    /// button in a toolbar): drawn as under the pointer, and screen readers
+    /// say it is selected. The app owns the value.
+    #[prop(default)]
+    pub selected: Prop<bool>,
+    /// What it opens is open (a menu or a panel the app shows itself):
+    /// drawn as under the pointer until it closes. A `trigger` slot's
+    /// button needs none: its popup lights it.
+    #[prop(default)]
+    pub expanded: Prop<bool>,
+    /// What it is for screen readers, when not a button (`"link"` for one
+    /// that opens a page, `"menuitem"`, `"tab"`).
+    pub role: Prop<Option<AccessibilityRole>>,
+    /// How far outside its bounds presses still count. Left out: on touch
+    /// screens a button smaller than 44 points takes presses up to 44
+    /// points around it; nothing otherwise.
+    pub hit_slop: Prop<Option<EdgeInsets>>,
     /// Tailwind classes of the label: the part each child sits in (a
     /// string child's text takes its text classes).
     pub label_class: Prop<Option<SharedString>>,
@@ -220,8 +237,15 @@ pub struct ButtonProps {
 /// The events of a [`Button`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum ButtonEvent {
-    /// The button was pressed (never while `disabled` or `loading`).
-    Press,
+    /// The button was pressed (never while `disabled` or `loading`): where,
+    /// with which modifier keys, how many clicks and by which pointer
+    /// (`null` from the keyboard).
+    #[args(event)]
+    Press(PressEvent),
+    /// It took the keyboard focus (Tab, or `focus()`).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
 }
 
 /// A button: six variants, four sizes, icons before and after
@@ -234,20 +258,22 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     // In a `TableHead` / `TableCell`: the cell places it as it is, centered
     // on the row (in the cell's text it would sit on the baseline).
     table::register_cell_block();
-    draw(props, None, move || cx.emit(ButtonEvent::Press))
+    draw(props, None, cx, move |e| cx.emit(ButtonEvent::Press(e)))
 }
 
 /// A `Button` with `props` whose presses run `on_press` (never while
 /// `disabled` or `loading`): the drawing of `Button` and of the buttons
 /// that are one with a role of their own (`DialogClose`,
 /// `AlertDialogAction`, a toast's action), its root named by `node` when
-/// one is given (to focus it).
+/// one is given (to focus it). `cx` gets its `onFocus` and `onBlur`;
+/// `onPress` is `on_press`'s to emit.
 pub(crate) fn draw(
     props: ButtonProps,
     node: Option<ElementRef>,
-    on_press: impl Fn() + 'static,
+    cx: Scope<ButtonEvent>,
+    on_press: impl Fn(PressEvent) + 'static,
 ) -> impl IntoElement {
-    draw_with(props, node, on_press, Extras::default())
+    draw_with(props, node, on_press, Extras::reporting(cx))
 }
 
 /// What a button drawn for another component adds to `Button`'s drawing.
@@ -260,13 +286,33 @@ pub(crate) struct Extras {
     /// A hint layer (a `Tooltip`) anchored to the button itself, as an
     /// element's `tooltip` is: a component's element takes none in Rust.
     pub(crate) hint: Option<AnyElement>,
+    /// Hears the keyboard focus coming (`true`) and going (`onFocus`,
+    /// `onBlur`).
+    pub(crate) on_focus_change: Option<Rc<dyn Fn(bool)>>,
+}
+
+impl Extras {
+    /// A button that reports `onFocus` and `onBlur` to `cx` (`Button`, and
+    /// the buttons that are one with a role of their own).
+    pub(crate) fn reporting(cx: Scope<ButtonEvent>) -> Self {
+        Self {
+            on_focus_change: Some(Rc::new(move |focused| {
+                cx.emit(if focused {
+                    ButtonEvent::Focus
+                } else {
+                    ButtonEvent::Blur
+                })
+            })),
+            ..Self::default()
+        }
+    }
 }
 
 /// [`draw`] with `extras`.
 pub(crate) fn draw_with(
     props: ButtonProps,
     node: Option<ElementRef>,
-    on_press: impl Fn() + 'static,
+    on_press: impl Fn(PressEvent) + 'static,
     extras: Extras,
 ) -> impl IntoElement {
     let t = theme();
@@ -293,7 +339,7 @@ pub(crate) fn draw_with(
 
     let icon_part = move |name: IconName, spin: bool| {
         let icon = icon_view(t, move || name, icon_side);
-        let icon = if spin { motion::spin(icon) } else { icon };
+        let icon = if spin { motion::spin_in(icon, t) } else { icon };
         icon.app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
     };
@@ -312,7 +358,10 @@ pub(crate) fn draw_with(
     let expanded = trigger.clone();
     // Its overlay is open: lit as under the pointer, until it closes (the
     // slot's view has the trigger's state, not this one).
-    let lit = computed(move || expanded.as_ref().is_some_and(|t| t.open()));
+    // So is one the app says is expanded or selected.
+    let lit = computed(move || {
+        props.expanded.get() || props.selected.get() || expanded.as_ref().is_some_and(|t| t.open())
+    });
     let fill = move || {
         if lit.get() {
             hover_fill(t, variant())
@@ -330,25 +379,24 @@ pub(crate) fn draw_with(
     let root = base_button()
         .disabled(props.disabled)
         .busy(props.loading)
+        .selected(props.selected)
+        .role(props.role)
         .accessibility_label(move || {
             props.accessibility_label.get().or_else(|| {
                 (props.icon_only.get() && props.loading.get()).then(|| labels::text(Label::Loading))
             })
         })
         .accessibility_hint(props.accessibility_hint)
-        .hit_slop(move || hit_slop(t, height()))
+        .hit_slop(move || {
+            props
+                .hit_slop
+                .get()
+                .unwrap_or_else(|| hit_slop(t, height()))
+        })
         .on_press_down(move || held.set(true))
         .on_press_up(move || held.set(false))
         .on_mouse_enter(move |_: &MouseEvent| hovered.set(true))
         .on_mouse_leave(move |_: &MouseEvent| hovered.set(false))
-        .on_press(move || {
-            if !props.loading.get_untracked() {
-                on_press();
-                if let Some(trigger) = &trigger {
-                    trigger.toggle();
-                }
-            }
-        })
         .flex_row()
         .items_center()
         .justify_center()
@@ -438,6 +486,17 @@ pub(crate) fn draw_with(
             let s = s.opacity(move || t.number(OPACITY_DISABLED));
             if link { s.no_underline() } else { s }
         });
+    // Presses are heard on the root, with their data (`foundation::press`).
+    let reports = Reports {
+        on_press: Some(Rc::new(move |e| {
+            on_press(e);
+            if let Some(trigger) = &trigger {
+                trigger.toggle();
+            }
+        })),
+        on_focus_change: extras.on_focus_change,
+    };
+    let root = reports.listen(root, move || props.loading.get_untracked());
     let root = motion::transition_all(root, t);
     let root = match node {
         Some(node) => root.element_ref(&node),

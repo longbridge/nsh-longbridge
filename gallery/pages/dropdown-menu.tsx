@@ -54,6 +54,13 @@ export function DropdownMenuPage() {
       </Section>
 
       <Section
+        title="The mark at the end"
+        description="With indicatorPlacement set to end, the check or dot sits at the row's end and the start is left to the items' icons: a list of the current choice. The submenu has a width of its own."
+      >
+        <SpeedMenuDemo />
+      </Section>
+
+      <Section
         title="An overflow menu"
         description="An icon-only button opens a row's actions. A submenu opens beside its item (a page of the sheet on a phone); a destructive item turns red when highlighted."
       >
@@ -297,6 +304,59 @@ function ViewMenuDemo() {
             <Text>Right</Text>
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
+      </DropdownMenu>
+    </Demo>
+  );
+}
+
+/** A choice of one, with icons: the dot at the rows' end. */
+function SpeedMenuDemo() {
+  const speed = signal("balanced");
+  const stream = signal(true);
+  return (
+    <Demo row label={`Speed: ${speed()} · streaming ${stream() ? "on" : "off"}`}>
+      <DropdownMenu
+        indicatorPlacement="end"
+        contentClass="w-56"
+        trigger={
+          <Button variant="outline" iconEnd="chevron-down">
+            <Text>Speed</Text>
+          </Button>
+        }
+      >
+        <DropdownMenuRadioGroup value={speed()} onChange={(e) => speed.set(e.value)}>
+          <DropdownMenuRadioItem icon="activity" value="fast">
+            <Text>Fast</Text>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem icon="layout-dashboard" value="balanced">
+            <Text>Balanced</Text>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem icon="search" value="thorough">
+            <Text>Thorough</Text>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem icon="download" checked={stream()} onChange={(e) => stream.set(e.checked)}>
+          <Text>Streaming</Text>
+          <DropdownMenuShortcut>
+            <Text>{keymap.label("mod+shift+s")}</Text>
+          </DropdownMenuShortcut>
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSub
+          contentClass="w-64"
+          trigger={
+            <DropdownMenuSubTrigger icon="settings">
+              <Text>More options</Text>
+            </DropdownMenuSubTrigger>
+          }
+        >
+          <DropdownMenuItem>
+            <Text>Reset to the defaults</Text>
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <Text>Open the settings</Text>
+          </DropdownMenuItem>
+        </DropdownMenuSub>
       </DropdownMenu>
     </Demo>
   );
