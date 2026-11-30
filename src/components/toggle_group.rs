@@ -5,7 +5,7 @@
 //! which `nsh/base`'s does not; its items take the toggle look. API:
 //! `docs/components/toggle-group.md`.
 
-use nsh_base::toggle_group as base_toggle_group;
+use nsh_base::{radio_group as base_radio_group, toggle_group as base_toggle_group};
 use nsh_core::{element::TextPartStyle, prelude::*};
 
 use super::toggle::{
@@ -24,6 +24,8 @@ use crate::{
 /// What an item finds of its group.
 #[derive(Clone, Copy)]
 struct GroupContext {
+    /// The items are radios.
+    radio: bool,
     value: Memo<Vec<SharedString>>,
     set: Stored<Box<dyn Fn(Vec<SharedString>)>>,
     multiple: bool,
@@ -63,6 +65,14 @@ pub struct ToggleGroupProps {
     /// What screen readers call the set ("Text alignment"), said as they
     /// enter it.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The group's role for screen readers, left out a `group` (when
+    /// named) around a toolbar of toggle buttons. `"radiogroup"`, for a
+    /// group without `multiple` that always has one value (a filter, a
+    /// view mode), makes it a radio group and its items radios: the chosen
+    /// one checked, the arrows move and choose, a chosen item cannot be
+    /// released. Ignored with `multiple`. Another role goes to the root as
+    /// on a view. Read when it is made.
+    pub role: Prop<Option<AccessibilityRole>>,
     /// The items.
     pub children: Prop<Children>,
 }
@@ -101,10 +111,20 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     let joined = computed(move || props.spacing.get() <= 0.0);
     let gap = computed(move || t.length(SPACING) * props.spacing.get().max(0.0));
     let outline = move || props.variant.get() == ToggleVariant::Outline;
+    let multiple = props.multiple.get_untracked();
+    let radio = props.role.get_untracked() == Some(AccessibilityRole::Radiogroup);
+    if radio && multiple {
+        #[cfg(debug_assertions)]
+        log::warn!(
+            "a `ToggleGroup` with `multiple` is no radio group: `role=\"radiogroup\"` is ignored"
+        );
+    }
+    let radio = radio && !multiple;
     provide_context(GroupContext {
+        radio,
         value,
         set,
-        multiple: props.multiple.get_untracked(),
+        multiple,
         variant: props.variant,
         size: props.size,
         disabled,
@@ -116,14 +136,24 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     // corners and `xs` shadow), which the app's `class` and `style` then
     // override.
     view()
+        // A radio group takes its name itself.
         .role(move || {
-            if label.with(Option::is_some) {
+            if radio {
+                AccessibilityRole::None
+            } else if let Some(role) = props
+                .role
+                .get()
+                // Asked for with `multiple`: ignored.
+                .filter(|r| *r != AccessibilityRole::Radiogroup)
+            {
+                role
+            } else if label.with(Option::is_some) {
                 AccessibilityRole::Group
             } else {
                 AccessibilityRole::None
             }
         })
-        .optional_label(label)
+        .optional_label(move || label.get().filter(|_| !radio))
         .accessibility_described_by_target(move || joined_field.described_by())
         .flex_row()
         .rounded(move || {
@@ -142,15 +172,26 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
             shadow::shadow(t, level)
         })
         .app_class(Some(SharedString::from("w-fit")))
-        .child(
+        .child(if radio {
+            // The items carry the group's `disabled` themselves.
+            base_radio_group()
+                .accessibility_label(label)
+                .flex_1()
+                .flex_row()
+                .items_center()
+                .gap(move || gap.get())
+                .child(props.children)
+                .into_element()
+        } else {
             base_toggle_group()
                 .disabled(disabled)
                 .flex_1()
                 .flex_row()
                 .items_center()
                 .gap(move || gap.get())
-                .child(props.children),
-        )
+                .child(props.children)
+                .into_element()
+        })
 }
 
 /// The props of [`ToggleGroupItem`].
@@ -205,9 +246,11 @@ pub fn ToggleGroupItem(props: ToggleGroupItemProps, _cx: Scope<NoEvent>) -> impl
         label_style: props.label_style,
         children: props.children,
     };
+    let radio = group.is_some_and(|g| g.radio);
     draw(
         toggle,
         group.map(|g| g.look),
+        radio,
         Reports::default(),
         move |on: bool| {
             let Some(g) = group else { return };

@@ -86,6 +86,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `variant` | `variant` | `"default"` \| `"line"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill |
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
+| `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
 | `class` / `style` | `class` / `style` | | | The list |
 
@@ -226,6 +227,13 @@ The same look on every platform; a phone app that wants the system's segmented c
   not own (Input's G1), so a panel is not named by its tab; give the panel an `accessibilityLabel` when its first
   heading does not name it.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
+- With `role="radiogroup"` on the `TabsList` the same look is drawn on `nsh/base`'s `RadioGroup` and `Radio`: the list is a
+  `radiogroup` named by `accessibilityLabel`, each trigger a `radio`, the selected one checked. The keyboard is the
+  radio group's: one Tab stop at the selected trigger, every arrow moves to the next one and selects it (the list
+  has no orientation for screen readers; there is no Home or End), Space selects the focused one. A trigger's
+  `accessibilityDescription` is not read (`nsh/base`'s `Radio` takes none), and a `TabsContent` has no role: such a
+  list usually has no panels, the page below it showing what `onChange` asks for. Use it for a segmented filter over
+  one list ("All / Open / Closed"); views of a page keep `tabs`.
 
 ## Tokens
 
@@ -376,7 +384,14 @@ tabs()
    tabs is underlined, as most apps do; a column of them reads as a sidebar's section list, which apps mark with the
    row's own fill. An edge bar breaks the trigger's rounded shape and adds a second edge to a column that already
    aligns on its text (gpui-kit's Design Guides, interaction states).
-7. **`TabsTrigger.hitSlop` is `nsh/base`'s `number | Partial<Edges>`, 0 by default, with no `null`**, unlike
+7. **Radio roles are the list's `role`, not another component.** A segmented list that filters what is below it
+   looks like tabs and is a single choice for screen readers. Drawing it with `RadioGroup` would mean drawing the
+   segmented look and its travelling indicator a second time; `role="radiogroup"` keeps one look on two roles. It
+   is NSH's `role` prop (`AccessibilityRole | null`, as `nsh/base`'s `Button` takes it), on the element that takes
+   the role, the list, not an enum of the library's (api-design.md R2): the triggers' role follows from the list's
+   (`radio` in a radio group, `tab` otherwise) and the panels lose theirs. The list is `nsh/base`'s `Tabs` or
+   `RadioGroup`, so a role that is neither is not taken.
+8. **`TabsTrigger.hitSlop` is `nsh/base`'s `number | Partial<Edges>`, 0 by default, with no `null`**, unlike
    `Button.hitSlop` (`… | null`). A button's `null` means something of its own: the automatic 44-point press area on
    touch screens. A trigger has no automatic area: a list's triggers touch, and areas past their bounds would take
    each other's presses. So "not given" means none, which `0` says, and the prop takes `nsh/base`'s `Tab` type as it is
