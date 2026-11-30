@@ -35,7 +35,7 @@ This library adds the look; all behavior is `nsh/base`'s:
 | Presentation | [DropdownMenu](dropdown-menu.md)'s: a popup on the desktops and an iPad in a regular width, on the side where it fits whole, never taller than the room there; a sheet at the bottom on phones, the other tablets and an iPad in a compact width |
 | Keys, typeahead, submenus, choosing | The menu's ([DropdownMenu](dropdown-menu.md), "Built on") |
 | Dismissal | A press outside, Escape, Android's back; opened from the keys or by the app, the focus goes back to the trigger as it closes (not after a press outside) |
-| Control | `open` / `onOpenChange({ open, reason })`, `onOpen`, `onClose` |
+| Control | `open` / `onOpenChange({ open, reason })`, `onOpen`, `onClose`, `onCancel`, `onPosition({ placement, bounds, available })`, passed on under their names and with their payloads |
 | Nesting | A trigger inside another context menu's trigger takes the hold for itself: one menu opens, the inner one |
 | Accessibility | The popup's `menu` role and the items' roles and states |
 
@@ -78,7 +78,7 @@ is `trigger={x}`, `<ContextMenuContent className>`'s children are `ContextMenu`'
 | `open` | `open` | `boolean` / `Prop<Option<bool>>` | Uncontrolled | Controlled: the app owns it and changes it in `onOpenChange`. Set true by the app with no request from the trigger, the menu opens below the trigger with its first enabled item focused |
 | `disabled` | `disabled` | `boolean` | `false` | No menu: the secondary button and a held finger do nothing here (on the web the browser's own menu shows) |
 | `size` | `size` | `Size` | `"md"` | The items' height, type, icon and padding ([DropdownMenu](dropdown-menu.md)'s sizes) |
-| `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The popup (or sheet) surface, as `DropdownMenu`'s: `contentStyle` is merged after the library's look and wins (`{ width: 224 }`); `contentClass` adds (`w-56`) |
+| `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The popup (or sheet) surface, as `DropdownMenu`'s: `contentStyle` is merged after the library's look and wins (`{ width: 224 }`); `contentClass` adds (`w-56`) but does not override the surface's fill, edge, corners, padding and shadow, an inline look (Decisions 5) |
 | `class` / `style` | `class` / `style` | | | The root (`nsh/base`'s wrapper around the trigger): layout only |
 
 There is no `placement` or `align`: the popup goes where the pointer is.
@@ -90,6 +90,12 @@ There is no `placement` or `align`: the popup goes where the pointer is.
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"contextMenu"`, `"longPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`) | The user asks to open or close it |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
+| `onCancel` | `Cancel` | — | The user tried to close it without choosing (Escape or back, a press outside or on the backdrop), whether or not it closed |
+| `onPosition` | `Position(placement, bounds, available)` | `{ placement, bounds, available }` | As a popup, it was placed: the side of the pointer it went on (`Placement`), its frame in the root view, the room on that side. Not sent for a sheet |
+
+`onCancel` and `onPosition` are `nsh/base`'s `ContextMenu`'s, under their names, with their payloads and timing
+(api-design.md A1, E6), as `Popover` passes on its own. `nsh/base`'s iOS-only `onSelect({ id })` and
+`onPreviewPress` belong to the system menu, which this component does not show (NSH gaps 2).
 
 The Rust enum is `ContextMenuEvents`, as `nsh/base`'s: `ContextMenuEvent` is NSH's own `onContextMenu` payload.
 
@@ -209,3 +215,12 @@ context_menu()
 3. **No `placement`, `align` or offset**: a context menu belongs at the pointer.
 4. **No trigger look**: the trigger is the app's element. A row that should stay lit while its menu is open follows
    `onOpenChange`.
+5. **`contentClass` adds to the surface but does not override it.** docs/conventions.md asks for a look the app
+   overrides with a class to be a generated class, not a typed style. The menu's surface is not, for now, for two
+   reasons. It is the menu family's one surface: `DropdownMenu`'s (released), the same code, and the other popups on
+   `nsh/base` (`Select`, `Combobox`, `DatePicker`) draw theirs the same way, so a `ContextMenu` whose class overrode
+   what a `DropdownMenu`'s class cannot would give one family two rules. And its shadow, two layers from the
+   `popover-shadow` tier, is `foundation`'s `shadow()`, an inline style by the conventions. So the surface stays the
+   family's inline look, and an app changes it with the `popover-*` and `menu-*` tokens, a `ThemeScope`, or
+   `contentStyle`, merged after the look. Moving every `nsh/base` popup's surface to a generated class, the shadow
+   apart, is one change for the whole family, outside this component.

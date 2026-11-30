@@ -24,6 +24,9 @@ fn File() -> impl IntoElement {
     let note = move |s: String| log.update(|l| l.push(s));
     let pinned = signal(false);
     let shown = signal(None::<bool>);
+    // `onCancel` and `onPosition`, apart from the log of choices.
+    let cancels = signal(0u32);
+    let placed = signal(String::new());
     view()
         .pt(px(100.0))
         .pl(px(100.0))
@@ -37,6 +40,12 @@ fn File() -> impl IntoElement {
                         if shown.get_untracked().is_some() {
                             shown.set(Some(*open));
                         }
+                    }
+                })
+                .on_cancel(move || cancels.update(|c| *c += 1))
+                .on_position(move |e: &ContextMenuEvents| {
+                    if let ContextMenuEvents::Position(placement, bounds, _) = e {
+                        placed.set(format!("{placement:?}@{}", bounds.origin.y.0));
                     }
                 })
                 .trigger(
@@ -72,6 +81,8 @@ fn File() -> impl IntoElement {
                 .child("Show"),
         )
         .child(text(move || format!("log:{}", log.get().join(","))))
+        .child(text(move || format!("cancels:{}", cancels.get())))
+        .child(text(move || format!("placed:{}", placed.get())))
 }
 
 /// The popup of the row `selector` names: the nearest view around it with
@@ -113,6 +124,22 @@ fn the_secondary_button_opens_it_at_the_pointer_and_an_item_closes_it() {
     app.wait_for("text:/log:open:true:ContextMenu,rename,open:false:Select/")
         .unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+}
+
+/// `onPosition` reports where the popup went (below the pointer), and
+/// `onCancel` an Escape, as `nsh/base`'s `ContextMenu` does.
+#[test]
+fn it_reports_where_it_went_and_an_escape() {
+    let mut app = start::<File>(true);
+    right_click(&mut app, "id:file");
+    let file = common::bounds(&app, "id:file");
+    app.wait_for(&format!("text:placed:Bottom@{}", file.origin.y.0 + 20.0))
+        .unwrap();
+    assert!(app.shows("cancels:0"));
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("cancels:1"));
     assert!(!app.shows("Rename"));
 }
 

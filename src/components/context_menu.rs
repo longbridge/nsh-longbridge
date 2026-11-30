@@ -11,6 +11,7 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{Slot, Style, StyleRefinement},
+    geometry::Size as Extent,
     prelude::*,
 };
 
@@ -45,8 +46,10 @@ pub struct ContextMenuProps {
     #[prop(default)]
     pub size: Prop<Size>,
     /// Tailwind classes of the popup (or sheet): they add to the library's
-    /// look (`w-56`) but cannot override what it sets inline (fill, edge,
-    /// corners, padding, shadow).
+    /// look (`w-56`). The surface's fill, edge, corners, padding and shadow
+    /// are the menu family's inline look, which a class cannot override:
+    /// change them with the `popover-*` and `menu-*` tokens, a
+    /// `ThemeScope` or `contentStyle`.
     pub content_class: Prop<Option<SharedString>>,
     /// The inline style of the popup (or sheet), over the library's look
     /// (`{ width: 224 }`).
@@ -72,6 +75,14 @@ pub enum ContextMenuEvents {
     Open,
     /// It is gone, after its exit (whoever closed it).
     Close,
+    /// The user tried to close it without choosing (Escape or back, a
+    /// press outside or on the backdrop), whether or not it closed.
+    Cancel,
+    /// As a popup: it was placed: the side of the pointer it went on, its
+    /// frame in the root view and the room on that side. Not sent for a
+    /// sheet.
+    #[args(placement, bounds, available)]
+    Position(Placement, Bounds<Points>, Extent<Points>),
 }
 
 /// A context menu: the commands of what its `trigger` shows (a row, a
@@ -111,9 +122,11 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
             own_open.set(false);
             cx.emit(ContextMenuEvents::Close);
         })
+        .on_cancel(move || cx.emit(ContextMenuEvents::Cancel))
         .on_position(move |e: &BaseEvents| {
-            if let BaseEvents::Position(placement, ..) = e {
+            if let BaseEvents::Position(placement, bounds, available) = e {
                 side.set(*placement);
+                cx.emit(ContextMenuEvents::Position(*placement, *bounds, *available));
             }
         });
     if !is_terminal() {
