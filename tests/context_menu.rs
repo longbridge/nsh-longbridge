@@ -77,7 +77,7 @@ fn File() -> impl IntoElement {
         )
         .child(
             button()
-                .on_press(move || shown.set(Some(true)))
+                .on_press(move |_: &_| shown.set(Some(true)))
                 .child("Show"),
         )
         .child(text(move || format!("log:{}", log.get().join(","))))

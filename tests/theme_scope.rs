@@ -184,7 +184,7 @@ fn Changing() -> impl IntoElement {
         .child(wrapped().test_id("badge").tokens(tokens))
         .child(
             button()
-                .on_press(move || tokens.set(ScopeTokens::new().set("primary", ROSE)))
+                .on_press(move |_: &_| tokens.set(ScopeTokens::new().set("primary", ROSE)))
                 .child("Rose"),
         )
 }
