@@ -566,7 +566,8 @@ pub struct DropdownMenuRadioGroupProps {
 /// The events of a [`DropdownMenuRadioGroup`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum DropdownMenuRadioGroupEvent {
-    /// An item other than the checked one was chosen: its value.
+    /// An item was chosen, the checked one too (choosing it again is the
+    /// user's answer as well): its value.
     #[args(value)]
     Change(SharedString),
 }
@@ -651,9 +652,7 @@ pub fn DropdownMenuRadioItem(
         .accessibility_label(props.accessibility_label)
         .accessibility_description(props.accessibility_description)
         .on_select(move || {
-            if let Some(g) = group
-                && !checked()
-            {
+            if let Some(g) = group {
                 g.cx.emit(DropdownMenuRadioGroupEvent::Change(
                     props.value.get_untracked(),
                 ));
