@@ -432,26 +432,28 @@ pub(crate) fn draw_with(
                 BUTTON_SCALE,
                 idle,
             )
-        })
-        // The popup it opens is open (a dialog's, a popover's, a menu's):
-        // lit as under the pointer, until it closes. (Its own state when
-        // the trigger slot's view is laid out as it; else `lit`.)
-        .expanded(move |s| {
-            s.bg(move || hover_fill(t, variant()))
-                .text_color(move || hover_foreground(t, variant()))
-        })
-        .focus_visible(move |s| {
-            focus_ring(
-                s,
-                t,
-                move || ring(t, variant(), props.invalid.get()),
-                Some(BUTTON_BORDER_FOCUS),
-            )
-        })
-        .disabled_style(move |s| {
-            let s = s.opacity(move || t.number(OPACITY_DISABLED));
-            if link { s.no_underline() } else { s }
         });
+    // The popup it opens is open (a dialog's, a popover's, a menu's): lit
+    // as under the pointer, until it closes. (Its own state when the
+    // trigger slot's view is laid out as it; else `lit`.) Called through
+    // the trait: `nsh/base`'s `Button` has an `expanded` prop, whose
+    // setter comes first.
+    let root = Styled::expanded(root, move |s| {
+        s.bg(move || hover_fill(t, variant()))
+            .text_color(move || hover_foreground(t, variant()))
+    })
+    .focus_visible(move |s| {
+        focus_ring(
+            s,
+            t,
+            move || ring(t, variant(), props.invalid.get()),
+            Some(BUTTON_BORDER_FOCUS),
+        )
+    })
+    .disabled_style(move |s| {
+        let s = s.opacity(move || t.number(OPACITY_DISABLED));
+        if link { s.no_underline() } else { s }
+    });
     // Presses are heard on the root, with their data (`foundation::press`).
     let reports = Reports {
         on_press: Some(Rc::new(move |e| {
