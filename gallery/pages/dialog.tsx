@@ -55,7 +55,7 @@ export function DialogPage() {
 
       <Section
         title="Where the panel is"
-        description={'placement="top" keeps the panel\'s top a fixed distance below the window\'s, so a panel that grows with its results does not jump. fullScreen fills the window: an editor, a preview.'}
+        description={'placement="top" keeps the panel\'s top a fixed distance below the window\'s, so a panel that grows with its results does not jump. placement="fullScreen" fills the window: an editor, a preview.'}
       >
         <Demo row class="gap-3">
           <SearchDialog />
@@ -234,7 +234,7 @@ function SearchDialog() {
 function PreviewDialog() {
   return (
     <Dialog trigger={<Button variant="outline"><Text>Full screen</Text></Button>}>
-      <DialogContent fullScreen>
+      <DialogContent placement="fullScreen">
         <DialogHeader>
           <DialogTitle>
             <Text>Terms of service</Text>

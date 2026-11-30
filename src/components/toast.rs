@@ -195,6 +195,7 @@ pub struct ToastOptions {
 
 /// A toast as the `Toaster`'s `renderContent` gets it.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
 pub struct ToastEntry {
     /// Its `id` (the one it was shown with, or the one it was given).
     pub id: SharedString,

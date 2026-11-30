@@ -562,33 +562,28 @@ fn without_from_press_it_zooms_in_place() {
     assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
 }
 
-/// A dialog whose panel is at the top (`placement`), or fills the window
-/// (`full_screen`), by the app's signal.
-fn placed(placement: DialogPlacement, full_screen: bool) -> impl IntoElement {
+/// A dialog whose panel is at the top, or fills the window (`placement`).
+fn placed(placement: DialogPlacement) -> impl IntoElement {
     view().pt(px(300.0)).pl(px(40.0)).items_start().child(
         dialog().trigger(button().child("Edit profile")).child(
-            dialog_content()
-                .placement(placement)
-                .full_screen(full_screen)
-                .child(
-                    dialog_header()
-                        .test_id("header")
-                        .child(dialog_title().child("Search"))
-                        .child(dialog_description().child("Make changes to your profile here.")),
-                ),
+            dialog_content().placement(placement).child(
+                dialog_header()
+                    .test_id("header")
+                    .child(dialog_title().child("Search"))
+                    .child(dialog_description().child("Make changes to your profile here.")),
+            ),
         ),
     )
 }
 
 #[component]
 fn AtTop() -> impl IntoElement {
-    placed(DialogPlacement::Top, false)
+    placed(DialogPlacement::Top)
 }
 
 #[component]
 fn FullScreen() -> impl IntoElement {
-    // `placement` is not used by a panel that fills the window.
-    placed(DialogPlacement::Top, true)
+    placed(DialogPlacement::FullScreen)
 }
 
 /// `placement="top"`: the panel's top is `dialog-top-offset` (96) below
@@ -616,7 +611,7 @@ fn at_the_top_it_zooms_in_place() {
     assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
 }
 
-/// `fullScreen`: the panel is the window's box, with no corners and no
+/// `placement="fullScreen"`: the panel is the window's box, with no corners and no
 /// border, and it only fades in.
 #[test]
 fn full_screen_the_panel_fills_the_window() {

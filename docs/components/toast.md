@@ -105,6 +105,12 @@ TSX: `toast(title: string, options?: ToastOptions): Promise<{ action: string | n
 The promise resolves with `{ action: null }` when the toast goes any other way (its time ran out, a swipe, the "×",
 `dismissToast`). Every call that showed or changed the same `id` resolves with the same answer.
 
+In Rust a toast is set up with the builder, `toast(title)` and its methods (`.action(id, label)`,
+`.action_shortcut(..)`, `.press_action(id)`, `.data(..)`), then `.show()`: nothing in the Rust API takes a
+`ToastOptions` or a `ToastButton`, which are the Rust faces of the TSX option types. They gain fields as `toast()`
+gains options (an addition in TSX); Rust code that builds one as a value anyway writes `..Default::default()` after
+its fields. `ToastEntry`, which `renderContent` gets, is `#[non_exhaustive]`: read its fields, do not build it.
+
 Where the API differs from the common toast API (`toast.success(…)`, `onClick` callbacks), and why:
 
 - **`toast.success(…)` and the others are `kind`**: an nshm exports functions and modules, and a function with
@@ -531,6 +537,15 @@ Settled in review.
 14. **`pressAction` is an `id`, as the buttons'**: the press on the toast is one more way to answer it, so it
     resolves the same promise. The press layer is a real button (focusable, named), laid over the content and under
     the buttons, not a handler on the box: a box that is itself a button could not hold buttons.
+    How it goes with `action` and `cancel`: the three are the answers a press can give, one per place. A press on the
+    action button answers `action.id`, on the cancel button `cancel.id`, anywhere else on the toast (not the "×")
+    `pressAction`; the buttons are above the press layer, so a press on one never also answers `pressAction`. Each is
+    optional and independent: a toast may have a `pressAction` and no buttons ("3 new messages"), or both (the toast
+    opens the conversation, its action marks it read). They may share an `id` when two places mean the same, as the
+    app names them. A toast is answered once, by whichever comes first, then it closes. Only `action` and `cancel`
+    turn the remaining-time bar on by default: a toast that only leads somewhere times out as a plain one does.
+    `pressAction` is a value and not an event (`onPress`): a toast is not an element the app renders, and `toast()`
+    answers through its promise, as `nsh/base`'s `AlertDialog` answers `{ action }` (api-design.md A1, E2).
 15. **Custom content keeps the library's box**: an app that draws its content still gets the stack, the timing, the
     swipe, the buttons and the bar, and its toasts sit in one stack with the plain ones. `data` is JSON, not an
     element, so `toast()` stays callable from anywhere and a toast changed in place is a new value, not a new tree.

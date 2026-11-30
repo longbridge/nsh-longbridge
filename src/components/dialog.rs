@@ -642,6 +642,10 @@ pub enum DialogPlacement {
     /// a panel whose content changes as the user types (a command
     /// palette, a search) keeps its top where it is.
     Top,
+    /// The whole window: no margin, corners, edge or shadow, its padding
+    /// inside the safe area. For an editor or a flow that needs the whole
+    /// window.
+    FullScreen,
 }
 
 nsh_core::static_reactive!(DialogPlacement: DialogPlacement);
@@ -649,15 +653,11 @@ nsh_core::static_reactive!(DialogPlacement: DialogPlacement);
 /// The props of [`DialogContent`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DialogContentProps {
-    /// Where the panel is in the window: `center` (the default), or `top`,
-    /// a fixed distance (`dialog-top-offset`) below the window's top.
+    /// Where the panel is in the window: `center` (the default), `top`, a
+    /// fixed distance (`dialog-top-offset`) below the window's top, or
+    /// `fullScreen`, the whole window (no margin, corners, edge or shadow).
     #[prop(default)]
     pub placement: Prop<DialogPlacement>,
-    /// The panel fills the window: no margin, corners, edge or shadow, its
-    /// padding inside the safe area. For an editor or a flow that needs
-    /// the whole window. `placement` is not used then.
-    #[prop(default)]
-    pub full_screen: Prop<bool>,
     /// The "×" button at the panel's top right (default true).
     #[prop(default = true)]
     pub show_close_button: Prop<bool>,
@@ -701,7 +701,6 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
     provide_context(CloseShown(computed(move || shown.get())));
     let placed = Placed {
         placement: props.placement,
-        full_screen: props.full_screen,
     };
     content_placed(
         t,
@@ -712,12 +711,10 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
     )
 }
 
-/// Where a content's panel is (`DialogContent`'s `placement` and
-/// `fullScreen`).
+/// Where a content's panel is (`DialogContent`'s `placement`).
 #[derive(Clone, Copy)]
 struct Placed {
     placement: Prop<DialogPlacement>,
-    full_screen: Prop<bool>,
 }
 
 impl Placed {
@@ -725,22 +722,22 @@ impl Placed {
     fn centered() -> Self {
         Self {
             placement: Prop::from(DialogPlacement::Center),
-            full_screen: Prop::from(false),
         }
     }
 
+    /// Filling the window.
     fn full(self) -> bool {
-        self.full_screen.get()
+        self.placement.get() == DialogPlacement::FullScreen
     }
 
-    /// At the top, not filling the window.
+    /// At the top.
     fn top(self) -> bool {
-        !self.full() && self.placement.get() == DialogPlacement::Top
+        self.placement.get() == DialogPlacement::Top
     }
 
     /// In the middle, where a panel pressed open grows out of the press.
     fn center(self) -> bool {
-        !self.full() && self.placement.get() == DialogPlacement::Center
+        self.placement.get() == DialogPlacement::Center
     }
 }
 
