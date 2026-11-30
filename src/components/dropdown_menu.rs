@@ -511,10 +511,10 @@ pub fn DropdownMenuCheckboxItem(
 }
 
 /// A checkable row on `el` (`nsh/base`'s `MenuItem`): its `mark` box
-/// before the row's content, its icon, then its children in their labels. The box is a child of the row, not
-/// the content of `nsh/base`'s `indicator` slot, whose place in the row
-/// is `nsh/base`'s. In a terminal no mark is made: `nsh/base` draws its
-/// own.
+/// first, its icon, then its children in their labels. The box is a child
+/// of the row, not the content of `nsh/base`'s `indicator` slot, whose
+/// place in the row is `nsh/base`'s. In a terminal no mark is made:
+/// `nsh/base` draws its own.
 fn checkable(
     el: nsh_base::MenuItemElement,
     t: Theme,
