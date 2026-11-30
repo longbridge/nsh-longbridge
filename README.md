@@ -42,6 +42,7 @@ below, so hover, press and focus states follow a changed color. Theme files are 
 - [Tokens](docs/tokens.md): the tiers, the names and how values derive
 - [Conventions](docs/conventions.md): how a component is built and drawn
 - [API design](docs/api-design.md): the rules of the public API, and what is breaking
+- [Why Rust](docs/language.md): why the library is Rust and not TSX, what it costs, and when to revisit
 - `gallery/`: an app showing every component in light and dark, with its tokens editable live
 
 ## License
