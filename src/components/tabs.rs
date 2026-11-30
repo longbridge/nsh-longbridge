@@ -7,7 +7,10 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use nsh_base::{tab as base_tab, tabs as base_tabs, terminal::is_terminal};
+use nsh_base::{
+    radio as base_radio, radio_group as base_radio_group, tab as base_tab, tabs as base_tabs,
+    terminal::is_terminal,
+};
 use nsh_core::{
     element::{LayoutTransition, Spring, Style, TextPartStyle},
     geometry::Axis,
@@ -122,6 +125,9 @@ struct TabsContext {
     /// The root's own value, while uncontrolled.
     own: Signal<Option<SharedString>>,
     orientation: Axis,
+    /// A list is a radio group (`role="radiogroup"`): the panels are no
+    /// tab panels.
+    radio: Signal<bool>,
     cx: Scope<TabsEvent>,
 }
 
@@ -141,6 +147,8 @@ impl TabsContext {
 struct ListContext {
     variant: Prop<TabsVariant>,
     size: Prop<Size>,
+    /// The list is a radio group: its triggers are radios.
+    radio: bool,
     /// The selected trigger, which the list's indicator follows.
     active: Signal<Option<ActiveTab>>,
 }
@@ -203,6 +211,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         value,
         own,
         orientation,
+        radio: signal(false),
         cx,
     });
     view()
@@ -225,6 +234,13 @@ pub struct TabsListProps {
     pub size: Prop<Size>,
     /// What screen readers call the list ("Sections").
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The list's role for screen readers, left out a tab list.
+    /// `"radiogroup"` makes it a radio group and its triggers radios (the
+    /// selected one checked; the arrows select), for a list that filters
+    /// or sets what is on the page rather than switching panels; the
+    /// `TabsContent` panels are then no tab panels. Other roles are not
+    /// taken. Read when made.
+    pub role: Prop<Option<AccessibilityRole>>,
     /// The `TabsTrigger`s, or views around them.
     pub children: Prop<Children>,
 }
@@ -239,55 +255,78 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let orientation = tabs.map_or(Axis::Horizontal, |c| c.orientation);
     let horizontal = orientation == Axis::Horizontal;
     let active = signal_with(None, SignalEquals::Never);
+    let role = props.role.get_untracked();
+    let radio = role == Some(AccessibilityRole::Radiogroup);
+    if radio && let Some(c) = tabs {
+        c.radio.set(true);
+    }
     provide_context(ListContext {
         variant: props.variant,
         size: props.size,
+        radio,
         active,
     });
     let line = move || props.variant.get() == TabsVariant::Line;
-    let root = base_tabs()
-        .orientation(Some(orientation))
-        .accessibility_label(props.accessibility_label);
-    if is_terminal() {
-        // `nsh/base`'s terminal tab bar.
-        return root.child(props.children);
+    // The look, on whichever `nsh/base` list it is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = $root;
+            if is_terminal() {
+                // `nsh/base`'s terminal look.
+                return root.child(props.children).into_element();
+            }
+            root.flex_shrink_0()
+                // `w-fit` (and `h-fit` beside vertical panels): as long as
+                // its triggers where the root stretches its children, while a row's
+                // `items-center` still centers it (an `align-self` would override
+                // the row's alignment). The app's class goes over it.
+                .app_class(Some(SharedString::from(if horizontal {
+                    "w-fit"
+                } else {
+                    "w-fit h-fit"
+                })))
+                .when(horizontal, |v| {
+                    v.flex_row()
+                        .items_center()
+                        .justify_center()
+                        .h(move || t.length(list_height_token(props.size.get())))
+                })
+                .when(!horizontal, |v| v.flex_col().items_stretch())
+                .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
+                .p(move || t.length(TABS_LIST_PADDING))
+                .rounded(move || {
+                    if line() {
+                        px(0.0)
+                    } else {
+                        t.length(TABS_LIST_RADIUS)
+                    }
+                })
+                .bg(move || {
+                    if line() {
+                        AdaptiveColor::TRANSPARENT
+                    } else {
+                        t.color(TABS_LIST)
+                    }
+                })
+                // Behind the triggers: drawn before them.
+                .child(indicator(t, active, props.variant, props.size, horizontal))
+                .child(props.children)
+                .into_element()
+        }};
     }
-    root.flex_shrink_0()
-        // `w-fit` (and `h-fit` beside vertical panels): as long as
-        // its triggers where the root stretches its children, while a row's
-        // `items-center` still centers it (an `align-self` would override
-        // the row's alignment). The app's class goes over it.
-        .app_class(Some(SharedString::from(if horizontal {
-            "w-fit"
-        } else {
-            "w-fit h-fit"
-        })))
-        .when(horizontal, |v| {
-            v.flex_row()
-                .items_center()
-                .justify_center()
-                .h(move || t.length(list_height_token(props.size.get())))
-        })
-        .when(!horizontal, |v| v.flex_col().items_stretch())
-        .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
-        .p(move || t.length(TABS_LIST_PADDING))
-        .rounded(move || {
-            if line() {
-                px(0.0)
-            } else {
-                t.length(TABS_LIST_RADIUS)
-            }
-        })
-        .bg(move || {
-            if line() {
-                AdaptiveColor::TRANSPARENT
-            } else {
-                t.color(TABS_LIST)
-            }
-        })
-        // Behind the triggers: drawn before them.
-        .child(indicator(t, active, props.variant, props.size, horizontal))
-        .child(props.children)
+    if radio {
+        look!(base_radio_group().accessibility_label(props.accessibility_label))
+    } else {
+        if role.is_some_and(|r| r != AccessibilityRole::Tablist) {
+            #[cfg(debug_assertions)]
+            log::warn!("a `TabsList` is a tab list or a radio group: its `role` is ignored");
+        }
+        look!(
+            base_tabs()
+                .orientation(Some(orientation))
+                .accessibility_label(props.accessibility_label)
+        )
+    }
 }
 
 /// The view that marks the selected trigger, behind the triggers: the
@@ -490,77 +529,101 @@ pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoEle
         });
     }
 
-    let root = base_tab()
-        .selected(selected)
-        .disabled(props.disabled)
-        .accessibility_label(props.accessibility_label)
-        .accessibility_description(props.accessibility_description)
-        .on_press(move || {
-            if let Some(c) = tabs
-                && !props.disabled.get_untracked()
-            {
-                c.select(props.value.get_untracked());
+    let select = move || {
+        if let Some(c) = tabs
+            && !props.disabled.get_untracked()
+        {
+            c.select(props.value.get_untracked());
+        }
+    };
+    // The look, on whichever `nsh/base` control the trigger is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = $root;
+            if is_terminal() {
+                return root
+                    .children_each(props.children, |child, _| text("").child(child))
+                    .into_element();
             }
-        });
-    if is_terminal() {
-        return root.children_each(props.children, |child, _| text("").child(child));
-    }
-    let root = root
-        .element_ref(&target)
-        .flex_row()
-        .items_center()
-        // Grows from its content (`flex: 1 1 auto`): a plain `flex-1` relies
-        // on a flex item's content minimum (`min-width: auto`), which NSH
-        // does not apply, so from 0 a long label would get less than its
-        // width in a list as wide as its triggers.
-        .when(horizontal, |v| v.flex_auto().justify_center())
-        .when(!horizontal, |v| v.justify_start())
-        .gap(move || content_gap(t, size()))
-        .h(height)
-        .px(move || t.length(TABS_TRIGGER_PADDING_X))
-        .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
-        // An edge of no color, for the focus ring's: the selected look is
-        // the list's indicator, behind the trigger.
-        .border(move || t.length(BORDER_WIDTH))
-        .border_color(AdaptiveColor::TRANSPARENT)
-        .text_color(foreground)
-        .text_size(font_size)
-        .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
-        .whitespace_nowrap()
-        .hover(move |s| {
-            s.text_color(move || {
-                if disabled() || selected() {
-                    foreground()
-                } else {
-                    t.color(TABS_TRIGGER_HOVER_FOREGROUND)
-                }
-            })
-        })
-        .focus_visible(move |s| {
-            focus_ring(
-                s,
-                t,
-                move || t.color(TABS_TRIGGER_RING),
-                Some(TABS_TRIGGER_BORDER_FOCUS),
-            )
-        })
-        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
-    let root = motion::transition_all(root, t).cursor(Cursor::Default);
+            let root = root
+                .element_ref(&target)
+                .flex_row()
+                .items_center()
+                // Grows from its content (`flex: 1 1 auto`): a plain `flex-1` relies
+                // on a flex item's content minimum (`min-width: auto`), which NSH
+                // does not apply, so from 0 a long label would get less than its
+                // width in a list as wide as its triggers.
+                .when(horizontal, |v| v.flex_auto().justify_center())
+                .when(!horizontal, |v| v.justify_start())
+                .gap(move || content_gap(t, size()))
+                .h(height)
+                .px(move || t.length(TABS_TRIGGER_PADDING_X))
+                .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                // An edge of no color, for the focus ring's: the selected look is
+                // the list's indicator, behind the trigger.
+                .border(move || t.length(BORDER_WIDTH))
+                .border_color(AdaptiveColor::TRANSPARENT)
+                .text_color(foreground)
+                .text_size(font_size)
+                .line_height(move || line_height(font_size()))
+                .font_weight(medium(t))
+                .whitespace_nowrap()
+                .hover(move |s| {
+                    s.text_color(move || {
+                        if disabled() || selected() {
+                            foreground()
+                        } else {
+                            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
+                        }
+                    })
+                })
+                .focus_visible(move |s| {
+                    focus_ring(
+                        s,
+                        t,
+                        move || t.color(TABS_TRIGGER_RING),
+                        Some(TABS_TRIGGER_BORDER_FOCUS),
+                    )
+                })
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
+            let root = motion::transition_all(root, t).cursor(Cursor::Default);
 
-    root.child(dynamic(move || {
-        props.icon.get().map(|name| {
-            icon_view(t, move || name, icon_side)
-                .app_class(props.icon_class)
-                .inline_style(move || props.icon_style.get())
-        })
-    }))
-    .children_each(props.children, move |child, _| {
-        text("")
-            .app_class(props.label_class)
-            .inline_style(move || Style::from(props.label_style.get()))
-            .child(child)
-    })
+            root.child(dynamic(move || {
+                props.icon.get().map(|name| {
+                    icon_view(t, move || name, icon_side)
+                        .app_class(props.icon_class)
+                        .inline_style(move || props.icon_style.get())
+                })
+            }))
+            .children_each(props.children, move |child, _| {
+                text("")
+                    .app_class(props.label_class)
+                    .inline_style(move || Style::from(props.label_style.get()))
+                    .child(child)
+            })
+            .into_element()
+        }};
+    }
+    if list.is_some_and(|l| l.radio) {
+        // One of a set for screen readers: `nsh/base`'s radio, which asks
+        // to be checked on a press and when an arrow reaches it.
+        look!(
+            base_radio()
+                .checked(selected)
+                .disabled(props.disabled)
+                .accessibility_label(props.accessibility_label)
+                .on_change(move |_: &bool| select())
+        )
+    } else {
+        look!(
+            base_tab()
+                .selected(selected)
+                .disabled(props.disabled)
+                .accessibility_label(props.accessibility_label)
+                .accessibility_description(props.accessibility_description)
+                .on_press(select)
+        )
+    }
 }
 
 /// The props of [`TabsContent`].
@@ -588,8 +651,16 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
     let selected = computed(move || {
         tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())))
     });
+    // Beside a radio group it is no tab's panel.
+    let radio = move || tabs.is_some_and(|c| c.radio.get());
     view()
-        .role(AccessibilityRole::TabPanel)
+        .role(move || {
+            if radio() {
+                AccessibilityRole::None
+            } else {
+                AccessibilityRole::TabPanel
+            }
+        })
         .optional_label(props.accessibility_label)
         .flex_1()
         .flex_col()

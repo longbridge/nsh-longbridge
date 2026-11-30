@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use common::{bounds, css, fill, length, light, radius, size, start, start_styled};
 use nsh_core::{
-    NodeId,
+    Checked, NodeId,
     geometry::{Axis, Bounds},
     prelude::*,
 };
@@ -461,6 +461,76 @@ fn a_scope_reaches_the_list_and_the_selected_tab() {
         indicator_fill(&app, "role:tablist[Outside]"),
         css("#16a34a")
     );
+}
+
+/// A list that filters, as a radio group: three triggers, the last
+/// disabled, and a change counter.
+#[component]
+fn Filter() -> impl IntoElement {
+    let changes = signal(Vec::<String>::new());
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("all")))
+                .on_change(move |value: &SharedString| {
+                    changes.update(|c| c.push(value.to_string()))
+                })
+                .child(
+                    tabs_list()
+                        .role(Some(AccessibilityRole::Radiogroup))
+                        .accessibility_label("Status")
+                        .child(tabs_trigger().value("all").child("All"))
+                        .child(tabs_trigger().value("open").child("Open"))
+                        .child(
+                            tabs_trigger()
+                                .value("closed")
+                                .disabled(true)
+                                .child("Closed"),
+                        ),
+                ),
+        )
+        .child(text(move || format!("changes:{}", changes.get().join(","))))
+}
+
+#[test]
+fn the_radiogroup_role_makes_the_list_a_radio_group() {
+    let mut app = start::<Filter>(true);
+    let checked = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:radio[{name}]"))
+            .unwrap()
+            .checked
+    };
+    assert!(app.screen().matches("role:radiogroup[Status]").unwrap());
+    assert!(!app.screen().matches("role:tablist[Status]").unwrap());
+    assert_eq!(checked(&app, "All"), Some(Checked::True));
+    assert_eq!(checked(&app, "Open"), Some(Checked::False));
+    // The segmented look is the tabs': the list's fill, the raised segment
+    // on the selected trigger.
+    assert_eq!(fill(&app, "role:radiogroup[Status]"), light(TABS_LIST));
+    assert_eq!(
+        indicator_fill(&app, "role:radiogroup[Status]"),
+        light(TABS_TRIGGER_SELECTED)
+    );
+    app.press("role:radio[Open]").unwrap();
+    app.wait_for("text:changes:open").unwrap();
+    assert_eq!(checked(&app, "Open"), Some(Checked::True));
+    assert_eq!(checked(&app, "All"), Some(Checked::False));
+    // The selected one pressed again, and a disabled one: nothing.
+    app.press("role:radio[Open]").unwrap();
+    let _ = app.press("role:radio[Closed]");
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("changes:open"));
+    assert!(!app.shows("changes:open,"));
+}
+
+#[test]
+fn the_arrows_select_in_a_radio_list() {
+    let mut app = start::<Filter>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:changes:open").unwrap();
 }
 
 /// A small list outside and inside a scope that gives a small list's
