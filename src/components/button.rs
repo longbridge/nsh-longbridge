@@ -175,10 +175,16 @@ pub struct ButtonProps {
     #[prop(default)]
     pub selected: Prop<bool>,
     /// What it opens is open (a menu or a panel the app shows itself):
-    /// drawn as under the pointer until it closes. A `trigger` slot's
-    /// button needs none: its popup lights it.
+    /// drawn as under the pointer until it closes, and with `hasPopup`
+    /// announced as expanded or collapsed. A `trigger` slot's button needs
+    /// none: its popup lights it and announces it.
     #[prop(default)]
     pub expanded: Prop<bool>,
+    /// It opens a popup the app shows itself (a menu, a popover): screen
+    /// readers say so, and whether it is open (`expanded`). Not needed in
+    /// a `trigger` slot, whose popup says both.
+    #[prop(default)]
+    pub has_popup: Prop<bool>,
     /// What it is for screen readers, when not a button (`"link"` for one
     /// that opens a page, `"menuitem"`, `"tab"`).
     pub role: Prop<Option<AccessibilityRole>>,
@@ -344,10 +350,15 @@ pub(crate) fn draw_with(
             rest_foreground(t, variant())
         }
     };
+    // A popup the app shows itself is announced from here; a trigger
+    // slot's view announces its own.
+    let announced = trigger.is_none();
     let root = base_button()
         .disabled(props.disabled)
         .busy(props.loading)
         .selected(props.selected)
+        .has_popup(move || announced && props.has_popup.get())
+        .expanded(move || (announced && props.has_popup.get()).then(|| props.expanded.get()))
         .role(props.role)
         .accessibility_label(move || {
             props.accessibility_label.get().or_else(|| {
@@ -435,9 +446,9 @@ pub(crate) fn draw_with(
         });
     // The popup it opens is open (a dialog's, a popover's, a menu's): lit
     // as under the pointer, until it closes. (Its own state when the
-    // trigger slot's view is laid out as it; else `lit`.) Called through
-    // the trait: `nsh/base`'s `Button` has an `expanded` prop, whose
-    // setter comes first.
+    // trigger slot's view is laid out as it, or with `has_popup`; else
+    // `lit`.) Called through the trait: `nsh/base`'s `Button` has an
+    // `expanded` prop, whose setter comes first.
     let root = Styled::expanded(root, move |s| {
         s.bg(move || hover_fill(t, variant()))
             .text_color(move || hover_foreground(t, variant()))

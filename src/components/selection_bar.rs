@@ -724,6 +724,7 @@ pub fn SelectionBarAction(
         accessibility_hint: props.accessibility_hint,
         selected: Default::default(),
         expanded: Default::default(),
+        has_popup: Default::default(),
         role: Default::default(),
         hit_slop: Default::default(),
         label_class: props.label_class,

@@ -39,6 +39,16 @@ const NAMES: &[(&str, &str, &str)] = &[
         "hasMore",
         "`nsh/base`'s `DataTable` name, kept as it is",
     ),
+    (
+        "Button",
+        "hasPopup",
+        "`nsh/base`'s `Button` name (ARIA's `aria-haspopup`), kept as it is (A1)",
+    ),
+    (
+        "AlertDialogAction",
+        "hasPopup",
+        "`Button`'s props: `nsh/base`'s `Button` name, kept as it is (A1)",
+    ),
 ];
 
 /// Value props with no controlled counterpart (rule C1), and why.

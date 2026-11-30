@@ -29,6 +29,9 @@ The root is `nsh/base`'s `Button` (`nsh_base::button()`); the library does not r
 - `disabled` (no presses, announced as dimmed, `disabled:` styles apply) and `busy` (announced as busy).
 - The `button` role (or the `role` given), `selected` for screen readers, `accessibilityLabel` and
   `accessibilityHint`.
+- `expanded` and `hasPopup` for screen readers. `hasPopup` is taken as is. `expanded` is `boolean | null` there (left
+  out: it opens nothing) and a `boolean` here, which was first the look alone; it is announced while `hasPopup` is set,
+  so a button that opens nothing is not announced as collapsed.
 - `hitSlop`: a larger press area without changing layout or look.
 - A Tab stop; `focus-visible:` holds only for keyboard focus.
 
@@ -54,7 +57,8 @@ G4).
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say when the content is not enough (always for icon-only). Icon-only and loading without one: "Loading" (`labels`) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does, for screen readers |
 | `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer, announced as selected. The app owns the value |
-| `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes. Not needed in a `trigger` slot, whose popup lights its button. Not announced yet (G5) |
+| `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes; with `hasPopup`, announced as expanded or collapsed. Not needed in a `trigger` slot, whose popup lights its button and announces it |
+| `hasPopup` | `has_popup` | `boolean` | `false` | It opens a popup the app shows itself (a menu, a popover): announced as opening one, with `expanded` as whether it is open (`nsh/base`'s `hasPopup`). Not needed in a `trigger` slot, whose popup says both |
 | `role` | `role` | `AccessibilityRole` | `"button"` | What it is for screen readers when not a button: `"link"` for one that opens a page, `"menuitem"`, `"tab"` |
 | `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` \| `null` (`Option<EdgeInsets>`) | `null`: automatic (Pointer and touch) | How far outside its bounds presses count. Given: used as is |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `StyleProp<TextStyle>` | — | The `label` part; see Parts |
@@ -153,7 +157,7 @@ States).
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
-| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; that one is not announced (G5) |
+| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`) |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
@@ -178,8 +182,9 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 
 - Role `button` (from `nsh/base`), or the `role` given (`"link"` for a button that opens a page: `nsh/base`'s
   `Link` is still the component for a URL); the name is the content's text, or `accessibilityLabel`.
-- `selected` is announced as selected. `expanded` is announced only when a popup sets it on its trigger; the prop
-  alone is not (G5).
+- `selected` is announced as selected. A popup announces its trigger's `expanded` itself. A button whose popup the
+  app shows itself gives `hasPopup` and `expanded`: announced as opening a popup, expanded or collapsed. `expanded`
+  without `hasPopup` is the look alone, since `false` would announce every button as collapsed.
 - `loading` sets the busy state; an icon-only button that is loading and has no `accessibilityLabel` is named
   "Loading" (`labels`: `setTranslator` in TSX, `labels::set_translator` in Rust).
 - `disabled` is announced as dimmed and leaves the Tab order; `loading` keeps the button focusable.
@@ -249,7 +254,7 @@ import { Button } from "nsh-longbridge";
 
 // The current view's button stays lit; the app's own menu takes the focus when the keyboard opened it.
 <Button variant="ghost" iconOnly icon="plus" selected={view() === "grid"} accessibilityLabel="Grid" onPress={showGrid} />
-<Button variant="outline" iconEnd="chevron-down" expanded={open()}
+<Button variant="outline" iconEnd="chevron-down" hasPopup expanded={open()}
   onPress={(e) => openMenu({ focusFirst: e.pointerType === null })}>Sort</Button>
 
 // Parts: a semibold label, a blue icon.
@@ -273,10 +278,12 @@ button()
 
 button().variant(ButtonVariant::Ghost).icon_only(true).icon(IconName::Plus).accessibility_label("Add")
 
-// A button that opens the app's own menu: lit while it is open, the focus on the first item from the keyboard.
+// A button that opens the app's own menu: lit and announced as expanded while it is open, the focus on the first item
+// from the keyboard.
 button()
     .variant(ButtonVariant::Outline)
     .icon_end(IconName::ChevronDown)
+    .has_popup(true)
     .expanded(move || open.get())
     .on_press(move |e: &PressEvent| open_menu(e.pointer_type.is_none()))
     .child("Sort")
@@ -307,12 +314,12 @@ button()
   made of. If `nsh/base`'s `Button` (and `Toggle`, `Tab`) passed the `PressEvent` on and reported focus and blur,
   the library would use those.
 - **G5: a component's root takes no accessibility attributes or `focusable` from outside.** `nsh/base`'s `Button`
-  has `selected`, `role` and `hitSlop` props, passed through here; it has none for `expanded`,
-  `accessibilityValue`, `accessibilityActions` or `focusable`, and a component element is not `Accessible` or
-  `Interactive` in Rust. So the `expanded` prop is drawn and not announced, and there is no `accessibilityValue` or
-  `focusable` prop. For now: a button that opens the app's own popup says so in its `accessibilityHint`; one that
-  must not be a Tab stop is a `View` with `focusable={false}` drawn by the app. With those props on `nsh/base`'s
-  `Button`, they would be passed through like `selected`.
+  has `selected`, `busy`, `expanded`, `hasPopup`, `role` and `hitSlop` props, passed through here (`expanded` and
+  `hasPopup` from NSH main, not yet released: longbridge/nsh#3768); it has none for `accessibilityValue`,
+  `accessibilityActions` or `focusable`, and a component element is not `Accessible` or `Interactive` in Rust. So
+  there is no `accessibilityValue` or `focusable` prop. For now: one that must not be a Tab stop is a `View` with
+  `focusable={false}` drawn by the app. With those props on `nsh/base`'s `Button`, they would be passed through like
+  `selected`.
 - **G6: a press does not say which pointer made it.** NSH's `PressEvent` has the click count (0 without a pointer)
   and no pointer type, and has no conversion to TSX a component's event could use. So the library declares its own
   `PressEvent` and `PointerType` with NSH's names, fields and values (api-design.md, E4): `pointerType` is `null`
@@ -341,3 +348,6 @@ button()
   (api-design.md, E4 and E5). Rust's `.on_press(move || ..)` became `.on_press(move |_: &_| ..)` within `0.1.x`, for
   every press event of the library at once: the one recorded exception to "the API only grows" (api-design.md,
   "Exceptions"; `CHANGELOG.md`).
+- **`hasPopup` keeps its `has…` prefix**, which N2 keeps for read-only payload fields: it is `nsh/base`'s `Button`
+  name for the same thing (ARIA's `aria-haspopup`), taken as it is (api-design.md, A1), as `DataTable`'s `hasMore`.
+  `tests/api.rs` lists it, and `AlertDialogAction`'s, under `NAMES`.
