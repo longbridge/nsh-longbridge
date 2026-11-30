@@ -138,7 +138,8 @@ Dark has no values of its own: it takes the same roles in their dark values.
 | on (`pressed`) | Variants | Announced as pressed |
 | focus-visible | A `ring-width` (3) ring of `toggle-ring` (`ring` at 50%) outside, no layout; the outline variant's edge `toggle-border-focus` (`ring`). Touch: the edge only | Keyboard focus only |
 | disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed | No presses, no focus |
-| invalid, loading | Not offered | A toggle holds no form value; a toggle group in a form shows its error through [Field](field.md) |
+| invalid | Not offered on a lone toggle, which holds no form value. In an invalid [ToggleGroup](toggle-group.md): the outline variant's edge `toggle-border-invalid` (`destructive`), the ring `toggle-ring-invalid` | Announced on the group |
+| loading | Not offered | |
 
 Colors, the edge and the ring transition over `duration` (NSH groups colors and shadows, so the fill transitions
 too); none with reduced motion. The sink changes at once (Checkbox's note: one
@@ -193,6 +194,8 @@ Values are those of `nsh/base`'s default theme.
 | `toggle-outline-shadow` | number | `1` | 1 |
 | `toggle-border-focus` | color | `ring` |  |
 | `toggle-ring` | color | `ring × ring-opacity` |  |
+| `toggle-border-invalid` | color | `destructive` |  |
+| `toggle-ring-invalid` | color | `ring-invalid` |  |
 | `toggle-press-scale` | number | `0.97` | 0.97 |
 <!-- /tokens -->
 

@@ -235,6 +235,59 @@ fn a_scope_input_background_reaches_the_field() {
     assert_ne!(fill(&app, "label:Outside"), blue);
 }
 
+/// A field that drives a list of results the app draws: the combobox
+/// role and whether the list is shown.
+#[component]
+fn Search() -> impl IntoElement {
+    let open = signal(false);
+    view()
+        .child(
+            input()
+                .accessibility_label("Search")
+                .role(AccessibilityRole::Combobox)
+                .expanded(move || Some(open.get()))
+                .on_change(move |value: &String| open.set(!value.is_empty())),
+        )
+        .child(input().accessibility_label("Plain"))
+}
+
+#[test]
+fn a_field_that_drives_a_list_says_whether_it_is_shown() {
+    let mut app = start::<Search>(true);
+    let screen = app.screen();
+    let state = screen.accessibility_state("role:combobox").unwrap();
+    assert_eq!(state.expanded, Some(false));
+    assert!(state.has_popup);
+    // A plain field says nothing of a list.
+    let plain = screen.accessibility_state("label:Plain").unwrap();
+    assert_eq!(plain.expanded, None);
+    assert!(!plain.has_popup);
+
+    app.type_text("role:combobox", "a").unwrap();
+    assert_eq!(
+        app.screen()
+            .accessibility_state("role:combobox")
+            .unwrap()
+            .expanded,
+        Some(true)
+    );
+}
+
+/// The list a field drives and its highlighted row are the host field's
+/// own props, which reach it as they are: `Input` does not declare them,
+/// so TSX takes them with the host's names and types (its root is the
+/// field).
+#[test]
+fn the_list_and_its_highlighted_row_pass_through_to_the_field() {
+    let specs = nsh_longbridge::registry().specs();
+    let spec = specs.iter().find(|c| c.export == "Input").unwrap();
+    let host: Vec<_> = spec.host_props().collect();
+    for name in ["accessibilityControls", "accessibilityActiveDescendant"] {
+        assert!(host.contains(&name), "{name} is a host prop of `Input`");
+        assert!(spec.props.iter().all(|p| p.name != name));
+    }
+}
+
 /// A search field that notes what its host field reports, and one whose
 /// pastes are only reported.
 #[component]

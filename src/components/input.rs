@@ -257,6 +257,16 @@ pub struct InputProps {
     /// What screen readers call it. Set it even beside a visible `Label`:
     /// a label does not name its field for screen readers.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// What it is for screen readers when it is more than a text field:
+    /// `combobox` for a field that drives a list of results, `search` for
+    /// a search field. Read when the field is made.
+    pub role: Prop<Option<AccessibilityRole>>,
+    /// Whether the list it drives is shown; when set, the field is one
+    /// that opens a popup. It draws nothing. It is the field's
+    /// `accessibilityState.expanded` (and `hasPopup`), which the field
+    /// sets with its `invalid`: give it here, not in an
+    /// `accessibilityState` of the app's.
+    pub expanded: Prop<Option<bool>>,
 }
 
 /// The events of an [`Input`].
@@ -422,9 +432,15 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
         .readonly(move || props.readonly.get() || disabled())
         .disabled(disabled)
         .optional_label(props.accessibility_label)
-        .accessibility_state(move || AccessibilityState {
-            invalid: invalid(),
-            ..AccessibilityState::default()
+        .when_some(props.role.get_untracked(), |el, role| el.role(role))
+        .accessibility_state(move || {
+            let expanded = props.expanded.get();
+            AccessibilityState {
+                invalid: invalid(),
+                expanded,
+                has_popup: expanded.is_some(),
+                ..AccessibilityState::default()
+            }
         })
         .accessibility_described_by_target(move || joined.described_by())
         .on_change(move |text: &str| cx.emit(InputEvent::Change(text.to_owned())))

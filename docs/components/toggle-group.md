@@ -43,7 +43,7 @@ the gap or the joined look, and the items' look (Toggle's).
 
 - **`ToggleGroup`** is a `#[component]` whose root is a view around `nsh_base::toggle_group()`: `nsh/base`'s group
   takes no `accessibilityLabel`, and a name or a description set on the component does not reach its toolbar (NSH
-  gaps 5), so the root is a `group` named by `accessibilityLabel` (no role without one) and described by an enclosing
+  gaps 5), so the root is a `group` named by `accessibilityLabel` (no role without one, unless `invalid`) and described by an enclosing
   [Field](field.md). The root is as wide as its content (`w-fit`) and carries the shape: a joined outline row's
   corners and shadow. Inside it, the toolbar fills it, with `disabled` passed through: a row, centered, the gap. The
   group holds the value (the app's `value`, else its own signal from `defaultValue`) and provides a context to its
@@ -81,6 +81,7 @@ the gap or the joined look, and the items' look (Toggle's).
 | `size` | `size` | `Size` | `"md"` | The items' height, type and icon |
 | `spacing` | `spacing` | `number` | `0` | The gap between items in `spacing` units (`2` is 8); `0` joins them into one shape |
 | `disabled` | `disabled` | `boolean` | `false` | Every item disabled; or'ed with an enclosing `Field`'s or `FieldSet`'s |
+| `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value (a required choice left empty): the items' edges and rings (States), and announced; or'ed with an enclosing `Field`'s |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the set ("Text alignment") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a `group` when named) | The root's role. `"radiogroup"`, for a group without `multiple` that always has one value (a filter, a view mode): a radio group and its items radios; see Accessibility. Ignored with `multiple`. Another role is the root's, as on a view. Read when made |
 | `children` | `.child(..)` | `ToggleGroupItem`s | — | The items, direct children for the joined look |
@@ -131,7 +132,12 @@ Sizes: Toggle's (24 / 28 / 32 / 36, touch 32 / 36 / 40 / 48), Button's heights.
 The items take Toggle's states (rest, hover, pressed down, on, focus-visible, disabled), with the group's variant. On
 a joined outline group, a focused item turns the edges it draws `toggle-border-focus` (not the start line, which is
 its neighbor's), and its ring, raised above the neighbors, goes around all of it. The group itself has
-no state but `disabled`, which disables its items (each at `opacity-disabled`).
+no state but `disabled`, which disables its items (each at `opacity-disabled`), and `invalid`.
+
+While the group is `invalid` (its own, or its [Field](field.md)'s), the edges of `outline` items are
+`toggle-border-invalid` (`destructive`), focused or not, and every item's focus ring is `toggle-ring-invalid`
+(`ring-invalid`), as a field's. A `default` item has no edge, so it changes only its ring: the error line of the
+`Field` says what is wrong. The pressed look stays.
 
 ## Pointer and touch
 
@@ -157,13 +163,15 @@ arrows move to the next item and choose it, Space chooses the focused one. A cho
 is ignored (a set of several values is no radio group) and a debug build warns. Use it for a row that filters or sets
 what the page shows and always has one value; a row of independent or releasable options keeps the toolbar. Inside a
 [Field](field.md) the group joins it: `disabled`, and its description read with the group (on the root, as the
-toolbar takes none: NSH gaps 5).
+toolbar takes none: NSH gaps 5). `invalid` is reported on the root (`aria-invalid`), so it is announced with the
+group's name; an invalid root is a `group` even without a name.
 
 ## Tokens
 
 The group has no tokens of its own: the items read Toggle's ([toggle.md](toggle.md#tokens)), their padding included.
 
 - The joined group's shadow is `toggle-outline-shadow`, its corners `toggle-radius`.
+- While `invalid`: `toggle-border-invalid` and `toggle-ring-invalid`.
 - Other tokens it reads: `spacing` (the gap), `border-width`, `touch-target`, `shadow`.
 
 ## Examples
@@ -274,3 +282,6 @@ Settled in the P3 review:
    variant is added: the outline joined row already reads as a segmented control, and a second look would need its
    own tokens.
 4. **Logical corners** (start / end), so the joined group mirrors in a right-to-left layout.
+5. **`invalid` is on the group, not on a `Toggle`.** A lone toggle holds no form value; a group in a form does (a
+   required choice), and reports it as a field does: the look on its items, the state on its root. The tokens are
+   Toggle's (`toggle-border-invalid`, `toggle-ring-invalid`), as every other part of an item's look.
