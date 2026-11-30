@@ -32,9 +32,9 @@ touch values throughout; phones are reviewed later.
 
 Every look is a token. Seed tokens (`radius`, `spacing`, `control-height`, `font-size`, `duration`) reshape every
 component in proportion, semantic tokens (`primary`, `border`) restyle a role, and component tokens (`button-radius`)
-one kind of component. `ThemeScope` themes part of a screen; `class` and `style` reach a single instance. A token
-left unset derives from the tier below, so hover, press and focus states follow a changed color. Theme files are in
-`themes/`.
+one kind of component. `ThemeScope` themes part of a screen (`provide_theme_scope` does it without a view, for Rust
+components that wrap these); `class` and `style` reach a single instance. A token left unset derives from the tier
+below, so hover, press and focus states follow a changed color. Theme files are in `themes/`.
 
 ## Documentation
 

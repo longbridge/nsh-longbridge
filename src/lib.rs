@@ -4,7 +4,7 @@
 //! "nsh-longbridge"`) and Rust apps (`use nsh_longbridge::button`).
 //!
 //! - [`theme`]: tokens in three layers (seeds, semantic, per component),
-//!   how a read resolves (a `ThemeScope`, the app's tokens, the derived
+//!   how a read resolves (a scope, the app's tokens, the derived
 //!   default), and the registry `themes/default.json` is made of.
 //! - [`foundation`]: `Size`, control heights and hit slop, text sizes and
 //!   line heights, focus ring, press feedback, motion, shadows, icons, the
@@ -199,8 +199,8 @@ pub use crate::{
         labels::{self, set_translator},
     },
     theme::{
-        ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps, theme,
-        theme_scope,
+        ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps,
+        provide_theme_scope, provide_theme_scope_with, theme, theme_scope,
     },
 };
 
