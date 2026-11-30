@@ -100,7 +100,7 @@ No `onPressDown` / `onPressUp`: the library draws the press feedback itself. The
 |---|---|---|
 | root | `nsh/base`'s `Button`: a row, centered, `gap` by `size` | `class` / `style` |
 | `label` | A text wrapping each child: a string child's text inherits its type, weight and color | `labelClass` / `labelStyle` |
-| `icon` | `icon`, `iconEnd` and the spinner (lucide, `currentColor`: the button's text color) | `iconClass` / `iconStyle` |
+| `icon` | `icon` and `iconEnd` (lucide) and the spinner ([Spinner](spinner.md)'s arc), in `currentColor`: the button's text color | `iconClass` / `iconStyle` |
 
 Each child gets its own `label` (see NSH gaps, G1): a string child's text takes the label's text styles
 (`labelClass="text-base underline"` works). An element child sits in a label too; its own classes win.
