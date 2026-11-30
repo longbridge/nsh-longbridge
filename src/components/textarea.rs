@@ -5,14 +5,14 @@
 use nsh_core::{element::input as host_input, prelude::*};
 
 use super::{
-    input::{font_size_token, padding_token},
+    input::{InputVariant, font_size_token, padding_token},
     input_group,
 };
 use crate::{
     foundation::{
         field::{
-            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind,
-            field_look,
+            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS,
+            Joined, Kind, field_look,
         },
         field_ref::FieldRef,
         size::Size,
@@ -27,6 +27,8 @@ tokens! {
     TEXTAREA_MIN_HEIGHT: Length = "textarea-min-height" => |t| t.length(SPACING) * 16.0,
     /// The space above and below the text.
     TEXTAREA_PADDING_Y: Length = "textarea-padding-y" => |t| t.length(SPACING) * 2.0,
+    /// The textarea's corner radius, at every size.
+    TEXTAREA_RADIUS: Length = "textarea-radius" => |t| t.length(INPUT_RADIUS),
 }
 
 /// The props of [`Textarea`].
@@ -47,6 +49,12 @@ pub struct TextareaProps {
     /// taken instead.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// `unstyled` leaves the frame to what is around the textarea (a
+    /// message box with its buttons), which then shows the focus too: no
+    /// edge, fill, padding or ring, a least height of one line. Read when
+    /// the textarea is made; nothing inside an `InputGroup`.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// No editing and no focus, out of the Tab order, at half opacity. Or'ed
     /// with an enclosing `Field`'s or `FieldSet`'s.
     #[prop(default)]
@@ -143,7 +151,12 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
     });
     let disabled = move || props.disabled.get() || joined.disabled();
     // Its first line under its edge and its padding.
+    // Its frame is drawn around it (not in a group, which draws one).
+    let bare = group.is_none() && props.variant.get_untracked() == InputVariant::Unstyled;
     joined.report_first_line(move || {
+        if bare {
+            return line_height(font_size()) / 2.0;
+        }
         t.length(INPUT_BORDER_WIDTH) + t.length(TEXTAREA_PADDING_Y) + line_height(font_size()) / 2.0
     });
     let invalid = move || props.invalid.get() || joined.invalid();
@@ -208,10 +221,19 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
         // No height: the host measures its text as it lays out, so the
         // field grows in the same layout as the edit (no frame late).
         .min_h(move || {
+            if bare {
+                return line_height(font_size());
+            }
             t.length(TEXTAREA_MIN_HEIGHT)
                 .max(line_height(font_size()) + t.length(INPUT_BORDER_WIDTH) * 2.0)
         })
-        .py(move || t.length(TEXTAREA_PADDING_Y))
+        .py(move || {
+            if bare {
+                px(0.0)
+            } else {
+                t.length(TEXTAREA_PADDING_Y)
+            }
+        })
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .style_when(true, move |s| {
@@ -233,9 +255,14 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
                 .w_full()
                 // Beside a label in a horizontal field: an equal share of
                 // the row.
-                .style_when(move || joined.in_row(), |s| s.flex_1().min_w(px(0.0)))
-                .px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid)
+                .style_when(move || joined.in_row(), |s| s.flex_1().min_w(px(0.0)));
+            if bare {
+                return el
+                    .bg(AdaptiveColor::TRANSPARENT)
+                    .text_color(move || t.color(INPUT_FOREGROUND));
+            }
+            let el = el.px(move || t.length(padding_token(size())));
+            field_look(el, t, invalid).rounded(move || t.length(TEXTAREA_RADIUS))
         }
     }
 }

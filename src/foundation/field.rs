@@ -52,6 +52,14 @@ use crate::{
 tokens! {
     /// The field's corner radius.
     INPUT_RADIUS: Length = "input-radius" => |t| t.length(RADIUS_MD),
+    /// An extra small field's corner radius.
+    INPUT_RADIUS_XS: Length = "input-radius-xs" => |t| t.length(INPUT_RADIUS),
+    /// A small field's corner radius.
+    INPUT_RADIUS_SM: Length = "input-radius-sm" => |t| t.length(INPUT_RADIUS),
+    /// A medium field's corner radius.
+    INPUT_RADIUS_MD: Length = "input-radius-md" => |t| t.length(INPUT_RADIUS),
+    /// A large field's corner radius.
+    INPUT_RADIUS_LG: Length = "input-radius-lg" => |t| t.length(INPUT_RADIUS),
     /// An extra small field's height.
     INPUT_HEIGHT_XS: Length = "input-height-xs" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_XS), t.length(CONTROL_HEIGHT_TOUCH_XS)),
     /// A small field's height.
@@ -105,7 +113,8 @@ tokens! {
 /// focus ring (with a pointer; the edge alone on touch screens), the
 /// invalid edge and ring and the disabled opacity, with their transitions.
 /// The caller sets the size (`input-height-*`, `input-padding-x-*`,
-/// `input-font-size-*`) and the placeholder color.
+/// `input-font-size-*`, and `input-radius-*` over the look's
+/// `input-radius`) and the placeholder color.
 pub fn field_look<E: Styled + Interactive>(
     el: E,
     t: Theme,
@@ -546,10 +555,17 @@ pub(crate) fn field_button_side(t: Theme, size: Size) -> Points {
     t.length(input::height_token(size)) - field_button_inset(t) * 2.0
 }
 
-/// The corners of a button in a field: concentric with the field's
-/// (`input-radius` less [`field_button_inset`]).
-pub(crate) fn field_button_radius(t: Theme) -> Points {
-    (t.length(INPUT_RADIUS) - field_button_inset(t)).max(px(0.0))
+/// The corners of a button in a field of `size`: concentric with the
+/// field's (`input-radius-<size>` less [`field_button_inset`]).
+pub(crate) fn field_button_radius(t: Theme, size: Size) -> Points {
+    (t.length(input::radius_token(size)) - field_button_inset(t)).max(px(0.0))
+}
+
+/// The corners of a field of `size` (`input-radius-<size>`) on `el`, over
+/// the one radius [`field_rest`] gives every field: each field that has a
+/// size calls it after the look.
+pub(crate) fn field_corners<E: Styled>(el: E, t: Theme, size: impl Fn() -> Size + 'static) -> E {
+    el.rounded(move || t.length(input::radius_token(size())))
 }
 
 /// A square button's frame in a field of `size` (a select's or combobox's
@@ -560,7 +576,7 @@ pub(crate) fn field_button_frame(s: StyleRefinement, t: Theme, size: Size) -> St
         .flex_shrink_0()
         .items_center()
         .justify_center()
-        .rounded(field_button_radius(t))
+        .rounded(field_button_radius(t, size))
 }
 
 /// The ghost button's hover fill (none while pressed) on `classes`, as

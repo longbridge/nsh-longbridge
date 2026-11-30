@@ -3,9 +3,11 @@
 //! sizes change the text, not the height; Return breaks the line or
 //! submits; the states screen readers get.
 
+mod common;
+
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{Size, textarea};
+use nsh_longbridge::{InputVariant, ScopeTokens, Size, textarea, theme_scope};
 use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -155,4 +157,45 @@ fn sizes_change_the_text_not_the_least_height() {
         assert_eq!(three_lines(true, size), pointer, "{size}");
         assert_eq!(three_lines(false, size), 3.0 * touch_line + frame, "{size}");
     }
+}
+
+/// A text area with the look, one without, and one in a scope that gives
+/// text areas their own corners.
+#[component]
+fn Looks() -> impl IntoElement {
+    view()
+        .w(px(300.0))
+        .gap(px(8.0))
+        .child(textarea().accessibility_label("Framed"))
+        .child(
+            textarea()
+                .variant(InputVariant::Unstyled)
+                .accessibility_label("Bare"),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("textarea-radius", "12px"))
+                .child(textarea().accessibility_label("Round")),
+        )
+}
+
+/// Unstyled, it has no frame and is one line tall until its text grows it.
+#[test]
+fn an_unstyled_textarea_draws_no_frame_and_starts_at_one_line() {
+    let (mut app, styles) = common::start_styled::<Looks>(true);
+    assert_eq!(common::size(&app, "label:Framed"), (300.0, 64.0));
+    assert_eq!(common::size(&app, "label:Bare"), (300.0, 20.0));
+    let bare = app.screen().id("label:Bare").unwrap();
+    let bare = styles.lock().unwrap().get(&bare).cloned();
+    assert!(bare.is_none_or(|s| s.border_radius.0 == 0.0));
+    assert_eq!(common::fill(&app, "label:Bare"), None);
+    app.type_text("label:Bare", "one\ntwo").unwrap();
+    assert_eq!(common::size(&app, "label:Bare"), (300.0, 40.0));
+}
+
+#[test]
+fn its_corners_are_its_own_token() {
+    let (app, styles) = common::start_styled::<Looks>(true);
+    assert_eq!(common::radius(&app, &styles, "label:Framed"), 8.0);
+    assert_eq!(common::radius(&app, &styles, "label:Round"), 12.0);
 }

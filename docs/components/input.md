@@ -51,6 +51,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `defaultValue` | `default_value` | `string` / `SharedString` | `""` | The first value of an uncontrolled field |
 | `placeholder` | `placeholder` | `string` | — | Shown while empty (the app's words) |
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | [Variants and sizes](#variants-and-sizes) |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | `"unstyled"` leaves the frame to what is around the field: [Variants and sizes](#variants-and-sizes). Decided when the field is made |
 | `disabled` | `disabled` | `boolean` | `false` | No editing, no focus, out of the Tab order; look under [States](#states) |
 | `readonly` | `readonly` | `boolean` | `false` | Focusable, selectable and copyable, not editable; looks as at rest |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: a red edge, a red ring while focused; screen readers say invalid (`accessibilityState.invalid`, so `aria-invalid:` classes apply) |
@@ -68,7 +69,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor` |
 
 No `type` prop: what HTML tells apart with `type` is separate props in NSH (`masked`, `keyboardType`,
-`autoComplete`), under NSH's names. No `variant`: an Input has one look.
+`autoComplete`), under NSH's names.
 
 ### Events
 
@@ -125,7 +126,20 @@ set in the root's `class` / `style`.
 
 ## Variants and sizes
 
-No variants. All four sizes; height, text size and horizontal padding change together:
+Two variants:
+
+| `variant` | Look |
+|---|---|
+| `default` | The field look: edge, fill, shadow, corners, focus ring, the invalid and disabled looks |
+| `unstyled` | No frame of its own: no edge, fill, shadow, corners, padding or focus ring, and no invalid or disabled look. It keeps the behavior, the height, the text size and color of its `size`, the placeholder's color, and `w-full` |
+
+`unstyled` is for a field whose frame something else draws: a search bar, a command palette's first row, a message
+box with buttons under the text. That frame shows the states the field no longer does: the focus
+(`focus-within:` classes on it), invalid and disabled. Screen readers get the field's states as before. Inside an
+`InputGroup` the group draws the frame either way and `variant` changes nothing; reach for the group first when its
+addons fit (it brings the focus ring and the states), and for `unstyled` when the frame is the app's own.
+
+All four sizes; height, text size, horizontal padding and corners change together:
 
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Horizontal padding | For |
 |---|---|---|---|---|
@@ -139,8 +153,10 @@ gpui-kit's Design Guides). For 36 use `size="lg"`, or `control-height: 36` in th
 Button of the same `size` line up in a row. Text of 16 on touch screens at `md` / `lg` is conventions.md's rule (iOS
 Safari zooms the page into fields with smaller text).
 
-Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. Every size
-uses `input-radius` (Button's step; if P0's Button gives `xs` a smaller radius, Input follows the same rule). One line of
+Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. The corners
+of a size are `input-radius-<size>`, each `input-radius` by default: a theme with concentric corners gives the small
+sizes smaller ones (`input-radius-xs: 4px`), and every field of that size follows (a select's, a combobox's and a
+date picker's trigger, an input group and the buttons in it). One line of
 text is centered vertically in the fixed height, with no line height set.
 
 ## States
@@ -217,6 +233,10 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `input-radius` | length | `radius-md` | 8 |
+| `input-radius-xs` | length | `input-radius` | 8 |
+| `input-radius-sm` | length | `input-radius` | 8 |
+| `input-radius-md` | length | `input-radius` | 8 |
+| `input-radius-lg` | length | `input-radius` | 8 |
 | `input-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
 | `input-height-sm` | length | `pointer_touch(control-height-sm, control-height-touch-sm)` | 28 (touch 36) |
 | `input-height-md` | length | `pointer_touch(control-height-md, control-height-touch-md)` | 32 (touch 40) |
