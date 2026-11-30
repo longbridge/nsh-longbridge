@@ -93,6 +93,37 @@ pub fn ending_class(animate: bool) -> Option<SharedString> {
     animate.then(|| SharedString::from("opacity-0 scale-95"))
 }
 
+/// A popup's starting class: the app's in place of the library's
+/// ([`starting_class`]) when it gives one (an empty one: no entrance);
+/// `None` when `animate` is false, the app's too.
+pub fn starting_class_or(
+    app: Option<SharedString>,
+    side: Placement,
+    animate: bool,
+) -> Option<SharedString> {
+    match app {
+        Some(class) => own_class(class, animate),
+        None => starting_class(side, animate),
+    }
+}
+
+/// A popup's ending class: the app's in place of the library's
+/// ([`ending_class`]) when it gives one (an empty one: no exit); `None`
+/// when `animate` is false, the app's too.
+pub fn ending_class_or(app: Option<SharedString>, animate: bool) -> Option<SharedString> {
+    match app {
+        Some(class) => own_class(class, animate),
+        None => ending_class(animate),
+    }
+}
+
+/// The app's starting or ending class as `nsh/base` takes it: none when
+/// it is empty (no look to move from or to, so no entrance or exit to wait
+/// for) or when `animate` is false.
+fn own_class(class: SharedString, animate: bool) -> Option<SharedString> {
+    (animate && !class.trim().is_empty()).then_some(class)
+}
+
 /// The scale origin of a popup on `side` of its trigger: the trigger's
 /// side, so it zooms out of the trigger (`origin-top` below it).
 pub fn origin(s: StyleRefinement, side: Placement) -> StyleRefinement {
@@ -162,6 +193,60 @@ where
     el.__element()
         .__props_mut()
         .set_popup_style(Prop::from(IntoReactive::<Style>::into_reactive(style)));
+}
+
+/// Gives `el`'s popup (an `nsh/base` popup component's
+/// `popupStartingStyle` / `popupEndingStyle`) the app's starting and ending
+/// styles, bound, with the starting and ending classes; none when
+/// `animate` is false, as the classes.
+pub(crate) fn set_popup_motion_styles<B>(
+    el: &mut B,
+    starting: Prop<Style>,
+    ending: Prop<Style>,
+    animate: impl Fn() -> bool + Copy + 'static,
+) where
+    B: ComponentBuilder,
+    <B::Component as Component>::Props: PopupMotionStyleProps,
+{
+    let own = move |style: Prop<Style>| {
+        Prop::from(IntoReactive::<Style>::into_reactive(move || {
+            if animate() {
+                style.get()
+            } else {
+                Style::default()
+            }
+        }))
+    };
+    let props = el.__element().__props_mut();
+    props.set_popup_starting_style(own(starting));
+    props.set_popup_ending_style(own(ending));
+}
+
+/// The props of an `nsh/base` popup component with a `popupStartingStyle`
+/// and a `popupEndingStyle`.
+pub(crate) trait PopupMotionStyleProps {
+    /// Sets `popupStartingStyle`.
+    fn set_popup_starting_style(&mut self, style: Prop<Style>);
+    /// Sets `popupEndingStyle`.
+    fn set_popup_ending_style(&mut self, style: Prop<Style>);
+}
+
+impl PopupMotionStyleProps for nsh_base::MenuProps {
+    fn set_popup_starting_style(&mut self, style: Prop<Style>) {
+        self.popup_starting_style = style;
+    }
+    fn set_popup_ending_style(&mut self, style: Prop<Style>) {
+        self.popup_ending_style = style;
+    }
+}
+
+impl PopupMotionStyleProps for nsh_base::PopoverProps {
+    fn set_popup_starting_style(&mut self, style: Prop<Style>) {
+        self.popup_starting_style = style;
+    }
+    fn set_popup_ending_style(&mut self, style: Prop<Style>) {
+        self.popup_ending_style = style;
+    }
 }
 
 /// The props of an `nsh/base` popup component with a `popupStyle`.
