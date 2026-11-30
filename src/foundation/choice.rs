@@ -8,23 +8,20 @@ use nsh_core::{
     prelude::*,
 };
 
-use super::{
-    size::{Size, pointer},
-    typography::{font_size_token, line_height},
-};
+use super::{size::pointer, typography::line_height};
 use crate::theme::{Theme, semantic::TOUCH_TARGET};
 
 /// The label part of a choice control: a view after the control holding
 /// its `children`, at least `min_height` tall (the control's height) with
 /// its content centered on it, so one line sits level with the control and
-/// more start at its top. Its text is `font-size-<size>` with its line
-/// height, in `weight` and `color`; text children inherit them, each child
+/// more start at its top. Its text is `font_size` (the control's
+/// `<component>-label-font-size-<size>`) with its line height, in `weight`
+/// and `color`; text children inherit them, each child
 /// wrapped in a text (a string child takes the text style). The app's
 /// `class` and `style` go last. Made only while there are children.
 #[allow(clippy::too_many_arguments)]
 pub fn choice_label(
-    t: Theme,
-    size: impl Fn() -> Size + Copy + 'static,
+    font_size: impl Fn() -> Points + Copy + 'static,
     min_height: impl Fn() -> Points + Copy + 'static,
     weight: FontWeight,
     color: impl Fn() -> AdaptiveColor + Copy + 'static,
@@ -34,7 +31,6 @@ pub fn choice_label(
 ) -> AnyElement {
     dynamic(move || {
         (!children.get().is_empty()).then(|| {
-            let font_size = move || t.length(font_size_token(size()));
             view()
                 .flex_col()
                 .justify_center()
@@ -52,15 +48,15 @@ pub fn choice_label(
 }
 
 /// How far the control sits below the top of its row, so it is centered on
-/// the label's first line: half of what the line (`font-size-<size>`'s line
-/// height) is taller than the control `height`, none when it is not or
-/// without a label (`labelled`). Read it in a binding, as the control's top
-/// margin.
-pub fn choice_offset(t: Theme, labelled: bool, size: Size, height: Points) -> Points {
+/// the label's first line: half of what the line (the line height of the
+/// label's `font_size`) is taller than the control `height`, none when it
+/// is not or without a label (`labelled`). Read it in a binding, as the
+/// control's top margin.
+pub fn choice_offset(labelled: bool, font_size: Points, height: Points) -> Points {
     if !labelled {
         return px(0.0);
     }
-    let line = line_height(t.length(font_size_token(size)));
+    let line = line_height(font_size);
     ((line - height) / 2.0).max(px(0.0))
 }
 

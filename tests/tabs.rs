@@ -533,6 +533,39 @@ fn the_arrows_select_in_a_radio_list() {
     app.wait_for("text:changes:open").unwrap();
 }
 
+/// A small list outside and inside a scope that gives a small list's
+/// triggers their own text size.
+#[component]
+fn Typed() -> impl IntoElement {
+    let list = |name: &'static str| {
+        tabs().default_value(Some(SharedString::from(name))).child(
+            tabs_list()
+                .size(Size::Sm)
+                .accessibility_label(name)
+                .child(tabs_trigger().value(name).child(name)),
+        )
+    };
+    view().child(list("Plain")).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("tabs-trigger-font-size-sm", "12px"))
+            .child(list("Small")),
+    )
+}
+
+#[test]
+fn a_scope_gives_triggers_their_own_text_size() {
+    let app = start::<Typed>(true);
+    let font = |label: &str| {
+        app.screen()
+            .span_style(&format!("role:tab[{label}] >> text:{label}"))
+            .unwrap()
+            .font_size
+            .0
+    };
+    assert_eq!(font("Plain"), 13.0);
+    assert_eq!(font("Small"), 12.0);
+}
+
 /// A list in a column that stretches its children, a list in a centered
 /// toolbar row beside taller content, and a vertical list beside a tall
 /// panel.
