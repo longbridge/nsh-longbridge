@@ -102,7 +102,8 @@ card-shadow                = 2 (sm)
 ```
 
 Families share one set of tokens instead of each declaring its own: fields read `input-*` (`foundation::field`),
-popup surfaces read `popover-*` (`foundation::popup`), menu-like lists read `menu-*` (`foundation::menu`). The
+popup surfaces read `popover-*` (`foundation::popup`), menu-like lists read `menu-*` (`foundation::menu`). A
+family's token may have a step per size that falls back on it (`input-radius-sm` = `input-radius`). The
 family's owner declares them; a member adds tokens only for what it alone has (`select-trigger-hover`).
 
 Each component's tokens are listed in its spec (`docs/components/<component>.md`) in a block generated from its

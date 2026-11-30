@@ -264,7 +264,7 @@ There is no search icon at the field's start: `nsh/base` gives its search field 
 | `lg` | 28 / 40 | 16 |
 
 A square of the trigger's height less 8 at its end, inset 4 from the edge at the end, above and below; corners
-`input-radius` less 4 (concentric); the `x` at `icon-size-<size>` in `select-clear-foreground` (`muted-foreground`,
+`input-radius-<size>` less 4 (concentric); the `x` at `icon-size-<size>` in `select-clear-foreground` (`muted-foreground`,
 Combobox's cross: a button of its own, stronger than the chevron's mark); under the pointer the ghost button's fill
 (`button-ghost-hover`), none while pressed. The chevron, transparent while the cross shows, keeps its place, so the
 value is cut at the same width with or without the cross.

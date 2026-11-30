@@ -638,7 +638,7 @@ fn trigger(
     .opacity(move || if clear_shown() { 0.0_f32 } else { 1.0 })
     .app_class(props.icon_class)
     .inline_style(move || props.icon_style.get());
-    popup_field_look(el, t, invalid, open)
+    crate::foundation::field::field_corners(popup_field_look(el, t, invalid, open), t, size)
         .app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
         .child(value)
