@@ -207,9 +207,12 @@ pub(crate) fn popup_surface(t: Theme) -> StyleRefinement {
 
 /// The menu's sheet: the popup surface's fill and text, its top corners
 /// `menu-sheet-radius`, a top edge, `menu-sheet-padding` inside and the
-/// bottom safe area below, no shadow (a drawer's look).
+/// bottom safe area below, no shadow (a drawer's look). No transitions:
+/// the sheet comes and goes with `nsh/base`'s motion alone (a slide, the
+/// backdrop fading with it), which they would drag
+/// ([`popup::still_surface`]).
 pub(crate) fn sheet_look(t: Theme) -> StyleRefinement {
-    popup::surface(StyleRefinement::default(), t)
+    popup::still_surface(StyleRefinement::default(), t)
         .rounded(px(0.0))
         .rounded_t(move || t.length(MENU_SHEET_RADIUS))
         .border(px(0.0))

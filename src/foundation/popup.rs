@@ -44,8 +44,16 @@ tokens! {
 /// spacing, whatever the trigger's text is (an overlay keeps its parent's
 /// inherited text styles). Each popup adds its padding and width.
 pub fn surface<E: Styled>(el: E, t: Theme) -> E {
-    let el = el
-        .bg(move || t.color(POPOVER))
+    motion::transition_all(still_surface(el, t), t)
+}
+
+/// [`surface`] without its transitions: the look of a panel that
+/// `nsh/base` moves itself (a sheet, whose translation follows its own
+/// motion every frame). A transition there would restart on each frame
+/// and drag the panel behind its motion: it would crawl, then jump into
+/// place as the motion ends, and go before it slid out.
+pub(crate) fn still_surface<E: Styled>(el: E, t: Theme) -> E {
+    el.bg(move || t.color(POPOVER))
         .text_color(move || t.color(POPOVER_FOREGROUND))
         .border(move || t.length(BORDER_WIDTH))
         .border_color(move || t.color(POPOVER_BORDER))
@@ -62,8 +70,7 @@ pub fn surface<E: Styled>(el: E, t: Theme) -> E {
         .font_weight(FontWeight::NORMAL)
         .no_underline()
         .normal_case()
-        .letter_spacing(px(0.0));
-    motion::transition_all(el, t)
+        .letter_spacing(px(0.0))
 }
 
 /// Whether popups move as they open and close (`popover-animate`). Read it
