@@ -204,6 +204,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
+| `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the top right |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
@@ -270,6 +271,22 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
 | `DialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end` | Narrower than 640: a column in reverse order (the first button at the bottom, each as wide as the panel), gap `dialog-footer-gap` (8); from 640: a row at the end |
 
+### Placement
+
+| | Panel | Use |
+|---|---|---|
+| `placement="center"` (default) | Centered both ways, above a software keyboard | A question, a short form |
+| `placement="top"` | Centered across, its top `dialog-top-offset` (96) below the window's top (its safe area) | A panel whose height changes while it is open (a command palette, a search with its results): centered, it would jump with each result; at the top, its top edge stays where it is and it grows down |
+| `placement="fullScreen"` | The layer's whole box: no `dialog-margin`, no `dialog-max-width`, corners 0, no border, no shadow; its padding `dialog-padding` inside the window's safe area | An editor, a preview, a flow that needs the whole window. It is still a modal (Escape, back and the "×" close it); a page the user navigates to is `nsh/base`'s `NavStack` |
+
+- It is read as the panel is laid out, so an app may switch it while the dialog is open (a panel that goes
+  full screen on a narrow window: `placement={narrow() ? "fullScreen" : "center"}`); the entrance is chosen as the
+  dialog opens.
+- At the top, the panel's `class` / `style` still set its width and a `max-h`; the dialog does not limit its height
+  (see below). A software keyboard takes the layer's bottom, not the panel's top.
+- Full screen, the overlay is covered, so `closeOnBackdropPress` has nothing to press; keep the "×"
+  (`showCloseButton`) or a `DialogClose` on touch devices other than Android, which have no back button.
+
 - `sm:` is the window's width, as NSH's Tailwind breakpoints are (NSH supports `sm:` in classes; the library reads
   the window's width in a binding with the same 640).
 - The panel's content is not scrolled by the dialog: a tall form puts its body in a `Scroll`
@@ -282,6 +299,8 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | Overlay | Opacity 0 → 1 / 1 → 0 over `dialog-duration` |
 | Panel | Opacity 0 → 1 and scale 0.95 → 1, back on exit, over `dialog-duration` (200), from the panel's center |
 | Panel, pressed open | Grows out of the point the pointer pressed on the trigger: its center starts there at `dialog-from-press-scale` (0.2) and moves to its place as it grows to 1; on exit it goes back into that point |
+| Panel, `placement="top"` | Fades and zooms from 95% in place, pressed open or not: it does not travel from the press to the top |
+| Panel, `placement="fullScreen"` | Fades only: a panel that covers the window does not zoom (its edges would show the page for the length of the entrance) |
 | Reduced motion | No motion: shown and gone at once |
 
 One duration for both (150 for the overlay and 200 for the panel could not be told apart, and one value is simpler to
@@ -359,6 +378,7 @@ Values are those of `nsh/base`'s default theme.
 | `dialog-gap` | length | `spacing × 4` | 16 |
 | `dialog-margin` | length | `spacing × 4` | 16 |
 | `dialog-max-width` | length | `spacing × 128` | 512 |
+| `dialog-top-offset` | length | `spacing × 24` | 96 |
 | `dialog-header-gap` | length | `spacing × 2` | 8 |
 | `dialog-footer-gap` | length | `spacing × 2` | 8 |
 | `dialog-title-font-size` | length | `text-lg` | 18 |
@@ -418,6 +438,17 @@ const open = signal(false);
 <Dialog open={open()} onOpenChange={({ open: next }) => open.set(next)} onOpen={() => nameField()?.focus()}>
   <DialogContent showCloseButton={false}>…</DialogContent>
 </Dialog>
+
+// At the top: a panel whose height follows its results keeps its top where it is.
+<Dialog trigger={<Button variant="outline">Search</Button>}>
+  <DialogContent placement="top" showCloseButton={false} class="p-0">
+    <Input placeholder="Search…" />
+    {/* results */}
+  </DialogContent>
+</Dialog>
+
+// The whole window, on a narrow one.
+<DialogContent placement={narrow() ? "fullScreen" : "center"}>…</DialogContent>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
@@ -509,3 +540,14 @@ Settled in review.
    and 8 outside the content's trailing edge, a corner ornament rather than a part of the header. Centered on the
    title's first line with its end on the content's edge (`dialog-close-offset` = `dialog-padding`), it shares the
    header's row and the panel's trailing spine, and `DialogHeader` leaves its room so a long title wraps before it.
+10. **`placement` on `DialogContent`, not a second component**: a panel at the top or one that fills the window is
+    the same dialog (the same modal, closing, focus and parts) laid out elsewhere, so it is a prop of the part that
+    owns the layout. Three values: `center`, `top` and `fullScreen`; a dialog at the bottom or at a side is a sheet
+    (`nsh/base`'s `Sheet`), with its own motion and swipe. Covering the window is a value of the same union, not a
+    `fullScreen` boolean beside it: it is a mode of how the panel is shown, which may gain values, and a boolean
+    would leave `placement` meaning nothing while it is on (api-design.md U1, as NSH's `WindowMode`
+    `"normal" | "maximized" | "fullScreen"` replaced a window's full screen toggle). `AlertDialog` has no
+    `placement`: a question the user must answer stays in the middle.
+    The names are NSH's: where a thing goes is a `placement` (`Popover`'s, the `Toaster`'s), never a `position`,
+    which is a point; `fullScreen` is the word NSH's dialogs and windows use for covering it all
+    (`presentation="fullScreen"`, a window's `"fullScreen"` mode), as a camelCase value (N5).

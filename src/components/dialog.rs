@@ -59,6 +59,9 @@ tokens! {
     DIALOG_MARGIN: Length = "dialog-margin" => |t| t.length(SPACING) * 4.0,
     /// The panel's widest (`sm:max-w-lg`).
     DIALOG_MAX_WIDTH: Length = "dialog-max-width" => |t| t.length(SPACING) * 128.0,
+    /// The gap between the window's top (its safe area) and a panel placed
+    /// at the top (`DialogContent`'s `placement="top"`).
+    DIALOG_TOP_OFFSET: Length = "dialog-top-offset" => |t| t.length(SPACING) * 24.0,
     /// The gap between a `DialogHeader`'s title and description.
     DIALOG_HEADER_GAP: Length = "dialog-header-gap" => |t| t.length(SPACING) * 2.0,
     /// The gap between a `DialogFooter`'s buttons.
@@ -629,9 +632,32 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
     )
 }
 
+/// Where a dialog's panel is in the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
+pub enum DialogPlacement {
+    /// In the middle of the window (above a software keyboard).
+    #[default]
+    Center,
+    /// `dialog-top-offset` below the window's top, whatever its height:
+    /// a panel whose content changes as the user types (a command
+    /// palette, a search) keeps its top where it is.
+    Top,
+    /// The whole window: no margin, corners, edge or shadow, its padding
+    /// inside the safe area. For an editor or a flow that needs the whole
+    /// window.
+    FullScreen,
+}
+
+nsh_core::static_reactive!(DialogPlacement: DialogPlacement);
+
 /// The props of [`DialogContent`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DialogContentProps {
+    /// Where the panel is in the window: `center` (the default), `top`, a
+    /// fixed distance (`dialog-top-offset`) below the window's top, or
+    /// `fullScreen`, the whole window (no margin, corners, edge or shadow).
+    #[prop(default)]
+    pub placement: Prop<DialogPlacement>,
     /// The "×" button at the panel's top right (default true).
     #[prop(default = true)]
     pub show_close_button: Prop<bool>,
@@ -673,9 +699,46 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
     // A `DialogHeader` inside leaves the "×" its room.
     let shown = props.show_close_button;
     provide_context(CloseShown(computed(move || shown.get())));
-    content(t, parts, props.show_close_button, move || {
-        t.length(DIALOG_MAX_WIDTH)
-    })
+    let placed = Placed {
+        placement: props.placement,
+    };
+    content_placed(
+        t,
+        parts,
+        props.show_close_button,
+        move || t.length(DIALOG_MAX_WIDTH),
+        placed,
+    )
+}
+
+/// Where a content's panel is (`DialogContent`'s `placement`).
+#[derive(Clone, Copy)]
+struct Placed {
+    placement: Prop<DialogPlacement>,
+}
+
+impl Placed {
+    /// A centered panel (an `AlertDialog`'s).
+    fn centered() -> Self {
+        Self {
+            placement: Prop::from(DialogPlacement::Center),
+        }
+    }
+
+    /// Filling the window.
+    fn full(self) -> bool {
+        self.placement.get() == DialogPlacement::FullScreen
+    }
+
+    /// At the top.
+    fn top(self) -> bool {
+        self.placement.get() == DialogPlacement::Top
+    }
+
+    /// In the middle, where a panel pressed open grows out of the press.
+    fn center(self) -> bool {
+        self.placement.get() == DialogPlacement::Center
+    }
 }
 
 /// Whether the content a part is in shows the "×" (`DialogContent`'s
@@ -695,13 +758,26 @@ pub(crate) struct Parts {
     pub(crate) children: Prop<Children>,
 }
 
-/// The overlay and the panel (`DialogContent`'s, `AlertDialogContent`'s):
-/// the panel at most `max_width` wide, with a "×" while `close_button`.
+/// The overlay and the panel (`AlertDialogContent`'s), centered: the
+/// panel at most `max_width` wide, with a "×" while `close_button`.
 pub(crate) fn content(
     t: Theme,
     parts: Parts,
     close_button: impl IntoReactive<bool> + 'static,
     max_width: impl Fn() -> Points + Copy + 'static,
+) -> AnyElement {
+    content_placed(t, parts, close_button, max_width, Placed::centered())
+}
+
+/// The overlay and the panel (`DialogContent`'s), where `placed` puts it:
+/// the panel at most `max_width` wide unless it fills the window, with a
+/// "×" while `close_button`.
+fn content_placed(
+    t: Theme,
+    parts: Parts,
+    close_button: impl IntoReactive<bool> + 'static,
+    max_width: impl Fn() -> Points + Copy + 'static,
+    placed: Placed,
 ) -> AnyElement {
     let close_button = close_button.into_reactive();
     // Outside a dialog (a preview, a page that shows the look): the panel
@@ -734,7 +810,19 @@ pub(crate) fn content(
         .app_class(parts.overlay_class)
         .inline_style(move || parts.overlay_style.get())
         .on_press(move || backdrop());
-    let (scale, shift) = growth(t, fade, d.pressed.replace(None));
+    // A panel grows out of the press toward the window's middle: one
+    // placed elsewhere (as it is made) zooms in place, and one that fills
+    // the window only fades (a zoom would show the page around it).
+    let pressed = d.pressed.replace(None);
+    let (scale, shift) = if untracked(|| placed.full()) {
+        let still = fade.interpolate(&[0.0, 1.0], &[1.0, 1.0]);
+        (
+            still,
+            Box::new(|panel| panel) as Box<dyn FnOnce(View) -> View>,
+        )
+    } else {
+        growth(t, fade, pressed.filter(|_| untracked(|| placed.center())))
+    };
     let cancel = d.cancel.clone();
     let layer = overlay()
         .inset_0()
@@ -743,9 +831,24 @@ pub(crate) fn content(
         .px(move || t.length(DIALOG_MARGIN))
         // Centered in the room above a software keyboard.
         .pb(keyboard_height)
+        // At the top: a fixed distance below the window's top (its safe
+        // area), so the panel's top stays put as its height changes.
+        .style_when(
+            move || placed.top(),
+            move |s| {
+                s.justify_start()
+                    .pt(move || t.length(DIALOG_TOP_OFFSET) + safe_area().top)
+            },
+        )
+        // Filling the window: no margin around the panel, which takes the
+        // layer's whole box.
+        .style_when(
+            move || placed.full(),
+            |s| s.items_stretch().justify_start().px(px(0.0)),
+        )
         .pointer_events(PointerEvents::BoxNone)
         .child(
-            shift(panel(t, parts, max_width))
+            shift(full_screen(t, panel(t, parts, max_width), placed))
                 .bind_opacity(&fade)
                 .bind_scale(&scale)
                 .pointer_events(takes)
@@ -812,6 +915,29 @@ fn panel(t: Theme, parts: Parts, max_width: impl Fn() -> Points + 'static) -> Vi
         .app_class(parts.class)
         .inline_style(move || parts.style.get())
         .child(parts.children)
+}
+
+/// `panel` filling the window while `placed` says so: as tall and wide as
+/// the layer, no corners, edge or shadow (it has no surroundings to stand
+/// out from), its padding inside the safe area. The app's `class` and
+/// `style`, on the panel already, still win over its classes, not over
+/// these.
+fn full_screen(t: Theme, panel: View, placed: Placed) -> View {
+    panel.style_when(
+        move || placed.full(),
+        move |s| {
+            let inside = move |edge: Points| t.length(DIALOG_PADDING) + edge;
+            s.flex_1()
+                .max_w(Length::Auto)
+                .rounded(px(0.0))
+                .border(px(0.0))
+                .style_with(|s| s.shadow(Vec::<BoxShadow>::new()))
+                .pt(move || inside(safe_area().top))
+                .pb(move || inside(safe_area().bottom))
+                .pl(move || inside(safe_area().left))
+                .pr(move || inside(safe_area().right))
+        },
+    )
 }
 
 /// The "×" button: an icon at the panel's top right, named "Close": its
