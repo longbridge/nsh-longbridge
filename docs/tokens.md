@@ -46,7 +46,9 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
   `control-height-touch-xs/sm/md/lg` = control-height-touch − 8 / − 4 / ± 0 / + 8 (32 / 36 / 40 / 48).
   `touch-target` (44) is the smallest target on a touch screen: a smaller control gets a hit slop, not a larger look.
 - **Type**: controls use `font-size-xs/sm/md/lg` = font-size − 2 / − 1 / ± 0 / ± 0 (12 / 13 / 14 / 14, by the
-  control's `size`). Body text and headings keep Tailwind's names and values (`text-xs` 12, `text-sm` 14, `text-base`
+  control's `size`), each through its own `<component>-font-size-<size>` (`button-font-size-sm`,
+  `tabs-trigger-font-size-md`, `checkbox-label-font-size-md`), which a theme sets to give one kind of control another
+  size. Body text and headings keep Tailwind's names and values (`text-xs` 12, `text-sm` 14, `text-base`
   16, `text-lg` 18), so they agree with NSH's Tailwind classes. `font-weight-medium` 500, `font-weight-semibold` 600.
   Line heights are no tokens: `foundation`'s `line_height(size)` pairs them as Tailwind does (12→16, 13→18, 14→20,
   16→24, 18→28).
@@ -62,7 +64,10 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
   transitions take no time.
 - **Shadows**: the geometry of each tier is fixed in `foundation` (`xs`, `sm`, `md`, `lg`, as Tailwind's), colored
   with the `shadow` token. A component picks a tier with its number token `<component>-shadow`: 0 none, 1 `xs`,
-  2 `sm`, 3 `md`, 4 `lg`.
+  2 `sm`, 3 `md`, 4 `lg`. A control that answers the pointer by its shadow has `<component>[-<variant>]-shadow-hover`
+  too (the tier under the pointer and while pressed, the tier at rest by default).
+- **Press**: `<component>-press-scale` is how far a control sinks while pressed, as a scale (0.97 for buttons, 0.9 for
+  small controls, 1 for none).
 
 ### 3. Component tokens: one kind of component
 
