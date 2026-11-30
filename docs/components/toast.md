@@ -201,7 +201,7 @@ A toast is a popup surface (`popover`, `popover-foreground`, `border`) with `rad
 | Part | Look |
 |---|---|
 | toast | A row centered vertically, gap `toast-gap` (12) between the icon, the content and the buttons, padding `toast-padding` (16), as wide as the stack (`toast-width`, 356); fill `toast` (`popover`), text `toast-foreground` (`popover-foreground`), 13 (`toast-font-size`); border `border-width` × `toast-border`; corners `toast-radius` (`radius-lg`, 10); shadow tier `toast-shadow` (3, `md`) |
-| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; `"loading"` turns with `foundation::motion::spin` (it keeps turning with reduced motion, as `Spinner`) |
+| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; `"loading"` turns with `foundation::motion::spin` (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
 | content | A column, gap `spacing` (4) between the title and the description, `flex: 1`, shrinkable (`min-w-0`) |
 | title | `font-weight-medium`, line height from foundation (13 → 18) |
 | description | Regular, line height 18, color `toast-description-foreground` (`muted-foreground`: see Decisions 3) |

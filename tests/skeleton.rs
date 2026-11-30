@@ -1,11 +1,15 @@
 //! `Skeleton` in a headless engine: no size of its own, the app's size and
-//! corners winning over its own, its fill, and a scope's tokens reaching it.
+//! corners winning over its own, its fill, a scope's tokens reaching it, and
+//! when it pulses (not with reduced motion, not out of sight, not paused).
 
 mod common;
 
-use common::{css, fill, light, size, start};
-use nsh_core::prelude::*;
-use nsh_longbridge::{ScopeTokens, components::skeleton::SKELETON, skeleton, theme_scope};
+use common::{Styles, css, fill, light, size, start, start_styled, style};
+use nsh_core::{platform::Lifecycle, prelude::*};
+use nsh_longbridge::{
+    ScopeTokens, components::skeleton::SKELETON, foundation::motion, skeleton, theme_scope,
+};
+use nsh_testing::Headless;
 
 /// A bare skeleton, a sized one, a round one, one in a scope.
 #[component]
@@ -49,4 +53,79 @@ fn screen_readers_skip_it() {
             .is_none_or(|n| n.role.is_none() && n.name.is_empty()),
         "{node:?}"
     );
+}
+
+/// A skeleton, one in a scope that stills it, and a view whose press
+/// pauses the library's loops (and lets them go on at the next).
+#[component]
+fn Pausable() -> impl IntoElement {
+    let hidden = signal(false);
+    motion::set_loops_paused(move || hidden.get());
+    view()
+        .items_start()
+        .gap(px(8.0))
+        .child(skeleton().test_id("line").h(px(16.0)).w(px(100.0)))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("skeleton-animate", "0"))
+                .child(skeleton().test_id("still").h(px(16.0)).w(px(100.0))),
+        )
+        .child(
+            view()
+                .test_id("hide")
+                .size(px(40.0))
+                .on_press(move || hidden.update(|h| *h = !*h)),
+        )
+}
+
+/// Whether `selector` has its endless animation, as the host last got its
+/// style.
+fn pulses(app: &Headless, styles: &Styles, selector: &str) -> bool {
+    style(app, styles, selector).animation.is_some()
+}
+
+#[test]
+fn it_pulses_unless_its_token_says_no() {
+    let (app, styles) = start_styled::<Pausable>(true);
+    assert!(pulses(&app, &styles, "id:line"));
+    assert!(
+        !pulses(&app, &styles, "id:still"),
+        "skeleton-animate: 0 in a scope"
+    );
+}
+
+#[test]
+fn it_is_still_with_reduced_motion_and_follows_the_setting() {
+    let (mut app, styles) = start_styled::<Pausable>(true);
+    app.set_environment("reduce motion", |e| e.reduce_motion = true)
+        .unwrap();
+    assert!(!pulses(&app, &styles, "id:line"));
+    app.set_environment("motion again", |e| e.reduce_motion = false)
+        .unwrap();
+    assert!(pulses(&app, &styles, "id:line"));
+}
+
+/// Nobody sees a hidden app's skeletons: no endless animation keeps its
+/// clock running.
+#[test]
+fn it_stops_while_the_app_is_out_of_sight() {
+    let (mut app, styles) = start_styled::<Pausable>(true);
+    app.set_environment("hidden", |e| e.lifecycle = Lifecycle::Background)
+        .unwrap();
+    assert!(!pulses(&app, &styles, "id:line"));
+    app.set_environment("behind", |e| e.lifecycle = Lifecycle::Inactive)
+        .unwrap();
+    assert!(
+        pulses(&app, &styles, "id:line"),
+        "visible, without the focus"
+    );
+}
+
+#[test]
+fn the_app_pauses_the_loops_and_lets_them_go_on() {
+    let (mut app, styles) = start_styled::<Pausable>(true);
+    app.press("id:hide").unwrap();
+    assert!(!pulses(&app, &styles, "id:line"));
+    app.press("id:hide").unwrap();
+    assert!(pulses(&app, &styles, "id:line"));
 }

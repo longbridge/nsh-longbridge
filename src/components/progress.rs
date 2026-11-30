@@ -80,12 +80,14 @@ pub fn Progress(props: ProgressProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     table::register_cell_block();
     let indeterminate = props.indeterminate;
-    let still = reduce_motion();
+    // Still with reduced motion, and while nobody can see it: the loop is
+    // a timer, which fires in a hidden window too.
+    let still = computed(move || reduce_motion() || motion::loops_paused());
     // The moving segment: `running` while it crosses the track with a
     // transition, not while it goes back to the start.
     let running = signal(false);
     effect(move || {
-        if !indeterminate.get() || still {
+        if !indeterminate.get() || still.get() {
             return;
         }
         let pass = Duration::from_millis(t.number(PROGRESS_INDETERMINATE_DURATION).max(0.0) as u64);
@@ -120,7 +122,10 @@ pub fn Progress(props: ProgressProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             )
         })
         .indicator_class(move || {
-            Some(indicator_class(t, indeterminate.get(), still).then(props.indicator_class.get()))
+            Some(
+                indicator_class(t, indeterminate.get(), still.get())
+                    .then(props.indicator_class.get()),
+            )
         })
         .child(props.children);
     let value = props.value;
@@ -128,7 +133,13 @@ pub fn Progress(props: ProgressProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let parts = root.__element().__props_mut();
     parts.track_style = props.track_style;
     parts.indicator_style = Prop::from(IntoReactive::<Style>::into_reactive(move || {
-        let look = indicator_motion(t, value.get(), indeterminate.get(), still, running.get());
+        let look = indicator_motion(
+            t,
+            value.get(),
+            indeterminate.get(),
+            still.get(),
+            running.get(),
+        );
         Style::from(look).then(&app_style.get())
     }));
     root
