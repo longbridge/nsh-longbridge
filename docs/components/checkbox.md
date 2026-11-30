@@ -121,7 +121,7 @@ Fixed geometry, in the component, not tokens:
   the box into a circle that reads as a radio, and `radius: 0` does not give a negative radius.
 - The root is `flex-row items-start`, with `checkbox-gap` between the box and the label.
 - The `label` part: `min-height` = the box's side and `justify-center`, so a one-line label is centered on the box and
-  a longer one starts at its top. Font size `font-size-<size>`, weight `label-font-weight`, color `label-foreground`
+  a longer one starts at its top. Font size `checkbox-label-font-size-<size>` (`font-size-<size>` by default), weight `label-font-weight`, color `label-foreground`
   (Label's tokens); line height from foundation's font size → line height. Text children inherit them.
 - The box is `flex-shrink: 0`. With a label whose line height is taller than the box, the box takes a top margin of
   half the difference, so it stays centered on the label's first line however many lines follow.
@@ -141,7 +141,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Checked | `checkbox-checked` (`bg-primary`) | `checkbox-checked-border` (`border-primary`) | `check` in `checkbox-checked-foreground` (`text-primary-foreground`) | |
 | Indeterminate | as checked | as checked | `minus`, same color | `nsh/base` has the state, so the dash is drawn |
 | hover | none | | | A box's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the box; no scaling with reduced motion |
+| active (pressed) | | | | The box sinks to `checkbox-press-scale` (0.9; 1 for none); no scaling with reduced motion |
 | focus-visible (pointer) | | `checkbox-border-focus` while unchecked (`focus-visible:border-ring`); checked / indeterminate keep their border | | A ring outside the box: `ring-width` 3, color `checkbox-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `checkbox-border-focus` in every state (`checkbox-border-invalid` while invalid) | | No ring |
 | invalid | | `checkbox-border-invalid` while unchecked (`aria-invalid:border-destructive`); checked / indeterminate keep their border | | With a pointer, the focus ring is `checkbox-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |
@@ -207,6 +207,10 @@ Values are those of `nsh/base`'s default theme.
 | `checkbox-size-lg` | length | `pointer_touch(control-height-lg × 0.5, control-height-touch-lg × 0.5)` | 18 (touch 24) |
 | `checkbox-radius` | length | `radius-sm − 2` | 4 |
 | `checkbox-gap` | length | `spacing × 2` | 8 |
+| `checkbox-label-font-size-xs` | length | `font-size-xs` | 12 |
+| `checkbox-label-font-size-sm` | length | `font-size-sm` | 13 |
+| `checkbox-label-font-size-md` | length | `font-size-md` | 14 |
+| `checkbox-label-font-size-lg` | length | `font-size-lg` | 14 |
 | `checkbox` | color | `light_dark(transparent, input × 30%)` |  |
 | `checkbox-border` | color | `input` |  |
 | `checkbox-checked` | color | `primary` |  |
@@ -216,6 +220,7 @@ Values are those of `nsh/base`'s default theme.
 | `checkbox-border-invalid` | color | `destructive` |  |
 | `checkbox-ring` | color | `ring × ring-opacity` |  |
 | `checkbox-ring-invalid` | color | `ring-invalid` |  |
+| `checkbox-press-scale` | number | `0.9` | 0.9 |
 | `checkbox-shadow` | number | `1` | 1 |
 <!-- /tokens -->
 
@@ -226,8 +231,8 @@ Values are those of `nsh/base`'s default theme.
 - An app that changes the touch size alone writes `checkbox-size-<size>-touch` (tokens.md's general rule).
 - `checked` takes the variant's place (`checkbox-checked-border`): state suffixes are only `-hover`, `-active`, `-focus`,
   `-invalid` and `-disabled`, and checked is a value, not an interaction state.
-- The label uses Label's `label-font-weight` and `label-foreground` and the semantic `font-size-<size>`; no tokens of its
-  own. The ring's geometry is foundation's.
+- The label uses Label's `label-font-weight` and `label-foreground`; its size is its own,
+  `checkbox-label-font-size-<size>`. The ring's geometry is foundation's.
 - Changing `primary` changes the checked fill and border; changing `checkbox-checked` changes the border too
   (`checkbox-checked-border` refers to it).
 
