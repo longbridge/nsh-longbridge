@@ -19,16 +19,15 @@ use crate::{
         BUTTON_GHOST_HOVER_FOREGROUND, BUTTON_HEIGHT_LG, BUTTON_HEIGHT_MD, BUTTON_HEIGHT_SM,
         BUTTON_HEIGHT_XS, BUTTON_OUTLINE, BUTTON_OUTLINE_BORDER, BUTTON_OUTLINE_FOREGROUND,
         BUTTON_OUTLINE_HOVER, BUTTON_OUTLINE_HOVER_FOREGROUND, BUTTON_OUTLINE_SHADOW,
-        BUTTON_RADIUS, BUTTON_RING, content_gap, padding_x,
+        BUTTON_PRESS_SCALE, BUTTON_RADIUS, BUTTON_RING, content_gap, font_size_token, padding_x,
     },
     foundation::{
         class::Classes,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::BUTTON_SCALE,
         size::{Size, pointer},
-        typography::{font_size_token, line_height, medium},
+        typography::{line_height, medium},
     },
     theme::{
         Theme, Token, kind,
@@ -190,7 +189,7 @@ fn item_class(t: Theme) -> Classes {
         c = c.push("selected:shadow-xs");
     }
     if !reduce_motion() {
-        c = c.number("active", "scale", BUTTON_SCALE);
+        c = c.number("active", "scale", t.number(BUTTON_PRESS_SCALE));
     }
     c = c.color(
         "selected:focus-visible",
