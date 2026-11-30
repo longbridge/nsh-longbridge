@@ -13,7 +13,7 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, press},
+        press::{BUTTON_SCALE, PressInfo, Reports, press},
         shadow,
         size::{Size, hit_slop},
         typography::{font_size_token, line_height, medium},
@@ -128,6 +128,14 @@ pub enum ToggleEvent {
     /// for, the opposite of `pressed`.
     #[args(pressed)]
     Change(bool),
+    /// How that press was made, after each `Change`: its source (a
+    /// pointer, a finger, the keyboard) and its click count.
+    #[args(event)]
+    PressInfo(PressInfo),
+    /// It took the keyboard focus (Tab, or an arrow in its group).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
 }
 
 /// A toggle: a button that is on or off (bold, a favorite, a view option),
@@ -137,7 +145,17 @@ pub enum ToggleEvent {
 /// is taller and takes presses up to 44 points around it.
 #[component]
 pub fn Toggle(props: ToggleProps, cx: Scope<ToggleEvent>) -> impl IntoElement {
-    draw(props, None, move |pressed| {
+    let reports = Reports::new(
+        move |info| cx.emit(ToggleEvent::PressInfo(info)),
+        move |focused| {
+            cx.emit(if focused {
+                ToggleEvent::Focus
+            } else {
+                ToggleEvent::Blur
+            })
+        },
+    );
+    draw(props, None, reports, move |pressed| {
         cx.emit(ToggleEvent::Change(pressed))
     })
 }
@@ -153,10 +171,12 @@ pub(crate) struct ItemLook {
 }
 
 /// The drawing of a toggle with `props`, alone or as a group's item
-/// (`item`), whose presses report the value they ask for to `on_change`.
+/// (`item`), whose presses report the value they ask for to `on_change`,
+/// then how they were made to `reports`.
 pub(crate) fn draw(
     props: ToggleProps,
     item: Option<ItemLook>,
+    reports: Reports,
     on_change: impl Fn(bool) + 'static,
 ) -> impl IntoElement {
     let t = theme();
@@ -334,6 +354,7 @@ pub(crate) fn draw(
         })
         .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
         .app_class(place_class);
+    let root = reports.listen(root, || false);
     motion::transition_all(root, t).children_each(props.children, move |child, _| {
         text("")
             .app_class(props.label_class)

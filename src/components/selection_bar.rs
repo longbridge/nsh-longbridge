@@ -717,6 +717,10 @@ pub fn SelectionBarAction(
         invalid: Prop::from(IntoReactive::<bool>::into_reactive(false)),
         accessibility_label: Prop::from(IntoReactive::<Option<SharedString>>::into_reactive(name)),
         accessibility_hint: props.accessibility_hint,
+        selected: Default::default(),
+        expanded: Default::default(),
+        role: Default::default(),
+        hit_slop: Default::default(),
         label_class: props.label_class,
         label_style: props.label_style,
         icon_class: props.icon_class,
@@ -739,6 +743,7 @@ pub fn SelectionBarAction(
         Extras {
             words: Some(Rc::new(move || label.get())),
             hint: Some(hint),
+            ..Extras::default()
         },
     )
 }

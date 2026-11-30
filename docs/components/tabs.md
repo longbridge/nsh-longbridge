@@ -99,10 +99,21 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
+| `hitSlop` | `hit_slop` | `EdgeInsets` | none | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch |
 | `class` / `style` | `class` / `style` | | | The tab |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
 
-No events of its own: the root reports `onChange`.
+Selecting is the root's `onChange`. A trigger's own events (`TabsTriggerEvent`) are for what a press does besides
+selecting (pressing the selected tab again scrolls its view to the top) and for the focus:
+
+| TSX | Rust | When |
+|---|---|---|
+| `onPress` | `Press`; `.on_press(move \|\| ..)` | Pressed (never while `disabled`), selected already or not; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
+| `onPressInfo({ source, clickCount })` | `PressInfo(PressInfo)`; `.on_press_info(\|info: &PressInfo\| ..)` | How that press was made, after each `onPress`: [Button](button.md)'s `PressInfo` |
+| `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
+
+`onPressInfo`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4). A trigger's state
+is its `Tabs`' value, and `nsh/base`'s `Tab` is a tab for screen readers: no `selected`, `expanded` or `role` prop.
 
 ### `TabsContent`
 

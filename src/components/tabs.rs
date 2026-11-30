@@ -19,7 +19,9 @@ use crate::{
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
-        motion, shadow,
+        motion,
+        press::{PressInfo, Reports},
+        shadow,
         size::Size,
         typography::{font_size_token, line_height, medium},
     },
@@ -399,6 +401,10 @@ pub struct TabsTriggerProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about the tab, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
+    /// How far outside its bounds presses still count (none by default:
+    /// the triggers of a list touch).
+    #[prop(default)]
+    pub hit_slop: Prop<EdgeInsets>,
     /// Tailwind classes of the label: the part each child sits in (a
     /// string child's text takes its text classes).
     pub label_class: Prop<Option<SharedString>>,
@@ -414,11 +420,27 @@ pub struct TabsTriggerProps {
     pub children: Prop<Children>,
 }
 
+/// The events of a [`TabsTrigger`]. Selecting is the root's `onChange`.
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TabsTriggerEvent {
+    /// It was pressed (never while `disabled`), selected already or not:
+    /// after the root's `onChange`, if the press selected it.
+    Press,
+    /// How that press was made, after each `Press`: its source (a
+    /// pointer, a finger, the keyboard) and its click count.
+    #[args(event)]
+    PressInfo(PressInfo),
+    /// It took the keyboard focus (Tab, or an arrow in its list).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
+}
+
 /// One tab of a [`TabsList`]: a press (or the arrows reaching it) selects
 /// it. The selected one is raised on the list (`default`) or underlined
 /// (`line`). Outside a `Tabs` it is never selected.
 #[component]
-pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl IntoElement {
     provide_text_color();
     let t = theme();
     let tabs = use_context::<TabsContext>();
@@ -486,13 +508,27 @@ pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .disabled(props.disabled)
         .accessibility_label(props.accessibility_label)
         .accessibility_description(props.accessibility_description)
+        .hit_slop(props.hit_slop)
         .on_press(move || {
-            if let Some(c) = tabs
-                && !props.disabled.get_untracked()
-            {
+            if props.disabled.get_untracked() {
+                return;
+            }
+            if let Some(c) = tabs {
                 c.select(props.value.get_untracked());
             }
+            cx.emit(TabsTriggerEvent::Press);
         });
+    let root = Reports::new(
+        move |info| cx.emit(TabsTriggerEvent::PressInfo(info)),
+        move |focused| {
+            cx.emit(if focused {
+                TabsTriggerEvent::Focus
+            } else {
+                TabsTriggerEvent::Blur
+            })
+        },
+    )
+    .listen(root, || false);
     if is_terminal() {
         return root.children_each(props.children, |child, _| text("").child(child));
     }

@@ -3,8 +3,8 @@
 //! alone made, disabled tabs, what screen readers get, pointer and touch
 //! sizes, the variants' looks (the selected segment concentric in the
 //! list, a `line` tab underlined in a row and filled in a column), the
-//! indicator travelling to the selected tab, and a scope's tokens reaching
-//! them.
+//! indicator travelling to the selected tab, a scope's tokens reaching
+//! them, and a trigger's own presses and focus.
 
 mod common;
 
@@ -17,7 +17,7 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    ScopeTokens, Size, TabsVariant,
+    PressInfo, ScopeTokens, Size, TabsVariant,
     components::tabs::{
         TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
         TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
@@ -535,4 +535,64 @@ fn a_vertical_list_is_as_tall_as_its_triggers_not_the_panel() {
     let (w, h) = size(&app, "id:vertical");
     assert!(h < 120.0, "as tall as its two triggers: {h}");
     assert!(w < 200.0, "as wide as its triggers: {w}");
+}
+
+/// Tabs whose first trigger reports its presses, how they were made and
+/// its focus.
+#[component]
+fn Reporting() -> impl IntoElement {
+    let presses = signal(0u32);
+    let seen = signal(String::from("none"));
+    let focus = signal(String::from("idle"));
+    view()
+        .items_start()
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("two")))
+                .child(
+                    tabs_list()
+                        .accessibility_label("Views")
+                        .child(
+                            tabs_trigger()
+                                .value("one")
+                                .on_press(move || presses.update(|n| *n += 1))
+                                .on_press_info(move |info: &PressInfo| {
+                                    seen.set(format!("{:?}:{}", info.source, info.click_count))
+                                })
+                                .on_focus(move || focus.set("focused".into()))
+                                .on_blur(move || focus.set("blurred".into()))
+                                .child("One"),
+                        )
+                        .child(tabs_trigger().value("two").child("Two")),
+                )
+                .child(tabs_content().value("one").child("First panel"))
+                .child(tabs_content().value("two").child("Second panel")),
+        )
+        .child(text(move || {
+            format!(
+                "presses:{} seen:{} focus:{}",
+                presses.get(),
+                seen.get(),
+                focus.get()
+            )
+        }))
+}
+
+#[test]
+fn a_trigger_reports_its_presses_how_they_were_made_and_its_focus() {
+    let mut app = start::<Reporting>(true);
+    app.press("role:tab[One]").unwrap();
+    app.wait_for("text:presses:1 seen:Pointer:1 focus:idle")
+        .unwrap();
+    assert!(app.shows("First panel"));
+    // Pressed again while selected: reported again, a double click.
+    app.press("role:tab[One]").unwrap();
+    app.wait_for("text:presses:2 seen:Pointer:2 focus:idle")
+        .unwrap();
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:presses:2 seen:Pointer:2 focus:focused")
+        .unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:presses:2 seen:Pointer:2 focus:blurred")
+        .unwrap();
 }

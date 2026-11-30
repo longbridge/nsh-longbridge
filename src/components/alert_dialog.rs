@@ -382,7 +382,7 @@ pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> imp
     let d = dialog_context();
     let node = element_ref();
     register_answer(node, true);
-    draw_button(props.button(), Some(node), move || {
+    draw_button(props.button(), Some(node), cx, move || {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Cancel);
         }
@@ -398,7 +398,7 @@ pub fn AlertDialogAction(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl Int
     let d = dialog_context();
     let node = element_ref();
     register_answer(node, false);
-    draw_button(props, Some(node), move || {
+    draw_button(props, Some(node), cx, move || {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Select);
         }

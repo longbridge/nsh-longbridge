@@ -157,6 +157,7 @@ are added under these names when a need comes.
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say and typeahead matches, when the text is not enough |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
+| `role` | `role` | `AccessibilityRole` | `"menuitem"` | What it is for screen readers when not a menu item (`nsh/base`'s): `"link"` for one that opens a page |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
 
 Event: `onSelect` (`DropdownMenuItemEvent::Select`, `.on_select(..)`), `nsh/base`'s, when it is chosen (a press,

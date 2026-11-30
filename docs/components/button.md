@@ -26,12 +26,14 @@ The root is `nsh/base`'s `Button` (`nsh_base::button()`); the library does not r
 - Presses from the pointer, touch and the keyboard (Enter or Space while focused), as `onPress`. Inside a `Toolbar` it
   is one of the toolbar's items (arrow-key navigation, disabled with the toolbar).
 - `disabled` (no presses, announced as dimmed, `disabled:` styles apply) and `busy` (announced as busy).
-- The `button` role, `accessibilityLabel` and `accessibilityHint`.
+- The `button` role (or the `role` given), `selected` for screen readers, `accessibilityLabel` and
+  `accessibilityHint`.
 - `hitSlop`: a larger press area without changing layout or look.
 - A Tab stop; `focus-visible:` holds only for keyboard focus.
 
-The library adds the look (tokens), `variant`, `size`, icons, the icon-only form, `loading`, `invalid` and the press
-sink.
+The library adds the look (tokens), `variant`, `size`, icons, the icon-only form, `loading`, `invalid`, the press
+sink, the look of `selected` and `expanded`, and what `nsh/base`'s `Button` does not report: how a press was made
+(`onPressInfo`) and the focus coming and going (`onFocus`, `onBlur`), heard on its root (see NSH gaps, G4).
 
 ## API
 
@@ -49,6 +51,10 @@ sink.
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks fail (a form's submit with errors): the outline variant's edge turns `destructive`; the focus ring uses `button-ring-invalid` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say when the content is not enough (always for icon-only). Icon-only and loading without one: "Loading" (`labels`) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does, for screen readers |
+| `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer, announced as selected. The app owns the value |
+| `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes. Not needed in a `trigger` slot, whose popup lights its button. Not announced yet (G5) |
+| `role` | `role` | `AccessibilityRole` | `"button"` | What it is for screen readers when not a button: `"link"` for one that opens a page, `"menuitem"`, `"tab"` |
+| `hitSlop` | `hit_slop` | `EdgeInsets` | automatic (Pointer and touch) | How far outside its bounds presses count. Given: used as is |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `StyleProp<TextStyle>` | — | The `label` part; see Parts |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `StyleProp<ViewStyle>` | — | The `icon` part: `icon`, `iconEnd` and the spinner |
 | `class` / `style` | `class` / `style` | | — | The root, merged last, over the component's own |
@@ -58,7 +64,22 @@ sink.
 
 | TSX | Rust (`ButtonEvent` variant / setter) | Data | Description |
 |---|---|---|---|
-| `onPress` | `Press` / `.on_press(..)` | — | Pressed (never while `disabled` or `loading`) |
+| `onPress` | `Press` / `.on_press(move \|\| ..)` | — | Pressed (never while `disabled` or `loading`) |
+| `onPressInfo` | `PressInfo(PressInfo)` / `.on_press_info(\|info: &PressInfo\| ..)` | `{ source, clickCount }` | How that press was made, after each `onPress` |
+| `onFocus` | `Focus` / `.on_focus(move \|\| ..)` | — | It took the keyboard focus (Tab, or `focus()`) |
+| `onBlur` | `Blur` / `.on_blur(move \|\| ..)` | — | It lost the keyboard focus |
+
+`PressInfo` (`foundation::press`, exported at the root):
+
+| Field (TSX / Rust) | Type | |
+|---|---|---|
+| `source` | `"pointer"` \| `"touch"` \| `"keyboard"` (`PressSource`) | `keyboard`: no pointer made it (Enter or Space while focused, or an assistive technology's activation). `touch`: a pointer press on a touch screen, where the library takes its touch sizes; `pointer` elsewhere (a mouse, a touchpad, a pen). See G6 |
+| `clickCount` / `click_count` | number (`u32`) | Consecutive clicks at the same place: 1 for a click, 2 for a double click; 0 from the keyboard, as NSH's `PressEvent` |
+
+A menu the app opens from `onPress` puts the keyboard focus on its first item when `source` is `keyboard` and leaves
+it alone otherwise; `clickCount` tells a double click from a click. `onPress` stays without data, so Rust's
+`.on_press(move || ..)` is unchanged (G7). `DialogClose`, `AlertDialogCancel` and `AlertDialogAction` report the
+same events.
 
 No `onPressDown` / `onPressUp`: the library draws the press feedback itself. They can be added later under
 `nsh/base`'s names.
@@ -120,7 +141,8 @@ States).
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
-| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7) |
+| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; that one is not announced (G5) |
+| selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
 `transition-all`); with reduced motion they take no time. The spinner keeps turning with reduced motion: it says that
@@ -132,6 +154,8 @@ something is happening.
 |---|---|---|
 | Height | `control-height-*`: 24 / 28 / 32 / 36 | `control-height-touch-*`: 32 / 36 / 40 / 48 |
 | Press area | The visible bounds | Below `touch-target` (44), a `hitSlop` of (44 − height) / 2 on each side; the look is unchanged |
+| `hitSlop` given | Used as is | Used as is, instead of the automatic one (buttons side by side whose areas must not overlap) |
+| `onPressInfo`'s `source` | `pointer`, or `keyboard` | `touch`, or `keyboard` |
 | Focus | The ring | The edge color only |
 | Hover | Yes | No (the fill changes on press) |
 
@@ -139,7 +163,10 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 
 ## Accessibility
 
-- Role `button` (from `nsh/base`); the name is the content's text, or `accessibilityLabel`.
+- Role `button` (from `nsh/base`), or the `role` given (`"link"` for a button that opens a page: `nsh/base`'s
+  `Link` is still the component for a URL); the name is the content's text, or `accessibilityLabel`.
+- `selected` is announced as selected. `expanded` is announced only when a popup sets it on its trigger; the prop
+  alone is not (G5).
 - `loading` sets the busy state; an icon-only button that is loading and has no `accessibilityLabel` is named
   "Loading" (`labels`: `setTranslator` in TSX, `labels::set_translator` in Rust).
 - `disabled` is announced as dimmed and leaves the Tab order; `loading` keeps the button focusable.
@@ -207,6 +234,11 @@ import { Button } from "nsh-longbridge";
 <Button loading={saving()} onPress={save}>Saving…</Button>
 <Button variant="link" onPress={showTerms}>Terms of use</Button>
 
+// The current view's button stays lit; the app's own menu takes the focus when the keyboard opened it.
+<Button variant="ghost" iconOnly icon="plus" selected={view() === "grid"} accessibilityLabel="Grid" onPress={showGrid} />
+<Button variant="outline" iconEnd="chevron-down" expanded={open()}
+  onPressInfo={(e) => openMenu({ focusFirst: e.source === "keyboard" })}>Sort</Button>
+
 // Parts: a semibold label, a blue icon.
 <Button variant="outline" labelClass="font-semibold" iconClass="text-blue-600" icon="arrow-right">Next</Button>
 ```
@@ -227,6 +259,14 @@ button()
     .child("New file")
 
 button().variant(ButtonVariant::Ghost).icon_only(true).icon(IconName::Plus).accessibility_label("Add")
+
+// A button that opens the app's own menu: lit while it is open, the focus on the first item from the keyboard.
+button()
+    .variant(ButtonVariant::Outline)
+    .icon_end(IconName::ChevronDown)
+    .expanded(move || open.get())
+    .on_press_info(move |info: &PressInfo| open_menu(info.from_keyboard()))
+    .child("Sort")
 ```
 
 ## NSH gaps
@@ -246,6 +286,27 @@ button().variant(ButtonVariant::Ghost).icon_only(true).icon(IconName::Plus).acce
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
   inline `Style`. The app's `style` still merges after it.
+- **G4: `nsh/base`'s `Button` reports a press without its data, and no focus events.** Its `onPress` drops the
+  host's `PressEvent`, and it has no `onFocus` / `onBlur`. The library hears them on the button's root through
+  `ComponentBuilder::__listen`, the `#[doc(hidden)]` hook NSH's own component listeners (`on_mouse_enter`, ..) are
+  made of. If `nsh/base`'s `Button` (and `Toggle`, `Tab`) passed the `PressEvent` on and reported focus and blur,
+  the library would use those.
+- **G5: a component's root takes no accessibility attributes or `focusable` from outside.** `nsh/base`'s `Button`
+  has `selected`, `role` and `hitSlop` props, passed through here; it has none for `expanded`,
+  `accessibilityValue`, `accessibilityActions` or `focusable`, and a component element is not `Accessible` or
+  `Interactive` in Rust. So the `expanded` prop is drawn and not announced, and there is no `accessibilityValue` or
+  `focusable` prop. For now: a button that opens the app's own popup says so in its `accessibilityHint`; one that
+  must not be a Tab stop is a `View` with `focusable={false}` drawn by the app. With those props on `nsh/base`'s
+  `Button`, they would be passed through like `selected`.
+- **G6: a press does not say which pointer made it.** NSH's `PressEvent` has the click count (0 without a pointer)
+  and no pointer type. So `source` tells `keyboard` by the count, and `touch` from `pointer` by the device (the one
+  rule the library's touch sizes follow), not by the press: a mouse on a touch-first device reads `touch`.
+- **G7: an event with data cannot keep `move || ..` in Rust.** A listener without arguments is implemented by NSH
+  for an event without data (and for its own `PressEvent`, which a component's event cannot carry to TSX); a library
+  cannot add it for its own type. So the data is a second event, `onPressInfo`, rather than `onPress`'s.
+- **G8: a component's element takes no tooltip in Rust** (tooltip.md, NSH gaps 6): `button().tooltip(..)` does not
+  exist, and a tooltip goes on a `View` around the button, which adds a layout node (`flex-1` and widths go on that
+  view). An element-level `tooltip` for components needs NSH; nothing is added here.
 
 ## Decisions
 

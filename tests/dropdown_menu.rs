@@ -146,6 +146,29 @@ fn the_trigger_opens_it_and_an_item_closes_it() {
     assert!(!app.shows("Profile"));
 }
 
+/// A menu with an item that opens a page.
+#[component]
+fn Links() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dropdown_menu()
+            .trigger(button().child("Open"))
+            .child(dropdown_menu_item().child("Rename"))
+            .child(
+                dropdown_menu_item()
+                    .role(Some(AccessibilityRole::Link))
+                    .child("Documentation"),
+            ),
+    )
+}
+
+#[test]
+fn an_item_takes_a_role() {
+    let mut app = start::<Links>(true);
+    open(&mut app);
+    assert!(app.screen().matches("role:menuitem[Rename]").unwrap());
+    assert!(app.screen().matches("role:link[Documentation]").unwrap());
+}
+
 #[test]
 fn a_disabled_item_and_a_label_are_not_chosen() {
     let mut app = start::<Account>(true);
