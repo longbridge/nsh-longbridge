@@ -1,11 +1,12 @@
 //! `Toaster` and `toast()` in a headless engine: a toast shows its title,
-//! description and buttons, is an `alert` read as it shows, times out,
-//! answers with the button that closed it, changes in place by `id`, keeps
-//! `visibleToasts` mounted; `dismissToast`; the stack's place and width;
-//! it shows above an open dialog, in the `Toaster`'s theme scope; reduced
-//! motion skips the entrance; the remaining-time bar runs, stands still
-//! while the stack is expanded, starts over by `id` and runs out as the
-//! toast goes; the gaps between its icon, message and buttons.
+//! description and buttons, is an `alert` read as it shows, times out (its
+//! time standing still while the keyboard focus is in it or the app is out
+//! of sight), answers with the button that closed it, changes in place by
+//! `id`, keeps `visibleToasts` mounted; `dismissToast`; the stack's place
+//! and width; it shows above an open dialog, in the `Toaster`'s theme
+//! scope; reduced motion skips the entrance; the remaining-time bar runs,
+//! stands still while the stack is expanded, starts over by `id` and runs
+//! out as the toast goes; the gaps between its icon, message and buttons.
 
 mod common;
 
@@ -639,6 +640,60 @@ fn the_bar_stands_still_while_the_stack_is_expanded() {
     assert_eq!(scale, 0.0);
     let left = paused * LONG.as_secs_f32() * 1000.0;
     assert!((ms - left).abs() < 1.0, "over what is left: {ms} vs {left}");
+}
+
+fn make_moved(_: u32) -> nsh_longbridge::ToastBuilder {
+    toast("Moved")
+        .action("undo", "Undo")
+        .duration(Some(Duration::from_millis(1000)))
+}
+
+#[component]
+fn Moved() -> impl IntoElement {
+    app(make_moved, toaster().into_element())
+}
+
+/// A toast's button reached with Tab keeps the toast: its time stands
+/// still while the keyboard focus is in the stack, and runs again once
+/// the focus leaves.
+#[test]
+fn a_toast_stays_while_the_keyboard_focus_is_in_it() {
+    let mut app = start::<Moved>(true);
+    // "Show" from the keyboard, then on to the toast's "Undo".
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Moved"));
+    app.press_key("Tab").unwrap();
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(app.shows("Moved"), "its time stood still under the focus");
+    // Back to "Dismiss": out of the stack, the time runs again.
+    app.press_key("Shift+Tab").unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(!app.shows("Moved"));
+    app.wait_for("text:log:answer:none").unwrap();
+}
+
+/// The time stands still while the app is out of sight (its windows
+/// minimized or covered, a hidden tab), and runs again once it shows.
+#[test]
+fn a_toasts_time_stands_still_while_the_app_is_out_of_sight() {
+    let mut app = start::<Brief>(true);
+    show(&mut app);
+    app.set_environment("hidden", |e| {
+        e.lifecycle = nsh_core::platform::Lifecycle::Background;
+    })
+    .unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(app.shows("Copied"), "nobody could read it");
+    app.set_environment("shown", |e| {
+        e.lifecycle = nsh_core::platform::Lifecycle::Active;
+    })
+    .unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(!app.shows("Copied"));
+    app.wait_for("text:log:answer:none").unwrap();
 }
 
 /// Shown again with its `id`, a toast's bar fills again: its time starts

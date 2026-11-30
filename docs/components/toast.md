@@ -44,10 +44,13 @@ the per-toast duration and the answer (`toast()` resolves with the button that c
   surface, the content of each toast by id, and the pending answers. `toast()` pushes to it and works from anywhere
   in the app's runtime (a component, a listener, a task, JS).
 - `Toaster` reads the global and renders `manager.visible(visibleToasts)`. While a toast is mounted it advances the
-  lifecycle on a 50 ms timer (`nsh/base`'s pattern), paused while the stack is expanded, and stops when the queue is
-  empty.
-- The pause starts and ends the moment the stack expands and collapses: the lifecycle advances once then, so the
-  time counted is the time the stack was collapsed, not rounded to a tick.
+  lifecycle on a 50 ms timer (`nsh/base`'s pattern), and stops when the queue is empty. The time is paused while the
+  stack is expanded, while the keyboard focus is in it (a toast's button reached with Tab) and while the app is out
+  of sight (`lifecycle()` is `Background`: its windows minimized, covered or hidden, a hidden browser tab).
+- The pause starts and ends the moment one of those starts and ends (the stack expands or collapses, the focus comes
+  in or leaves, the app hides or shows): the lifecycle advances once then, so the time counted is the time nothing
+  paused it, not rounded to a tick. The keyboard focus is followed on the stack's overlay, wherever it is drawn
+  (the page or the topmost dialog); a stack moved or removed with the focus inside no longer holds it.
 - A toast's remaining time is kept beside `nsh/base`'s manager, which counts it down without telling it (NSH gaps 7):
   the library's count starts, stops and starts over at the same moments as the manager's, and the remaining-time
   bar reads it.
@@ -94,7 +97,7 @@ TSX: `toast(title: string, options?: ToastOptions): Promise<{ action: string | n
 | `id` | `string` | a new one | Names the toast. Showing one with the `id` of a toast still shown changes that toast in place (a loading toast becoming its result) and starts its time over |
 | `description` | `string` | — | A second line under the title |
 | `kind` | `"default"` \| `"success"` \| `"info"` \| `"warning"` \| `"error"` \| `"loading"` | `"default"` | The icon before the text (`toast.success(…)` and the others elsewhere); `"loading"` spins and never times out |
-| `duration` | `number` (ms) | `Toaster`'s `duration` (4000) | How long it stays; `Infinity` until dismissed. Paused while the stack is expanded |
+| `duration` | `number` (ms) | `Toaster`'s `duration` (4000) | How long it stays; `Infinity` until dismissed. Paused while the stack is expanded, while the keyboard focus is in it and while the app is out of sight |
 | `action` | `{ id: string, label: string }` | — | A button after the text (`Button` `xs`, default variant); a press closes the toast and resolves `{ action: id }` |
 | `cancel` | `{ id: string, label: string }` | — | A secondary button before the action (`Button` `xs`, secondary); a press closes it and resolves `{ action: id }` |
 | `closeButton` | `boolean` | `Toaster`'s `closeButton` | The small "×" at its corner |
@@ -251,7 +254,7 @@ Swipe direction: right for `*Right`, left for `*Left`, down for
 | Buttons | `Button`'s states |
 | Loading | The spinning icon; no timeout until changed to another kind, so no remaining-time bar |
 | Time running | The remaining-time bar shrinks (toasts with a button, or `timer`) |
-| Paused (stack expanded) | The bar stands still at what is left; every toast's time stands still |
+| Paused (stack expanded, keyboard focus in it, app out of sight) | The bar stands still at what is left; every toast's time stands still |
 | Changed in place (`id`) | The bar fills again; the time starts over once the toast is in |
 
 ## Pointer and touch
@@ -259,7 +262,7 @@ Swipe direction: right for `*Right`, left for `*Left`, down for
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
 | Where | A corner (default bottom right), 356 wide | Full width less 16, at the placement's top or bottom |
-| Pause | Pointer over the stack (expands it); the remaining-time bar stops | A finger down on it (expands it); the bar stops |
+| Pause | Pointer over the stack (expands it), or the keyboard focus in it; the remaining-time bar stops | A finger down on it (expands it); the bar stops |
 | Dismiss | "×", a button, a swipe with the mouse, its time | A swipe, "×", a button, its time |
 | Hit areas | Buttons 24 high | The buttons take their touch heights (`control-height-touch-xs`, 32) and hit slop; the "×" gets a hit slop to 44 |
 
@@ -274,7 +277,9 @@ matches them.
   dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3).
 - The "×" is a `button` named "Close" (`labels`, shared with `Dialog`).
 - A toast with an action stays long enough to reach: an action toast's default `duration` is still 4000;
-  apps give important actions `Infinity` or a longer time.
+  apps give important actions `Infinity` or a longer time. Once reached, it stays: every toast's time stands still
+  while the keyboard focus is in the stack, so a toast never goes from under the focus, and runs again once the focus
+  leaves. The time also stands still while the app is out of sight, when nobody can read a toast.
 - The remaining-time bar is decorative: hidden from accessibility (`accessible(false)`,
   `accessibilityElementsHidden`), no role, no live value. A screen reader hears the toast once as it shows, and
   reaching its buttons expands the stack only for a pointer or a finger; a bar that announced its value would
