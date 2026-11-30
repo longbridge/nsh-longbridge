@@ -27,7 +27,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NSH_VERSION: v0.7.2
+  # Until the next 0.7.x release, the library builds against nsh at a commit
+  # after v0.7.2 (`[patch.crates-io]` in Cargo.toml), which an app built by
+  # v0.7.2 doesn't have. A nightly CLI patches the app's workspace to its own
+  # commit, which has it. Go back to that release here when it's out.
+  NSH_VERSION: nightly
   # The cached target directory holds no incremental state.
   CARGO_INCREMENTAL: "0"
 
@@ -47,13 +51,23 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      # Its `--version` names the commit a nightly is built from, which the
+      # cache key below follows.
+      - id: nsh
+        name: Install nsh
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "version=$("$HOME/.local/bin/nsh" --version | tr -c 'A-Za-z0-9.\n' '-')" >> "$GITHUB_OUTPUT"
+
       # nsh writes the app's Cargo workspace into gallery/.nsh while it builds,
       # so rust-cache finds no workspace at gallery/ and keeps none of the
       # compiled dependencies. This caches gallery/target whole (the native
       # build and the wasm32 web runtime), plus the registry and the nshm
       # packages, which keep their timestamps and so aren't rebuilt. The key
-      # changes, and the cache is saved again, when the toolchain, nsh or a
-      # lockfile does; between those, only the crates that changed rebuild.
+      # changes, and the cache is saved again, when the toolchain, nsh (a new
+      # nightly) or a lockfile does; it then starts from the last cache, so
+      # only the crates that changed rebuild.
       - uses: actions/cache@v4
         with:
           path: |
@@ -62,14 +76,9 @@ jobs:
             ~/.cargo/git/db
             ~/.nsh/nshms
             gallery/target
-          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ env.NSH_VERSION }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
+          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.version }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
           restore-keys: |
-            gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ env.NSH_VERSION }}-
-
-      - name: Install nsh
-        run: |
-          curl -fsSL https://nsh.dev/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-
 
       - uses: oven-sh/setup-bun@v2
         with:
