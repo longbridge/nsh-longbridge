@@ -8,7 +8,7 @@ mod common;
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{InputVariant, ScopeTokens, Size, TextareaEvent, textarea, theme_scope};
+use nsh_longbridge::{InputVariant, Size, TextareaEvent, textarea};
 use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -196,8 +196,7 @@ fn it_passes_on_the_host_fields_events() {
     app.wait_for("text:/compose true ni/").unwrap();
 }
 
-/// A text area with the look, one without, and one in a scope that gives
-/// text areas their own corners.
+/// A text area with the look and one without.
 #[component]
 fn Looks() -> impl IntoElement {
     view()
@@ -208,11 +207,6 @@ fn Looks() -> impl IntoElement {
             textarea()
                 .variant(InputVariant::Unstyled)
                 .accessibility_label("Bare"),
-        )
-        .child(
-            theme_scope()
-                .tokens(ScopeTokens::new().set("textarea-radius", "12px"))
-                .child(textarea().accessibility_label("Round")),
         )
 }
 
@@ -228,11 +222,4 @@ fn an_unstyled_textarea_draws_no_frame_and_starts_at_one_line() {
     assert_eq!(common::fill(&app, "label:Bare"), None);
     app.type_text("label:Bare", "one\ntwo").unwrap();
     assert_eq!(common::size(&app, "label:Bare"), (300.0, 40.0));
-}
-
-#[test]
-fn its_corners_are_its_own_token() {
-    let (app, styles) = common::start_styled::<Looks>(true);
-    assert_eq!(common::radius(&app, &styles, "label:Framed"), 8.0);
-    assert_eq!(common::radius(&app, &styles, "label:Round"), 12.0);
 }

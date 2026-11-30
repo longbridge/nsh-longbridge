@@ -30,9 +30,8 @@ use crate::{
         semantic::{
             BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
-            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_LG, FONT_SIZE_MD, FONT_SIZE_SM,
-            FONT_SIZE_XS, FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RING,
-            RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT, OPACITY_DISABLED,
+            PRIMARY, PRIMARY_FOREGROUND, RING, RING_OPACITY,
         },
         theme,
     },
@@ -60,14 +59,6 @@ tokens! {
     SWITCH_RADIUS: Length = "switch-radius" => |t| t.px(9999.0),
     /// The space between the track and its label.
     SWITCH_GAP: Length = "switch-gap" => |t| t.length(SPACING) * 2.0,
-    /// An extra small switch's label text size.
-    SWITCH_LABEL_FONT_SIZE_XS: Length = "switch-label-font-size-xs" => |t| t.length(FONT_SIZE_XS),
-    /// A small switch's label text size.
-    SWITCH_LABEL_FONT_SIZE_SM: Length = "switch-label-font-size-sm" => |t| t.length(FONT_SIZE_SM),
-    /// A medium switch's label text size.
-    SWITCH_LABEL_FONT_SIZE_MD: Length = "switch-label-font-size-md" => |t| t.length(FONT_SIZE_MD),
-    /// A large switch's label text size.
-    SWITCH_LABEL_FONT_SIZE_LG: Length = "switch-label-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// The track while off: `input`, at 80 % in the dark.
     SWITCH: Color = "switch" => |t| t.light_dark(t.color(INPUT), t.color(INPUT).opacity(0.8)),
     /// The track while on.
@@ -170,7 +161,6 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
     table::register_cell_block();
     let t = theme();
     let size = move || props.size.get();
-    let label_font_size = move || t.length(label_font_size_token(size()));
     let checked = props.checked;
     // A label's press toggles it, as its own press does.
     let joined = field::join(
@@ -238,13 +228,7 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
         .flex_row()
         // Centered on its label's first line, or on the text beside it in a
         // field.
-        .mt(move || {
-            choice_offset(
-                labelled() || joined.beside_content(),
-                label_font_size(),
-                track_h(),
-            )
-        })
+        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), track_h()))
         .items_center()
         .flex_shrink_0()
         .w(track_w)
@@ -300,7 +284,8 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
         // The terminal shows `nsh/base`'s own switch.
         .when(!is_terminal(), |s| s.child(track))
         .child(choice_label(
-            label_font_size,
+            t,
+            size,
             track_h,
             font_weight(t, LABEL_FONT_WEIGHT),
             move || t.color(LABEL_FOREGROUND),
@@ -326,15 +311,5 @@ pub fn thumb_token(size: Size) -> Token<kind::Length> {
         SWITCH_THUMB_SIZE_SM,
         SWITCH_THUMB_SIZE_MD,
         SWITCH_THUMB_SIZE_LG,
-    )
-}
-
-/// The label text size token of `size` (`switch-label-font-size-<size>`).
-fn label_font_size_token(size: Size) -> Token<kind::Length> {
-    size.pick(
-        SWITCH_LABEL_FONT_SIZE_XS,
-        SWITCH_LABEL_FONT_SIZE_SM,
-        SWITCH_LABEL_FONT_SIZE_MD,
-        SWITCH_LABEL_FONT_SIZE_LG,
     )
 }

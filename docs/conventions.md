@@ -66,12 +66,8 @@ Building them:
   rest); invalid (a `destructive` edge, and the `ring-invalid` ring only while focused); loading (not pressable, not
   dimmed).
 - On a touch screen focus changes only the edge color, without a ring (as iOS's and Android's own controls).
-- A press goes through `foundation`'s `press_scaled(scale)`, the scale the component's number token
-  `<component>-press-scale`: 0.97 for buttons and toggles, 0.9 for small controls such as checkboxes and radios, 1
-  for none; no scale with reduced motion. Color transitions take `duration`.
-- A control's text size is its own token by size, `<component>-font-size-<size>` (a choice control's label:
-  `<component>-label-font-size-<size>`), `font-size-<size>` by default: a theme sets a button's text without
-  changing a field's.
+- A press goes through `foundation`'s `press(scale)`: 0.97 for buttons, 0.9 for small controls such as checkboxes and
+  radios; no scale with reduced motion. Color transitions take `duration`.
 - An endless loop (a skeleton's pulse, a spinner's turn, an indeterminate bar's segment) runs only while something
   can show it: it stops while `foundation`'s `motion::loops_paused()` holds, which is while the app is out of sight
   (`lifecycle()` is `background`: every window minimized, covered or hidden, a hidden browser tab) or while the app

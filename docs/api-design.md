@@ -76,7 +76,7 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
 - **N6. Units**: lengths in points, times in milliseconds, shares as fractions from 0 to 1; one unit per quantity.
   *(naming, "Units"; review)*
 - **N7. Placement.** Which side of something a thing goes on is a `placement` (the component's own) or
-  `<part>Placement` (`indicatorPlacement`), typed by a `Placement` union (NSH's `Placement`: `"top"`, `"bottom"`,
+  `<part>Placement`, typed by a `Placement` union (NSH's `Placement`: `"top"`, `"bottom"`,
   `"left"`, `"right"`, or the component's `<Component>Placement`: `ToastPlacement`'s `"topRight"`); how it lines up
   along that side is `align` (NSH's `Align`). Never `position`, `side`, `anchor` or `location` for it: `position` is
   a `Point`. *(naming, "Sides and runs"; `nsh/base` `Popover::placement` / `align`; test `names_follow_the_rules`,

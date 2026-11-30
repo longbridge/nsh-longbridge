@@ -54,8 +54,8 @@ export function DropdownMenuPage() {
       </Section>
 
       <Section
-        title="The mark at the end"
-        description="With indicatorPlacement set to end, the check or dot sits at the row's end and the start is left to the items' icons: a list of the current choice. The submenu has a width of its own."
+        title="Icons on checkable items"
+        description="Radio and checkbox items take an icon after their dot or check. The submenu has a width of its own."
       >
         <SpeedMenuDemo />
       </Section>
@@ -309,14 +309,13 @@ function ViewMenuDemo() {
   );
 }
 
-/** A choice of one, with icons: the dot at the rows' end. */
+/** A choice of one, with icons after the dots; a wider submenu. */
 function SpeedMenuDemo() {
   const speed = signal("balanced");
   const stream = signal(true);
   return (
     <Demo row label={`Speed: ${speed()} · streaming ${stream() ? "on" : "off"}`}>
       <DropdownMenu
-        indicatorPlacement="end"
         contentClass="w-56"
         trigger={
           <Button variant="outline" iconEnd="chevron-down">

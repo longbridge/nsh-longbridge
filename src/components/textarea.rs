@@ -13,8 +13,8 @@ use super::{
 use crate::{
     foundation::{
         field::{
-            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS,
-            Joined, Kind, field_look,
+            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind,
+            field_look,
         },
         field_ref::FieldRef,
         size::Size,
@@ -29,8 +29,6 @@ tokens! {
     TEXTAREA_MIN_HEIGHT: Length = "textarea-min-height" => |t| t.length(SPACING) * 16.0,
     /// The space above and below the text.
     TEXTAREA_PADDING_Y: Length = "textarea-padding-y" => |t| t.length(SPACING) * 2.0,
-    /// The textarea's corner radius, at every size.
-    TEXTAREA_RADIUS: Length = "textarea-radius" => |t| t.length(INPUT_RADIUS),
 }
 
 /// The props of [`Textarea`].
@@ -320,7 +318,7 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
                     .text_color(move || t.color(INPUT_FOREGROUND));
             }
             let el = el.px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid).rounded(move || t.length(TEXTAREA_RADIUS))
+            field_look(el, t, invalid)
         }
     }
 }

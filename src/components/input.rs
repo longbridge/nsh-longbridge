@@ -22,8 +22,7 @@ use crate::{
             self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
             INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
             INPUT_PADDING_X_LG, INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS_LG, INPUT_RADIUS_MD, INPUT_RADIUS_SM,
-            INPUT_RADIUS_XS, Joined, Kind, field_corners, field_look,
+            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_look,
         },
         field_ref::FieldRef,
         size::{Size, pointer},
@@ -494,7 +493,7 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                     .text_color(move || t.color(INPUT_FOREGROUND));
             }
             let el = el.px(move || t.length(padding_token(size())));
-            field_corners(field_look(el, t, invalid), t, size)
+            field_look(el, t, invalid)
         }
     }
 }
@@ -541,16 +540,6 @@ pub fn height_token(size: Size) -> Token<kind::Length> {
         INPUT_HEIGHT_SM,
         INPUT_HEIGHT_MD,
         INPUT_HEIGHT_LG,
-    )
-}
-
-/// The field's corner radius token at `size` (every field with a size).
-pub fn radius_token(size: Size) -> Token<kind::Length> {
-    size.pick(
-        INPUT_RADIUS_XS,
-        INPUT_RADIUS_SM,
-        INPUT_RADIUS_MD,
-        INPUT_RADIUS_LG,
     )
 }
 

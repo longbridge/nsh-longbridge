@@ -404,8 +404,7 @@ fn tsx_gets_the_host_fields_events() {
     assert!(ts.contains("data: Uint8Array;"), "InputPastedFile");
 }
 
-/// A field with the look, one without, and small and medium ones in a
-/// scope that gives the small size its own corners.
+/// A field with the look and one without.
 #[component]
 fn Looks() -> impl IntoElement {
     view()
@@ -416,12 +415,6 @@ fn Looks() -> impl IntoElement {
             input()
                 .variant(InputVariant::Unstyled)
                 .accessibility_label("Bare"),
-        )
-        .child(
-            theme_scope()
-                .tokens(ScopeTokens::new().set("input-radius-sm", "2px"))
-                .child(input().size(Size::Sm).accessibility_label("Small"))
-                .child(input().accessibility_label("Medium")),
         )
 }
 
@@ -447,13 +440,4 @@ fn an_unstyled_input_draws_no_frame() {
         app.screen().input_text("label:Bare").unwrap(),
         Some("query")
     );
-}
-
-/// Each size has its corners (`input-radius-<size>`), `input-radius` by
-/// default.
-#[test]
-fn a_size_takes_its_own_corners() {
-    let (app, styles) = common::start_styled::<Looks>(true);
-    assert_eq!(common::radius(&app, &styles, "label:Small"), 2.0);
-    assert_eq!(common::radius(&app, &styles, "label:Medium"), 8.0);
 }

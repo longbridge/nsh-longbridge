@@ -117,8 +117,7 @@ Right to left, the whole track is mirrored (`rtl:-scale-x-100`): the thumb rests
 while on.
 
 The label part is `Checkbox`'s: the root is `flex-row items-start`, with `switch-gap` between the track and the label;
-`label` has `min-height` = the track's height and `justify-center`; font size `switch-label-font-size-<size>`
-(`font-size-<size>` by default), weight
+`label` has `min-height` = the track's height and `justify-center`; font size `font-size-<size>`, weight
 `label-font-weight`, color `label-foreground`, line height from foundation's font size → line height. The track is
 `flex-shrink: 0` and takes `Checkbox`'s top margin, so it stays centered on the label's first line. 8 (`space-x-2`) separates a switch and its label.
 
@@ -190,10 +189,6 @@ Values are those of `nsh/base`'s default theme.
 | `switch-thumb-size-lg` | length | `pointer_touch(control-height-lg × 0.5, control-height-touch-lg × 0.5)` | 18 (touch 24) |
 | `switch-radius` | length | `9999` | 9999 |
 | `switch-gap` | length | `spacing × 2` | 8 |
-| `switch-label-font-size-xs` | length | `font-size-xs` | 12 |
-| `switch-label-font-size-sm` | length | `font-size-sm` | 13 |
-| `switch-label-font-size-md` | length | `font-size-md` | 14 |
-| `switch-label-font-size-lg` | length | `font-size-lg` | 14 |
 | `switch` | color | `light_dark(input, input × 80%)` |  |
 | `switch-checked` | color | `primary` |  |
 | `switch-thumb` | color | `light_dark(background, foreground)` |  |

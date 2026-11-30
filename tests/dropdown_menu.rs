@@ -17,9 +17,9 @@ use std::{
 use common::{length, light, radius, start, start_styled};
 use nsh_core::{Checked, MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
-    ButtonVariant, DropdownMenuEvent, IconName, MenuIndicatorPlacement, MenuItemVariant,
-    ScopeTokens, Size, ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item,
-    dropdown_menu_item, dropdown_menu_label, dropdown_menu_radio_group, dropdown_menu_radio_item,
+    ButtonVariant, DropdownMenuEvent, IconName, MenuItemVariant, ScopeTokens, Size,
+    ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item,
+    dropdown_menu_label, dropdown_menu_radio_group, dropdown_menu_radio_item,
     dropdown_menu_separator, dropdown_menu_shortcut, dropdown_menu_sub, dropdown_menu_sub_trigger,
     foundation::{
         menu::{
@@ -837,19 +837,14 @@ fn an_icon_is_4_from_its_label_and_the_end_8() {
     assert_eq!(arrow.size.width.0, 16.0);
 }
 
-/// A menu whose checkable items show their mark at the row's end, with
-/// icons at the start; a submenu with a width of its own; an entrance and
-/// an exit of the app's.
+/// A menu whose checkable items have icons, and a submenu with a width of
+/// its own.
 #[component]
 fn Model() -> impl IntoElement {
     let fast = signal(true);
     let model = signal(Some(SharedString::from("large")));
     view().pt(px(40.0)).pl(px(40.0)).items_start().child(
         dropdown_menu()
-            .indicator_placement(MenuIndicatorPlacement::End)
-            .content_starting_class(Some("translate-x-4".into()))
-            .content_ending_class(Some("".into()))
-            .content_starting_style(|s| s.opacity(0.25))
             .trigger(button().child("Open"))
             .child(dropdown_menu_item().icon(IconName::Settings).child("Plain"))
             .child(
@@ -899,60 +894,7 @@ fn parts(app: &Headless, selector: &str) -> Vec<nsh_core::geometry::Bounds<Point
         .collect()
 }
 
-/// With `indicatorPlacement="end"` a checkable row starts with its icon,
-/// its label where a plain item's is, and ends with the mark's box: after
-/// the shortcut, `menu-item-end-gap` from it, at the row's padding, kept
-/// on unchecked rows so the marks line up. The roles and states stay.
-#[test]
-fn the_indicator_sits_at_the_rows_end_when_the_menu_asks() {
-    let mut app = start::<Model>(true);
-    open(&mut app);
-    let fast = "role:menuitemcheckbox[Fast ⌘F]";
-    let (small, large) = ("role:menuitemradio[Small]", "role:menuitemradio[Large]");
-    let plain = "role:menuitem[Plain]";
-    let label_x = |row: &str, label: &str| {
-        common::bounds(&app, &format!("{row} >> text:{label}"))
-            .origin
-            .x
-            .0
-    };
-    // The labels line up with a plain item's, after the icon.
-    assert_eq!(label_x(fast, "Fast"), label_x(plain, "Plain"));
-    assert_eq!(label_x(small, "Small"), label_x(plain, "Plain"));
-    let row = common::bounds(&app, fast);
-    let first = parts(&app, fast)[0];
-    assert_eq!((first.origin.x - row.origin.x).0, 8.0, "the icon is first");
-    assert_eq!(first.size.width.0, 16.0);
-    // The mark's box is last, a square of the icon's size at the row's
-    // padding, 8 after the shortcut.
-    let end = |b: nsh_core::geometry::Bounds<Points>| (b.origin.x + b.size.width).0;
-    let mark = *parts(&app, fast).last().unwrap();
-    assert_eq!((mark.size.width.0, mark.size.height.0), (16.0, 16.0));
-    assert_eq!(end(row) - end(mark), 8.0);
-    let keys = common::bounds(&app, &format!("{fast} >> text:⌘F"));
-    assert_eq!(mark.origin.x.0 - end(keys), 8.0);
-    // An unchecked row keeps the box: the marks are one column.
-    let unchecked = *parts(&app, small).last().unwrap();
-    let checked = *parts(&app, large).last().unwrap();
-    assert_eq!(unchecked.origin.x, checked.origin.x);
-    assert_eq!(unchecked.origin.x, mark.origin.x);
-    assert_eq!(unchecked.size.width.0, 16.0);
-    let screen = app.screen();
-    assert_eq!(
-        screen.accessibility_state(fast).unwrap().checked,
-        Some(Checked::True)
-    );
-    assert_eq!(
-        screen.accessibility_state(large).unwrap().checked,
-        Some(Checked::True)
-    );
-    assert_eq!(
-        screen.accessibility_state(small).unwrap().checked,
-        Some(Checked::False)
-    );
-}
-
-/// At the start (the default) a checkable item's icon follows its mark.
+/// A checkable item's icon follows its mark.
 #[test]
 fn an_icon_follows_the_indicator_at_the_rows_start() {
     #[component]
@@ -1020,59 +962,4 @@ fn a_submenu_takes_a_width_of_its_own() {
         app.run_for(Duration::from_millis(300)).unwrap();
         assert!(!app.shows("Email"));
     }
-}
-
-/// The app's `contentStartingClass` is the popup's first look in place of
-/// the library's (no zoom, its own slide), `contentStartingStyle` is added
-/// to it (the class slides, the style fades), and an empty
-/// `contentEndingClass` leaves no exit: the popup is gone at once.
-#[test]
-fn the_apps_entrance_and_exit_replace_the_librarys() {
-    let mut app = start::<Model>(true);
-    let firsts = Arc::new(Mutex::new(Vec::<(NodeId, nsh_core::ViewStyle)>::new()));
-    let seen = firsts.clone();
-    app.observe(move |_, batch| {
-        for item in &batch.items {
-            if let MountItem::ViewStyle { id, style } = item {
-                seen.lock().unwrap().push((*id, (**style).clone()));
-            }
-        }
-    });
-    open(&mut app);
-    let popup = popup_of_item(&app, "role:menuitem[Plain]");
-    let first = firsts
-        .lock()
-        .unwrap()
-        .iter()
-        .find(|(id, _)| *id == popup)
-        .map(|(_, s)| s.clone())
-        .expect("the popup's style");
-    assert_eq!(
-        first.opacity, 0.25,
-        "the starting style and the class together: {first:?}"
-    );
-    let sum = |kind: nsh_core::TransformKind| -> f32 {
-        first
-            .transform
-            .ops()
-            .iter()
-            .filter(|op| op.kind == kind)
-            .map(|op| op.value)
-            .sum()
-    };
-    assert_eq!(sum(nsh_core::TransformKind::TranslateX), 16.0);
-    assert_eq!(sum(nsh_core::TransformKind::TranslateY), 0.0);
-    assert!(
-        !first.transform.ops().iter().any(|op| matches!(
-            op.kind,
-            nsh_core::TransformKind::Scale
-                | nsh_core::TransformKind::ScaleX
-                | nsh_core::TransformKind::ScaleY
-        ) && op.value != 1.0),
-        "no zoom: {:?}",
-        first.transform
-    );
-    app.press_key("Escape").unwrap();
-    app.run_for(Duration::from_millis(20)).unwrap();
-    assert!(!app.shows("Plain"), "no exit to wait for");
 }

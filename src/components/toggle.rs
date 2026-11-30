@@ -13,10 +13,10 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press_scaled},
+        press::{BUTTON_SCALE, PressEvent, Reports, press},
         shadow,
         size::{Size, hit_slop},
-        typography::{line_height, medium},
+        typography::{font_size_token, line_height, medium},
     },
     theme::{
         Token, kind,
@@ -25,8 +25,8 @@ use crate::{
             ACCENT, ACCENT_FOREGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
-            FONT_SIZE_LG, FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FOREGROUND, INPUT, MUTED,
-            MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING, RING_INVALID, RING_OPACITY,
+            FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING,
+            RING_INVALID, RING_OPACITY,
         },
         theme,
     },
@@ -52,14 +52,6 @@ tokens! {
     TOGGLE_PADDING_X_MD: Length = "toggle-padding-x-md" => |t| t.length(SPACING) * 2.0,
     /// A large toggle's horizontal padding.
     TOGGLE_PADDING_X_LG: Length = "toggle-padding-x-lg" => |t| t.length(SPACING) * 2.5,
-    /// An extra small toggle's text size.
-    TOGGLE_FONT_SIZE_XS: Length = "toggle-font-size-xs" => |t| t.length(FONT_SIZE_XS),
-    /// A small toggle's text size.
-    TOGGLE_FONT_SIZE_SM: Length = "toggle-font-size-sm" => |t| t.length(FONT_SIZE_SM),
-    /// A medium toggle's text size.
-    TOGGLE_FONT_SIZE_MD: Length = "toggle-font-size-md" => |t| t.length(FONT_SIZE_MD),
-    /// A large toggle's text size.
-    TOGGLE_FONT_SIZE_LG: Length = "toggle-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// The text and icons while off.
     TOGGLE_FOREGROUND: Color = "toggle-foreground" => |t| t.color(FOREGROUND),
     /// The fill under the pointer while off (`default` variant): `muted`
@@ -90,8 +82,6 @@ tokens! {
     TOGGLE_BORDER_INVALID: Color = "toggle-border-invalid" => |t| t.color(DESTRUCTIVE),
     /// The focus ring in an invalid `ToggleGroup`.
     TOGGLE_RING_INVALID: Color = "toggle-ring-invalid" => |t| t.color(RING_INVALID),
-    /// How far it sinks while pressed, as a scale (1: not at all).
-    TOGGLE_PRESS_SCALE: Number = "toggle-press-scale" => |t| t.value(BUTTON_SCALE),
 }
 
 /// A toggle's look.
@@ -360,9 +350,9 @@ pub(crate) fn draw(
                 })
                 .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
                 .active(move |s| {
-                    press_scaled(
+                    press(
                         s.bg(hover_fill).text_color(hover_foreground),
-                        move || t.number(TOGGLE_PRESS_SCALE),
+                        BUTTON_SCALE,
                         move || disabled.get(),
                     )
                 })
@@ -432,15 +422,6 @@ pub fn height_token(size: Size) -> Token<kind::Length> {
         TOGGLE_HEIGHT_SM,
         TOGGLE_HEIGHT_MD,
         TOGGLE_HEIGHT_LG,
-    )
-}
-
-fn font_size_token(size: Size) -> Token<kind::Length> {
-    size.pick(
-        TOGGLE_FONT_SIZE_XS,
-        TOGGLE_FONT_SIZE_SM,
-        TOGGLE_FONT_SIZE_MD,
-        TOGGLE_FONT_SIZE_LG,
     )
 }
 

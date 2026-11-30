@@ -194,7 +194,7 @@ box with buttons under the text. That frame shows the states the field no longer
 `InputGroup` the group draws the frame either way and `variant` changes nothing; reach for the group first when its
 addons fit (it brings the focus ring and the states), and for `unstyled` when the frame is the app's own.
 
-All four sizes; height, text size, horizontal padding and corners change together:
+All four sizes; height, text size and horizontal padding change together:
 
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Horizontal padding | For |
 |---|---|---|---|---|
@@ -208,10 +208,8 @@ gpui-kit's Design Guides). For 36 use `size="lg"`, or `control-height: 36` in th
 Button of the same `size` line up in a row. Text of 16 on touch screens at `md` / `lg` is conventions.md's rule (iOS
 Safari zooms the page into fields with smaller text).
 
-Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. The corners
-of a size are `input-radius-<size>`, each `input-radius` by default: a theme with concentric corners gives the small
-sizes smaller ones (`input-radius-xs: 4px`), and every field of that size follows (a select's, a combobox's and a
-date picker's trigger, an input group and the buttons in it). One line of
+Width: `w-full min-w-0` (fills its parent, shrinks in a flex row); a fixed width goes in `class`. Every size
+uses `input-radius` (Button's step; if P0's Button gives `xs` a smaller radius, Input follows the same rule). One line of
 text is centered vertically in the fixed height, with no line height set.
 
 ## States
@@ -291,10 +289,6 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `input-radius` | length | `radius-md` | 8 |
-| `input-radius-xs` | length | `input-radius` | 8 |
-| `input-radius-sm` | length | `input-radius` | 8 |
-| `input-radius-md` | length | `input-radius` | 8 |
-| `input-radius-lg` | length | `input-radius` | 8 |
 | `input-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
 | `input-height-sm` | length | `pointer_touch(control-height-sm, control-height-touch-sm)` | 28 (touch 36) |
 | `input-height-md` | length | `pointer_touch(control-height-md, control-height-touch-md)` | 32 (touch 40) |
