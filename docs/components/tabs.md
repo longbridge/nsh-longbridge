@@ -73,6 +73,7 @@ say.
 | `value` | `value` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | The selected tab's value (controlled): the app sets it in `onChange` |
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `orientation` | `orientation` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | The list's direction and keys; the layout: the list above the panels (horizontal) or beside them (vertical). Read when made |
+| `semantics` | `semantics` | `"tabs"` \| `"radio"` (`TabsSemantics`) | `"tabs"` | What the list is for screen readers and the keyboard. `radio`: a radio group and its radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Read when made |
 | `children` | `.child(..)` | `TabsList`, `TabsContent`, elements | — | |
 | `class` / `style` | `class` / `style` | | | The root |
 
@@ -214,6 +215,13 @@ The same look on every platform; a phone app that wants the system's segmented c
   not own (Input's G1), so a panel is not named by its tab; give the panel an `accessibilityLabel` when its first
   heading does not name it.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
+- With `semantics="radio"` the same look is drawn on `nsh/base`'s `RadioGroup` and `Radio`: the list is a
+  `radiogroup` named by `accessibilityLabel`, each trigger a `radio`, the selected one checked. The keyboard is the
+  radio group's: one Tab stop at the selected trigger, every arrow moves to the next one and selects it (the list
+  has no orientation for screen readers; there is no Home or End), Space selects the focused one. A trigger's
+  `accessibilityDescription` is not read (`nsh/base`'s `Radio` takes none), and a `TabsContent` has no role: such a
+  list usually has no panels, the page below it showing what `onChange` asks for. Use it for a segmented filter over
+  one list ("All / Open / Closed"); views of a page keep `tabs`.
 
 ## Tokens
 
@@ -360,3 +368,6 @@ tabs()
    tabs is underlined, as most apps do; a column of them reads as a sidebar's section list, which apps mark with the
    row's own fill. An edge bar breaks the trigger's rounded shape and adds a second edge to a column that already
    aligns on its text (gpui-kit's Design Guides, interaction states).
+7. **Radio semantics are a prop of `Tabs`, not another component.** A segmented list that filters what is below it
+   looks like tabs and is a single choice for screen readers. Drawing it with `RadioGroup` would mean drawing the
+   segmented look and its travelling indicator a second time; `semantics="radio"` keeps one look on two roles.

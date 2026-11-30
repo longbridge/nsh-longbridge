@@ -4,7 +4,7 @@
 //! owns the toggle look (the `toggle-*` tokens), which `ToggleGroup`'s
 //! items share. API: `docs/components/toggle.md`.
 
-use nsh_base::toggle as base_toggle;
+use nsh_base::{radio as base_radio, toggle as base_toggle};
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
@@ -137,7 +137,7 @@ pub enum ToggleEvent {
 /// is taller and takes presses up to 44 points around it.
 #[component]
 pub fn Toggle(props: ToggleProps, cx: Scope<ToggleEvent>) -> impl IntoElement {
-    draw(props, None, move |pressed| {
+    draw(props, None, false, move |pressed| {
         cx.emit(ToggleEvent::Change(pressed))
     })
 }
@@ -154,9 +154,12 @@ pub(crate) struct ItemLook {
 
 /// The drawing of a toggle with `props`, alone or as a group's item
 /// (`item`), whose presses report the value they ask for to `on_change`.
+/// `radio`: on `nsh/base`'s `Radio` instead of its `Toggle` (a group's item
+/// that is one of a set for screen readers); it then asks only to be on.
 pub(crate) fn draw(
     props: ToggleProps,
     item: Option<ItemLook>,
+    radio: bool,
     on_change: impl Fn(bool) + 'static,
 ) -> impl IntoElement {
     let t = theme();
@@ -267,79 +270,103 @@ pub(crate) fn draw(
         Some(SharedString::from(class))
     };
 
-    let root = base_toggle()
-        .pressed(pressed)
-        .disabled(disabled)
-        .accessibility_label(props.accessibility_label)
-        .hit_slop(slop)
-        .on_change(move |next: &bool| on_change(*next))
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .gap(move || content_gap(t, size()))
-        .h(height)
-        // A joined item's is its class's.
-        .style_when(move || !joined(), move |s| s.min_w(height))
-        .px(padding_x)
-        .rounded(move || {
-            if joined() {
-                px(0.0)
-            } else {
-                t.length(TOGGLE_RADIUS)
-            }
-        })
-        .border_t(border)
-        .border_b(border)
-        .border_e(border)
-        // The start edge of a joined item is its class's.
-        .style_when(move || !joined(), move |s| s.border_s(border))
-        .border_color(move || t.color(TOGGLE_OUTLINE_BORDER))
-        .bg(rest_fill)
-        .text_color(rest_foreground)
-        .text_size(font_size)
-        .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
-        .whitespace_nowrap()
-        .cursor(Cursor::Default)
-        .inline_style(move || {
-            // A joined row carries the shadow; its items none.
-            let level = if outline() && !joined() {
-                shadow::level(t.number(TOGGLE_OUTLINE_SHADOW))
-            } else {
-                0
-            };
-            shadow::shadow(t, level)
-        })
-        .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
-        .active(move |s| {
-            press(
-                s.bg(hover_fill).text_color(hover_foreground),
-                BUTTON_SCALE,
-                move || disabled.get(),
-            )
-        })
-        .focus_visible(move |s| {
-            let s = focus_ring(s, t, move || t.color(TOGGLE_RING), None);
-            // The edge, where there is one; raised over its neighbors so
-            // the ring is not covered.
-            s.border_color(move || {
-                if outline() {
-                    t.color(TOGGLE_BORDER_FOCUS)
-                } else {
-                    AdaptiveColor::TRANSPARENT
-                }
-            })
-            .z_index(10)
-        })
-        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
-        .app_class(place_class);
-    motion::transition_all(root, t).children_each(props.children, move |child, _| {
-        text("")
-            .app_class(props.label_class)
-            .inline_style(move || Style::from(props.label_style.get()))
-            .child(child)
-    })
+    // The look, on whichever `nsh/base` control the item is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = $root
+                .flex_row()
+                .items_center()
+                .justify_center()
+                .flex_shrink_0()
+                .gap(move || content_gap(t, size()))
+                .h(height)
+                // A joined item's is its class's.
+                .style_when(move || !joined(), move |s| s.min_w(height))
+                .px(padding_x)
+                .rounded(move || {
+                    if joined() {
+                        px(0.0)
+                    } else {
+                        t.length(TOGGLE_RADIUS)
+                    }
+                })
+                .border_t(border)
+                .border_b(border)
+                .border_e(border)
+                // The start edge of a joined item is its class's.
+                .style_when(move || !joined(), move |s| s.border_s(border))
+                .border_color(move || t.color(TOGGLE_OUTLINE_BORDER))
+                .bg(rest_fill)
+                .text_color(rest_foreground)
+                .text_size(font_size)
+                .line_height(move || line_height(font_size()))
+                .font_weight(medium(t))
+                .whitespace_nowrap()
+                .cursor(Cursor::Default)
+                .inline_style(move || {
+                    // A joined row carries the shadow; its items none.
+                    let level = if outline() && !joined() {
+                        shadow::level(t.number(TOGGLE_OUTLINE_SHADOW))
+                    } else {
+                        0
+                    };
+                    shadow::shadow(t, level)
+                })
+                .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
+                .active(move |s| {
+                    press(
+                        s.bg(hover_fill).text_color(hover_foreground),
+                        BUTTON_SCALE,
+                        move || disabled.get(),
+                    )
+                })
+                .focus_visible(move |s| {
+                    let s = focus_ring(s, t, move || t.color(TOGGLE_RING), None);
+                    // The edge, where there is one; raised over its neighbors so
+                    // the ring is not covered.
+                    s.border_color(move || {
+                        if outline() {
+                            t.color(TOGGLE_BORDER_FOCUS)
+                        } else {
+                            AdaptiveColor::TRANSPARENT
+                        }
+                    })
+                    .z_index(10)
+                })
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
+                .app_class(place_class);
+            motion::transition_all(root, t)
+                .children_each(props.children, move |child, _| {
+                    text("")
+                        .app_class(props.label_class)
+                        .inline_style(move || Style::from(props.label_style.get()))
+                        .child(child)
+                })
+                .into_element()
+        }};
+    }
+    if radio {
+        // One of a set for screen readers: `nsh/base`'s radio, which asks
+        // to be checked (a press, an arrow reaching it) and never to be
+        // unchecked.
+        look!(
+            base_radio()
+                .checked(pressed)
+                .disabled(disabled)
+                .accessibility_label(props.accessibility_label)
+                .hit_slop(slop)
+                .on_change(move |_: &bool| on_change(true))
+        )
+    } else {
+        look!(
+            base_toggle()
+                .pressed(pressed)
+                .disabled(disabled)
+                .accessibility_label(props.accessibility_label)
+                .hit_slop(slop)
+                .on_change(move |next: &bool| on_change(*next))
+        )
+    }
 }
 
 /// The height token of `size` (also a lone toggle's least width).
