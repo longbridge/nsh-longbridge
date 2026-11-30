@@ -190,8 +190,9 @@ the requested value. Choosing it closes the menu unless `closeOnSelect={false}`.
 | Item | `value` | `value` | `string` | What choosing it sets the group's value to |
 | Item | `disabled`, `closeOnSelect`, `accessibilityLabel`, `icon`, `iconClass` / `iconStyle`, `indicatorClass` / `indicatorStyle` | | | As the checkbox item's |
 
-Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), when an item other than
-the checked one is chosen. The group provides its value and change through context; each item is `nsh/base`'s
+Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), each time an item is
+chosen, the checked one too (as Radix's `onValueChange`: choosing the current value again is an answer the app may act
+on, a sort applied again). The group provides its value and change through context; each item is `nsh/base`'s
 `MenuItem` with `role="menuitemradio"` and `checked = value == group.value`. A radio item outside a group is drawn
 unchecked and logs a warning in development builds.
 

@@ -209,7 +209,7 @@ fn a_checkbox_item_asks_for_the_other_value() {
 }
 
 #[test]
-fn a_radio_item_reports_its_value_once() {
+fn a_radio_item_reports_its_value_each_time_it_is_chosen() {
     let mut app = start::<Account>(true);
     open(&mut app);
     let screen = app.screen();
@@ -227,12 +227,29 @@ fn a_radio_item_reports_its_value_once() {
             .checked,
         Some(Checked::False)
     );
-    // The checked item reports nothing.
+    // The values reported, in order.
+    let reported = |app: &Headless| -> Vec<String> {
+        let texts = app.screen().texts();
+        let log = texts.iter().find(|t| t.starts_with("log:")).unwrap();
+        log["log:".len()..]
+            .split(',')
+            .filter_map(|e| e.strip_prefix("position:"))
+            .map(String::from)
+            .collect()
+    };
+    // The checked item reports its value too, and closes the menu as any
+    // item does; then another item, then that one again.
     app.press("role:menuitemradio[Bottom]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(reported(&app), ["bottom"]);
+    assert!(!app.shows("Top"), "the menu closed");
     open(&mut app);
     app.press("role:menuitemradio[Top]").unwrap();
-    app.wait_for("text:/position:top/").unwrap();
-    assert!(!app.shows("position:bottom"));
+    app.run_for(Duration::from_millis(300)).unwrap();
+    open(&mut app);
+    app.press("role:menuitemradio[Top]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(reported(&app), ["bottom", "top", "top"]);
 }
 
 #[test]

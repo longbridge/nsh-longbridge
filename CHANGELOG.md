@@ -48,6 +48,12 @@ Migration:
   `DialogClose`, `onFocus` and `onBlur`.
 - `DropdownMenuItem`: `role`.
 
+### Fixed
+
+- `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
+  chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
+  one, so an app could not act on the current value chosen again.
+
 ### Removed before any release
 
 These were added in this unreleased cycle and never shipped (the library has had no release yet), so taking them
