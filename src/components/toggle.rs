@@ -4,7 +4,7 @@
 //! owns the toggle look (the `toggle-*` tokens), which `ToggleGroup`'s
 //! items share. API: `docs/components/toggle.md`.
 
-use nsh_base::toggle as base_toggle;
+use nsh_base::{radio as base_radio, toggle as base_toggle};
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
@@ -13,10 +13,10 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, press},
+        press::{BUTTON_SCALE, PressEvent, Reports, press_scaled},
         shadow,
         size::{Size, hit_slop},
-        typography::{font_size_token, line_height, medium},
+        typography::{line_height, medium},
     },
     theme::{
         Token, kind,
@@ -24,8 +24,9 @@ use crate::{
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_LG,
+            FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND,
+            OPACITY_DISABLED, RADIUS_MD, RING, RING_OPACITY,
         },
         theme,
     },
@@ -51,6 +52,14 @@ tokens! {
     TOGGLE_PADDING_X_MD: Length = "toggle-padding-x-md" => |t| t.length(SPACING) * 2.0,
     /// A large toggle's horizontal padding.
     TOGGLE_PADDING_X_LG: Length = "toggle-padding-x-lg" => |t| t.length(SPACING) * 2.5,
+    /// An extra small toggle's text size.
+    TOGGLE_FONT_SIZE_XS: Length = "toggle-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A small toggle's text size.
+    TOGGLE_FONT_SIZE_SM: Length = "toggle-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A medium toggle's text size.
+    TOGGLE_FONT_SIZE_MD: Length = "toggle-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A large toggle's text size.
+    TOGGLE_FONT_SIZE_LG: Length = "toggle-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// The text and icons while off.
     TOGGLE_FOREGROUND: Color = "toggle-foreground" => |t| t.color(FOREGROUND),
     /// The fill under the pointer while off (`default` variant): `muted`
@@ -76,6 +85,8 @@ tokens! {
     TOGGLE_BORDER_FOCUS: Color = "toggle-border-focus" => |t| t.color(RING),
     /// The focus ring.
     TOGGLE_RING: Color = "toggle-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
+    /// How far it sinks while pressed, as a scale (1: not at all).
+    TOGGLE_PRESS_SCALE: Number = "toggle-press-scale" => |t| t.value(BUTTON_SCALE),
 }
 
 /// A toggle's look.
@@ -128,6 +139,15 @@ pub enum ToggleEvent {
     /// for, the opposite of `pressed`.
     #[args(pressed)]
     Change(bool),
+    /// It was pressed, after each `Change`: where, with which modifier
+    /// keys, how many clicks and by which pointer (`null` from the
+    /// keyboard).
+    #[args(event)]
+    Press(PressEvent),
+    /// It took the keyboard focus (Tab, or an arrow in its group).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
 }
 
 /// A toggle: a button that is on or off (bold, a favorite, a view option),
@@ -137,7 +157,17 @@ pub enum ToggleEvent {
 /// is taller and takes presses up to 44 points around it.
 #[component]
 pub fn Toggle(props: ToggleProps, cx: Scope<ToggleEvent>) -> impl IntoElement {
-    draw(props, None, move |pressed| {
+    let reports = Reports::new(
+        move |e| cx.emit(ToggleEvent::Press(e)),
+        move |focused| {
+            cx.emit(if focused {
+                ToggleEvent::Focus
+            } else {
+                ToggleEvent::Blur
+            })
+        },
+    );
+    draw(props, None, false, reports, move |pressed| {
         cx.emit(ToggleEvent::Change(pressed))
     })
 }
@@ -153,10 +183,15 @@ pub(crate) struct ItemLook {
 }
 
 /// The drawing of a toggle with `props`, alone or as a group's item
-/// (`item`), whose presses report the value they ask for to `on_change`.
+/// (`item`), whose presses report the value they ask for to `on_change`,
+/// then the press to `reports`. `radio`: on `nsh/base`'s `Radio` instead
+/// of its `Toggle` (a group's item that is one of a set for screen
+/// readers); it then asks only to be on.
 pub(crate) fn draw(
     props: ToggleProps,
     item: Option<ItemLook>,
+    radio: bool,
+    reports: Reports,
     on_change: impl Fn(bool) + 'static,
 ) -> impl IntoElement {
     let t = theme();
@@ -267,79 +302,104 @@ pub(crate) fn draw(
         Some(SharedString::from(class))
     };
 
-    let root = base_toggle()
-        .pressed(pressed)
-        .disabled(disabled)
-        .accessibility_label(props.accessibility_label)
-        .hit_slop(slop)
-        .on_change(move |next: &bool| on_change(*next))
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .gap(move || content_gap(t, size()))
-        .h(height)
-        // A joined item's is its class's.
-        .style_when(move || !joined(), move |s| s.min_w(height))
-        .px(padding_x)
-        .rounded(move || {
-            if joined() {
-                px(0.0)
-            } else {
-                t.length(TOGGLE_RADIUS)
-            }
-        })
-        .border_t(border)
-        .border_b(border)
-        .border_e(border)
-        // The start edge of a joined item is its class's.
-        .style_when(move || !joined(), move |s| s.border_s(border))
-        .border_color(move || t.color(TOGGLE_OUTLINE_BORDER))
-        .bg(rest_fill)
-        .text_color(rest_foreground)
-        .text_size(font_size)
-        .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
-        .whitespace_nowrap()
-        .cursor(Cursor::Default)
-        .inline_style(move || {
-            // A joined row carries the shadow; its items none.
-            let level = if outline() && !joined() {
-                shadow::level(t.number(TOGGLE_OUTLINE_SHADOW))
-            } else {
-                0
-            };
-            shadow::shadow(t, level)
-        })
-        .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
-        .active(move |s| {
-            press(
-                s.bg(hover_fill).text_color(hover_foreground),
-                BUTTON_SCALE,
-                move || disabled.get(),
-            )
-        })
-        .focus_visible(move |s| {
-            let s = focus_ring(s, t, move || t.color(TOGGLE_RING), None);
-            // The edge, where there is one; raised over its neighbors so
-            // the ring is not covered.
-            s.border_color(move || {
-                if outline() {
-                    t.color(TOGGLE_BORDER_FOCUS)
-                } else {
-                    AdaptiveColor::TRANSPARENT
-                }
-            })
-            .z_index(10)
-        })
-        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
-        .app_class(place_class);
-    motion::transition_all(root, t).children_each(props.children, move |child, _| {
-        text("")
-            .app_class(props.label_class)
-            .inline_style(move || Style::from(props.label_style.get()))
-            .child(child)
-    })
+    // The look, on whichever `nsh/base` control the item is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = $root
+                .flex_row()
+                .items_center()
+                .justify_center()
+                .flex_shrink_0()
+                .gap(move || content_gap(t, size()))
+                .h(height)
+                // A joined item's is its class's.
+                .style_when(move || !joined(), move |s| s.min_w(height))
+                .px(padding_x)
+                .rounded(move || {
+                    if joined() {
+                        px(0.0)
+                    } else {
+                        t.length(TOGGLE_RADIUS)
+                    }
+                })
+                .border_t(border)
+                .border_b(border)
+                .border_e(border)
+                // The start edge of a joined item is its class's.
+                .style_when(move || !joined(), move |s| s.border_s(border))
+                .border_color(move || t.color(TOGGLE_OUTLINE_BORDER))
+                .bg(rest_fill)
+                .text_color(rest_foreground)
+                .text_size(font_size)
+                .line_height(move || line_height(font_size()))
+                .font_weight(medium(t))
+                .whitespace_nowrap()
+                .cursor(Cursor::Default)
+                .inline_style(move || {
+                    // A joined row carries the shadow; its items none.
+                    let level = if outline() && !joined() {
+                        shadow::level(t.number(TOGGLE_OUTLINE_SHADOW))
+                    } else {
+                        0
+                    };
+                    shadow::shadow(t, level)
+                })
+                .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
+                .active(move |s| {
+                    press_scaled(
+                        s.bg(hover_fill).text_color(hover_foreground),
+                        move || t.number(TOGGLE_PRESS_SCALE),
+                        move || disabled.get(),
+                    )
+                })
+                .focus_visible(move |s| {
+                    let s = focus_ring(s, t, move || t.color(TOGGLE_RING), None);
+                    // The edge, where there is one; raised over its neighbors so
+                    // the ring is not covered.
+                    s.border_color(move || {
+                        if outline() {
+                            t.color(TOGGLE_BORDER_FOCUS)
+                        } else {
+                            AdaptiveColor::TRANSPARENT
+                        }
+                    })
+                    .z_index(10)
+                })
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
+                .app_class(place_class);
+            let root = reports.listen(root, || false);
+            motion::transition_all(root, t)
+                .children_each(props.children, move |child, _| {
+                    text("")
+                        .app_class(props.label_class)
+                        .inline_style(move || Style::from(props.label_style.get()))
+                        .child(child)
+                })
+                .into_element()
+        }};
+    }
+    if radio {
+        // One of a set for screen readers: `nsh/base`'s radio, which asks
+        // to be checked (a press, an arrow reaching it) and never to be
+        // unchecked.
+        look!(
+            base_radio()
+                .checked(pressed)
+                .disabled(disabled)
+                .accessibility_label(props.accessibility_label)
+                .hit_slop(slop)
+                .on_change(move |_: &bool| on_change(true))
+        )
+    } else {
+        look!(
+            base_toggle()
+                .pressed(pressed)
+                .disabled(disabled)
+                .accessibility_label(props.accessibility_label)
+                .hit_slop(slop)
+                .on_change(move |next: &bool| on_change(*next))
+        )
+    }
 }
 
 /// The height token of `size` (also a lone toggle's least width).
@@ -349,6 +409,15 @@ pub fn height_token(size: Size) -> Token<kind::Length> {
         TOGGLE_HEIGHT_SM,
         TOGGLE_HEIGHT_MD,
         TOGGLE_HEIGHT_LG,
+    )
+}
+
+fn font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        TOGGLE_FONT_SIZE_XS,
+        TOGGLE_FONT_SIZE_SM,
+        TOGGLE_FONT_SIZE_MD,
+        TOGGLE_FONT_SIZE_LG,
     )
 }
 

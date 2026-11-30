@@ -7,7 +7,10 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use nsh_base::{tab as base_tab, tabs as base_tabs, terminal::is_terminal};
+use nsh_base::{
+    radio as base_radio, radio_group as base_radio_group, tab as base_tab, tabs as base_tabs,
+    terminal::is_terminal,
+};
 use nsh_core::{
     element::{LayoutTransition, Spring, Style, TextPartStyle},
     geometry::Axis,
@@ -19,9 +22,11 @@ use crate::{
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
-        motion, shadow,
+        motion,
+        press::{PressEvent, Reports},
+        shadow,
         size::Size,
-        typography::{font_size_token, line_height, medium},
+        typography::{line_height, medium},
     },
     theme::{
         TRANSPARENT, Token, kind,
@@ -29,8 +34,9 @@ use crate::{
         semantic::{
             ACCENT, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RING, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_LG,
+            FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND,
+            OPACITY_DISABLED, RADIUS_LG, RING, RING_OPACITY,
         },
         theme,
     },
@@ -61,6 +67,14 @@ tokens! {
     TABS_TRIGGER_RADIUS: Length = "tabs-trigger-radius" => |t| t.length(TABS_LIST_RADIUS) - t.length(TABS_LIST_PADDING),
     /// A trigger's horizontal padding (`px-2`).
     TABS_TRIGGER_PADDING_X: Length = "tabs-trigger-padding-x" => |t| t.length(SPACING) * 2.0,
+    /// A trigger's text size in an extra small list.
+    TABS_TRIGGER_FONT_SIZE_XS: Length = "tabs-trigger-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A trigger's text size in a small list.
+    TABS_TRIGGER_FONT_SIZE_SM: Length = "tabs-trigger-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A trigger's text size in a medium list.
+    TABS_TRIGGER_FONT_SIZE_MD: Length = "tabs-trigger-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A trigger's text size in a large list.
+    TABS_TRIGGER_FONT_SIZE_LG: Length = "tabs-trigger-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// A trigger's text and icon at rest: `foreground` at 60 %,
     /// `muted-foreground` in the dark.
     TABS_TRIGGER_FOREGROUND: Color = "tabs-trigger-foreground" => |t| t.light_dark(t.color(FOREGROUND).opacity(0.6), t.color(MUTED_FOREGROUND)),
@@ -113,6 +127,9 @@ struct TabsContext {
     /// The root's own value, while uncontrolled.
     own: Signal<Option<SharedString>>,
     orientation: Axis,
+    /// A list is a radio group (`role="radiogroup"`): the panels are no
+    /// tab panels.
+    radio: Signal<bool>,
     cx: Scope<TabsEvent>,
 }
 
@@ -132,6 +149,8 @@ impl TabsContext {
 struct ListContext {
     variant: Prop<TabsVariant>,
     size: Prop<Size>,
+    /// The list is a radio group: its triggers are radios.
+    radio: bool,
     /// The selected trigger, which the list's indicator follows.
     active: Signal<Option<ActiveTab>>,
 }
@@ -194,6 +213,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         value,
         own,
         orientation,
+        radio: signal(false),
         cx,
     });
     view()
@@ -216,6 +236,13 @@ pub struct TabsListProps {
     pub size: Prop<Size>,
     /// What screen readers call the list ("Sections").
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The list's role for screen readers, left out a tab list.
+    /// `"radiogroup"` makes it a radio group and its triggers radios (the
+    /// selected one checked; the arrows select), for a list that filters
+    /// or sets what is on the page rather than switching panels; the
+    /// `TabsContent` panels are then no tab panels. Other roles are not
+    /// taken. Read when made.
+    pub role: Prop<Option<AccessibilityRole>>,
     /// The `TabsTrigger`s, or views around them.
     pub children: Prop<Children>,
 }
@@ -230,55 +257,78 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let orientation = tabs.map_or(Axis::Horizontal, |c| c.orientation);
     let horizontal = orientation == Axis::Horizontal;
     let active = signal_with(None, SignalEquals::Never);
+    let role = props.role.get_untracked();
+    let radio = role == Some(AccessibilityRole::Radiogroup);
+    if radio && let Some(c) = tabs {
+        c.radio.set(true);
+    }
     provide_context(ListContext {
         variant: props.variant,
         size: props.size,
+        radio,
         active,
     });
     let line = move || props.variant.get() == TabsVariant::Line;
-    let root = base_tabs()
-        .orientation(Some(orientation))
-        .accessibility_label(props.accessibility_label);
-    if is_terminal() {
-        // `nsh/base`'s terminal tab bar.
-        return root.child(props.children);
+    // The look, on whichever `nsh/base` list it is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = $root;
+            if is_terminal() {
+                // `nsh/base`'s terminal look.
+                return root.child(props.children).into_element();
+            }
+            root.flex_shrink_0()
+                // `w-fit` (and `h-fit` beside vertical panels): as long as
+                // its triggers where the root stretches its children, while a row's
+                // `items-center` still centers it (an `align-self` would override
+                // the row's alignment). The app's class goes over it.
+                .app_class(Some(SharedString::from(if horizontal {
+                    "w-fit"
+                } else {
+                    "w-fit h-fit"
+                })))
+                .when(horizontal, |v| {
+                    v.flex_row()
+                        .items_center()
+                        .justify_center()
+                        .h(move || t.length(list_height_token(props.size.get())))
+                })
+                .when(!horizontal, |v| v.flex_col().items_stretch())
+                .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
+                .p(move || t.length(TABS_LIST_PADDING))
+                .rounded(move || {
+                    if line() {
+                        px(0.0)
+                    } else {
+                        t.length(TABS_LIST_RADIUS)
+                    }
+                })
+                .bg(move || {
+                    if line() {
+                        AdaptiveColor::TRANSPARENT
+                    } else {
+                        t.color(TABS_LIST)
+                    }
+                })
+                // Behind the triggers: drawn before them.
+                .child(indicator(t, active, props.variant, props.size, horizontal))
+                .child(props.children)
+                .into_element()
+        }};
     }
-    root.flex_shrink_0()
-        // `w-fit` (and `h-fit` beside vertical panels): as long as
-        // its triggers where the root stretches its children, while a row's
-        // `items-center` still centers it (an `align-self` would override
-        // the row's alignment). The app's class goes over it.
-        .app_class(Some(SharedString::from(if horizontal {
-            "w-fit"
-        } else {
-            "w-fit h-fit"
-        })))
-        .when(horizontal, |v| {
-            v.flex_row()
-                .items_center()
-                .justify_center()
-                .h(move || t.length(list_height_token(props.size.get())))
-        })
-        .when(!horizontal, |v| v.flex_col().items_stretch())
-        .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
-        .p(move || t.length(TABS_LIST_PADDING))
-        .rounded(move || {
-            if line() {
-                px(0.0)
-            } else {
-                t.length(TABS_LIST_RADIUS)
-            }
-        })
-        .bg(move || {
-            if line() {
-                AdaptiveColor::TRANSPARENT
-            } else {
-                t.color(TABS_LIST)
-            }
-        })
-        // Behind the triggers: drawn before them.
-        .child(indicator(t, active, props.variant, props.size, horizontal))
-        .child(props.children)
+    if radio {
+        look!(base_radio_group().accessibility_label(props.accessibility_label))
+    } else {
+        if role.is_some_and(|r| r != AccessibilityRole::Tablist) {
+            #[cfg(debug_assertions)]
+            log::warn!("a `TabsList` is a tab list or a radio group: its `role` is ignored");
+        }
+        look!(
+            base_tabs()
+                .orientation(Some(orientation))
+                .accessibility_label(props.accessibility_label)
+        )
+    }
 }
 
 /// The view that marks the selected trigger, behind the triggers: the
@@ -399,6 +449,10 @@ pub struct TabsTriggerProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about the tab, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
+    /// How far outside its bounds presses still count (none by default:
+    /// the triggers of a list touch).
+    #[prop(default)]
+    pub hit_slop: Prop<EdgeInsets>,
     /// Tailwind classes of the label: the part each child sits in (a
     /// string child's text takes its text classes).
     pub label_class: Prop<Option<SharedString>>,
@@ -414,11 +468,26 @@ pub struct TabsTriggerProps {
     pub children: Prop<Children>,
 }
 
+/// The events of a [`TabsTrigger`]. Selecting is the root's `onChange`.
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TabsTriggerEvent {
+    /// It was pressed (never while `disabled`), selected already or not:
+    /// after the root's `onChange`, if the press selected it; not when the
+    /// arrows reach it. Where, with which modifier keys, how many clicks
+    /// and by which pointer (`null` from the keyboard).
+    #[args(event)]
+    Press(PressEvent),
+    /// It took the keyboard focus (Tab, or an arrow in its list).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
+}
+
 /// One tab of a [`TabsList`]: a press (or the arrows reaching it) selects
 /// it. The selected one is raised on the list (`default`) or underlined
 /// (`line`). Outside a `Tabs` it is never selected.
 #[component]
-pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl IntoElement {
     provide_text_color();
     let t = theme();
     let tabs = use_context::<TabsContext>();
@@ -481,77 +550,115 @@ pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoEle
         });
     }
 
-    let root = base_tab()
-        .selected(selected)
-        .disabled(props.disabled)
-        .accessibility_label(props.accessibility_label)
-        .accessibility_description(props.accessibility_description)
-        .on_press(move || {
-            if let Some(c) = tabs
-                && !props.disabled.get_untracked()
-            {
-                c.select(props.value.get_untracked());
-            }
-        });
-    if is_terminal() {
-        return root.children_each(props.children, |child, _| text("").child(child));
-    }
-    let root = root
-        .element_ref(&target)
-        .flex_row()
-        .items_center()
-        // Grows from its content (`flex: 1 1 auto`): a plain `flex-1` relies
-        // on a flex item's content minimum (`min-width: auto`), which NSH
-        // does not apply, so from 0 a long label would get less than its
-        // width in a list as wide as its triggers.
-        .when(horizontal, |v| v.flex_auto().justify_center())
-        .when(!horizontal, |v| v.justify_start())
-        .gap(move || content_gap(t, size()))
-        .h(height)
-        .px(move || t.length(TABS_TRIGGER_PADDING_X))
-        .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
-        // An edge of no color, for the focus ring's: the selected look is
-        // the list's indicator, behind the trigger.
-        .border(move || t.length(BORDER_WIDTH))
-        .border_color(AdaptiveColor::TRANSPARENT)
-        .text_color(foreground)
-        .text_size(font_size)
-        .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
-        .whitespace_nowrap()
-        .hover(move |s| {
-            s.text_color(move || {
-                if disabled() || selected() {
-                    foreground()
-                } else {
-                    t.color(TABS_TRIGGER_HOVER_FOREGROUND)
-                }
+    let select = move || {
+        if let Some(c) = tabs
+            && !props.disabled.get_untracked()
+        {
+            c.select(props.value.get_untracked());
+        }
+    };
+    // A press (not the arrows) reaches `onPress`, with its data, after the
+    // selection (`foundation::press`).
+    let reports = Reports::new(
+        move |e| cx.emit(TabsTriggerEvent::Press(e)),
+        move |focused| {
+            cx.emit(if focused {
+                TabsTriggerEvent::Focus
+            } else {
+                TabsTriggerEvent::Blur
             })
-        })
-        .focus_visible(move |s| {
-            focus_ring(
-                s,
-                t,
-                move || t.color(TABS_TRIGGER_RING),
-                Some(TABS_TRIGGER_BORDER_FOCUS),
-            )
-        })
-        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
-    let root = motion::transition_all(root, t).cursor(Cursor::Default);
+        },
+    );
+    // The look, on whichever `nsh/base` control the trigger is.
+    macro_rules! look {
+        ($root:expr) => {{
+            let root = reports.listen($root, move || props.disabled.get_untracked());
+            if is_terminal() {
+                return root
+                    .children_each(props.children, |child, _| text("").child(child))
+                    .into_element();
+            }
+            let root = root
+                .element_ref(&target)
+                .flex_row()
+                .items_center()
+                // Grows from its content (`flex: 1 1 auto`): a plain `flex-1` relies
+                // on a flex item's content minimum (`min-width: auto`), which NSH
+                // does not apply, so from 0 a long label would get less than its
+                // width in a list as wide as its triggers.
+                .when(horizontal, |v| v.flex_auto().justify_center())
+                .when(!horizontal, |v| v.justify_start())
+                .gap(move || content_gap(t, size()))
+                .h(height)
+                .px(move || t.length(TABS_TRIGGER_PADDING_X))
+                .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                // An edge of no color, for the focus ring's: the selected look is
+                // the list's indicator, behind the trigger.
+                .border(move || t.length(BORDER_WIDTH))
+                .border_color(AdaptiveColor::TRANSPARENT)
+                .text_color(foreground)
+                .text_size(font_size)
+                .line_height(move || line_height(font_size()))
+                .font_weight(medium(t))
+                .whitespace_nowrap()
+                .hover(move |s| {
+                    s.text_color(move || {
+                        if disabled() || selected() {
+                            foreground()
+                        } else {
+                            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
+                        }
+                    })
+                })
+                .focus_visible(move |s| {
+                    focus_ring(
+                        s,
+                        t,
+                        move || t.color(TABS_TRIGGER_RING),
+                        Some(TABS_TRIGGER_BORDER_FOCUS),
+                    )
+                })
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
+            let root = motion::transition_all(root, t).cursor(Cursor::Default);
 
-    root.child(dynamic(move || {
-        props.icon.get().map(|name| {
-            icon_view(t, move || name, icon_side)
-                .app_class(props.icon_class)
-                .inline_style(move || props.icon_style.get())
-        })
-    }))
-    .children_each(props.children, move |child, _| {
-        text("")
-            .app_class(props.label_class)
-            .inline_style(move || Style::from(props.label_style.get()))
-            .child(child)
-    })
+            root.child(dynamic(move || {
+                props.icon.get().map(|name| {
+                    icon_view(t, move || name, icon_side)
+                        .app_class(props.icon_class)
+                        .inline_style(move || props.icon_style.get())
+                })
+            }))
+            .children_each(props.children, move |child, _| {
+                text("")
+                    .app_class(props.label_class)
+                    .inline_style(move || Style::from(props.label_style.get()))
+                    .child(child)
+            })
+            .into_element()
+        }};
+    }
+    if list.is_some_and(|l| l.radio) {
+        // One of a set for screen readers: `nsh/base`'s radio, which asks
+        // to be checked on a press and when an arrow reaches it.
+        look!(
+            base_radio()
+                .checked(selected)
+                .disabled(props.disabled)
+                .accessibility_label(props.accessibility_label)
+                .hit_slop(props.hit_slop)
+                .on_change(move |_: &bool| select())
+        )
+    } else {
+        look!(
+            base_tab()
+                .selected(selected)
+                .disabled(props.disabled)
+                .accessibility_label(props.accessibility_label)
+                .accessibility_description(props.accessibility_description)
+                .hit_slop(props.hit_slop)
+                .on_press(select)
+        )
+    }
 }
 
 /// The props of [`TabsContent`].
@@ -579,8 +686,16 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
     let selected = computed(move || {
         tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())))
     });
+    // Beside a radio group it is no tab's panel.
+    let radio = move || tabs.is_some_and(|c| c.radio.get());
     view()
-        .role(AccessibilityRole::TabPanel)
+        .role(move || {
+            if radio() {
+                AccessibilityRole::None
+            } else {
+                AccessibilityRole::TabPanel
+            }
+        })
         .optional_label(props.accessibility_label)
         .flex_1()
         .flex_col()
@@ -595,5 +710,16 @@ pub fn list_height_token(size: Size) -> Token<kind::Length> {
         TABS_LIST_HEIGHT_SM,
         TABS_LIST_HEIGHT_MD,
         TABS_LIST_HEIGHT_LG,
+    )
+}
+
+/// The text size token of a trigger in a list of `size`
+/// (`tabs-trigger-font-size-<size>`).
+fn font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        TABS_TRIGGER_FONT_SIZE_XS,
+        TABS_TRIGGER_FONT_SIZE_SM,
+        TABS_TRIGGER_FONT_SIZE_MD,
+        TABS_TRIGGER_FONT_SIZE_LG,
     )
 }

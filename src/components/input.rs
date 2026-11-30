@@ -22,7 +22,8 @@ use crate::{
             self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
             INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
             INPUT_PADDING_X_LG, INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_look,
+            INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS_LG, INPUT_RADIUS_MD, INPUT_RADIUS_SM,
+            INPUT_RADIUS_XS, Joined, Kind, field_corners, field_look,
         },
         field_ref::FieldRef,
         size::{Size, pointer},
@@ -173,6 +174,18 @@ pub(crate) fn pass_host_events(
         })
 }
 
+/// Who draws a field's frame (`Input`'s and `Textarea`'s `variant`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
+pub enum InputVariant {
+    /// The field look: edge, fill, shadow, corners, focus ring.
+    #[default]
+    Default,
+    /// No frame of its own (no edge, fill, shadow, corners, padding or
+    /// focus ring, no invalid or disabled look): what is around the field
+    /// draws it. The behavior, the text and the height stay.
+    Unstyled,
+}
+
 /// The props of [`Input`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct InputProps {
@@ -189,6 +202,11 @@ pub struct InputProps {
     /// together. Inside an `InputGroup`, the group's size is taken instead.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// `unstyled` leaves the frame to what is around the field (a search
+    /// bar, a command palette's row), which then shows the focus too.
+    /// Read when the field is made; nothing inside an `InputGroup`.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// No editing and no focus, out of the Tab order, at half opacity. Or'ed
     /// with an enclosing `Field`'s or `FieldSet`'s. Inside an `InputGroup`,
     /// the whole group dims and its buttons are disabled too.
@@ -452,9 +470,15 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 // Beside a label in a horizontal field: an equal share of
                 // the row.
                 .style_when(move || joined.in_row(), |s| s.flex_1())
-                .h(height)
-                .px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid)
+                .h(height);
+            if props.variant.get_untracked() == InputVariant::Unstyled {
+                // The frame is drawn around it: only its text is its own.
+                return el
+                    .bg(AdaptiveColor::TRANSPARENT)
+                    .text_color(move || t.color(INPUT_FOREGROUND));
+            }
+            let el = el.px(move || t.length(padding_token(size())));
+            field_corners(field_look(el, t, invalid), t, size)
         }
     }
 }
@@ -501,6 +525,16 @@ pub fn height_token(size: Size) -> Token<kind::Length> {
         INPUT_HEIGHT_SM,
         INPUT_HEIGHT_MD,
         INPUT_HEIGHT_LG,
+    )
+}
+
+/// The field's corner radius token at `size` (every field with a size).
+pub fn radius_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        INPUT_RADIUS_XS,
+        INPUT_RADIUS_SM,
+        INPUT_RADIUS_MD,
+        INPUT_RADIUS_LG,
     )
 }
 

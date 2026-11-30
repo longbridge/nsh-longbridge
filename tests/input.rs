@@ -4,11 +4,13 @@
 //! invalid states, what screen readers get, pointer and touch sizes, and a
 //! scope's tokens reaching its look.
 
+mod common;
+
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    InputApi, InputEvent, InputPasteEvent, ScopeTokens, Size, components::input::font_size_token,
-    input, theme::resolve_number_in, theme_scope,
+    InputApi, InputEvent, InputPasteEvent, InputVariant, ScopeTokens, Size,
+    components::input::font_size_token, input, theme::resolve_number_in, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -347,4 +349,58 @@ fn tsx_gets_the_host_fields_events() {
         "InputPasteEvent"
     );
     assert!(ts.contains("data: Uint8Array;"), "InputPastedFile");
+}
+
+/// A field with the look, one without, and small and medium ones in a
+/// scope that gives the small size its own corners.
+#[component]
+fn Looks() -> impl IntoElement {
+    view()
+        .w(px(300.0))
+        .gap(px(8.0))
+        .child(input().accessibility_label("Framed"))
+        .child(
+            input()
+                .variant(InputVariant::Unstyled)
+                .accessibility_label("Bare"),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-radius-sm", "2px"))
+                .child(input().size(Size::Sm).accessibility_label("Small"))
+                .child(input().accessibility_label("Medium")),
+        )
+}
+
+/// An unstyled field leaves its frame to what is around it: no fill, no
+/// corners, no padding; it keeps its height and takes text.
+#[test]
+fn an_unstyled_input_draws_no_frame() {
+    let (mut app, styles) = common::start_styled::<Looks>(true);
+    let framed = common::style(&app, &styles, "label:Framed");
+    assert_eq!(framed.border_radius.0, 8.0);
+    // Nothing of a frame reaches the host: no style at all, or one
+    // without corners and edges.
+    let bare = app.screen().id("label:Bare").unwrap();
+    let bare = styles.lock().unwrap().get(&bare).cloned();
+    assert!(
+        bare.is_none_or(|s| s.border_radius.0 == 0.0 && s.borders != framed.borders),
+        "an unstyled field has no edge and no corners"
+    );
+    assert_eq!(common::fill(&app, "label:Bare"), None);
+    assert_eq!(common::size(&app, "label:Bare"), (300.0, 32.0));
+    app.type_text("label:Bare", "query").unwrap();
+    assert_eq!(
+        app.screen().input_text("label:Bare").unwrap(),
+        Some("query")
+    );
+}
+
+/// Each size has its corners (`input-radius-<size>`), `input-radius` by
+/// default.
+#[test]
+fn a_size_takes_its_own_corners() {
+    let (app, styles) = common::start_styled::<Looks>(true);
+    assert_eq!(common::radius(&app, &styles, "label:Small"), 2.0);
+    assert_eq!(common::radius(&app, &styles, "label:Medium"), 8.0);
 }

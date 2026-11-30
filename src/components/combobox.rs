@@ -444,7 +444,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         });
     // The field look, its focus while the input inside has it: the edge,
     // and the ring only while the list is closed (`popup_field_focus`).
-    root = field_rest(root, t, invalid)
+    root = crate::foundation::field::field_corners(field_rest(root, t, invalid), t, size)
         .focus_within(move |s| popup_field_focus(s, t, invalid, is_open));
     root = crate::foundation::motion::transition_all(root, t);
     if props.show_trigger.get_untracked() {
@@ -697,7 +697,7 @@ fn chip_row(
                     .h(chip_height)
                     .ps(gap)
                     // Concentric with the field's corners, as its buttons are.
-                    .rounded(move || field_button_radius(t))
+                    .rounded(move || field_button_radius(t, props.size.get()))
                     .bg(move || t.color(COMBOBOX_CHIP))
                     .app_class(props.chip_class)
                     .inline_style(move || props.chip_style.get())

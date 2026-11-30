@@ -33,7 +33,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, press},
+        press::{BUTTON_SCALE, PressEvent, Reports, press},
         size::Size,
         typography::{self, line_height, medium},
     },
@@ -231,7 +231,10 @@ pub fn InputGroup(props: InputGroupProps, _cx: Scope<NoEvent>) -> impl IntoEleme
                 1.0
             }
         });
-    let el = field_rest(el, t, invalid).style_when(focused, move |s| field_focus(s, t, invalid));
+    let el = crate::foundation::field::field_corners(field_rest(el, t, invalid), t, move || {
+        group.size()
+    })
+    .style_when(focused, move |s| field_focus(s, t, invalid));
     motion::transition_all(el, t).child(props.children)
 }
 
@@ -396,7 +399,7 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
                 t.length(SPACING) * size.get().pick(1.5, 1.5, 2.0, 2.0)
             }
         })
-        .rounded(move || field_button_radius(t))
+        .rounded(move || field_button_radius(t, size.get()))
         .border(move || {
             if variant.get() == ButtonVariant::Outline {
                 t.length(BORDER_WIDTH)
@@ -490,8 +493,11 @@ pub struct InputGroupButtonProps {
 /// The events of an [`InputGroupButton`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum InputGroupButtonEvent {
-    /// It was pressed (never while disabled).
-    Press,
+    /// It was pressed (never while disabled): where, with which modifier
+    /// keys, how many clicks and by which pointer (`null` from the
+    /// keyboard).
+    #[args(event)]
+    Press(PressEvent),
 }
 
 /// A small button in an `InputGroupAddon`: as tall as the field less 8,
@@ -524,8 +530,9 @@ pub fn InputGroupButton(
         .accessibility_label(props.accessibility_label)
         .accessibility_hint(props.accessibility_hint)
         .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size.get())))
-        .on_press(move || cx.emit(InputGroupButtonEvent::Press))
         .app_class(move || Some(edge_class(t, size.get(), addon)));
+    // Presses are heard on the root, with their data (`foundation::press`).
+    let el = Reports::press(move |e| cx.emit(InputGroupButtonEvent::Press(e))).listen(el, || false);
     let icon_side = move || t.length(icon_size_token(size.get()));
     button_look(el, look)
         .child(dynamic(move || {

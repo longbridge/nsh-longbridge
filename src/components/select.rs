@@ -135,6 +135,11 @@ pub struct SelectProps {
     /// library still draws the row and the check. It gets what the item is,
     /// never its state.
     pub render_item: Prop<Option<Renderer<SelectEntry>>>,
+    /// The trigger's content in place of the chosen item's title (a
+    /// shorter text, words before it, an icon beside it). Called for the
+    /// chosen item only: the placeholder stays the library's, and screen
+    /// readers still hear the title. It gets what `renderItem` gets.
+    pub render_value: Prop<Option<Renderer<SelectEntry>>>,
     /// What screen readers call it (what the choice is about).
     pub accessibility_label: Prop<Option<SharedString>>,
     /// Tailwind classes of the trigger, over the field look.
@@ -533,17 +538,23 @@ fn trigger(
     let height = move || t.length(input::height_token(size()));
     let font_size = move || t.length(input::font_size_token(size()));
     let invalid = move || props.invalid.get() || joined.invalid();
-    let title = computed(move || {
+    // The chosen item, as `renderItem` and `renderValue` get it.
+    let entry = computed(move || {
         current.with(|value| {
             let value = value.as_ref()?;
             props.items.with(|items| {
-                items
-                    .iter()
-                    .find(|i| i.value == *value)
-                    .map(|i| i.title.clone())
+                let (index, item) = items.iter().enumerate().find(|(_, i)| i.value == *value)?;
+                let mut entry = SelectEntry::default();
+                entry.value = item.value.clone();
+                entry.title = item.title.clone();
+                entry.disabled = item.disabled;
+                entry.index = index as u32;
+                entry.group = item.group.clone();
+                Some(entry)
             })
         })
     });
+    let title = computed(move || entry.with(|e| e.as_ref().map(|e| e.title.clone())));
     let el = view()
         .element_ref(&trigger_ref)
         .accessibility_described_by_target(move || joined.described_by())
@@ -574,24 +585,48 @@ fn trigger(
                 }
             })
         });
-    let value = text(move || {
-        title
-            .get()
-            .or_else(|| props.placeholder.get())
-            .unwrap_or_default()
-    })
-    .flex_1()
-    .min_w(px(0.0))
-    .truncate()
-    .text_color(move || {
-        if title.with(Option::is_some) {
-            t.color(INPUT_FOREGROUND)
-        } else {
-            t.color(INPUT_PLACEHOLDER_FOREGROUND)
-        }
-    })
-    .app_class(props.value_class)
-    .inline_style(move || Style::from(props.value_style.get()));
+    let words = move || {
+        text(move || {
+            title
+                .get()
+                .or_else(|| props.placeholder.get())
+                .unwrap_or_default()
+        })
+        .flex_1()
+        .min_w(px(0.0))
+        .truncate()
+        .text_color(move || {
+            if title.with(Option::is_some) {
+                t.color(INPUT_FOREGROUND)
+            } else {
+                t.color(INPUT_PLACEHOLDER_FOREGROUND)
+            }
+        })
+        .app_class(props.value_class)
+        .inline_style(move || Style::from(props.value_style.get()))
+        .into_element()
+    };
+    let value = match props.render_value.get_untracked() {
+        None => words(),
+        // The app's content for the chosen item, in the value's place;
+        // the placeholder stays the library's.
+        Some(_) => dynamic(move || match (props.render_value.get(), entry.get()) {
+            (Some(render), Some(entry)) => render
+                .render(format!("value:{}", entry.value), entry)
+                .flex_1()
+                .min_w(px(0.0))
+                .flex_row()
+                .items_center()
+                .gap(move || t.length(SPACING) * 2.0)
+                .overflow_hidden()
+                .text_color(move || t.color(INPUT_FOREGROUND))
+                .app_class(props.value_class)
+                .inline_style(move || Style::from(props.value_style.get()))
+                .into_element(),
+            _ => words(),
+        })
+        .into_element(),
+    };
     let chevron = icon_view(
         t,
         || IconName::ChevronDown,
@@ -603,7 +638,7 @@ fn trigger(
     .opacity(move || if clear_shown() { 0.0_f32 } else { 1.0 })
     .app_class(props.icon_class)
     .inline_style(move || props.icon_style.get());
-    popup_field_look(el, t, invalid, open)
+    crate::foundation::field::field_corners(popup_field_look(el, t, invalid, open), t, size)
         .app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
         .child(value)

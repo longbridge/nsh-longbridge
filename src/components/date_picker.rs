@@ -42,8 +42,8 @@ use crate::{
         class::Classes,
         field::{
             self, INPUT_BACKGROUND, INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID,
-            INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS,
-            INPUT_RING, INPUT_RING_WIDTH, INPUT_SHADOW, Joined, Kind, popup_field_look,
+            INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING,
+            INPUT_RING_WIDTH, INPUT_SHADOW, Joined, Kind, popup_field_look,
         },
         field_ref::FieldRef,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
@@ -687,7 +687,7 @@ fn time_field_style(t: Theme, size: Size, app: Style) -> Style {
         .items_center()
         .h(t.length(input::height_token(size)))
         .px(t.length(input::padding_token(size)))
-        .rounded(t.length(INPUT_RADIUS))
+        .rounded(t.length(input::radius_token(size)))
         .border(t.length(INPUT_BORDER_WIDTH))
         .bg(t.color(INPUT_BACKGROUND))
         .text_color(t.color(INPUT_FOREGROUND))
@@ -798,7 +798,7 @@ fn field_trigger(
     .text_color(color)
     .app_class(props.value_class)
     .inline_style(move || Style::from(props.value_style.get()));
-    popup_field_look(el, t, invalid, open)
+    crate::foundation::field::field_corners(popup_field_look(el, t, invalid, open), t, size)
         .app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
         .child(icon)
@@ -1332,12 +1332,12 @@ fn confirmed(
         let cancel_button = button()
             .variant(ButtonVariant::Outline)
             .size(button_size)
-            .on_press(cancel)
+            .on_press(move |_: &_| cancel())
             .child(text(move || labels::text(Label::Cancel)));
         let apply_button = button()
             .size(button_size)
             .disabled(move || !can_apply())
-            .on_press(apply)
+            .on_press(move |_: &_| apply())
             .child(text(move || labels::text(Label::Apply)));
         let padding = move || t.length(CALENDAR_PADDING);
         let gap = move || t.length(SPACING) * 2.0;

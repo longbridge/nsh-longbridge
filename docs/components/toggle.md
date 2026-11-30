@@ -36,7 +36,8 @@ The root is `nsh/base`'s `Toggle` (`crates/nsh-base/src/toggle.rs`). It has no l
 | Hit area | `hitSlop` |
 | Terminal | `nsh/base`'s terminal look; this library's does not apply there |
 
-This library adds the look (tokens), `variant`, `size`, the label part and the press sink.
+This library adds the look (tokens), `variant`, `size`, the label part, the press sink, and each press with its data
+and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/base`'s `Toggle` does not report.
 
 ### Implementation
 
@@ -45,7 +46,7 @@ This library adds the look (tokens), `variant`, `size`, the label part and the p
   `hitSlop` passed through. The look is set on the root element with bindings (as Checkbox's root): the fill and text
   color read `pressed` (not `nsh/base`'s projected `aria-pressed:`, which holds only while not disabled, so a disabled
   pressed toggle would look off: Checkbox's NSH gap 2).
-- Hover is the root's `hover:` refinement; the press sink is `foundation::press(0.97)` on the root; the focus ring is
+- Hover is the root's `hover:` refinement; the press sink is `foundation::press_scaled` to `toggle-press-scale` (0.97) on the root; the focus ring is
   `foundation::focus_ring` (the edge turns `toggle-border-focus` in the outline variant).
 - Children are wrapped in `label` parts (Button's G1). The toggle provides `icon-size-<size>` as the icon size
   (`provide_icon_size`: the library's `Icon` among the children follows it) and its text color (conventions'
@@ -78,6 +79,12 @@ library draws the press feedback).
 | TSX | Rust | When |
 |---|---|---|
 | `onChange({ pressed })` | `ToggleEvent::Change(bool)` (`#[args(pressed)]`); `.on_change(\|pressed: &bool\| ..)` | Pressed: the value it asks for |
+| `onPress(e)` | `ToggleEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed, after each `onChange`, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: `null` from the keyboard, ...). For what a press does besides the value (a toolbar's toggle pressed again) |
+| `onFocus` / `onBlur` | `ToggleEvent::Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its group or toolbar) / lost it |
+
+`onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4). A
+`ToggleGroupItem` reports none of them: its group reports the value. A toggle's state is `pressed`, so it has no
+`selected`, `expanded` or `role` prop (`nsh/base`'s `Toggle` is a toggle button for screen readers).
 
 ### Parts
 
@@ -118,7 +125,7 @@ Dark has no values of its own: it takes the same roles in their dark values.
   `outline` edge takes its width off it, so an icon alone is the same square in both variants (`md`: 1 + 7 + 16 + 7 +
   1 = 32).
 - Gap and icon sizes are Button's (the gap by size Button, Toggle, a tab and Pagination share: 4 at `xs` and `sm`, 8 at
-  `md` and `lg`; `icon-size-<size>`); type `font-size-<size>` at
+  `md` and `lg`; `icon-size-<size>`); type `toggle-font-size-<size>` (`font-size-<size>` by default) at
   `font-weight-medium`, one line.
 - Corners `toggle-radius` (`radius-md`, 8) at every size.
 
@@ -127,7 +134,7 @@ Dark has no values of its own: it takes the same roles in their dark values.
 | State | Look | Behavior |
 |---|---|---|
 | hover (pointer) | Variants; the arrow cursor | — |
-| active (pressed down) | The sink to 0.97 (`foundation::press`; none with reduced motion); the colors of hover | — |
+| active (pressed down) | The sink to `toggle-press-scale` (0.97; 1 for none; none with reduced motion); the colors of hover | — |
 | on (`pressed`) | Variants | Announced as pressed |
 | focus-visible | A `ring-width` (3) ring of `toggle-ring` (`ring` at 50%) outside, no layout; the outline variant's edge `toggle-border-focus` (`ring`). Touch: the edge only | Keyboard focus only |
 | disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed | No presses, no focus |
@@ -171,6 +178,10 @@ Values are those of `nsh/base`'s default theme.
 | `toggle-padding-x-sm` | length | `spacing × 1.5` | 6 |
 | `toggle-padding-x-md` | length | `spacing × 2` | 8 |
 | `toggle-padding-x-lg` | length | `spacing × 2.5` | 10 |
+| `toggle-font-size-xs` | length | `font-size-xs` | 12 |
+| `toggle-font-size-sm` | length | `font-size-sm` | 13 |
+| `toggle-font-size-md` | length | `font-size-md` | 14 |
+| `toggle-font-size-lg` | length | `font-size-lg` | 14 |
 | `toggle-foreground` | color | `foreground` |  |
 | `toggle-hover` | color | `muted × 50%` |  |
 | `toggle-hover-foreground` | color | `muted-foreground` |  |
@@ -182,12 +193,13 @@ Values are those of `nsh/base`'s default theme.
 | `toggle-outline-shadow` | number | `1` | 1 |
 | `toggle-border-focus` | color | `ring` |  |
 | `toggle-ring` | color | `ring × ring-opacity` |  |
+| `toggle-press-scale` | number | `0.97` | 0.97 |
 <!-- /tokens -->
 
 - `pressed` takes the variant's place in the names (`toggle-pressed`), as `checkbox-checked`: it is the control's
   value, not an interaction state.
 - An app that changes a touch value alone writes `<name>-touch` (tokens.md).
-- Other tokens it reads: `icon-size-*`, `font-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
+- Other tokens it reads: `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
   `opacity-disabled`, `touch-target`, `shadow`, `duration`.
 
 ## Examples

@@ -23,6 +23,7 @@ use nsh_base::{
     toast_stack,
 };
 use nsh_core::{
+    JsonValue,
     element::{Style, TextPartStyle, global, layout_rtl, module, try_global},
     prelude::*,
     time::{Instant, now},
@@ -32,6 +33,7 @@ use super::button::{ButtonVariant, button};
 use crate::{
     foundation::{
         class::Classes,
+        focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         labels::{self, Label},
         motion, shadow,
@@ -39,11 +41,11 @@ use crate::{
         typography::{line_height, medium, reset_inherited},
     },
     theme::{
-        CapturedScope, Theme, capture_scope,
+        CapturedScope, Theme, Token, capture_scope, kind,
         seeds::SPACING,
         semantic::{
             ACCENT, BORDER, BORDER_WIDTH, MUTED_FOREGROUND, POPOVER, POPOVER_FOREGROUND, PRIMARY,
-            RADIUS_LG, RADIUS_SM,
+            PRIMARY_FOREGROUND, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -92,6 +94,11 @@ tokens! {
     TOAST_TIMER: Color = "toast-timer" => |t| t.color(PRIMARY),
     /// The remaining-time bar's height.
     TOAST_TIMER_HEIGHT: Length = "toast-timer-height" => |t| t.px(2.0),
+    /// The fill over a toast that takes presses (`pressAction`), under the
+    /// pointer.
+    TOAST_HOVER: Color = "toast-hover" => |t| t.color(TOAST_FOREGROUND).opacity(0.05),
+    /// The opacity of a button's shortcut hint, of the button's text.
+    TOAST_SHORTCUT_OPACITY: Number = "toast-shortcut-opacity" => |t| t.value(0.6),
 }
 
 /// Narrower than this, the stack spans the window (the phone layout).
@@ -141,6 +148,12 @@ pub struct ToastButton {
     pub id: SharedString,
     /// What it says.
     pub label: SharedString,
+    /// The keystroke that does the same, as `keymap` names it
+    /// (`"mod+z"`), shown after the label as hints show it here
+    /// (`keymap.label`: `⌘Z` on Apple's platforms, `Ctrl+Z` elsewhere),
+    /// dimmed. A hint only: the app binds it (`keymap.bind`) and closes
+    /// the toast (`dismissToast`).
+    pub shortcut: Option<SharedString>,
 }
 
 /// The options of `toast(title, options)`.
@@ -170,6 +183,31 @@ pub struct ToastOptions {
     /// `timer`, and left out there too, shown when it has an `action` or a
     /// `cancel`. Never on a toast that does not time out.
     pub timer: Option<bool>,
+    /// A press on the toast itself (anywhere but its buttons) closes it
+    /// and answers this `id`: a toast that leads somewhere ("3 new
+    /// messages").
+    pub press_action: Option<SharedString>,
+    /// The app's own data for the `Toaster`'s `renderContent`, which draws
+    /// this toast's content from it in place of the title and the
+    /// description. Without a `renderContent` it is not used.
+    pub data: Option<JsonValue>,
+}
+
+/// A toast as the `Toaster`'s `renderContent` gets it.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct ToastEntry {
+    /// Its `id` (the one it was shown with, or the one it was given).
+    pub id: SharedString,
+    /// Its title: still what screen readers read as it shows.
+    pub title: SharedString,
+    /// Its description.
+    pub description: Option<SharedString>,
+    /// Its kind.
+    #[prop(default)]
+    pub kind: ToastKind,
+    /// The `data` it was shown with.
+    pub data: JsonValue,
 }
 
 /// What `toast()` resolves with once the toast is gone.
@@ -487,6 +525,7 @@ impl ToastBuilder {
         self.options.action = Some(ToastButton {
             id: id.into(),
             label: label.into(),
+            shortcut: None,
         });
         self
     }
@@ -496,7 +535,41 @@ impl ToastBuilder {
         self.options.cancel = Some(ToastButton {
             id: id.into(),
             label: label.into(),
+            shortcut: None,
         });
+        self
+    }
+
+    /// The keystroke that does what the action does, as `keymap` names it
+    /// (`"mod+z"`), shown after its label (set after
+    /// [`action`](Self::action)). A hint only: the app binds it.
+    pub fn action_shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        if let Some(action) = &mut self.options.action {
+            action.shortcut = Some(shortcut.into());
+        }
+        self
+    }
+
+    /// The keystroke that does what the cancel does, as `keymap` names it
+    /// (`"escape"`), shown after its label (set after
+    /// [`cancel`](Self::cancel)). A hint only: the app binds it.
+    pub fn cancel_shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        if let Some(cancel) = &mut self.options.cancel {
+            cancel.shortcut = Some(shortcut.into());
+        }
+        self
+    }
+
+    /// A press on the toast itself closes it and answers `id`.
+    pub fn press_action(mut self, id: impl Into<SharedString>) -> Self {
+        self.options.press_action = Some(id.into());
+        self
+    }
+
+    /// The app's data for the `Toaster`'s `render_content`, which draws
+    /// this toast's content from it.
+    pub fn data(mut self, data: JsonValue) -> Self {
+        self.options.data = Some(data);
         self
     }
 
@@ -660,6 +733,10 @@ pub struct ToasterProps {
     /// `false`: none does; left out, toasts with an action or a cancel do.
     /// A toast's own `timer` wins.
     pub timer: Prop<Option<bool>>,
+    /// Draws the content of each toast shown with `data`, in place of its
+    /// title and description; the box, the icon, the buttons, the "×" and
+    /// the bar stay the library's. Toasts without `data` are not asked.
+    pub render_content: Prop<Option<Renderer<ToastEntry>>>,
     /// Tailwind classes of the stack.
     pub class: Prop<Option<SharedString>>,
     /// The inline style of the stack.
@@ -970,7 +1047,24 @@ fn boxed(
     };
     let kind = move || toast().options.kind;
     let countdown = countdown(props, state, id.clone(), item);
-    let (close_id, cancel_id, action_id) = (id.clone(), id.clone(), id);
+    // The toast as the app's `renderContent` gets it: one shown with
+    // `data`.
+    let entry_id = id.clone();
+    let entry = move || {
+        let Shown { title, options } = toast();
+        Some(ToastEntry {
+            id: entry_id.clone(),
+            title,
+            description: options.description,
+            kind: options.kind,
+            data: options.data?,
+        })
+    };
+    let custom = computed(move || {
+        toast().options.data.is_some() && props.render_content.with(Option::is_some)
+    });
+    let pressed = move || toast().options.press_action;
+    let (close_id, cancel_id, action_id, press_id) = (id.clone(), id.clone(), id.clone(), id);
     let el = reset_inherited(view())
         .relative()
         .flex_row()
@@ -1016,14 +1110,26 @@ fn boxed(
             .min_w_0()
             // Title and description: parts of one message.
             .gap(move || t.length(SPACING))
-            .child(
-                text(move || toast().title)
-                    .font_weight(medium(t))
-                    .app_class(props.title_class)
-                    .inline_style(move || Style::from(props.title_style.get())),
-            )
+            // The app's own content, for a toast shown with `data`.
+            .child(dynamic(move || {
+                let entry = entry()?;
+                let render = props.render_content.get()?;
+                Some(render.render(entry.id.clone(), entry))
+            }))
             .child(when(
-                move || toast().options.description.is_some(),
+                move || !custom.get(),
+                move || {
+                    vec![
+                        text(move || toast().title)
+                            .font_weight(medium(t))
+                            .app_class(props.title_class)
+                            .inline_style(move || Style::from(props.title_style.get()))
+                            .into_element(),
+                    ]
+                },
+            ))
+            .child(when(
+                move || !custom.get() && toast().options.description.is_some(),
                 move || {
                     vec![
                         text(move || toast().options.description.unwrap_or_default())
@@ -1035,6 +1141,32 @@ fn boxed(
                 },
             )),
     )
+    // The press on the toast itself (`pressAction`): a button over the
+    // icon and the text, under the buttons and the "×" that follow it.
+    .child(when(
+        move || pressed().is_some(),
+        move || {
+            let id = press_id.clone();
+            vec![
+                nsh_base::button()
+                    .accessibility_label(move || Some(toast().title))
+                    .absolute()
+                    .inset_0()
+                    .rounded(move || t.length(TOAST_RADIUS) - t.length(BORDER_WIDTH))
+                    .hover(move |s| s.bg(move || t.color(TOAST_HOVER)))
+                    .focus_visible(move |s| {
+                        focus_ring(
+                            s,
+                            t,
+                            move || t.color(RING).opacity(t.number(RING_OPACITY)),
+                            None,
+                        )
+                    })
+                    .on_press(move || dismiss_with(&id, untracked(pressed)))
+                    .into_element(),
+            ]
+        },
+    ))
     // The buttons: closely related controls, `spacing × 2` apart, one
     // group `toast-gap` from the text.
     .child(when(
@@ -1052,15 +1184,17 @@ fn boxed(
                         veiled(button(), behind)
                             .size(Size::Xs)
                             .variant(ButtonVariant::Secondary)
-                            .on_press(move || {
+                            .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.cancel.map(|c| c.id);
                                 dismiss_with(&id, answer);
                             })
                             .app_class(props.cancel_class)
                             .inline_style(move || props.cancel_style.get())
-                            .child(text(move || {
-                                toast().options.cancel.map(|c| c.label).unwrap_or_default()
-                            }))
+                            .child(labelled(
+                                t,
+                                move || toast().options.cancel,
+                                SECONDARY_FOREGROUND,
+                            ))
                             .into_element(),
                     ]
                 },
@@ -1072,15 +1206,17 @@ fn boxed(
                     vec![
                         veiled(button(), behind)
                             .size(Size::Xs)
-                            .on_press(move || {
+                            .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.action.map(|a| a.id);
                                 dismiss_with(&id, answer);
                             })
                             .app_class(props.action_class)
                             .inline_style(move || props.action_style.get())
-                            .child(text(move || {
-                                toast().options.action.map(|a| a.label).unwrap_or_default()
-                            }))
+                            .child(labelled(
+                                t,
+                                move || toast().options.action,
+                                PRIMARY_FOREGROUND,
+                            ))
                             .into_element(),
                     ]
                 },
@@ -1101,6 +1237,42 @@ fn boxed(
     .child(when(close_shown, move || {
         vec![close(t, props, close_id.clone(), behind, font_size).into_element()]
     }))
+}
+
+/// A button's words: its label, then its shortcut hint, the button's text
+/// color (`foreground`) at `toast-shortcut-opacity`, an en space after
+/// the label.
+fn labelled(
+    t: Theme,
+    button: impl Fn() -> Option<ToastButton> + Copy + 'static,
+    foreground: Token<kind::Color>,
+) -> Text {
+    text(move || button().map(|b| b.label).unwrap_or_default()).child(
+        text(move || {
+            button()
+                .and_then(|b| b.shortcut)
+                .map(|keys| format!("\u{2002}{}", shortcut_label(&keys)))
+                .unwrap_or_default()
+        })
+        .text_color(move || {
+            t.color(foreground)
+                .opacity(t.number(TOAST_SHORTCUT_OPACITY))
+        }),
+    )
+}
+
+/// `keystroke` as hints show it here (`keymap.label`); one `keymap` does
+/// not read is shown as written, with a warning in debug builds.
+fn shortcut_label(keystroke: &str) -> String {
+    match nsh_core::desktop::Shortcut::parse(keystroke, true) {
+        Ok(_) => key_label(keystroke),
+        Err(error) => {
+            if cfg!(debug_assertions) {
+                log::warn!("nsh-longbridge: a toast button's `shortcut`: {error}");
+            }
+            keystroke.to_string()
+        }
+    }
 }
 
 /// What a toast's remaining-time bar shows.

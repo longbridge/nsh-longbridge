@@ -14,11 +14,11 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, press},
+        press::{BUTTON_SCALE, PressEvent, Reports, press_scaled},
         shadow,
         size::{Size, hit_slop},
         trigger,
-        typography::{font_size_token, line_height, medium},
+        typography::{line_height, medium},
     },
     theme::{
         Theme, Token, kind,
@@ -27,9 +27,9 @@ use crate::{
             ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG,
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
-            DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY,
-            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SECONDARY,
-            SECONDARY_FOREGROUND,
+            DESTRUCTIVE_FOREGROUND, FONT_SIZE_LG, FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS,
+            FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RADIUS_MD, RING,
+            RING_INVALID, RING_OPACITY, SECONDARY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -59,6 +59,14 @@ tokens! {
     /// A large button's horizontal padding (`px-6`); with an icon, `spacing`
     /// × 2 less.
     BUTTON_PADDING_X_LG: Length = "button-padding-x-lg" => |t| t.length(SPACING) * 6.0,
+    /// An extra small button's text size.
+    BUTTON_FONT_SIZE_XS: Length = "button-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A small button's text size.
+    BUTTON_FONT_SIZE_SM: Length = "button-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A medium button's text size.
+    BUTTON_FONT_SIZE_MD: Length = "button-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A large button's text size.
+    BUTTON_FONT_SIZE_LG: Length = "button-font-size-lg" => |t| t.length(FONT_SIZE_LG),
 
     /// The default variant's fill.
     BUTTON_DEFAULT: Color = "button-default" => |t| t.color(PRIMARY),
@@ -66,12 +74,21 @@ tokens! {
     BUTTON_DEFAULT_FOREGROUND: Color = "button-default-foreground" => |t| t.color(PRIMARY_FOREGROUND),
     /// The default variant's fill under the pointer and while pressed.
     BUTTON_DEFAULT_HOVER: Color = "button-default-hover" => |t| t.color(BUTTON_DEFAULT).opacity(0.9),
+    /// The default variant's shadow level (0: none).
+    BUTTON_DEFAULT_SHADOW: Number = "button-default-shadow" => |t| t.value(0.0),
+    /// The default variant's shadow level under the pointer and while pressed.
+    BUTTON_DEFAULT_SHADOW_HOVER: Number = "button-default-shadow-hover" => |t| t.number(BUTTON_DEFAULT_SHADOW),
     /// The secondary variant's fill.
     BUTTON_SECONDARY: Color = "button-secondary" => |t| t.color(SECONDARY),
     /// The secondary variant's text and icons.
     BUTTON_SECONDARY_FOREGROUND: Color = "button-secondary-foreground" => |t| t.color(SECONDARY_FOREGROUND),
     /// The secondary variant's fill under the pointer and while pressed.
     BUTTON_SECONDARY_HOVER: Color = "button-secondary-hover" => |t| t.color(BUTTON_SECONDARY).opacity(0.8),
+    /// The secondary variant's shadow level (0: none).
+    BUTTON_SECONDARY_SHADOW: Number = "button-secondary-shadow" => |t| t.value(0.0),
+    /// The secondary variant's shadow level under the pointer and while
+    /// pressed (a button that answers the pointer by its shadow).
+    BUTTON_SECONDARY_SHADOW_HOVER: Number = "button-secondary-shadow-hover" => |t| t.number(BUTTON_SECONDARY_SHADOW),
     /// The outline variant's fill: `background`, `input` at 30 % in the dark.
     BUTTON_OUTLINE: Color = "button-outline" => |t| t.light_dark(t.color(BACKGROUND), t.color(INPUT).opacity(0.3)),
     /// The outline variant's text and icons.
@@ -84,12 +101,18 @@ tokens! {
     BUTTON_OUTLINE_HOVER_FOREGROUND: Color = "button-outline-hover-foreground" => |t| t.color(ACCENT_FOREGROUND),
     /// The outline variant's shadow level (1: `xs`).
     BUTTON_OUTLINE_SHADOW: Number = "button-outline-shadow" => |t| t.value(1.0),
+    /// The outline variant's shadow level under the pointer and while pressed.
+    BUTTON_OUTLINE_SHADOW_HOVER: Number = "button-outline-shadow-hover" => |t| t.number(BUTTON_OUTLINE_SHADOW),
     /// The ghost variant's text and icons.
     BUTTON_GHOST_FOREGROUND: Color = "button-ghost-foreground" => |t| t.color(FOREGROUND),
     /// The ghost variant's fill under the pointer: `accent`, at 50 % in the dark.
     BUTTON_GHOST_HOVER: Color = "button-ghost-hover" => |t| t.light_dark(t.color(ACCENT), t.color(ACCENT).opacity(0.5)),
     /// The ghost variant's text under the pointer.
     BUTTON_GHOST_HOVER_FOREGROUND: Color = "button-ghost-hover-foreground" => |t| t.color(ACCENT_FOREGROUND),
+    /// The ghost variant's shadow level (0: none).
+    BUTTON_GHOST_SHADOW: Number = "button-ghost-shadow" => |t| t.value(0.0),
+    /// The ghost variant's shadow level under the pointer and while pressed.
+    BUTTON_GHOST_SHADOW_HOVER: Number = "button-ghost-shadow-hover" => |t| t.number(BUTTON_GHOST_SHADOW),
     /// The destructive variant's fill: `destructive`, at 60 % in the dark.
     BUTTON_DESTRUCTIVE: Color = "button-destructive" => |t| t.light_dark(t.color(DESTRUCTIVE), t.color(DESTRUCTIVE).opacity(0.6)),
     /// The destructive variant's text and icons.
@@ -98,8 +121,16 @@ tokens! {
     BUTTON_DESTRUCTIVE_HOVER: Color = "button-destructive-hover" => |t| t.color(DESTRUCTIVE).opacity(0.9),
     /// The destructive variant's focus ring: `destructive` at 20 %, 40 % in the dark.
     BUTTON_DESTRUCTIVE_RING: Color = "button-destructive-ring" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.2), t.color(DESTRUCTIVE).opacity(0.4)),
+    /// The destructive variant's shadow level (0: none).
+    BUTTON_DESTRUCTIVE_SHADOW: Number = "button-destructive-shadow" => |t| t.value(0.0),
+    /// The destructive variant's shadow level under the pointer and while pressed.
+    BUTTON_DESTRUCTIVE_SHADOW_HOVER: Number = "button-destructive-shadow-hover" => |t| t.number(BUTTON_DESTRUCTIVE_SHADOW),
     /// The link variant's text.
     BUTTON_LINK_FOREGROUND: Color = "button-link-foreground" => |t| t.color(PRIMARY),
+    /// The link variant's shadow level (0: none).
+    BUTTON_LINK_SHADOW: Number = "button-link-shadow" => |t| t.value(0.0),
+    /// The link variant's shadow level under the pointer and while pressed.
+    BUTTON_LINK_SHADOW_HOVER: Number = "button-link-shadow-hover" => |t| t.number(BUTTON_LINK_SHADOW),
     /// The edge while focused (the outline variant's, the only one with an edge).
     BUTTON_BORDER_FOCUS: Color = "button-border-focus" => |t| t.color(RING),
     /// The edge while `invalid` (the outline variant's).
@@ -108,6 +139,8 @@ tokens! {
     BUTTON_RING: Color = "button-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
     /// The focus ring while `invalid`.
     BUTTON_RING_INVALID: Color = "button-ring-invalid" => |t| t.color(RING_INVALID),
+    /// How far it sinks while pressed, as a scale (1: not at all).
+    BUTTON_PRESS_SCALE: Number = "button-press-scale" => |t| t.value(BUTTON_SCALE),
 }
 
 /// A button's look.
@@ -169,6 +202,23 @@ pub struct ButtonProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// What pressing it does, for screen readers.
     pub accessibility_hint: Prop<Option<SharedString>>,
+    /// It is the chosen one of a set, or stays on (the current view's
+    /// button in a toolbar): drawn as under the pointer, and screen readers
+    /// say it is selected. The app owns the value.
+    #[prop(default)]
+    pub selected: Prop<bool>,
+    /// What it opens is open (a menu or a panel the app shows itself):
+    /// drawn as under the pointer until it closes. A `trigger` slot's
+    /// button needs none: its popup lights it.
+    #[prop(default)]
+    pub expanded: Prop<bool>,
+    /// What it is for screen readers, when not a button (`"link"` for one
+    /// that opens a page, `"menuitem"`, `"tab"`).
+    pub role: Prop<Option<AccessibilityRole>>,
+    /// How far outside its bounds presses still count. Left out: on touch
+    /// screens a button smaller than 44 points takes presses up to 44
+    /// points around it; nothing otherwise.
+    pub hit_slop: Prop<Option<EdgeInsets>>,
     /// Tailwind classes of the label: the part each child sits in (a
     /// string child's text takes its text classes).
     pub label_class: Prop<Option<SharedString>>,
@@ -187,8 +237,15 @@ pub struct ButtonProps {
 /// The events of a [`Button`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum ButtonEvent {
-    /// The button was pressed (never while `disabled` or `loading`).
-    Press,
+    /// The button was pressed (never while `disabled` or `loading`): where,
+    /// with which modifier keys, how many clicks and by which pointer
+    /// (`null` from the keyboard).
+    #[args(event)]
+    Press(PressEvent),
+    /// It took the keyboard focus (Tab, or `focus()`).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
 }
 
 /// A button: six variants, four sizes, icons before and after
@@ -201,20 +258,22 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     // In a `TableHead` / `TableCell`: the cell places it as it is, centered
     // on the row (in the cell's text it would sit on the baseline).
     table::register_cell_block();
-    draw(props, None, move || cx.emit(ButtonEvent::Press))
+    draw(props, None, cx, move |e| cx.emit(ButtonEvent::Press(e)))
 }
 
 /// A `Button` with `props` whose presses run `on_press` (never while
 /// `disabled` or `loading`): the drawing of `Button` and of the buttons
 /// that are one with a role of their own (`DialogClose`,
 /// `AlertDialogAction`, a toast's action), its root named by `node` when
-/// one is given (to focus it).
+/// one is given (to focus it). `cx` gets its `onFocus` and `onBlur`;
+/// `onPress` is `on_press`'s to emit.
 pub(crate) fn draw(
     props: ButtonProps,
     node: Option<ElementRef>,
-    on_press: impl Fn() + 'static,
+    cx: Scope<ButtonEvent>,
+    on_press: impl Fn(PressEvent) + 'static,
 ) -> impl IntoElement {
-    draw_with(props, node, on_press, Extras::default())
+    draw_with(props, node, on_press, Extras::reporting(cx))
 }
 
 /// What a button drawn for another component adds to `Button`'s drawing.
@@ -227,13 +286,33 @@ pub(crate) struct Extras {
     /// A hint layer (a `Tooltip`) anchored to the button itself, as an
     /// element's `tooltip` is: a component's element takes none in Rust.
     pub(crate) hint: Option<AnyElement>,
+    /// Hears the keyboard focus coming (`true`) and going (`onFocus`,
+    /// `onBlur`).
+    pub(crate) on_focus_change: Option<Rc<dyn Fn(bool)>>,
+}
+
+impl Extras {
+    /// A button that reports `onFocus` and `onBlur` to `cx` (`Button`, and
+    /// the buttons that are one with a role of their own).
+    pub(crate) fn reporting(cx: Scope<ButtonEvent>) -> Self {
+        Self {
+            on_focus_change: Some(Rc::new(move |focused| {
+                cx.emit(if focused {
+                    ButtonEvent::Focus
+                } else {
+                    ButtonEvent::Blur
+                })
+            })),
+            ..Self::default()
+        }
+    }
 }
 
 /// [`draw`] with `extras`.
 pub(crate) fn draw_with(
     props: ButtonProps,
     node: Option<ElementRef>,
-    on_press: impl Fn() + 'static,
+    on_press: impl Fn(PressEvent) + 'static,
     extras: Extras,
 ) -> impl IntoElement {
     let t = theme();
@@ -250,6 +329,10 @@ pub(crate) fn draw_with(
         padding_x(t, size(), has_icon())
     };
     let font_size = move || t.length(font_size_token(size()));
+    // Under the pointer or held, for the shadow, which takes no state
+    // style (it is an inline style, read in a binding).
+    let hovered = signal(false);
+    let held = signal(false);
     let icon_side = move || t.length(icon_size_token(size()));
     provide_icon_size(size);
     provide_text_color();
@@ -275,7 +358,10 @@ pub(crate) fn draw_with(
     let expanded = trigger.clone();
     // Its overlay is open: lit as under the pointer, until it closes (the
     // slot's view has the trigger's state, not this one).
-    let lit = computed(move || expanded.as_ref().is_some_and(|t| t.open()));
+    // So is one the app says is expanded or selected.
+    let lit = computed(move || {
+        props.expanded.get() || props.selected.get() || expanded.as_ref().is_some_and(|t| t.open())
+    });
     let fill = move || {
         if lit.get() {
             hover_fill(t, variant())
@@ -293,21 +379,24 @@ pub(crate) fn draw_with(
     let root = base_button()
         .disabled(props.disabled)
         .busy(props.loading)
+        .selected(props.selected)
+        .role(props.role)
         .accessibility_label(move || {
             props.accessibility_label.get().or_else(|| {
                 (props.icon_only.get() && props.loading.get()).then(|| labels::text(Label::Loading))
             })
         })
         .accessibility_hint(props.accessibility_hint)
-        .hit_slop(move || hit_slop(t, height()))
-        .on_press(move || {
-            if !props.loading.get_untracked() {
-                on_press();
-                if let Some(trigger) = &trigger {
-                    trigger.toggle();
-                }
-            }
+        .hit_slop(move || {
+            props
+                .hit_slop
+                .get()
+                .unwrap_or_else(|| hit_slop(t, height()))
         })
+        .on_press_down(move || held.set(true))
+        .on_press_up(move || held.set(false))
+        .on_mouse_enter(move |_: &MouseEvent| hovered.set(true))
+        .on_mouse_leave(move |_: &MouseEvent| hovered.set(false))
         .flex_row()
         .items_center()
         .justify_center()
@@ -338,12 +427,10 @@ pub(crate) fn draw_with(
         .font_weight(medium(t))
         .whitespace_nowrap()
         .inline_style(move || {
-            let level = if variant() == ButtonVariant::Outline {
-                shadow::level(t.number(BUTTON_OUTLINE_SHADOW))
-            } else {
-                0
-            };
-            shadow::shadow(t, level)
+            let raised = lit.get() || (!idle() && (hovered.get() || held.get()));
+            let (rest, hover) = shadow_tokens(variant());
+            let level = t.number(if raised { hover } else { rest });
+            shadow::shadow(t, shadow::level(level))
         })
         .hover(move |s| {
             // Not bindable (as the cursor below): read when it is built.
@@ -368,7 +455,7 @@ pub(crate) fn draw_with(
             })
         })
         .active(move |s| {
-            press(
+            press_scaled(
                 s.bg(move || {
                     if idle() {
                         rest_fill(t, variant())
@@ -376,7 +463,7 @@ pub(crate) fn draw_with(
                         hover_fill(t, variant())
                     }
                 }),
-                BUTTON_SCALE,
+                move || t.number(BUTTON_PRESS_SCALE),
                 idle,
             )
         })
@@ -399,6 +486,17 @@ pub(crate) fn draw_with(
             let s = s.opacity(move || t.number(OPACITY_DISABLED));
             if link { s.no_underline() } else { s }
         });
+    // Presses are heard on the root, with their data (`foundation::press`).
+    let reports = Reports {
+        on_press: Some(Rc::new(move |e| {
+            on_press(e);
+            if let Some(trigger) = &trigger {
+                trigger.toggle();
+            }
+        })),
+        on_focus_change: extras.on_focus_change,
+    };
+    let root = reports.listen(root, move || props.loading.get_untracked());
     let root = motion::transition_all(root, t);
     let root = match node {
         Some(node) => root.element_ref(&node),
@@ -460,6 +558,29 @@ fn height_token(size: Size) -> Token<kind::Length> {
         BUTTON_HEIGHT_MD,
         BUTTON_HEIGHT_LG,
     )
+}
+
+/// The text size token of a button at `size` (`button-font-size-<size>`).
+pub(crate) fn font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        BUTTON_FONT_SIZE_XS,
+        BUTTON_FONT_SIZE_SM,
+        BUTTON_FONT_SIZE_MD,
+        BUTTON_FONT_SIZE_LG,
+    )
+}
+
+/// The shadow level tokens of `variant`: at rest, and under the pointer or
+/// while pressed.
+fn shadow_tokens(variant: ButtonVariant) -> (Token<kind::Number>, Token<kind::Number>) {
+    match variant {
+        ButtonVariant::Default => (BUTTON_DEFAULT_SHADOW, BUTTON_DEFAULT_SHADOW_HOVER),
+        ButtonVariant::Secondary => (BUTTON_SECONDARY_SHADOW, BUTTON_SECONDARY_SHADOW_HOVER),
+        ButtonVariant::Outline => (BUTTON_OUTLINE_SHADOW, BUTTON_OUTLINE_SHADOW_HOVER),
+        ButtonVariant::Ghost => (BUTTON_GHOST_SHADOW, BUTTON_GHOST_SHADOW_HOVER),
+        ButtonVariant::Destructive => (BUTTON_DESTRUCTIVE_SHADOW, BUTTON_DESTRUCTIVE_SHADOW_HOVER),
+        ButtonVariant::Link => (BUTTON_LINK_SHADOW, BUTTON_LINK_SHADOW_HOVER),
+    }
 }
 
 fn padding_token(size: Size) -> Token<kind::Length> {

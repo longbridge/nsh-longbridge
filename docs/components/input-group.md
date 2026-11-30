@@ -106,7 +106,8 @@ into the field (as a `Label`), except while the field is disabled.
 | `class` / `style` | `class` / `style` | | | The button, merged last |
 | `children` | `.child(..)` | elements | | Its label ("Copy") |
 
-Event: `onPress` (Rust `InputGroupButtonEvent::Press`), never while disabled.
+Event: `onPress(e)` (Rust `InputGroupButtonEvent::Press(PressEvent)`, `.on_press(move |_: &_| ..)`), never while
+disabled, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: `null` from the keyboard, ...).
 
 ### `InputGroupPasswordToggle` props
 
@@ -138,7 +139,7 @@ No variants of the group. The group's `size` sets everything inside:
 - The height, text and padding are Input's tokens, so a group lines up with an `Input` and a `Button` of its size.
 - An inline addon has the field's padding (`input-padding-x-*`) on its outer side and `input-group-gap` between its
   children; the field leaves `input-group-gap` toward an addon and the field's padding toward the edge.
-- A button is as tall as the field less 4 above and below (`input-height-*` − 8), its corners `input-radius` − 4 (the
+- A button is as tall as the field less 4 above and below (`input-height-*` − 8), its corners `input-radius-<size>` − 4 (the
   frame's, inset), so it sits concentric in the frame. At the frame's edge it moves out to 4 from the frame's outer
   edge, the same inset as above and below it (a negative margin on the addon's first or last child), so its corners
   share the frame's corner centers.

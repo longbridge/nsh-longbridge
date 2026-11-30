@@ -13,8 +13,8 @@ use std::time::Duration;
 use common::{bounds, dark, light, start, start_dark, stroke};
 use nsh_core::{Command, NodeId, prelude::*};
 use nsh_longbridge::{
-    IconName, ScopeTokens, SelectionBarActionVariant, SelectionBarPlacement, Size, ThemeAppearance,
-    button,
+    IconName, PressEvent, ScopeTokens, SelectionBarActionVariant, SelectionBarPlacement, Size,
+    ThemeAppearance, button,
     components::{
         button::BUTTON_GHOST_FOREGROUND,
         selection_bar::{SELECTION_BAR, SELECTION_BAR_ACTION_DESTRUCTIVE_FOREGROUND},
@@ -38,7 +38,7 @@ fn Window() -> impl IntoElement {
         .p(px(20.0))
         .child(
             button()
-                .on_press(move || count.update(|c| *c += 1))
+                .on_press(move |_: &_| count.update(|c| *c += 1))
                 .child("Select one more"),
         )
         .child(
@@ -53,13 +53,15 @@ fn Window() -> impl IntoElement {
                     selection_bar_action()
                         .icon(IconName::Archive)
                         .label("Archive")
-                        .on_press(move || push("archive".into())),
+                        .on_press(move |e: &PressEvent| {
+                            push(format!("archive:{:?}", e.pointer_type))
+                        }),
                 )
                 .child(
                     selection_bar_action()
                         .icon(IconName::Tag)
                         .label("Tags")
-                        .on_press(move || push("tags".into())),
+                        .on_press(move |_: &_| push("tags".into())),
                 )
                 .child(selection_bar_separator())
                 .child(
@@ -68,7 +70,7 @@ fn Window() -> impl IntoElement {
                         .icon_only(true)
                         .variant(SelectionBarActionVariant::Destructive)
                         .label("Delete")
-                        .on_press(move || push("delete".into())),
+                        .on_press(move |_: &_| push("delete".into())),
                 )
                 .child(
                     dropdown_menu()
@@ -172,7 +174,7 @@ fn the_arrows_move_between_the_actions_without_pressing() {
     assert!(!log(&app).contains("archive"), "an arrow presses nothing");
     app.press_key("Space").unwrap();
     app.run_for(Duration::from_millis(50)).unwrap();
-    assert!(log(&app).contains("archive"), "{}", log(&app));
+    assert!(log(&app).contains("archive:None"), "{}", log(&app));
 }
 
 #[test]

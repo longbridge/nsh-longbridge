@@ -195,6 +195,81 @@ fn the_pressed_item_takes_the_toggle_fill() {
     assert_eq!(fill(&app, "role:button[Center]"), None);
 }
 
+/// A view mode as a radio group (the last item disabled), and a multiple
+/// group asking for the same.
+#[component]
+fn Modes() -> impl IntoElement {
+    let changes = signal(Vec::<String>::new());
+    view()
+        .items_start()
+        .child(
+            toggle_group()
+                .role(Some(AccessibilityRole::Radiogroup))
+                .accessibility_label("View")
+                .default_value(vec![SharedString::from("list")])
+                .on_change(move |value: &Vec<SharedString>| {
+                    changes.update(|c| c.push(shown(value)))
+                })
+                .child(toggle_group_item().value("list").child("List"))
+                .child(toggle_group_item().value("grid").child("Grid"))
+                .child(toggle_group_item().value("map").disabled(true).child("Map")),
+        )
+        .child(
+            toggle_group()
+                .multiple(true)
+                .role(Some(AccessibilityRole::Radiogroup))
+                .accessibility_label("Marks")
+                .child(toggle_group_item().value("bold").child("Bold")),
+        )
+        .child(text(move || format!("changes:{}", changes.get().join(","))))
+}
+
+#[test]
+fn the_radiogroup_role_makes_a_single_group_a_radio_group() {
+    let mut app = start::<Modes>(true);
+    let checked = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:radio[{name}]"))
+            .unwrap()
+            .checked
+    };
+    assert!(app.screen().matches("role:radiogroup[View]").unwrap());
+    assert!(!app.screen().matches("role:group[View]").unwrap());
+    assert_eq!(checked(&app, "List"), Some(Checked::True));
+    assert_eq!(checked(&app, "Grid"), Some(Checked::False));
+    // The look is the toggle's.
+    assert_eq!(fill(&app, "role:radio[List]"), light(TOGGLE_PRESSED));
+    assert_eq!(fill(&app, "role:radio[Grid]"), None);
+    app.press("role:radio[Grid]").unwrap();
+    app.wait_for("text:changes:grid").unwrap();
+    assert_eq!(checked(&app, "Grid"), Some(Checked::True));
+    assert_eq!(checked(&app, "List"), Some(Checked::False));
+    // The chosen one cannot be released, a disabled one cannot be chosen.
+    app.press("role:radio[Grid]").unwrap();
+    let _ = app.press("role:radio[Map]");
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("changes:grid"));
+    assert!(!app.shows("changes:grid,"));
+    assert_eq!(checked(&app, "Grid"), Some(Checked::True));
+}
+
+#[test]
+fn the_arrows_choose_in_a_radio_group() {
+    let mut app = start::<Modes>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:changes:grid").unwrap();
+}
+
+#[test]
+fn a_multiple_group_ignores_the_radiogroup_role() {
+    let app = start::<Modes>(true);
+    let screen = app.screen();
+    assert!(screen.matches("role:group[Marks]").unwrap());
+    assert!(screen.matches("role:button[Bold]").unwrap());
+    assert!(!screen.matches("role:radio[Bold]").unwrap());
+}
+
 /// A joined outline row, an outline row apart, and sizes.
 #[component]
 fn Shapes() -> impl IntoElement {
