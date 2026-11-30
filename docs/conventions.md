@@ -66,8 +66,12 @@ Building them:
   rest); invalid (a `destructive` edge, and the `ring-invalid` ring only while focused); loading (not pressable, not
   dimmed).
 - On a touch screen focus changes only the edge color, without a ring (as iOS's and Android's own controls).
-- A press goes through `foundation`'s `press(scale)`: 0.97 for buttons, 0.9 for small controls such as checkboxes and
-  radios; no scale with reduced motion. Color transitions take `duration`.
+- A press goes through `foundation`'s `press_scaled(scale)`, the scale the component's number token
+  `<component>-press-scale`: 0.97 for buttons and toggles, 0.9 for small controls such as checkboxes and radios, 1
+  for none; no scale with reduced motion. Color transitions take `duration`.
+- A control's text size is its own token by size, `<component>-font-size-<size>` (a choice control's label:
+  `<component>-label-font-size-<size>`), `font-size-<size>` by default: a theme sets a button's text without
+  changing a field's.
 - An endless loop (a skeleton's pulse, a spinner's turn, an indeterminate bar's segment) runs only while something
   can show it: it stops while `foundation`'s `motion::loops_paused()` holds, which is while the app is out of sight
   (`lifecycle()` is `background`: every window minimized, covered or hidden, a hidden browser tab) or while the app
@@ -120,7 +124,7 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 
 - **Two kinds of layers.** A modal layer (`Dialog`, `AlertDialog`, later `Sheet`, `Drawer`) is `nsh/base`'s
   `Dialog` with the library's own motion and closing: it dims and blocks the page, traps the focus and gives it back.
-  A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, later `ContextMenu`) is the
+  A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, `ContextMenu`) is the
   `nsh/base` component's overlay: it does not trap the focus, and on the desktops a press outside closes it and goes
   on.
 - **The trigger is a `trigger` slot** of the component, not a `…Trigger` part (an NSH child component cannot fill
@@ -130,12 +134,12 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **Dismissal**: Escape and back go to the topmost layer; a popup closes on a press outside, a modal on its overlay
   (never an `AlertDialog`). Every request is reported once as `onOpenChange({ open, reason })` with `nsh/base`'s
   reasons, before the state changes; a controlled layer waits for the app's `open`.
-- **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` around a
-  `Dialog`, `Popover` or trigger reaches its layer.
+- **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` (or a scope a
+  component provides, `provide_theme_scope`) around a `Dialog`, `Popover` or trigger reaches its layer.
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
 - **Surfaces**: modal panels take `radius-lg` and shadow tier 4; popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
-  (`DropdownMenu`, `Select`, `Combobox`, later `ContextMenu`, `Command`) share `foundation::menu` and the `menu-*`
+  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, later `Command`) share `foundation::menu` and the `menu-*`
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.

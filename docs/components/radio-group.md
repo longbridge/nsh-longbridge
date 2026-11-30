@@ -127,7 +127,7 @@ Fixed geometry, in the component:
   number of points wider than the dot, which then sits on whole points (half of 14, 7, would sit 3.5 from the edge).
 - An item's root is `flex-row items-start`, with `radio-group-item-gap` between the circle and the label.
 - The `label` part is `Checkbox`'s: `min-height` = the circle's side and `justify-center`; font size
-  `font-size-<size>`, weight `label-font-weight`, color `label-foreground`, line height from foundation's font size →
+  `radio-group-item-label-font-size-<size>` (`font-size-<size>` by default), weight `label-font-weight`, color `label-foreground`, line height from foundation's font size →
   line height; text children inherit them. The circle takes `Checkbox`'s top margin, so it stays centered on the
   label's first line.
 - The group's root is `flex-col` with `radio-group-gap` between items (`grid gap-3`, the same in one column).
@@ -143,7 +143,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Unchecked | `radio-group-item` (light: transparent; dark: `input` 30%, `dark:bg-input/30`) | `radio-group-item-border` (`border-input`) | none | Shadow `radio-group-item-shadow` (1, `shadow-xs`) |
 | Checked | unchanged | `radio-group-item-checked-border` (the unchecked border by default: the dot alone marks the choice) | `radio-group-item-dot` (`fill-primary`) | |
 | hover | none | | | A circle's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the circle; no scaling with reduced motion |
+| active (pressed) | | | | The circle sinks to `radio-group-item-press-scale` (0.9; 1 for none); no scaling with reduced motion |
 | focus-visible (pointer) | | `radio-group-item-border-focus` (`focus-visible:border-ring`) | | A ring outside the circle: `ring-width` 3, color `radio-group-item-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `radio-group-item-border-focus` | | No ring |
 | invalid | | `radio-group-item-border-invalid` (`aria-invalid:border-destructive`), checked too | | With a pointer, the focus ring is `radio-group-item-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |
@@ -205,6 +205,10 @@ Values are those of `nsh/base`'s default theme.
 | `radio-group-item-size-md` | length | `pointer_touch(control-height-md × 0.5, control-height-touch-md × 0.5)` | 16 (touch 20) |
 | `radio-group-item-size-lg` | length | `pointer_touch(control-height-lg × 0.5, control-height-touch-lg × 0.5)` | 18 (touch 24) |
 | `radio-group-item-gap` | length | `spacing × 2` | 8 |
+| `radio-group-item-label-font-size-xs` | length | `font-size-xs` | 12 |
+| `radio-group-item-label-font-size-sm` | length | `font-size-sm` | 13 |
+| `radio-group-item-label-font-size-md` | length | `font-size-md` | 14 |
+| `radio-group-item-label-font-size-lg` | length | `font-size-lg` | 14 |
 | `radio-group-item` | color | `light_dark(transparent, input × 30%)` |  |
 | `radio-group-item-border` | color | `input` |  |
 | `radio-group-item-checked-border` | color | `radio-group-item-border` |  |
@@ -213,6 +217,7 @@ Values are those of `nsh/base`'s default theme.
 | `radio-group-item-ring` | color | `ring × ring-opacity` |  |
 | `radio-group-item-ring-invalid` | color | `ring-invalid` |  |
 | `radio-group-item-dot` | color | `primary` |  |
+| `radio-group-item-press-scale` | number | `0.9` | 0.9 |
 | `radio-group-item-shadow` | number | `1` | 1 |
 <!-- /tokens -->
 

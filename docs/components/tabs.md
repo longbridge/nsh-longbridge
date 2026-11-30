@@ -86,6 +86,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `variant` | `variant` | `"default"` \| `"line"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill |
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
+| `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
 | `class` / `style` | `class` / `style` | | | The list |
 
@@ -99,10 +100,21 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch. No `null`, unlike `Button`'s (see Decisions) |
 | `class` / `style` | `class` / `style` | | | The tab |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
 
-No events of its own: the root reports `onChange`.
+Selecting is the root's `onChange`. A trigger's own events (`TabsTriggerEvent`) are for what a press does besides
+selecting (pressing the selected tab again scrolls its view to the top) and for the focus:
+
+| TSX | Rust | When |
+|---|---|---|
+| `onPress(e)` | `Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed (never while `disabled`), selected already or not, with [Button](button.md)'s `PressEvent`; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
+| `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
+
+`onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4): `nsh/base`'s `Tab`
+reports its press without the data, and also when the arrows reach it. A trigger's state
+is its `Tabs`' value, and `nsh/base`'s `Tab` is a tab for screen readers: no `selected`, `expanded` or `role` prop.
 
 ### `TabsContent`
 
@@ -167,7 +179,8 @@ In classes (the list's `h-9` is `lg`):
   `tabs-list-padding` (2) on every side, so its corners are concentric with the list's (gpui-kit's Design Guides: the
   selected fill shares the container's silhouette). It has no vertical padding (a fixed `py-1` would fit one size
   only). Horizontal padding `tabs-trigger-padding-x` (8), icon-to-label gap 4 at `xs` and `sm`, 8 at `md` and `lg`
-  (Button's), text `font-size-<size>` at `font-weight-medium`, one line.
+  (Button's), text `tabs-trigger-font-size-<size>` (`font-size-<size>` by default, by the list's `size`) at
+  `font-weight-medium`, one line.
 - Triggers share the list's width, each growing from its content (`flex: 1 1 auto`; see [NSH gaps](#nsh-gaps) 5); the
   list is as wide as its content (`w-fit`, and `h-fit` beside vertical panels: a root that stretches its children does
   not stretch the list, and a row's `items-center` still centers it), or as the app's `class` sets (`w-full`,
@@ -214,6 +227,13 @@ The same look on every platform; a phone app that wants the system's segmented c
   not own (Input's G1), so a panel is not named by its tab; give the panel an `accessibilityLabel` when its first
   heading does not name it.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
+- With `role="radiogroup"` on the `TabsList` the same look is drawn on `nsh/base`'s `RadioGroup` and `Radio`: the list is a
+  `radiogroup` named by `accessibilityLabel`, each trigger a `radio`, the selected one checked. The keyboard is the
+  radio group's: one Tab stop at the selected trigger, every arrow moves to the next one and selects it (the list
+  has no orientation for screen readers; there is no Home or End), Space selects the focused one. A trigger's
+  `accessibilityDescription` is not read (`nsh/base`'s `Radio` takes none), and a `TabsContent` has no role: such a
+  list usually has no panels, the page below it showing what `onChange` asks for. Use it for a segmented filter over
+  one list ("All / Open / Closed"); views of a page keep `tabs`.
 
 ## Tokens
 
@@ -233,6 +253,10 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-list-height-lg` | length | `pointer_touch(control-height-lg, control-height-touch-lg)` | 36 (touch 48) |
 | `tabs-trigger-radius` | length | `tabs-list-radius − tabs-list-padding` | 8 |
 | `tabs-trigger-padding-x` | length | `spacing × 2` | 8 |
+| `tabs-trigger-font-size-xs` | length | `font-size-xs` | 12 |
+| `tabs-trigger-font-size-sm` | length | `font-size-sm` | 13 |
+| `tabs-trigger-font-size-md` | length | `font-size-md` | 14 |
+| `tabs-trigger-font-size-lg` | length | `font-size-lg` | 14 |
 | `tabs-trigger-foreground` | color | `light_dark(foreground × 60%, muted-foreground)` |  |
 | `tabs-trigger-hover-foreground` | color | `foreground` |  |
 | `tabs-trigger-selected` | color | `light_dark(background, input × 30%)` |  |
@@ -253,7 +277,7 @@ Values are those of `nsh/base`'s default theme.
   filled line tab writes `class` on its triggers.
 - `tabs-trigger-radius` is drawn between 0 and half the trigger's height.
 
-Other tokens it reads: `spacing`, `font-size-*`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
+Other tokens it reads: `spacing`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
 `opacity-disabled`, `touch-target`, `shadow`, `duration`.
 
 ## Examples
@@ -360,3 +384,15 @@ tabs()
    tabs is underlined, as most apps do; a column of them reads as a sidebar's section list, which apps mark with the
    row's own fill. An edge bar breaks the trigger's rounded shape and adds a second edge to a column that already
    aligns on its text (gpui-kit's Design Guides, interaction states).
+7. **Radio roles are the list's `role`, not another component.** A segmented list that filters what is below it
+   looks like tabs and is a single choice for screen readers. Drawing it with `RadioGroup` would mean drawing the
+   segmented look and its travelling indicator a second time; `role="radiogroup"` keeps one look on two roles. It
+   is NSH's `role` prop (`AccessibilityRole | null`, as `nsh/base`'s `Button` takes it), on the element that takes
+   the role, the list, not an enum of the library's (api-design.md R2): the triggers' role follows from the list's
+   (`radio` in a radio group, `tab` otherwise) and the panels lose theirs. The list is `nsh/base`'s `Tabs` or
+   `RadioGroup`, so a role that is neither is not taken.
+8. **`TabsTrigger.hitSlop` is `nsh/base`'s `number | Partial<Edges>`, 0 by default, with no `null`**, unlike
+   `Button.hitSlop` (`… | null`). A button's `null` means something of its own: the automatic 44-point press area on
+   touch screens. A trigger has no automatic area: a list's triggers touch, and areas past their bounds would take
+   each other's presses. So "not given" means none, which `0` says, and the prop takes `nsh/base`'s `Tab` type as it is
+   (api-design.md, A1 and D4).

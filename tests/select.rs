@@ -398,6 +398,44 @@ fn Custom() -> impl IntoElement {
         )
 }
 
+/// A select whose trigger says more than its rows, with a value and
+/// without one.
+#[component]
+fn Prefixed() -> impl IntoElement {
+    let prefixed = |entry: &SelectEntry| text(format!("Fruit: {}", entry.title));
+    view()
+        .child(
+            select()
+                .items(fruits())
+                .default_value(Some(SharedString::from("apple")))
+                .cover(Some(false))
+                .render_value(prefixed)
+                .accessibility_label("Chosen"),
+        )
+        .child(
+            select()
+                .items(fruits())
+                .placeholder("Pick one")
+                .render_value(prefixed)
+                .accessibility_label("Unset"),
+        )
+}
+
+/// `renderValue` draws the trigger's content for the chosen item, follows
+/// the value, and leaves the rows and the placeholder alone.
+#[test]
+fn the_apps_value_shows_in_the_trigger() {
+    let mut app = start::<Prefixed>(true);
+    assert!(app.shows("Fruit: Apple"));
+    assert!(app.shows("Pick one"), "the placeholder is the library's");
+    assert!(!app.shows("Fruit: "));
+    open(&mut app, "Chosen");
+    assert!(app.shows("Banana"), "the rows keep their titles");
+    app.press("role:option[Banana]").unwrap();
+    app.wait_for("text:Fruit: Banana").unwrap();
+    assert!(!app.shows("Fruit: Apple"));
+}
+
 #[test]
 fn an_invalid_select_says_so() {
     let app = start::<Custom>(true);
@@ -431,6 +469,7 @@ fn tsx_gets_the_item_types() {
         "items?: (SelectItem)[];",
         "value?: string | null;",
         "renderItem?: (value: SelectEntry) => JSX.Element;",
+        "renderValue?: (value: SelectEntry) => JSX.Element;",
     ] {
         assert!(ts.contains(wanted), "{wanted} in:\n{ts}");
     }

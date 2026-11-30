@@ -18,7 +18,7 @@ use crate::{
         focus::focus_ring,
         icon::provide_text_color,
         motion,
-        press::{SMALL_SCALE, press},
+        press::{SMALL_SCALE, press_scaled},
         shadow,
         size::Size,
         typography::font_weight,
@@ -29,8 +29,9 @@ use crate::{
         semantic::{
             BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
-            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, INPUT, OPACITY_DISABLED,
-            PRIMARY, RING, RING_INVALID, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, FONT_SIZE_LG, FONT_SIZE_MD,
+            FONT_SIZE_SM, FONT_SIZE_XS, INPUT, OPACITY_DISABLED, PRIMARY, RING, RING_INVALID,
+            RING_OPACITY,
         },
         theme,
     },
@@ -53,6 +54,14 @@ tokens! {
     RADIO_GROUP_ITEM_SIZE_LG: Length = "radio-group-item-size-lg" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_LG) * 0.5, t.length(CONTROL_HEIGHT_TOUCH_LG) * 0.5),
     /// The space between an item's circle and its label.
     RADIO_GROUP_ITEM_GAP: Length = "radio-group-item-gap" => |t| t.length(SPACING) * 2.0,
+    /// An extra small radio's label text size.
+    RADIO_GROUP_ITEM_LABEL_FONT_SIZE_XS: Length = "radio-group-item-label-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A small radio's label text size.
+    RADIO_GROUP_ITEM_LABEL_FONT_SIZE_SM: Length = "radio-group-item-label-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A medium radio's label text size.
+    RADIO_GROUP_ITEM_LABEL_FONT_SIZE_MD: Length = "radio-group-item-label-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A large radio's label text size.
+    RADIO_GROUP_ITEM_LABEL_FONT_SIZE_LG: Length = "radio-group-item-label-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// The circle's fill: transparent, `input` at 30 % in the dark.
     RADIO_GROUP_ITEM: Color = "radio-group-item" => |t| t.light_dark(TRANSPARENT, t.color(INPUT).opacity(0.3)),
     /// The circle's edge.
@@ -70,6 +79,8 @@ tokens! {
     RADIO_GROUP_ITEM_RING_INVALID: Color = "radio-group-item-ring-invalid" => |t| t.color(RING_INVALID),
     /// The dot of the checked item.
     RADIO_GROUP_ITEM_DOT: Color = "radio-group-item-dot" => |t| t.color(PRIMARY),
+    /// How far the control sinks while pressed, as a scale (1: not at all).
+    RADIO_GROUP_ITEM_PRESS_SCALE: Number = "radio-group-item-press-scale" => |t| t.value(SMALL_SCALE),
     /// The circle's shadow level (1: `xs`; 0 for none).
     RADIO_GROUP_ITEM_SHADOW: Number = "radio-group-item-shadow" => |t| t.value(1.0),
 }
@@ -202,6 +213,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
     }
     let size = move || group.map(|g| g.size.get()).unwrap_or_default();
     let side = move || t.length(size_token(size()));
+    let label_font_size = move || t.length(label_font_size_token(size()));
     let checked = move || {
         group.is_some_and(|g| {
             g.value
@@ -250,7 +262,13 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
         .h(side)
         // Centered on its label's first line, or on the text beside it in a
         // field.
-        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
+        .mt(move || {
+            choice_offset(
+                labelled() || joined.beside_content(),
+                label_font_size(),
+                side(),
+            )
+        })
         .flex_shrink_0()
         .items_center()
         .justify_center()
@@ -279,7 +297,9 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
                 }
             })
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .group_active_named(GROUP, move |s| {
+            press_scaled(s, move || t.number(RADIO_GROUP_ITEM_PRESS_SCALE), disabled)
+        })
         .transition()
         .app_class(props.indicator_class)
         .inline_style(move || {
@@ -309,8 +329,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
         // The terminal shows `nsh/base`'s own radio.
         .when(!is_terminal(), |s| s.child(circle))
         .child(choice_label(
-            t,
-            size,
+            label_font_size,
             side,
             font_weight(t, LABEL_FONT_WEIGHT),
             move || t.color(LABEL_FOREGROUND),
@@ -346,4 +365,14 @@ fn border(t: Theme, checked: bool, invalid: bool) -> AdaptiveColor {
     } else {
         t.color(RADIO_GROUP_ITEM_BORDER)
     }
+}
+
+/// The label text size token of `size` (`radio-group-item-label-font-size-<size>`).
+fn label_font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        RADIO_GROUP_ITEM_LABEL_FONT_SIZE_XS,
+        RADIO_GROUP_ITEM_LABEL_FONT_SIZE_SM,
+        RADIO_GROUP_ITEM_LABEL_FONT_SIZE_MD,
+        RADIO_GROUP_ITEM_LABEL_FONT_SIZE_LG,
+    )
 }

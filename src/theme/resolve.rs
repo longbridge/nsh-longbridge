@@ -2,8 +2,8 @@
 //!
 //! A read walks, first value wins:
 //!
-//! 1. the nearest `ThemeScope`'s values (each scope already holds its
-//!    parents' under its own);
+//! 1. the nearest scope's values (`ThemeScope`, `provide_theme_scope`;
+//!    each scope reads on through its parents);
 //! 2. the app's tokens (the theme file, `setTheme`, `set_tokens`, an
 //!    embedding host's);
 //! 3. the token's derived default, resolved through this same order, so a
@@ -41,7 +41,8 @@ pub struct Theme {
 }
 
 /// The theme of the current scope (call it in a component's body: the
-/// nearest `ThemeScope` above is found through context).
+/// nearest scope above, a `ThemeScope` or one a component provided, is
+/// found through context).
 pub fn theme() -> Theme {
     Theme {
         scope: use_context::<ScopeContext>().map(|c| c.0),
@@ -49,7 +50,7 @@ pub fn theme() -> Theme {
 }
 
 impl Theme {
-    /// The theme of `scope` (`ThemeScope`'s own surface).
+    /// The theme of `scope` (what a scope's provider returns).
     pub(crate) fn of_scope(scope: Memo<Arc<Scoped>>) -> Self {
         Self { scope: Some(scope) }
     }
@@ -152,8 +153,8 @@ impl<'a> Cx<'a> {
         name: &'static str,
         default: Option<DefaultFn<ColorExpr>>,
     ) -> AdaptiveColor {
-        if let Some(c) = self.scoped.and_then(|s| s.colors.get(name)) {
-            return *c;
+        if let Some(c) = self.scoped.and_then(|s| s.color(name)) {
+            return c;
         }
         if !self.enter(name) {
             return AdaptiveColor::TRANSPARENT;
@@ -189,15 +190,14 @@ impl<'a> Cx<'a> {
             let touch = format!("{name}-touch");
             if let Some(n) = self
                 .scoped
-                .and_then(|s| s.numbers.get(touch.as_str()))
-                .copied()
+                .and_then(|s| s.number(&touch))
                 .or_else(|| self.app.number(&touch))
             {
                 return n;
             }
         }
-        if let Some(n) = self.scoped.and_then(|s| s.numbers.get(name)) {
-            return *n;
+        if let Some(n) = self.scoped.and_then(|s| s.number(name)) {
+            return n;
         }
         if let Some(n) = self.app.number(name) {
             return n;
@@ -283,10 +283,10 @@ pub fn resolve_color_in(
     token: Token<kind::Color>,
 ) -> AdaptiveColor {
     let scoped = scoped_chain(scopes);
-    let cx = Cx::new(scoped.as_ref(), app, pointer);
+    let cx = Cx::new(scoped.as_deref(), app, pointer);
     force(
         cx.color(token.name(), token.default_fn()),
-        scoped.and_then(|s| s.appearance),
+        scoped.as_ref().and_then(|s| s.appearance),
     )
 }
 
@@ -299,13 +299,11 @@ pub fn resolve_number_in<K: super::Kind<Expr = NumExpr>>(
     token: Token<K>,
 ) -> f32 {
     let scoped = scoped_chain(scopes);
-    Cx::new(scoped.as_ref(), app, pointer).number(token.name(), token.default_fn())
+    Cx::new(scoped.as_deref(), app, pointer).number(token.name(), token.default_fn())
 }
 
-fn scoped_chain(scopes: &[(super::ScopeTokens, Option<ThemeAppearance>)]) -> Option<Scoped> {
-    scopes
-        .iter()
-        .fold(None, |parent: Option<Scoped>, (tokens, appearance)| {
-            Some(Scoped::over(parent.as_ref(), tokens, *appearance))
-        })
+fn scoped_chain(scopes: &[(super::ScopeTokens, Option<ThemeAppearance>)]) -> Option<Arc<Scoped>> {
+    scopes.iter().fold(None, |parent, (tokens, appearance)| {
+        Some(Scoped::over(parent, tokens, *appearance))
+    })
 }
