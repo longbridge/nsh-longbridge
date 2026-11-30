@@ -75,6 +75,7 @@ fn Account() -> impl IntoElement {
                     dropdown_menu_sub()
                         .trigger(
                             dropdown_menu_sub_trigger()
+                                .test_id("sub-invite")
                                 .icon(IconName::User)
                                 .child("Invite users"),
                         )
@@ -115,8 +116,8 @@ fn Account() -> impl IntoElement {
 }
 
 /// The submenu's trigger row, inside the slot `nsh/base` gives the focus
-/// and the expanded state (both are menu items).
-const SUB_TRIGGER: &str = "role:menuitem[Invite users] >> role:menuitem[Invite users]";
+/// and the expanded state (the menu item).
+const SUB_TRIGGER: &str = "id:sub-invite";
 
 /// That slot: what opens the submenu when pressed.
 const SUB_SLOT: &str = "role:menuitem[Invite users] >> nth=0";
@@ -492,22 +493,32 @@ fn Subs() -> impl IntoElement {
             .child(dropdown_menu_item().child("Profile"))
             .child(
                 dropdown_menu_sub()
-                    .trigger(dropdown_menu_sub_trigger().child("Share"))
+                    .trigger(
+                        dropdown_menu_sub_trigger()
+                            .test_id("sub-share")
+                            .child("Share"),
+                    )
                     .child(dropdown_menu_item().child("Email")),
             )
             .child(
                 dropdown_menu_sub()
                     .disabled(true)
-                    .trigger(dropdown_menu_sub_trigger().child("Export"))
+                    .trigger(
+                        dropdown_menu_sub_trigger()
+                            .test_id("sub-export")
+                            .child("Export"),
+                    )
                     .child(dropdown_menu_item().child("PDF")),
             )
             .child(dropdown_menu_item().child("Log out")),
     )
 }
 
-/// The trigger row of the submenu `label` opens.
+/// The trigger row of the submenu `label` opens (its test id is
+/// `sub-<the label's first word, lowercase>`).
 fn sub_row(label: &str) -> String {
-    format!("role:menuitem[{label}] >> role:menuitem[{label}]")
+    let word = label.split(' ').next().unwrap_or(label).to_lowercase();
+    format!("id:sub-{word}")
 }
 
 /// The pointer lights a submenu's trigger as it does any row (it takes
@@ -658,6 +669,7 @@ fn SmallSubs() -> impl IntoElement {
                 dropdown_menu_sub()
                     .trigger(
                         dropdown_menu_sub_trigger()
+                            .test_id("sub-share")
                             .icon(IconName::User)
                             .child("Share"),
                     )
@@ -876,7 +888,11 @@ fn Model() -> impl IntoElement {
             .child(
                 dropdown_menu_sub()
                     .content_style(|s| s.w(px(240.0)))
-                    .trigger(dropdown_menu_sub_trigger().child("More"))
+                    .trigger(
+                        dropdown_menu_sub_trigger()
+                            .test_id("sub-more")
+                            .child("More"),
+                    )
                     .child(dropdown_menu_item().child("Email")),
             ),
     )
@@ -961,5 +977,43 @@ fn a_submenu_takes_a_width_of_its_own() {
         app.press_key("Escape").unwrap();
         app.run_for(Duration::from_millis(300)).unwrap();
         assert!(!app.shows("Email"));
+    }
+}
+
+/// Whether the row `selector` names has the highlight (the focus).
+fn highlighted(app: &Headless, selector: &str) -> bool {
+    app.screen()
+        .view_style(selector)
+        .unwrap()
+        .is_some_and(|s| s.background_color == light(MENU_ITEM_FOCUS))
+}
+
+#[test]
+fn the_keys_open_a_submenu_on_its_first_item() {
+    for key in ["ArrowRight", "Enter"] {
+        let mut app = start::<Account>(true);
+        app.press_key("Tab").unwrap();
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        // Profile, Settings, (Billing is disabled), the submenu's trigger.
+        app.press_key("ArrowDown").unwrap();
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        assert!(!app.shows("Email"), "{key}: the submenu is closed");
+        // One item to screen readers, not the slot and an item inside it.
+        assert_eq!(
+            app.screen().count("role:menuitem[Invite users]").unwrap(),
+            1
+        );
+        app.press_key(key).unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        assert!(app.shows("Email"), "{key}: the submenu is open");
+        assert!(
+            highlighted(&app, "role:menuitem[Email]"),
+            "{key}: the focus is on the submenu's first item"
+        );
+        // The keys go on in the submenu: Return chooses it.
+        app.press_key("Enter").unwrap();
+        app.wait_for("text:/email/").unwrap();
     }
 }
