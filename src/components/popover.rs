@@ -67,6 +67,14 @@ pub struct PopoverProps {
     /// (`{ width: 320 }`).
     #[prop(default)]
     pub style: Prop<Style>,
+    /// Tailwind classes the popup has in its first frame, in place of the
+    /// library's entrance (faded, at 95 %, 8 points toward the trigger):
+    /// the popup moves from them to its look over `duration`. An empty
+    /// string: no entrance.
+    pub starting_class: Prop<Option<SharedString>>,
+    /// Tailwind classes the popup goes to as it closes, in place of the
+    /// library's exit (faded, at 95 %). An empty string: no exit.
+    pub ending_class: Prop<Option<SharedString>>,
     /// The content, made on each opening.
     #[prop(lazy)]
     pub children: Prop<Children>,
@@ -151,8 +159,10 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
             let s = popup::transitions(s, t);
             s.style_with(move |s| popup::origin(s, side.get()))
         })
-        .popup_starting_class(move || popup::starting_class(side.get(), animate()))
-        .popup_ending_class(move || popup::ending_class(animate()))
+        .popup_starting_class(move || {
+            popup::starting_class_or(props.starting_class.get(), side.get(), animate())
+        })
+        .popup_ending_class(move || popup::ending_class_or(props.ending_class.get(), animate()))
         .on_open_change(move |e: &BaseEvent| {
             if let BaseEvent::OpenChange(open, reason) = e {
                 change(*open, *reason);

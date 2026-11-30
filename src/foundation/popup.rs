@@ -93,6 +93,37 @@ pub fn ending_class(animate: bool) -> Option<SharedString> {
     animate.then(|| SharedString::from("opacity-0 scale-95"))
 }
 
+/// A popup's starting class: the app's in place of the library's
+/// ([`starting_class`]) when it gives one (an empty one: no entrance);
+/// `None` when `animate` is false, the app's too.
+pub fn starting_class_or(
+    app: Option<SharedString>,
+    side: Placement,
+    animate: bool,
+) -> Option<SharedString> {
+    match app {
+        Some(class) => own_class(class, animate),
+        None => starting_class(side, animate),
+    }
+}
+
+/// A popup's ending class: the app's in place of the library's
+/// ([`ending_class`]) when it gives one (an empty one: no exit); `None`
+/// when `animate` is false, the app's too.
+pub fn ending_class_or(app: Option<SharedString>, animate: bool) -> Option<SharedString> {
+    match app {
+        Some(class) => own_class(class, animate),
+        None => ending_class(animate),
+    }
+}
+
+/// The app's starting or ending class as `nsh/base` takes it: none when
+/// it is empty (no look to move from or to, so no entrance or exit to wait
+/// for) or when `animate` is false.
+fn own_class(class: SharedString, animate: bool) -> Option<SharedString> {
+    (animate && !class.trim().is_empty()).then_some(class)
+}
+
 /// The scale origin of a popup on `side` of its trigger: the trigger's
 /// side, so it zooms out of the trigger (`origin-top` below it).
 pub fn origin(s: StyleRefinement, side: Placement) -> StyleRefinement {
