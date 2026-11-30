@@ -215,7 +215,7 @@ unchecked and logs a warning in development builds.
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |
 | Sub | `backLabel` | `back_label` | `string` | "Back" (`labels`) | In a sheet: the text of the row that goes back up |
 | Sub | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The box around its items inside its popup: a width of its own (`w-56`, `{ width: 224 }`), which the popup takes. The surface's look stays the menu's (NSH gaps 3). Not used in a sheet |
-| SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end. A row with the item look, not an item of its own: `nsh/base` makes the slot around it the submenu's item (its role, the focus, Right / Return / Space opening the submenu on its first item) |
+| SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end. A row with the item look, not an item of its own: `DropdownMenuSub` puts it in `nsh/base`'s `trigger` slot as it is, and `nsh/base` makes it the submenu's item (its role, the focus, Right / Return / Space opening the submenu on its first item). A ref the app holds on it focuses it, as an item's ref does |
 
 Event: the sub's `onOpenChange({ open, reason })` (`DropdownMenuSubEvent::OpenChange`), `nsh/base`'s.
 
@@ -316,7 +316,7 @@ The motion is [Popover](popover.md)'s, shared by every popup; the menu defines n
 | Destructive item | Text and icon `menu-item-destructive-foreground`; highlighted fill `menu-item-destructive-focus`, text unchanged | `text-destructive focus:bg-destructive/10 dark:…/20` |
 | Disabled item | `opacity-disabled`, no highlight; cursor stays the arrow | `data-[disabled]:opacity-50` |
 | Checked (checkbox, radio) | The check or dot shown; the row as at rest | — |
-| Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: `nsh/base` gives the focus and `expanded` to the slot around the item, so `DropdownMenuSub` tracks them (its focus-within and open state) and shows the item hovered while lit, through the slot (NSH gaps 11); the item lights while hovered, its icons with it | `data-[state=open]:bg-accent` |
+| Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: the row is the item, so its own `focus:` and `expanded:` match; `DropdownMenuSub` also tracks them (its focus-within and open state) and tells the row, which shows itself hovered while lit, so its icons light with it on the row's `group-hover` (NSH gaps 11) | `data-[state=open]:bg-accent` |
 | Trigger, menu open (`expanded:`) | The library's `Button` keeps its hover fill while its popup is open ([Button](button.md)'s States; Decisions 3) | none |
 
 No focus ring on items: the highlight is the focus (`outline-hidden`). The cursor is the arrow everywhere
@@ -556,25 +556,25 @@ dropdown_menu()
    `popover-margin`. A `margin` on `Submenu` (or the menu's passed down) would close it.
 10. **A menu outlives its trigger scrolling away** (Popover's NSH gap 8): an open menu whose trigger scrolls out of
     the window stays clamped at the window's edge; only submenus are hidden.
-11. **A submenu's trigger row cannot see its submenu's state.** `nsh/base` gives the focus and `expanded` to the
-    slot around the row, so the row's own `focus:` and `expanded:` never match (the row is not an item: an item
-    inside the slot would be a second one to screen readers, and one of the submenu's own, the one the keys opening
-    it would focus); the item is slot content the app
-    makes, so no context of `DropdownMenuSub` reaches it from Rust ([conventions](../conventions.md)); and the typed
-    styles have no `group-aria-expanded`. Workaround: `DropdownMenuSub` projects a hover onto the slot while the item
-    is lit and enabled (the projected states go to the app's element in the slot), and `DropdownMenuSubTrigger`
-    lights on `hover:`, its icons on the row's `group-hover`. So that a real hover never lights it (a group's hover
-    is not cleared by its `disabled`), the submenu lays a layer over the item that takes the pointer, as a data
-    table's hit layer does, and the item takes none: the pointer's presses and moves go to the view `nsh/base`
-    opens the submenu from. Headless tests guard it from Rust and from TSX. A context that reaches slot content, or
-    a typed `group_expanded`, would remove the workaround.
+11. **A submenu's trigger row cannot style its icons by its `expanded` state.** `DropdownMenuSub` puts the app's
+    `DropdownMenuSubTrigger` in `nsh/base`'s `trigger` slot as it is, so `nsh/base` makes the row itself the item
+    (the slot's look and listeners go to the app's element when the slot holds it alone; a box of the library's
+    around it would be the item instead, and a ref the app holds on the row would not reach the focus). The row's own
+    `focus:` and `expanded:` light it, but the typed styles have no `group-aria-expanded` for its icons. Workaround:
+    `DropdownMenuSub` provides its trigger a context (whether it is disabled, whether it is lit: the focus on it or in
+    the submenu, or the submenu open); the row shows itself hovered while lit (a projected state) and its icons
+    light on the row's `group-hover`. Disabled, the row is dimmed and takes no pointer, and its icons never light
+    (over a part of it the pointer still hovers the row's group). A Rust app's row reads that context with the nsh
+    release after 0.7.2 (12); before it, the row is the item and lights while focused or open, but a disabled
+    submenu's row is not dimmed. Headless tests guard it from Rust and from TSX. A typed `group_expanded` would
+    remove the projected hover.
 12. **A `DropdownMenuSubTrigger` a Rust app makes takes `md` sizes, with nsh 0.7.2 and earlier.** Slot content a
     Rust app passed was made under the app's component, so the menu's `MenuLook` (its `size`) never reached it, while
     the items (children) and a TSX app's trigger got it: in a `sm` menu its row, text, icon and chevron stayed `md`.
     nsh now makes Rust slot content read the context where the component places it, as children and TSX slot
     content do; an app gets that with the release after 0.7.2. This repository's tests run against that nsh already
     (`[patch.crates-io]` in `Cargo.toml`) and check the trigger's size from Rust. Once the release is out, the
-    minimum moves to it, and gap 11's workaround can go as well.
+    minimum moves to it, and gap 11's note on the earlier releases can go.
 
 13. **The `indicator` slot's place in the row is `nsh/base`'s.** `MenuItem` lays its `indicator` slot's content out
     in a view of its own beside the children; with the nsh this repository tests against that view came after the

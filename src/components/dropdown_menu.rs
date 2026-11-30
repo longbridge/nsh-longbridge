@@ -835,19 +835,15 @@ pub fn DropdownMenuSub(
             .flex_1()
             .truncate(),
         );
-    // Its trigger item is lit while the focus is on it or inside the
-    // submenu, and while the submenu is open, never while disabled.
-    // `nsh/base` gives the focus and the expanded state to the slot around
-    // the item, which the item's own `focus:` and `expanded:` looks do not
-    // see, and the item is the app's slot content, which no context of
-    // this component reaches. So the slot shows the item hovered while lit
-    // (a projected state, which goes to the app's element in the slot), and
-    // the item lights while hovered. A layer over the item takes the
-    // pointer, as a data table's over its rows: a real hover never reaches
-    // the item (a disabled one would light), and the pointer's presses and
-    // moves reach the view `nsh/base` opens the submenu from (an item's
-    // press would stop at the item). That view also says whether it is
-    // disabled; the item is dimmed.
+    // `nsh/base` makes the app's element in a submenu's `trigger` slot the
+    // item (its role, the focus, the keys, `expanded`), so the trigger goes
+    // in as it is: the app's `DropdownMenuSubTrigger` is then the item, and
+    // a ref the app holds on it focuses it, as an item's ref does. A slot
+    // with a look of its own would be an element around the app's, which
+    // `nsh/base` would make the item instead.
+    // Its trigger is lit while the focus is on it or inside the submenu,
+    // and while the submenu is open, never while disabled; it reads that
+    // (and whether it is disabled) from here.
     let own_open = signal(false);
     let within = signal(false);
     let root = element_ref();
@@ -857,35 +853,14 @@ pub fn DropdownMenuSub(
     let lit = computed(move || {
         !disabled.get() && (within.get() || open.get().unwrap_or_else(|| own_open.get()))
     });
-    let item = props.trigger.place(move |slot| {
-        slot.pointer_events(PointerEvents::None)
-            .project_hovered(lit)
-            .disabled(disabled)
-    });
-    let trigger = if is_terminal() {
-        item
-    } else {
-        view()
-            .relative()
-            .disabled(disabled)
-            .child(item)
-            .child(
-                view()
-                    .absolute()
-                    .top(px(0.0))
-                    .right(px(0.0))
-                    .bottom(px(0.0))
-                    .left(px(0.0))
-                    .accessibility_elements_hidden(true),
-            )
-            .into_element()
-    };
+    provide_context(SubTriggerState { disabled, lit });
+    let trigger = props.trigger.get_untracked().map(|slot| slot.element());
     base_submenu()
         .element_ref(&root)
         .open(props.open)
         .disabled(props.disabled)
         .offset(move || t.length(MENU_SUB_OFFSET))
-        .trigger(trigger)
+        .when_some(trigger, |s, trigger| s.trigger(trigger))
         .back(back)
         .on_open_change(move |e: &BaseSubmenuEvent| {
             let BaseSubmenuEvent::OpenChange(open, reason) = e;
@@ -926,11 +901,30 @@ fn sub_content(
 
 /// A part of a submenu's trigger item on `el` in the highlight's text
 /// color while the item is hovered: the submenu shows it hovered while it
-/// is lit (the focus on it or in the submenu, or the submenu open).
+/// is lit (the focus on it or in the submenu, or the submenu open). Never
+/// while the submenu is disabled: the pointer passes its trigger by, but
+/// over a part of it still hovers the row's group.
 fn lit_by_sub<E: Styled>(el: E, t: Theme) -> E {
+    let sub = use_context::<SubTriggerState>();
+    let off = move || sub.is_some_and(|s| s.disabled.get());
     el.group_hover_named(ROW_GROUP, move |s| {
-        s.text_color(move || t.color(MENU_ITEM_FOCUS_FOREGROUND))
+        s.text_color(move || {
+            if off() {
+                t.color(crate::foundation::menu::MENU_ITEM_ICON_FOREGROUND)
+            } else {
+                t.color(MENU_ITEM_FOCUS_FOREGROUND)
+            }
+        })
     })
+}
+
+/// What a [`DropdownMenuSub`] tells its trigger: whether it is disabled,
+/// and whether it is lit (the focus on it or in the submenu, or the
+/// submenu open).
+#[derive(Clone, Copy)]
+struct SubTriggerState {
+    disabled: Prop<bool>,
+    lit: Memo<bool>,
 }
 
 /// The props of [`DropdownMenuSubTrigger`].
@@ -969,15 +963,28 @@ pub fn DropdownMenuSubTrigger(
     let size = menu_size();
     provide_icon_size(move || size.get());
     let side = move || t.length(icon_size_token(size.get()));
-    // Lit while hovered: its `DropdownMenuSub` shows it hovered while the
-    // focus is on it or in the submenu, and while the submenu is open (a
-    // layer the submenu lays over it takes the pointer, so a real hover
-    // never does).
     // A plain row: `nsh/base` makes the app's element in a submenu's
-    // `trigger` slot the item (its role, focus, keys and expanded state).
-    // An item of its own inside would be a second item for screen readers
-    // and one of the submenu's own, the first its keys focus on opening.
-    let el = view().optional_label(props.accessibility_label);
+    // `trigger` slot the item (its role, focus, keys and expanded state),
+    // and its `DropdownMenuSub` puts this row there as it is. An item of
+    // its own inside would be a second item for screen readers and one of
+    // the submenu's own, the first its keys focus on opening.
+    // Lit while hovered: it shows itself hovered while its submenu says it
+    // is lit, which the pointer over it makes it too (it takes the focus
+    // there). Disabled, it is dimmed and the pointer passes it by, so it
+    // never lights.
+    let sub = use_context::<SubTriggerState>();
+    let disabled = move || sub.is_some_and(|s| s.disabled.get());
+    let el = view()
+        .optional_label(props.accessibility_label)
+        .disabled(disabled)
+        .pointer_events(move || {
+            if disabled() {
+                PointerEvents::None
+            } else {
+                PointerEvents::Auto
+            }
+        })
+        .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
     let el = row_look!(el, t, size, || false)
         .hover(move |s| highlight(s, t, || false))
         .child(leading(
