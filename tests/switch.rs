@@ -1,9 +1,21 @@
 //! `Switch` in a headless engine: presses on the track and its label, the
 //! keyboard, the disabled state, what screen readers get, pointer and
-//! touch sizes, the keyboard focus reaching the track, and a scope's tokens
-//! reaching its look.
+//! touch sizes, the keyboard focus reaching the track, a scope's tokens
+//! reaching its look, and the thumb sliding while a press stretches it.
 
-use nsh_core::{Checked, Color, NodeId, Size as Viewport, platform::Os, prelude::*};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use nsh_core::{
+    Bounds, Checked, Color, MountItem, NodeId, Size as Viewport, TransformKind, ViewStyle,
+    platform::Os,
+    prelude::*,
+    tailwind::state,
+    transition::{self, Live},
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ScopeTokens, Size, switch, table, table_body, table_cell, table_row, theme_scope,
@@ -288,4 +300,115 @@ fn a_scope_gives_the_label_its_own_text_size() {
     };
     assert_eq!(font("Plain"), 14.0);
     assert_eq!(font("Large"), 18.0);
+}
+
+/// The thumb of the switch `selector` names.
+fn thumb(app: &Headless, selector: &str) -> NodeId {
+    children(app, track(app, selector))[0]
+}
+
+type Styles = Arc<Mutex<HashMap<NodeId, ViewStyle>>>;
+
+/// [`start`] on a desktop, keeping each view's last style as the platforms
+/// get it.
+fn start_watching<C: Component<Props = ()>>() -> (Headless, Styles) {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        ..EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let styles = Styles::default();
+    let seen = styles.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewStyle { id, style } = item {
+                seen.lock().unwrap().insert(*id, (**style).clone());
+            }
+        }
+    });
+    app.first_render().unwrap();
+    (app, styles)
+}
+
+/// Where a view drawn with `old` and given `new` is `at` ms into the
+/// change, as the platforms animate it (`nsh_core::transition`): its
+/// transform's steps.
+fn transform_at(old: &ViewStyle, new: &ViewStyle, at: f64) -> Vec<(TransformKind, f32)> {
+    let mut style = Box::new(new.clone());
+    let mut live = Live::default();
+    if let Some(restyle) = transition::restyle(old, &mut style, false) {
+        live.restyle(restyle);
+    }
+    let mut frame = Bounds::default();
+    live.step(0.0, &mut frame, &mut style);
+    live.step(at, &mut frame, &mut style);
+    style
+        .transform
+        .ops()
+        .iter()
+        .map(|o| (o.kind, o.value))
+        .collect()
+}
+
+fn step(steps: &[(TransformKind, f32)], kind: TransformKind) -> Option<f32> {
+    steps.iter().find(|(k, _)| *k == kind).map(|(_, v)| *v)
+}
+
+/// A press reports the pressed state before the toggle and the release
+/// after it, or, for a trackpad tap, both in the same change as the toggle:
+/// the thumb slides through all of them, rather than jumping when its
+/// stretch comes or goes in the same change as its travel.
+#[test]
+fn the_thumb_slides_when_its_stretch_changes_with_the_value() {
+    let (mut app, styles) = start_watching::<Switches>();
+    let root = app.screen().id("role:switch[Wi-Fi]").unwrap();
+    let thumb = thumb(&app, "role:switch[Wi-Fi]");
+    let style = || styles.lock().unwrap()[&thumb].clone();
+    let travel = |s: &ViewStyle| step(&transform_at(s, s, 0.0), TransformKind::TranslateX);
+    let off = style();
+    assert_eq!(travel(&off), Some(0.0));
+
+    // A tap: pressed and toggled in one change.
+    app.engine().control().set_states(root, state::PRESSED);
+    app.press("text:Wi-Fi").unwrap();
+    app.wait_for("text:wifi:true disabled:0").unwrap();
+    let held_on = style();
+    let end = travel(&held_on).unwrap();
+    assert!(end > 0.0, "on, the thumb rests at the end");
+    let mid = transform_at(&off, &held_on, 75.0);
+    let x = step(&mid, TransformKind::TranslateX).unwrap();
+    assert!(
+        x > 0.0 && x < end,
+        "halfway, the thumb is on its way: {mid:?}"
+    );
+    let scale = step(&mid, TransformKind::ScaleX).unwrap();
+    assert!(scale > 1.0 && scale < 1.25, "and stretching: {mid:?}");
+
+    // The release: the stretch eases back, the thumb stays at the end.
+    app.engine().control().set_states(root, 0);
+    app.wait(Duration::from_millis(16)).unwrap();
+    let on = style();
+    assert_ne!(on.transform, held_on.transform);
+    let mid = transform_at(&held_on, &on, 75.0);
+    assert_eq!(step(&mid, TransformKind::TranslateX), Some(end));
+    let scale = step(&mid, TransformKind::ScaleX).unwrap();
+    assert!(
+        scale > 1.0 && scale < 1.25,
+        "the stretch eases back: {mid:?}"
+    );
+
+    // Held, then released with the toggle: the thumb slides back.
+    app.engine().control().set_states(root, state::PRESSED);
+    app.wait(Duration::from_millis(16)).unwrap();
+    let held = style();
+    app.engine().control().set_states(root, 0);
+    app.press("text:Wi-Fi").unwrap();
+    app.wait_for("text:wifi:false disabled:0").unwrap();
+    let x = step(
+        &transform_at(&held, &style(), 75.0),
+        TransformKind::TranslateX,
+    )
+    .unwrap();
+    assert!(x > 0.0 && x < end, "the thumb slides back: {x}");
 }

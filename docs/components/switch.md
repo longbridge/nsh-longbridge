@@ -154,6 +154,9 @@ Implementation notes:
 - The stretch while held is `group-active/nlb-switch` on the thumb (`scale-x` 1.25 from the end it rests at), not
   foundation's `press(scale)`, which shrinks evenly. As the track is the library's, `nsh/base`'s projected `active:`
   does not reach it; the named group holds while the switch is held, wherever the press went down, as that does.
+- The thumb always has its `scale-x` (1 at rest): a transform transitions only between lists of the same steps, so a
+  stretch that came or went in the same change as the travel (a release that toggles, a tap that presses and toggles
+  at once) would make the thumb jump instead of slide. A test plays these changes as the platforms animate them.
 - The ring goes on the track: the root gets `group/nlb-switch` and the track `group-focus-visible/nlb-switch` (not
   `nsh/base`'s internal `nsh-switch` group). A test keeps the track following the keyboard focus.
 
