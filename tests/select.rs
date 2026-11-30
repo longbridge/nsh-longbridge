@@ -396,6 +396,31 @@ fn the_sheet_moves_with_its_own_motion_alone() {
     assert!(transition(true), "the popup has no transition");
 }
 
+#[test]
+fn a_list_whose_rows_fit_does_not_scroll() {
+    // `menu-padding` is on the list's scroll view: its content is the
+    // padding, the rows and the padding, no more, or the list scrolls by
+    // the padding and shows a scroll bar.
+    for desktop in [true, false] {
+        let mut app = start::<Fruit>(desktop);
+        let contents = Arc::new(Mutex::new(HashMap::new()));
+        let seen = contents.clone();
+        app.observe(move |_, batch| {
+            for item in &batch.items {
+                if let MountItem::ScrollContent { id, size } = item {
+                    seen.lock().unwrap().insert(*id, *size);
+                }
+            }
+        });
+        open(&mut app, "Fruit");
+        app.run_for(Duration::from_millis(600)).unwrap();
+        let list = app.screen().id("role:listbox").unwrap();
+        let content = contents.lock().unwrap().get(&list).copied().unwrap();
+        let viewport = bounds(&app, "role:listbox").size;
+        assert_eq!(content.height, viewport.height, "desktop: {desktop}");
+    }
+}
+
 /// An invalid select, and one with the app's rows.
 #[component]
 fn Custom() -> impl IntoElement {
