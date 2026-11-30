@@ -232,32 +232,43 @@ pub enum MenuItemVariant {
 
 nsh_core::static_reactive!(MenuItemVariant: MenuItemVariant);
 
-/// The row look on an item kind's root (`nsh/base`'s `MenuItem`): its
-/// geometry, its text color at rest (`destructive` or the surface's), the
-/// highlight while focused or pressed (and `expanded`, a submenu
-/// trigger's), the disabled opacity, the group its icons follow.
+/// The row look on `$el` (a builder of `nsh/base`'s `MenuItem`, or a
+/// view): its geometry, its text color at rest (`destructive` or the
+/// surface's), the highlight while focused or pressed (and `expanded`, a
+/// submenu trigger's), the disabled opacity, the group its icons follow.
+/// A macro: a component's state looks and a view's are methods of two
+/// traits.
+macro_rules! row_look {
+    ($el:expr, $t:expr, $size:expr, $destructive:expr) => {{
+        let (t, size, destructive) = ($t, $size, $destructive);
+        if is_terminal() {
+            $el
+        } else {
+            item_row($el, t, move || size.get())
+                .text_color(move || {
+                    if destructive() {
+                        t.color(crate::foundation::menu::MENU_ITEM_DESTRUCTIVE_FOREGROUND)
+                    } else {
+                        t.color(POPOVER_FOREGROUND)
+                    }
+                })
+                .group_named(ROW_GROUP)
+                .focus(move |s| highlight(s, t, destructive))
+                .active(move |s| highlight(s, t, destructive))
+                .expanded(move |s| highlight(s, t, destructive))
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
+        }
+    }};
+}
+
+/// [`row_look!`] on an item kind's root (`nsh/base`'s `MenuItem`).
 fn row<B: ComponentBuilder + Styled>(
     el: B,
     t: Theme,
     size: Memo<Size>,
     destructive: impl Fn() -> bool + Copy + 'static,
 ) -> B {
-    if is_terminal() {
-        return el;
-    }
-    item_row(el, t, move || size.get())
-        .text_color(move || {
-            if destructive() {
-                t.color(crate::foundation::menu::MENU_ITEM_DESTRUCTIVE_FOREGROUND)
-            } else {
-                t.color(POPOVER_FOREGROUND)
-            }
-        })
-        .group_named(ROW_GROUP)
-        .focus(move |s| highlight(s, t, destructive))
-        .active(move |s| highlight(s, t, destructive))
-        .expanded(move |s| highlight(s, t, destructive))
-        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
+    row_look!(el, t, size, destructive)
 }
 
 /// A row's leading part: its icon (`menu-item-icon-foreground`, the
@@ -576,7 +587,8 @@ pub struct DropdownMenuRadioGroupProps {
 /// The events of a [`DropdownMenuRadioGroup`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum DropdownMenuRadioGroupEvent {
-    /// An item other than the checked one was chosen: its value.
+    /// An item was chosen, the checked one too (choosing it again is the
+    /// user's answer as well): its value.
     #[args(value)]
     Change(SharedString),
 }
@@ -661,9 +673,7 @@ pub fn DropdownMenuRadioItem(
         .accessibility_label(props.accessibility_label)
         .accessibility_description(props.accessibility_description)
         .on_select(move || {
-            if let Some(g) = group
-                && !checked()
-            {
+            if let Some(g) = group {
                 g.cx.emit(DropdownMenuRadioGroupEvent::Change(
                     props.value.get_untracked(),
                 ));
@@ -973,10 +983,12 @@ pub fn DropdownMenuSubTrigger(
     // focus is on it or in the submenu, and while the submenu is open (a
     // layer the submenu lays over it takes the pointer, so a real hover
     // never does).
-    let el = base_item()
-        .close_on_select(false)
-        .accessibility_label(props.accessibility_label);
-    let el = row(el, t, size, || false)
+    // A plain row: `nsh/base` makes the app's element in a submenu's
+    // `trigger` slot the item (its role, focus, keys and expanded state).
+    // An item of its own inside would be a second item for screen readers
+    // and one of the submenu's own, the first its keys focus on opening.
+    let el = view().optional_label(props.accessibility_label);
+    let el = row_look!(el, t, size, || false)
         .hover(move |s| highlight(s, t, || false))
         .child(leading(
             t,

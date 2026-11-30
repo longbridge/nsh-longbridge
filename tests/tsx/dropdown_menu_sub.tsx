@@ -16,7 +16,7 @@ function App() {
         <DropdownMenuItem>
           <Text>Profile</Text>
         </DropdownMenuItem>
-        <DropdownMenuSub trigger={<DropdownMenuSubTrigger><Text>Invite users</Text></DropdownMenuSubTrigger>}>
+        <DropdownMenuSub trigger={<DropdownMenuSubTrigger testID="sub-invite"><Text>Invite users</Text></DropdownMenuSubTrigger>}>
           <DropdownMenuItem>
             <Text>Email</Text>
           </DropdownMenuItem>

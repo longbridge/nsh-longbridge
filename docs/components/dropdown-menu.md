@@ -190,8 +190,9 @@ the requested value. Choosing it closes the menu unless `closeOnSelect={false}`.
 | Item | `value` | `value` | `string` | What choosing it sets the group's value to |
 | Item | `disabled`, `closeOnSelect`, `accessibilityLabel`, `icon`, `iconClass` / `iconStyle`, `indicatorClass` / `indicatorStyle` | | | As the checkbox item's |
 
-Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), when an item other than
-the checked one is chosen. The group provides its value and change through context; each item is `nsh/base`'s
+Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), each time an item is
+chosen, the checked one too (as Radix's `onValueChange`: choosing the current value again is an answer the app may act
+on, a sort applied again). The group provides its value and change through context; each item is `nsh/base`'s
 `MenuItem` with `role="menuitemradio"` and `checked = value == group.value`. A radio item outside a group is drawn
 unchecked and logs a warning in development builds.
 
@@ -214,7 +215,7 @@ unchecked and logs a warning in development builds.
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |
 | Sub | `backLabel` | `back_label` | `string` | "Back" (`labels`) | In a sheet: the text of the row that goes back up |
 | Sub | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The box around its items inside its popup: a width of its own (`w-56`, `{ width: 224 }`), which the popup takes. The surface's look stays the menu's (NSH gaps 3). Not used in a sheet |
-| SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end |
+| SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end. A row with the item look, not an item of its own: `nsh/base` makes the slot around it the submenu's item (its role, the focus, Right / Return / Space opening the submenu on its first item) |
 
 Event: the sub's `onOpenChange({ open, reason })` (`DropdownMenuSubEvent::OpenChange`), `nsh/base`'s.
 
@@ -555,8 +556,10 @@ dropdown_menu()
    `popover-margin`. A `margin` on `Submenu` (or the menu's passed down) would close it.
 10. **A menu outlives its trigger scrolling away** (Popover's NSH gap 8): an open menu whose trigger scrolls out of
     the window stays clamped at the window's edge; only submenus are hidden.
-11. **A submenu's trigger item cannot see its submenu's state.** `nsh/base` gives the focus and `expanded` to the
-    slot around the item, so the item's own `focus:` and `expanded:` never match; the item is slot content the app
+11. **A submenu's trigger row cannot see its submenu's state.** `nsh/base` gives the focus and `expanded` to the
+    slot around the row, so the row's own `focus:` and `expanded:` never match (the row is not an item: an item
+    inside the slot would be a second one to screen readers, and one of the submenu's own, the one the keys opening
+    it would focus); the item is slot content the app
     makes, so no context of `DropdownMenuSub` reaches it from Rust ([conventions](../conventions.md)); and the typed
     styles have no `group-aria-expanded`. Workaround: `DropdownMenuSub` projects a hover onto the slot while the item
     is lit and enabled (the projected states go to the app's element in the slot), and `DropdownMenuSubTrigger`
