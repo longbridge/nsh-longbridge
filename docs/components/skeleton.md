@@ -73,6 +73,10 @@ An endless animation keeps the display's clock running, so the pulse runs only w
 `foundation::motion::loops_paused()` is what the library's loops read (out of sight, or paused by the app); an app's
 own loops can read it in a binding too.
 
+`set_loops_paused` and `loops_paused` are Rust only, with no TSX counterpart (api-design.md X3): they take and read a
+binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate` and `spinner-animate` tokens,
+in its theme or in a `ThemeScope`.
+
 ## Pointer and touch
 
 No difference.
