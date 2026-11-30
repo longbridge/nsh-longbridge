@@ -1,5 +1,5 @@
 //! The menu look: what every menu-like list shares (`DropdownMenu`,
-//! `Select`'s and `Combobox`'s lists, later `ContextMenu` and `Command`):
+//! `ContextMenu`, `Select`'s and `Combobox`'s lists, later `Command`):
 //! its rows (height, padding, corners, text, the highlight), their icons
 //! and indicator column, separators, shortcuts, group headings, and the
 //! sheet a touch screen shows the list in, from the `menu-*` tokens. A

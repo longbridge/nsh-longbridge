@@ -1,0 +1,282 @@
+//! `ContextMenu` in a headless engine: the secondary button opens it where
+//! the pointer is with no item focused, a press does not, an item reports
+//! and closes it, the app opens it below its trigger on its first item, a
+//! disabled one stays shut, the menu's surface, rows and size reach it, a
+//! scope around it too, and a held finger opens a sheet on a phone.
+
+mod common;
+
+use std::time::Duration;
+
+use common::{light, start, start_styled};
+use nsh_core::{NodeId, prelude::*};
+use nsh_longbridge::{
+    ContextMenuEvents, MenuItemVariant, ScopeTokens, Size, ThemeAppearance, button, context_menu,
+    dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,
+    foundation::menu::MENU_ITEM_FOCUS, theme::semantic::POPOVER, theme_scope,
+};
+use nsh_testing::Headless;
+
+/// A file's row with a context menu, writing down what it reports.
+#[component]
+fn File() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    let pinned = signal(false);
+    let shown = signal(None::<bool>);
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(
+            context_menu()
+                .open(move || shown.get())
+                .on_open_change(move |e: &ContextMenuEvents| {
+                    if let ContextMenuEvents::OpenChange(open, reason) = e {
+                        note(format!("open:{open}:{reason:?}"));
+                        if shown.get_untracked().is_some() {
+                            shown.set(Some(*open));
+                        }
+                    }
+                })
+                .trigger(
+                    view()
+                        .test_id("file")
+                        .w(px(200.0))
+                        .h(px(40.0))
+                        .on_press(move || note("pressed".into()))
+                        .child(text("Roadmap")),
+                )
+                .child(
+                    dropdown_menu_item()
+                        .on_select(move || note("rename".into()))
+                        .child("Rename"),
+                )
+                .child(
+                    dropdown_menu_checkbox_item()
+                        .checked(move || pinned.get())
+                        .on_change(move |checked: &bool| pinned.set(*checked))
+                        .child("Pinned"),
+                )
+                .child(dropdown_menu_separator())
+                .child(
+                    dropdown_menu_item()
+                        .variant(MenuItemVariant::Destructive)
+                        .on_select(move || note("delete".into()))
+                        .child("Delete"),
+                ),
+        )
+        .child(
+            button()
+                .on_press(move || shown.set(Some(true)))
+                .child("Show"),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// The popup of the row `selector` names: the nearest view around it with
+/// the popover fill.
+fn popup_of(app: &Headless, selector: &str) -> NodeId {
+    let nodes = app.screen().layout_nodes();
+    let mut at = app.screen().id(selector).unwrap();
+    loop {
+        let parent = nodes.iter().find(|n| n.id == at).unwrap().parent;
+        let style = app.screen().view_style(&format!("view:{parent}")).unwrap();
+        if style.is_some_and(|s| s.background_color.is_some()) {
+            return parent;
+        }
+        at = parent;
+    }
+}
+
+fn right_click(app: &mut Headless, selector: &str) {
+    app.right_click(selector).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+}
+
+#[test]
+fn the_secondary_button_opens_it_at_the_pointer_and_an_item_closes_it() {
+    let mut app = start::<File>(true);
+    assert!(!app.shows("Rename"));
+    right_click(&mut app, "id:file");
+    assert!(app.screen().matches("role:menuitem[Rename]").unwrap());
+    // No item is focused: the pointer opened it.
+    assert_eq!(common::fill(&app, "role:menuitem[Rename]"), None);
+    // Its top start corner is where the pointer was: the middle of the
+    // trigger.
+    let file = common::bounds(&app, "id:file");
+    let popup = popup_of(&app, "role:menuitem[Rename]");
+    let b = common::bounds(&app, &format!("view:{popup}"));
+    assert_eq!(b.origin.x.0, file.origin.x.0 + 100.0, "{b:?}");
+    assert_eq!(b.origin.y.0, file.origin.y.0 + 20.0, "{b:?}");
+    app.press("role:menuitem[Rename]").unwrap();
+    app.wait_for("text:/log:open:true:ContextMenu,rename,open:false:Select/")
+        .unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+}
+
+#[test]
+fn a_press_on_the_trigger_is_the_triggers_own() {
+    let mut app = start::<File>(true);
+    app.press("id:file").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("log:pressed"));
+    assert!(!app.shows("Rename"));
+}
+
+#[test]
+fn the_menus_surface_and_rows_reach_it() {
+    let (mut app, styles) = start_styled::<File>(true);
+    right_click(&mut app, "id:file");
+    let popup = popup_of(&app, "role:menuitem[Rename]");
+    let popup = format!("view:{popup}");
+    assert_eq!(common::fill(&app, &popup), light(POPOVER));
+    assert_eq!(common::radius(&app, &styles, &popup), 8.0);
+    let style = common::style(&app, &styles, &popup);
+    let shadows = style.effects.as_ref().map_or(0, |e| e.box_shadows.len());
+    assert_eq!(shadows, 2, "tier 3 has two layers");
+    // At least `menu-min-width` wide, its rows inside the edge and
+    // `menu-padding`, `menu-item-height-md` tall.
+    let b = common::bounds(&app, &popup);
+    assert!(b.size.width.0 >= 128.0);
+    let row = common::bounds(&app, "role:menuitem[Rename]");
+    assert_eq!((row.origin.x - b.origin.x).0, 5.0);
+    assert_eq!(row.size.height.0, 28.0);
+    assert!(
+        app.screen()
+            .matches("role:menuitemcheckbox[Pinned]")
+            .unwrap()
+    );
+    // The keys go on from the pointer's opening: Down takes the first item.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(
+        common::fill(&app, "role:menuitem[Rename]"),
+        light(MENU_ITEM_FOCUS)
+    );
+}
+
+#[test]
+fn the_app_opens_it_below_the_trigger_on_its_first_item() {
+    let mut app = start::<File>(true);
+    app.press("role:button[Show]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Rename"));
+    assert_eq!(
+        common::fill(&app, "role:menuitem[Rename]"),
+        light(MENU_ITEM_FOCUS)
+    );
+    let file = common::bounds(&app, "id:file");
+    let popup = popup_of(&app, "role:menuitem[Rename]");
+    let b = common::bounds(&app, &format!("view:{popup}"));
+    assert_eq!(b.origin.x, file.origin.x);
+    assert!(b.origin.y >= file.origin.y + file.size.height);
+    // Controlled: Escape asks, the app closes it.
+    app.press_key("Escape").unwrap();
+    app.wait_for("text:/open:false:Cancel/").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+}
+
+/// A disabled menu, and a small one.
+#[component]
+fn Others() -> impl IntoElement {
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(
+            context_menu()
+                .disabled(true)
+                .trigger(view().test_id("off").w(px(200.0)).h(px(40.0)))
+                .child(dropdown_menu_item().child("Hidden")),
+        )
+        .child(
+            context_menu()
+                .size(Size::Sm)
+                .content_style(|s| s.w(px(240.0)))
+                .trigger(
+                    view()
+                        .test_id("small")
+                        .w(px(200.0))
+                        .h(px(40.0))
+                        .on_press(|| {}),
+                )
+                .child(dropdown_menu_item().child("Tiny")),
+        )
+}
+
+#[test]
+fn a_disabled_one_stays_shut() {
+    let mut app = start::<Others>(true);
+    right_click(&mut app, "id:off");
+    assert!(!app.shows("Hidden"));
+}
+
+#[test]
+fn rows_take_its_size_and_the_surface_the_apps_style() {
+    let mut app = start::<Others>(true);
+    right_click(&mut app, "id:small");
+    assert_eq!(common::size(&app, "role:menuitem[Tiny]").1, 24.0);
+    let popup = popup_of(&app, "role:menuitem[Tiny]");
+    assert_eq!(common::size(&app, &format!("view:{popup}")).0, 240.0);
+}
+
+#[test]
+fn a_held_finger_opens_a_sheet_of_taller_rows_on_a_phone() {
+    let mut app = start::<Others>(false);
+    app.long_press("id:small").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Tiny"));
+    assert_eq!(common::size(&app, "role:menuitem[Tiny]").1, 44.0);
+    // A sheet: at the bottom of the window.
+    let popup = popup_of(&app, "role:menuitem[Tiny]");
+    let b = common::bounds(&app, &format!("view:{popup}"));
+    assert_eq!((b.origin.y + b.size.height).0, 600.0, "{b:?}");
+}
+
+/// A menu in a dark scope that also changes the highlight.
+#[component]
+fn Scoped() -> impl IntoElement {
+    view().child(
+        theme_scope()
+            .appearance(ThemeAppearance::Dark)
+            .tokens(ScopeTokens::new().set("menu-item-focus", "#2563eb"))
+            .child(
+                context_menu()
+                    .trigger(view().test_id("area").w(px(200.0)).h(px(40.0)))
+                    .child(dropdown_menu_item().child("Profile")),
+            ),
+    )
+}
+
+#[test]
+fn a_scope_around_it_reaches_its_popup_and_rows() {
+    let mut app = start::<Scoped>(true);
+    right_click(&mut app, "id:area");
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let popup = popup_of(&app, "role:menuitem[Profile]");
+    assert_eq!(
+        common::fill(&app, &format!("view:{popup}")),
+        Some(common::dark(POPOVER).0)
+    );
+    assert_eq!(
+        common::fill(&app, "role:menuitem[Profile]"),
+        common::css("#2563eb")
+    );
+}
+
+/// From TSX: the secondary button opens it and an item closes it.
+#[test]
+fn from_tsx_the_secondary_button_opens_it_and_an_item_closes_it() {
+    let mut app = common::start_tsx("tests/tsx/context_menu.tsx", true);
+    assert!(!app.shows("Rename"));
+    right_click(&mut app, "id:file");
+    assert!(app.shows("Rename"));
+    app.press("role:menuitem[Rename]").unwrap();
+    app.wait_for("text:/chose:rename/").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Delete"));
+}

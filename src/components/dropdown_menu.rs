@@ -172,16 +172,20 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
 
 /// The props of [`DropdownMenuItems`].
 #[derive(Debug, Clone, PartialEq, Props)]
-struct DropdownMenuItemsProps {
+pub(crate) struct DropdownMenuItemsProps {
     /// The menu's items.
-    children: Prop<Children>,
+    pub(crate) children: Prop<Children>,
 }
 
 /// A menu's items: a component of their own so that they are not the
 /// menu's trigger (`trigger::clear`), as they would be under `nsh/base`'s
-/// menu alone (the trigger is under it too).
+/// menu alone (the trigger is under it too). `ContextMenu` makes its items
+/// under it as well.
 #[component]
-fn DropdownMenuItems(props: DropdownMenuItemsProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+pub(crate) fn DropdownMenuItems(
+    props: DropdownMenuItemsProps,
+    _cx: Scope<NoEvent>,
+) -> impl IntoElement {
     provide_text_color();
     trigger::clear();
     props.children
@@ -190,10 +194,15 @@ fn DropdownMenuItems(props: DropdownMenuItemsProps, _cx: Scope<NoEvent>) -> impl
 /// The menu's popup: the popup surface, `menu-padding` inside, at least
 /// `menu-min-width` wide, zooming from the trigger's side.
 fn popup_look(t: Theme, side: Placement) -> StyleRefinement {
-    let s = popup::surface(StyleRefinement::default(), t)
+    popup::origin(popup_surface(t), side)
+}
+
+/// A menu's popup without its scale origin: the popup surface,
+/// `menu-padding` inside, at least `menu-min-width` wide.
+pub(crate) fn popup_surface(t: Theme) -> StyleRefinement {
+    popup::surface(StyleRefinement::default(), t)
         .p(move || t.length(MENU_PADDING))
-        .min_w(move || t.length(MENU_MIN_WIDTH));
-    popup::origin(s, side)
+        .min_w(move || t.length(MENU_MIN_WIDTH))
 }
 
 /// The menu's sheet: the popup surface's fill and text, its top corners
