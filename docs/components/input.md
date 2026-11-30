@@ -64,6 +64,8 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `maxLength` | `max_length` | `number` (Rust: `Option<u32>`) | — | Passed through; set only when given when the field is made |
 | `autoFocus` | `auto_focus` | `boolean` | `false` | Passed through; ignored while `disabled` |
 | `selectTextOnFocus` | `select_text_on_focus` | `boolean` | `false` | Passed through |
+| `pasteBehavior` | `paste_behavior` | NSH's `PasteBehavior`: `"insert"` \| `"report"` | `"insert"` | Whether a paste inserts its text, passed through. With `"report"` nothing is inserted: the app does what it wants with `onPaste`'s content (`insertText` on the ref puts text in) |
+| `pasteMaxSize` | `paste_max_size` | `number` (Rust: `Option<u64>`) | — (every file is read) | Pasted files larger than this many bytes are not read: `onPaste` lists them in `tooLarge`. Passed through; set only when given when the field is made |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | The name screen readers say. **Set it even with a visible label**: NSH has no labelledby between elements (G1 under [NSH gaps](#nsh-gaps)) |
 | `class` | `class` | `string` | — | The root's (the field's) Tailwind classes, merged last, over the component's |
 | `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor` |
@@ -80,9 +82,32 @@ No `type` prop: what HTML tells apart with `type` is separate props in NSH (`mas
 | `onFocus` | `Focus` / `.on_focus(..)` | — | The field took the keyboard focus |
 | `onBlur` | `Blur` / `.on_blur(..)` | — | The field lost the keyboard focus |
 
-The host element also has `onSelectionChange`, `onCaretMove`, `onPaste`, `onKeyPress`, `onCompositionChange` and more.
-P1 does not pass them through (a styled field does not need them); an app that needs them uses `nsh/base`'s `Input`
-directly for now (end of [Examples](#examples)). They are added later under their own names when a real need comes up.
+| `onKeyPress` | `KeyPress(String)` / `.on_key_press(move \|key: &String\| ..)` | `{ key }` | Before the text changes: the typed text, `Backspace`, `Enter` (and `Escape`, `ArrowUp`, `ArrowDown` where the platform's field reports them). The host's notification; it prevents nothing (see [Keys](#keys)) |
+| `onPaste` | `Paste(InputPasteEvent)` / `.on_paste(move \|e: &InputPasteEvent\| ..)` | `{ text, html, files, tooLarge, uris }` | The user pasted, before the `onChange` of the text it inserts: the text (and its HTML), files with their bytes (a screenshot: `{ name, type, size, data }`), the files over `pasteMaxSize` (`{ name, type, size }`), local files' `file:` URLs |
+| `onSelectionChange` | `SelectionChange { start, end }` / `.on_selection_change(..)` | `{ start, end }` | The selection or the caret moved (UTF-16 units; a caret when equal) |
+| `onCompositionChange` | `CompositionChange { composing, text }` / `.on_composition_change(..)` | `{ composing, text }` | An input method's composition started, changed or ended: `text` is what is being composed, empty once it ends. The committed text reaches `onChange` first |
+| `onContentSizeChange` | `ContentSizeChange(Size<Points>)` / `.on_content_size_change(..)` | `{ size }` | The size of the text changed (`{ width, height }`) |
+
+These are the host element's events under its names and with its payloads, passed through as they come: a chat
+field sends on Return unless a composition is going on, a search field empties on Escape, a field takes a pasted
+image. In Rust a variant with named fields hands the listener the event (`InputEvent::SelectionChange { start, end }`).
+`onSelectionChange`'s payload is the host field's exactly, `{ start: number; end: number }` (a test compares the
+declarations), so a controlled selection added later can pair with it without changing its shape. `InputPasteEvent`,
+`InputPastedFile` and `InputUnreadFile` are `#[non_exhaustive]` (api-design.md X5): read their fields in Rust, do not
+build them, so a field NSH's `PasteEvent` gains can be added.
+Not passed through yet: `onCaretMove` and the controlled `selectedRange` (the ref's `setSelection` sets one).
+
+### Keys
+
+A listener cannot stop a key in NSH: the platform decides what a key does before the app hears of it, and a focused
+text field owns its keys (a view's `captureKeys` and `onKeyDown` do not reach it, so the field has neither).
+
+- `onKeyPress` tells the app what was typed, after the fact: enough to note a key, not to replace what it does.
+- What Return does is declared: `onSubmit` here, `submitBehavior` on a [Textarea](textarea.md).
+- A key the app takes over while the field has the focus (Escape emptying a search field, the arrows moving
+  through a list of suggestions) is a binding of `nsh/keymap` (`keymap.bind`, Rust `on_key`) set to fire while a
+  text field has the focus (its `when` option). The platforms ask the app's bindings before the field, so it runs
+  instead of the field's default.
 
 ### Ref
 
@@ -338,7 +363,7 @@ fn email_field() -> impl IntoElement {
 input().size(Size::Sm).placeholder("Filter")
 ```
 
-An app that needs all of the host element (`onPaste`, `selectedRange`, `onCaretMove`, ...) uses `nsh/base`'s `Input`
+An app that needs the rest of the host element (`selectedRange`, `onCaretMove`, ...) uses `nsh/base`'s `Input`
 with styles of its own for now; whether TSX exports the field look (`fieldLook`) is decided after P1 is built.
 
 This library's `Input` and `nsh/base`'s `Input` share a name; an app using both aliases one, per conventions.md
@@ -358,6 +383,17 @@ This library's `Input` and `nsh/base`'s `Input` share a name; an app using both 
 - **G4 The selection takes only a fill.** The selected text's color cannot be set, the selection's alpha differs per
   platform, and iOS tints the selection and the caret with one color. Workaround: `selectionColor` is left unset (the
   platform's); an app that wants its brand color sets it in `style`.
+- **G5 A Rust component cannot hand JS a `File`.** The host element's `onPaste` gives TSX its files as `File`s; a
+  component's event carries plain values. So `onPaste`'s `files` are `{ name, type, size, data }` with `data` a
+  `Uint8Array` (`new File([f.data], f.name, { type: f.type })` makes one). If NSH let a component's event carry a
+  `File`, they would be `File`s as the host's.
+- **G6 A component cannot tell whether an event is listened to.** The field listens to all of its host element's
+  events to pass them on, so a paste reads the clipboard's files (up to `pasteMaxSize`) whether or not the app has
+  an `onPaste`.
+- **G7 A key's default cannot be prevented per field.** NSH has no veto in a key listener, and its capture rule
+  (`captureKeys`) leaves a focused text field its keys. Workaround: `nsh/keymap` bindings that fire while a text
+  field has the focus ([Keys](#keys)). A capture rule a text field honors would let the field take a `captureKeys`
+  of its own.
 
 ## Decisions
 

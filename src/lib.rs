@@ -119,8 +119,8 @@ pub use crate::{
             field_title,
         },
         input::{
-            AutoComplete, Input, InputApi, InputElement, InputEvent, InputProps, InputVariant,
-            input,
+            AutoComplete, Input, InputApi, InputElement, InputEvent, InputPasteEvent,
+            InputPastedFile, InputProps, InputUnreadFile, InputVariant, input,
         },
         input_group::{
             InputGroup, InputGroupAddon, InputGroupAddonElement, InputGroupAddonProps,
