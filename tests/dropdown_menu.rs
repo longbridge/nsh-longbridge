@@ -27,6 +27,7 @@ use nsh_longbridge::{
         },
         popup::POPOVER_RADIUS,
     },
+    icon,
     theme::semantic::{BORDER_WIDTH, POPOVER, POPOVER_FOREGROUND},
     theme_scope, tooltip,
 };
@@ -995,6 +996,48 @@ fn a_submenu_takes_a_width_of_its_own() {
         app.run_for(Duration::from_millis(300)).unwrap();
         assert!(!app.shows("Email"));
     }
+}
+
+/// A menu whose item has a label and an element after it.
+#[component]
+fn ElementInARow() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dropdown_menu()
+            .trigger(button().variant(ButtonVariant::Outline).child("Open"))
+            .child(
+                dropdown_menu_item()
+                    .child("Share")
+                    .child(icon().test_id("glyph").name(IconName::ArrowRight)),
+            ),
+    )
+}
+
+#[test]
+fn an_element_in_a_row_sits_in_its_lane_not_in_a_text() {
+    let mut app = start::<ElementInARow>(true);
+    open(&mut app);
+    common::assert_strut_fits_words(&app, "Share");
+    let nodes = app.screen().layout_nodes();
+    let glyph = app.screen().id("id:glyph").unwrap();
+    let node = |id: NodeId| nodes.iter().find(|n| n.id == id).unwrap();
+    // In a view of its own (its lane), not in a text.
+    let lane = node(node(glyph).parent);
+    assert!(lane.text.is_none(), "the element is not in a text");
+    // The lane is the row's, beside the label, and at the row's end.
+    let label = nodes
+        .iter()
+        .find(|n| n.text.as_ref().is_some_and(|t| t.text.text == "Share"))
+        .unwrap();
+    assert_eq!(lane.parent, label.parent);
+    let row = common::bounds(&app, "role:menuitem[Share]");
+    let glyph = common::bounds(&app, "id:glyph");
+    let label_end = label.bounds.origin.x + label.bounds.size.width;
+    assert!(glyph.origin.x >= label_end);
+    let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!(
+        (middle(glyph) - middle(row)).abs() <= 0.5,
+        "centered on the row"
+    );
 }
 
 /// Whether the row `selector` names has the highlight (the focus).

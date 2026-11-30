@@ -99,11 +99,13 @@ No `onPressDown` / `onPressUp`: the library draws the press feedback itself. The
 | Part | What | Customize with |
 |---|---|---|
 | root | `nsh/base`'s `Button`: a row, centered, `gap` by `size` | `class` / `style` |
-| `label` | A text wrapping each child: a string child's text inherits its type, weight and color | `labelClass` / `labelStyle` |
+| `label` | A text wrapping each string child: its text inherits the label's type, weight and color | `labelClass` / `labelStyle` |
 | `icon` | `icon` and `iconEnd` (lucide) and the spinner ([Spinner](spinner.md)'s arc), in `currentColor`: the button's text color | `iconClass` / `iconStyle` |
 
-Each child gets its own `label` (see NSH gaps, G1): a string child's text takes the label's text styles
-(`labelClass="text-base underline"` works). An element child sits in a label too; its own classes win.
+Each string child (or `Text`) gets its own `label`: its text takes the label's text styles
+(`labelClass="text-base underline"` works). An element child (the library's `Icon`, a badge) is placed as it is, beside
+the labels, `gap` apart and centered on the button, never in a label: a text's line height is its line's on every
+platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no children.
 
 ## Variants and sizes
 
@@ -285,10 +287,12 @@ button()
 - **G0: string children fail in NSH 0.7.0.** A TSX string child of any Rust component (`nsh/base`'s `Button`
   included) fails with `invalid op: UnknownNode` and shows nothing. Fixed on NSH main (#3324), not yet released.
   Until then, wrap the string: `<Button><Text>Save</Text></Button>`. Rust's `.child("Save")` is not affected.
-- **G1: a component cannot tell a string child from an element.** `Children` (and each `Child` of
-  `children_each`) is a node handle. So every child gets a `label` text: a string's text inherits the label's
-  styles and `labelClass` / `labelStyle` work on it; an element child is wrapped too, mostly without effect. If NSH
-  let a `Child` say whether it is text, only strings would be wrapped.
+- **G1: telling a string child from an element (fixed on NSH main, not yet released).** Through NSH 0.7.2 each
+  `Child` of `children_each` was a bare node handle, so every child got a `label` text, an element child too: an
+  icon in a text was an attachment on its line, its width not counted in the text's (the label after it overlapped
+  it), off the button's middle, and a `labelStyle` shorter than the words cut them on the platforms.
+  `Child::is_text` (longbridge/nsh#3769) tells them apart; this repository builds against it through the
+  `[patch.crates-io]` in `Cargo.toml`, and the minimum `nsh-core` goes up to the release that has it.
 - **G2: font weight is not bindable.** `font_weight` takes a static value, so `font-weight-medium` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
   binding and applies at once. Likewise the underline (`underline()` takes no binding) and the cursor follow the

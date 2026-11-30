@@ -17,12 +17,12 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    PressEvent, ScopeTokens, Size, TabsVariant,
+    IconName, PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
         TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
         TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
     },
-    tabs, tabs_content, tabs_list, tabs_trigger, theme_scope,
+    icon, tabs, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -674,4 +674,26 @@ fn a_trigger_reports_its_presses_with_their_data_and_its_focus() {
     app.press_key("Enter").unwrap();
     app.wait_for("text:presses:3 seen:None:0 focus:focused")
         .unwrap();
+}
+
+/// A tab whose trigger has an icon element and a label.
+#[component]
+fn WithIcon() -> impl IntoElement {
+    view().items_start().child(
+        tabs().default_value("files").child(
+            tabs_list().accessibility_label("Sections").child(
+                tabs_trigger()
+                    .value("files")
+                    .child(icon().test_id("glyph").name(IconName::Archive))
+                    .child("Files"),
+            ),
+        ),
+    )
+}
+
+#[test]
+fn an_icon_child_sits_beside_the_label_not_in_it() {
+    let app = start::<WithIcon>(true);
+    common::assert_beside_words(&app, "id:glyph", "Files");
+    common::assert_strut_fits_words(&app, "Files");
 }

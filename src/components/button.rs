@@ -18,7 +18,7 @@ use crate::{
         shadow,
         size::{Size, hit_slop},
         trigger,
-        typography::{font_size_token, line_height, medium},
+        typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
         Theme, Token, kind,
@@ -186,8 +186,8 @@ pub struct ButtonProps {
     /// screens a button smaller than 44 points takes presses up to 44
     /// points around it; nothing otherwise.
     pub hit_slop: Prop<Option<EdgeInsets>>,
-    /// Tailwind classes of the label: the part each child sits in (a
-    /// string child's text takes its text classes).
+    /// Tailwind classes of the label: the part each string child sits in
+    /// (its text takes the label's text classes).
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
     #[prop(default)]
@@ -432,26 +432,28 @@ pub(crate) fn draw_with(
                 BUTTON_SCALE,
                 idle,
             )
-        })
-        // The popup it opens is open (a dialog's, a popover's, a menu's):
-        // lit as under the pointer, until it closes. (Its own state when
-        // the trigger slot's view is laid out as it; else `lit`.)
-        .expanded(move |s| {
-            s.bg(move || hover_fill(t, variant()))
-                .text_color(move || hover_foreground(t, variant()))
-        })
-        .focus_visible(move |s| {
-            focus_ring(
-                s,
-                t,
-                move || ring(t, variant(), props.invalid.get()),
-                Some(BUTTON_BORDER_FOCUS),
-            )
-        })
-        .disabled_style(move |s| {
-            let s = s.opacity(move || t.number(OPACITY_DISABLED));
-            if link { s.no_underline() } else { s }
         });
+    // The popup it opens is open (a dialog's, a popover's, a menu's): lit
+    // as under the pointer, until it closes. (Its own state when the
+    // trigger slot's view is laid out as it; else `lit`.) Called through
+    // the trait: `nsh/base`'s `Button` has an `expanded` prop, whose
+    // setter comes first.
+    let root = Styled::expanded(root, move |s| {
+        s.bg(move || hover_fill(t, variant()))
+            .text_color(move || hover_foreground(t, variant()))
+    })
+    .focus_visible(move |s| {
+        focus_ring(
+            s,
+            t,
+            move || ring(t, variant(), props.invalid.get()),
+            Some(BUTTON_BORDER_FOCUS),
+        )
+    })
+    .disabled_style(move |s| {
+        let s = s.opacity(move || t.number(OPACITY_DISABLED));
+        if link { s.no_underline() } else { s }
+    });
     // Presses are heard on the root, with their data (`foundation::press`).
     let reports = Reports {
         on_press: Some(Rc::new(move |e| {
@@ -481,11 +483,7 @@ pub(crate) fn draw_with(
     });
     root.child(dynamic(leading))
         .children_each(props.children, move |child, _| {
-            text("")
-                .app_class(props.label_class)
-                .inline_style(move || Style::from(props.label_style.get()))
-                .style_when(props.icon_only, |s| s.hidden())
-                .child(child)
+            content_part(child, props.label_class, props.label_style, props.icon_only)
         })
         .children(words)
         .child(dynamic(move || {
@@ -495,6 +493,26 @@ pub(crate) fn draw_with(
                 .map(icon_part)
         }))
         .children(extras.hint)
+}
+
+/// A child of a button (`Button`, `InputGroupButton`): a string in the
+/// `label` part, any other element as it is
+/// ([`label_or_as_is`]); an icon-only button shows neither.
+pub(crate) fn content_part(
+    child: Child,
+    class: Prop<Option<SharedString>>,
+    style: Prop<TextPartStyle>,
+    icon_only: Prop<bool>,
+) -> AnyElement {
+    if child.is_text() {
+        return label_or_as_is(child, || {
+            text("")
+                .app_class(class)
+                .inline_style(move || Style::from(style.get()))
+                .style_when(icon_only, |s| s.hidden())
+        });
+    }
+    dynamic(move || (!icon_only.get()).then_some(child)).into_element()
 }
 
 /// The gap between a control's icon and its label (and between its parts):

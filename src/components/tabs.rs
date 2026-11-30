@@ -26,7 +26,7 @@ use crate::{
         press::{PressEvent, Reports},
         shadow,
         size::Size,
-        typography::{font_size_token, line_height, medium},
+        typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
         TRANSPARENT, Token, kind,
@@ -444,8 +444,8 @@ pub struct TabsTriggerProps {
     /// the triggers of a list touch).
     #[prop(default)]
     pub hit_slop: Prop<EdgeInsets>,
-    /// Tailwind classes of the label: the part each child sits in (a
-    /// string child's text takes its text classes).
+    /// Tailwind classes of the label: the part each string child sits in
+    /// (its text takes the label's text classes).
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
     #[prop(default)]
@@ -620,10 +620,11 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 })
             }))
             .children_each(props.children, move |child, _| {
-                text("")
-                    .app_class(props.label_class)
-                    .inline_style(move || Style::from(props.label_style.get()))
-                    .child(child)
+                label_or_as_is(child, || {
+                    text("")
+                        .app_class(props.label_class)
+                        .inline_style(move || Style::from(props.label_style.get()))
+                })
             })
             .into_element()
         }};

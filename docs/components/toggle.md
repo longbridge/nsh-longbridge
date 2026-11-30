@@ -48,7 +48,8 @@ and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/b
   pressed toggle would look off: Checkbox's NSH gap 2).
 - Hover is the root's `hover:` refinement; the press sink is `foundation::press(0.97)` on the root; the focus ring is
   `foundation::focus_ring` (the edge turns `toggle-border-focus` in the outline variant).
-- Children are wrapped in `label` parts (Button's G1). The toggle provides `icon-size-<size>` as the icon size
+- String children are wrapped in `label` parts; an element child (an icon) is placed as it is, beside them
+  (Button's Parts and G1). The toggle provides `icon-size-<size>` as the icon size
   (`provide_icon_size`: the library's `Icon` among the children follows it) and its text color (conventions'
   `provide_text_color()`: icons drawn in `currentColor` follow the pressed and hover colors). There is no `icon`
   prop: the library's `IconName` holds only the icons its own components draw, and a toggle's icon is the app's
@@ -66,7 +67,7 @@ and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/b
 | `disabled` | `disabled` | `boolean` | `false` | No presses, no hover or press feedback, at `opacity-disabled` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What it turns on, when its content has no text (an icon alone): required then |
 | `hitSlop` | `hit_slop` | `EdgeInsets` | automatic (Pointer and touch) | Given: used as is |
-| `children` | `.child(..)` | string, elements | — | The content: an icon (the app's, or the library's `Icon`), a word, or both; each child in a `label` part |
+| `children` | `.child(..)` | string, elements | — | The content: an icon (the app's, or the library's `Icon`), a word, or both; each string in a `label` part, an icon as it is |
 | `class` / `style` | `class` / `style` | | | The root, merged last |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The `label` parts |
 
@@ -91,7 +92,7 @@ library draws the press feedback).
 | Part | What | Customize with |
 |---|---|---|
 | root | `nsh/base`'s `Toggle`: a row, centered, `gap` by `size` | `class` / `style` |
-| `label` | A text wrapping each child | `labelClass` / `labelStyle` |
+| `label` | A text wrapping each string child | `labelClass` / `labelStyle` |
 
 ## Variants and sizes
 

@@ -35,6 +35,21 @@ pub fn line_height(font_size: Points) -> Points {
     px(lh)
 }
 
+/// A child of a control whose string children are its `label` part (a
+/// `Button`'s, a `Toggle`'s): a text child (a string, a `Text`) in the
+/// text `label` makes, which gives it the part's text styles; any other
+/// child (an icon, a badge) as it is, beside the label and not in a text.
+/// A text's line height is its line's height on every platform, so an
+/// element in it would sit on that line, and a label shorter than its words
+/// would cut them.
+pub(crate) fn label_or_as_is(child: Child, label: impl FnOnce() -> Text) -> AnyElement {
+    if child.is_text() {
+        label().child(child).into_element()
+    } else {
+        child.into_element()
+    }
+}
+
 /// The medium weight (`font-weight-medium`, 500): controls' labels. Read
 /// when the view is made (a font weight takes no binding).
 pub fn medium(t: Theme) -> FontWeight {

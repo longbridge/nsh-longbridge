@@ -149,7 +149,7 @@ are added under these names when a need comes.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `children` | `.child(..)` | text, elements | — | Its label (in a `label` part), then a `DropdownMenuShortcut` if any |
+| `children` | `.child(..)` | text, elements | — | Its label (in a `label` part), then a `DropdownMenuShortcut` if any; an element child sits in a view of its own (its lane), not in a text |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
 | `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant) |
 | `inset` | `inset` | `boolean` | `false` | The label starts where an icon's or a check's label would, lining up with such items |
@@ -229,7 +229,7 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | content | The popup or sheet (`nsh/base`'s popup part) | `contentClass` / `contentStyle` on `DropdownMenu` |
 | sub content | The column of a submenu's items inside its popup | `contentClass` / `contentStyle` on `DropdownMenuSub` |
 | item root | Each item kind, the label, the separator | `class` / `style` |
-| `label` | The text wrapping an item's children | `labelClass` / `labelStyle` |
+| `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
 | `indicator` | The check or dot box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
 

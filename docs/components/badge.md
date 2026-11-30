@@ -30,8 +30,8 @@ exist only for links (see "Variants and sizes").
 
 - Icon edge: the badge sets the foundation's icon size context to `xs`, so the library's `Icon` without a size is 12
   (`[&>svg]:size-3`). No `badge-icon-size` token.
-- Children: as `Button` does (its NSH gap G1), every child is wrapped in a `label` text, since a component cannot tell a
-  string child from an element. A string's text takes the label's styles; an element sits in its label unchanged.
+- Children: as `Button` does (its Parts and NSH gap G1), a string child is wrapped in a `label` text, which takes the
+  label's styles; an element child (an icon) is placed as it is, beside it, `badge-gap` apart.
 
 ## API
 
@@ -44,8 +44,8 @@ exist only for links (see "Variants and sizes").
 
 No events.
 
-Each child is wrapped in a `text` (one line, no wrapping, truncated when too long): the `label` part. A string child's
-text takes `labelClass` / `labelStyle`; an element child sits in its label, its own classes winning.
+Each string child is wrapped in a `text` (one line, no wrapping, truncated when too long): the `label` part, whose
+text takes `labelClass` / `labelStyle`. An element child is placed as it is, its own classes alone.
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (`Button`'s G0).
 

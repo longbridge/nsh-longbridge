@@ -32,8 +32,10 @@ short:
   `link`; only those a component needs). `size` is `foundation`'s `Size` (`xs`, `sm`, `md`, `lg`; `md` by default),
   which changes the height, type, icon and padding together; there is no separate height prop.
 - **Styled parts**: the root takes `class` and `style` (merged last, over the component's own); each part
-  `<part>Class` and `<part>Style`, named in the spec. Every child is wrapped in a text part named `label`, which gives
-  a string child its text style (a component cannot tell a string child from an element).
+  `<part>Class` and `<part>Style`, named in the spec. A string child (or a `Text`) is wrapped in a text part named
+  `label`, which gives it its text style; an element child (an icon, a badge) is placed as it is, beside it, never in
+  a text (`Child::is_text` tells them apart; `foundation::typography::label_or_as_is`). A component whose content is
+  only words (a tooltip, a key cap, a table cell) wraps every child, as its spec says.
 - **Composition over switches**, content as slots and children; a state is a boolean, a mode a string union.
 - **Within `0.1.x` the API only grows**; api-design.md "Versions" lists what is breaking.
 - **A new component, or a new or changed public API, is reviewed**: its spec is written before its code, and the

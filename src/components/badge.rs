@@ -8,7 +8,7 @@ use crate::{
         class::Classes,
         icon::{provide_icon_size, provide_text_color},
         size::Size,
-        typography::{line_height, medium},
+        typography::{label_or_as_is, line_height, medium},
     },
     theme::{
         Theme,
@@ -76,8 +76,8 @@ pub struct BadgeProps {
     /// Its colors: `default`, `secondary`, `destructive` or `outline`.
     #[prop(default)]
     pub variant: Prop<BadgeVariant>,
-    /// Tailwind classes of the label: the part each child sits in (a
-    /// string child's text takes its text classes).
+    /// Tailwind classes of the label: the part each string child sits in
+    /// (its text takes the label's text classes).
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
     #[prop(default)]
@@ -135,13 +135,14 @@ pub fn Badge(props: BadgeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         .font_weight(medium(t))
         .whitespace_nowrap()
         .children_each(props.children, move |child, _| {
-            text("")
-                .number_of_lines(1u32)
-                .flex_shrink(1.0)
-                .min_w(px(0.0))
-                .app_class(props.label_class)
-                .inline_style(move || Style::from(props.label_style.get()))
-                .child(child)
+            label_or_as_is(child, || {
+                text("")
+                    .number_of_lines(1u32)
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .app_class(props.label_class)
+                    .inline_style(move || Style::from(props.label_style.get()))
+            })
         })
 }
 

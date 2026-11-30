@@ -95,7 +95,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | `value` | `string` | — | Its value, unique in its `Tabs` |
-| `children` | `.child(..)` | text, elements | — | Its label, in a `label` part |
+| `children` | `.child(..)` | text, elements | — | Its label, in a `label` part; an element (an icon) as it is, beside it |
 | `icon` | `icon` | `IconName` | — | An icon before the label |
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
@@ -134,7 +134,7 @@ it in its own signals, or shows and hides its own views with the value.
 |---|---|---|
 | list | `nsh/base`'s tab list | `TabsList`'s `class` / `style` |
 | trigger | `nsh/base`'s tab | `TabsTrigger`'s `class` / `style` |
-| `label` | The text wrapping a trigger's children | `labelClass` / `labelStyle` |
+| `label` | The text wrapping each string child of a trigger | `labelClass` / `labelStyle` |
 | `icon` | A trigger's icon | `iconClass` / `iconStyle` |
 | content | A panel | `TabsContent`'s `class` / `style` |
 

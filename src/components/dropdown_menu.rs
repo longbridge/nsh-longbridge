@@ -305,10 +305,12 @@ fn blank(t: Theme, size: Memo<Size>) -> View {
     view().w(side).h(side).flex_shrink_0()
 }
 
-/// A row's children, each in a `label` text; the first takes the room
-/// left (cut with an ellipsis), so a `DropdownMenuShortcut` after it sits
-/// at the row's end, in its lane ([`end_lane`]: the label of a child
-/// after the first, as a margin inside a text has no effect).
+/// A row's children: a string in a `label` text, any other element in a
+/// view of its own, not in a text (whose line height would be the
+/// element's line). The first takes the room left (a label cut with an
+/// ellipsis), so a `DropdownMenuShortcut` after it sits at the row's end,
+/// in its lane ([`end_lane`]: on what holds a child after the first, as a
+/// margin inside a text has no effect).
 fn labels_of<B: ParentElement>(
     el: B,
     children: Prop<Children>,
@@ -317,12 +319,20 @@ fn labels_of<B: ParentElement>(
 ) -> B {
     let theme = theme();
     el.children_each(children, move |child, at| {
+        if !child.is_text() {
+            return view()
+                .when(at.index() == 0, |v| v.flex_1().min_w(px(0.0)))
+                .when(at.index() > 0, |v| end_lane(v, theme))
+                .child(child)
+                .into_element();
+        }
         text("")
             .when(at.index() == 0, |t| t.flex_1().min_w(px(0.0)).truncate())
             .when(at.index() > 0, |t| end_lane(t, theme))
             .app_class(class)
             .inline_style(move || Style::from(style.get()))
             .child(child)
+            .into_element()
     })
 }
 
@@ -352,7 +362,7 @@ pub struct DropdownMenuItemProps {
     /// What it is for screen readers, when not a menu item (`"link"` for
     /// one that opens a page).
     pub role: Prop<Option<AccessibilityRole>>,
-    /// Tailwind classes of the label: the part each child sits in.
+    /// Tailwind classes of the label: the part each string child sits in.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
     #[prop(default)]
