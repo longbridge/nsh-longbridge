@@ -14,6 +14,7 @@ use super::toggle::{
 use crate::{
     foundation::{
         field::{self, Kind},
+        press::Reports,
         shadow,
         size::Size,
     },
@@ -246,21 +247,28 @@ pub fn ToggleGroupItem(props: ToggleGroupItemProps, _cx: Scope<NoEvent>) -> impl
         children: props.children,
     };
     let radio = group.is_some_and(|g| g.radio);
-    draw(toggle, group.map(|g| g.look), radio, move |on: bool| {
-        let Some(g) = group else { return };
-        let value = mine.get_untracked();
-        let current = untracked(|| g.value.get());
-        let next = if g.multiple {
-            let mut next: Vec<SharedString> = current.into_iter().filter(|v| *v != value).collect();
-            if on {
-                next.push(value);
-            }
-            next
-        } else if on {
-            vec![value]
-        } else {
-            Vec::new()
-        };
-        g.set.with(|set| set(next));
-    })
+    draw(
+        toggle,
+        group.map(|g| g.look),
+        radio,
+        Reports::default(),
+        move |on: bool| {
+            let Some(g) = group else { return };
+            let value = mine.get_untracked();
+            let current = untracked(|| g.value.get());
+            let next = if g.multiple {
+                let mut next: Vec<SharedString> =
+                    current.into_iter().filter(|v| *v != value).collect();
+                if on {
+                    next.push(value);
+                }
+                next
+            } else if on {
+                vec![value]
+            } else {
+                Vec::new()
+            };
+            g.set.with(|set| set(next));
+        },
+    )
 }

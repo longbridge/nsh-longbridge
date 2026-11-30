@@ -329,6 +329,9 @@ pub struct DropdownMenuItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
+    /// What it is for screen readers, when not a menu item (`"link"` for
+    /// one that opens a page).
+    pub role: Prop<Option<AccessibilityRole>>,
     /// Tailwind classes of the label: the part each child sits in.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -366,6 +369,7 @@ pub fn DropdownMenuItem(
         .close_on_select(props.close_on_select)
         .accessibility_label(props.accessibility_label)
         .accessibility_description(props.accessibility_description)
+        .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
     let el = row(el, t, size, destructive).child(leading(
         t,

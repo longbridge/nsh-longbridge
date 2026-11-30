@@ -219,9 +219,12 @@ as `CardAction` outside a `CardHeader`.
 is a component, so there are no `headerClass`-like props, as `Card`'s). String children of `DialogTitle` and
 `DialogDescription` are wrapped in a text that takes their styles.
 
-`DialogClose` takes `Button`'s props (`variant` defaulting to `"outline"`, `size`, `icon`, `disabled`, `loading`,
-…) and `onPress`. A press requests `open: false` with `reason` `"select"` (the app's own button closed it), then
-calls the app's `onPress`.
+`DialogClose` takes `Button`'s props but `selected`, `expanded`, `role` and `hitSlop` (a close button is none of
+those, and takes the automatic press area): `variant` (defaulting to `"outline"`), `size`, `iconOnly`, `icon`,
+`iconEnd`, `loading`, `disabled`, `invalid`, `accessibilityLabel`, `accessibilityHint`, `labelClass` / `labelStyle`,
+`iconClass` / `iconStyle` and `children`; and `Button`'s events: `onPress(e)` with the press's `PressEvent`
+([button.md](button.md)), `onFocus` and `onBlur`. A press requests `open: false` with `reason` `"select"` (the app's
+own button closed it), then calls the app's `onPress`.
 
 ### Events (`Dialog`)
 
@@ -449,7 +452,7 @@ dialog()
             .child(
                 dialog_footer()
                     .child(dialog_close().child("Cancel"))
-                    .child(button().on_press(move || save()).child("Save changes")),
+                    .child(button().on_press(move |_: &_| save()).child("Save changes")),
             ),
     )
 ```

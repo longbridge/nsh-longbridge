@@ -48,14 +48,18 @@ fn Shown() -> impl IntoElement {
         .child(button().icon_only(true).icon(IconName::Plus).loading(true))
         .child(
             button()
-                .on_press(|| {
+                .on_press(|_: &_| {
                     labels::set_translator(|label| {
                         (label == Label::Loading).then(|| "Chargement".into())
                     })
                 })
                 .child("French"),
         )
-        .child(button().on_press(labels::clear_translator).child("English"))
+        .child(
+            button()
+                .on_press(|_: &_| labels::clear_translator())
+                .child("English"),
+        )
 }
 
 #[test]

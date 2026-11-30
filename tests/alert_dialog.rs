@@ -12,7 +12,7 @@ use std::time::Duration;
 use common::{bounds, light, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    AlertDialogEvent, ButtonVariant, IconName, Size, alert_dialog, alert_dialog_action,
+    AlertDialogEvent, ButtonVariant, IconName, PressEvent, Size, alert_dialog, alert_dialog_action,
     alert_dialog_cancel, alert_dialog_content, alert_dialog_description, alert_dialog_footer,
     alert_dialog_header, alert_dialog_media, alert_dialog_title, button,
     components::alert_dialog::ALERT_DIALOG_MEDIA, icon,
@@ -73,7 +73,9 @@ fn logged(size: Size, cancel: bool, media: bool) -> impl IntoElement {
                             footer.child(
                                 alert_dialog_action()
                                     .variant(ButtonVariant::Destructive)
-                                    .on_press(move || log.update(|l| l.push("press".into())))
+                                    .on_press(move |e: &PressEvent| {
+                                        log.update(|l| l.push(format!("press:{}", e.click_count)))
+                                    })
                                     .child("Continue"),
                             ),
                         ),
@@ -161,7 +163,7 @@ fn without_cancel_the_focus_is_on_the_action() {
     open(&mut app);
     app.press_key("Enter").unwrap();
     gone(&mut app);
-    app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press,close")
+    app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press:0,close")
         .unwrap();
 }
 
@@ -201,7 +203,7 @@ fn cancel_and_the_action_close_it_with_their_reasons() {
     gone(&mut app);
     app.wait_for(
         "text:log:change:true:TriggerPress,open,change:false:Cancel,close,\
-         change:true:TriggerPress,open,change:false:Select,press,close",
+         change:true:TriggerPress,open,change:false:Select,press:1,close",
     )
     .unwrap();
 }

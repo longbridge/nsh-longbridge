@@ -36,7 +36,8 @@ The root is `nsh/base`'s `Toggle` (`crates/nsh-base/src/toggle.rs`). It has no l
 | Hit area | `hitSlop` |
 | Terminal | `nsh/base`'s terminal look; this library's does not apply there |
 
-This library adds the look (tokens), `variant`, `size`, the label part and the press sink.
+This library adds the look (tokens), `variant`, `size`, the label part, the press sink, and each press with its data
+and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/base`'s `Toggle` does not report.
 
 ### Implementation
 
@@ -78,6 +79,12 @@ library draws the press feedback).
 | TSX | Rust | When |
 |---|---|---|
 | `onChange({ pressed })` | `ToggleEvent::Change(bool)` (`#[args(pressed)]`); `.on_change(\|pressed: &bool\| ..)` | Pressed: the value it asks for |
+| `onPress(e)` | `ToggleEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed, after each `onChange`, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: `null` from the keyboard, ...). For what a press does besides the value (a toolbar's toggle pressed again) |
+| `onFocus` / `onBlur` | `ToggleEvent::Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its group or toolbar) / lost it |
+
+`onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4). A
+`ToggleGroupItem` reports none of them: its group reports the value. A toggle's state is `pressed`, so it has no
+`selected`, `expanded` or `role` prop (`nsh/base`'s `Toggle` is a toggle button for screen readers).
 
 ### Parts
 

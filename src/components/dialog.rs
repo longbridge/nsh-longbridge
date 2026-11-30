@@ -1054,6 +1054,10 @@ impl DialogCloseProps {
             invalid: self.invalid,
             accessibility_label: self.accessibility_label,
             accessibility_hint: self.accessibility_hint,
+            selected: Default::default(),
+            expanded: Default::default(),
+            role: Default::default(),
+            hit_slop: Default::default(),
             label_class: self.label_class,
             label_style: self.label_style,
             icon_class: self.icon_class,
@@ -1068,10 +1072,10 @@ impl DialogCloseProps {
 #[component]
 pub fn DialogClose(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
-    draw_button(props.button(), None, move || {
+    draw_button(props.button(), None, cx, move |e| {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Select);
         }
-        cx.emit(ButtonEvent::Press);
+        cx.emit(ButtonEvent::Press(e));
     })
 }

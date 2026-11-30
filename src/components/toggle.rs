@@ -13,7 +13,7 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, press_scaled},
+        press::{BUTTON_SCALE, PressEvent, Reports, press_scaled},
         shadow,
         size::{Size, hit_slop},
         typography::{line_height, medium},
@@ -139,6 +139,15 @@ pub enum ToggleEvent {
     /// for, the opposite of `pressed`.
     #[args(pressed)]
     Change(bool),
+    /// It was pressed, after each `Change`: where, with which modifier
+    /// keys, how many clicks and by which pointer (`null` from the
+    /// keyboard).
+    #[args(event)]
+    Press(PressEvent),
+    /// It took the keyboard focus (Tab, or an arrow in its group).
+    Focus,
+    /// It lost the keyboard focus.
+    Blur,
 }
 
 /// A toggle: a button that is on or off (bold, a favorite, a view option),
@@ -148,7 +157,17 @@ pub enum ToggleEvent {
 /// is taller and takes presses up to 44 points around it.
 #[component]
 pub fn Toggle(props: ToggleProps, cx: Scope<ToggleEvent>) -> impl IntoElement {
-    draw(props, None, false, move |pressed| {
+    let reports = Reports::new(
+        move |e| cx.emit(ToggleEvent::Press(e)),
+        move |focused| {
+            cx.emit(if focused {
+                ToggleEvent::Focus
+            } else {
+                ToggleEvent::Blur
+            })
+        },
+    );
+    draw(props, None, false, reports, move |pressed| {
         cx.emit(ToggleEvent::Change(pressed))
     })
 }
@@ -164,13 +183,15 @@ pub(crate) struct ItemLook {
 }
 
 /// The drawing of a toggle with `props`, alone or as a group's item
-/// (`item`), whose presses report the value they ask for to `on_change`.
-/// `radio`: on `nsh/base`'s `Radio` instead of its `Toggle` (a group's item
-/// that is one of a set for screen readers); it then asks only to be on.
+/// (`item`), whose presses report the value they ask for to `on_change`,
+/// then the press to `reports`. `radio`: on `nsh/base`'s `Radio` instead
+/// of its `Toggle` (a group's item that is one of a set for screen
+/// readers); it then asks only to be on.
 pub(crate) fn draw(
     props: ToggleProps,
     item: Option<ItemLook>,
     radio: bool,
+    reports: Reports,
     on_change: impl Fn(bool) + 'static,
 ) -> impl IntoElement {
     let t = theme();
@@ -346,6 +367,7 @@ pub(crate) fn draw(
                 })
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
                 .app_class(place_class);
+            let root = reports.listen(root, || false);
             motion::transition_all(root, t)
                 .children_each(props.children, move |child, _| {
                     text("")

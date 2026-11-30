@@ -175,7 +175,8 @@ pub use crate::{
         tabs::{
             Tabs, TabsContent, TabsContentElement, TabsContentProps, TabsElement, TabsEvent,
             TabsList, TabsListElement, TabsListProps, TabsProps, TabsTrigger, TabsTriggerElement,
-            TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list, tabs_trigger,
+            TabsTriggerEvent, TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list,
+            tabs_trigger,
         },
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
@@ -194,7 +195,7 @@ pub use crate::{
         tooltip::{Tooltip, TooltipElement, TooltipEvent, TooltipProps, tooltip},
     },
     foundation::{
-        FieldRef, Icon, IconElement, IconName, IconProps, Size, icon,
+        FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
         labels::{self, set_translator},
     },
     theme::{
