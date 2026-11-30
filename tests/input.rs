@@ -5,7 +5,7 @@
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    InputApi, InputTarget, ScopeTokens, Size, components::input::font_size_token, input,
+    InputApi, ScopeTokens, Size, components::input::font_size_token, input,
     theme::resolve_number_in, theme_scope,
 };
 use nsh_testing::Headless;
@@ -232,91 +232,54 @@ fn a_scope_input_background_reaches_the_field() {
 }
 
 /// A field that drives a list of results the app draws: the combobox
-/// role, whether the list is shown, the list and its highlighted row.
+/// role and whether the list is shown.
 #[component]
 fn Search() -> impl IntoElement {
     let open = signal(false);
-    let active = signal(0usize);
-    let list = element_ref();
-    let rows = [element_ref(), element_ref()];
     view()
         .child(
             input()
                 .accessibility_label("Search")
                 .role(AccessibilityRole::Combobox)
                 .expanded(move || Some(open.get()))
-                .accessibility_controls(move || InputTarget::from(open.get().then_some(list)))
-                .accessibility_active_descendant(move || {
-                    InputTarget::from(open.get().then(|| rows[active.get()]))
-                })
-                .on_change(move |value: &String| {
-                    open.set(!value.is_empty());
-                    active.set(value.len().saturating_sub(1).min(1));
-                }),
+                .on_change(move |value: &String| open.set(!value.is_empty())),
         )
         .child(input().accessibility_label("Plain"))
-        .child(
-            view()
-                .element_ref(&list)
-                .role(AccessibilityRole::Listbox)
-                .label("Results")
-                .accessible(true)
-                .w(px(200.0))
-                .child(
-                    view()
-                        .element_ref(&rows[0])
-                        .role(AccessibilityRole::Option)
-                        .label("One")
-                        .accessible(true)
-                        .h(px(24.0))
-                        .child(text("One")),
-                )
-                .child(
-                    view()
-                        .element_ref(&rows[1])
-                        .role(AccessibilityRole::Option)
-                        .label("Two")
-                        .accessible(true)
-                        .h(px(24.0))
-                        .child(text("Two")),
-                ),
-        )
 }
 
 #[test]
-fn a_field_that_drives_a_list_names_it_and_its_highlighted_row() {
+fn a_field_that_drives_a_list_says_whether_it_is_shown() {
     let mut app = start::<Search>(true);
     let screen = app.screen();
     let state = screen.accessibility_state("role:combobox").unwrap();
     assert_eq!(state.expanded, Some(false));
     assert!(state.has_popup);
-    assert_eq!(screen.active_descendant("role:combobox"), Ok(None));
-    assert_eq!(screen.accessibility_controls("role:combobox"), Ok(None));
     // A plain field says nothing of a list.
     let plain = screen.accessibility_state("label:Plain").unwrap();
     assert_eq!(plain.expanded, None);
     assert!(!plain.has_popup);
 
     app.type_text("role:combobox", "a").unwrap();
-    let listbox = app.screen().id("role:listbox").unwrap();
-    let one = app.screen().id("role:option[One]").unwrap();
-    let two = app.screen().id("role:option[Two]").unwrap();
-    let screen = app.screen();
     assert_eq!(
-        screen
+        app.screen()
             .accessibility_state("role:combobox")
             .unwrap()
             .expanded,
         Some(true)
     );
-    assert_eq!(
-        screen.accessibility_controls("role:combobox"),
-        Ok(Some(listbox))
-    );
-    assert_eq!(screen.active_descendant("role:combobox"), Ok(Some(one)));
-    app.type_text("role:combobox", "b").unwrap();
-    assert_eq!(
-        app.screen().active_descendant("role:combobox"),
-        Ok(Some(two))
-    );
+}
+
+/// The list a field drives and its highlighted row are the host field's
+/// own props, which reach it as they are: `Input` does not declare them,
+/// so TSX takes them with the host's names and types (its root is the
+/// field).
+#[test]
+fn the_list_and_its_highlighted_row_pass_through_to_the_field() {
+    let specs = nsh_longbridge::registry().specs();
+    let spec = specs.iter().find(|c| c.export == "Input").unwrap();
+    let host: Vec<_> = spec.host_props().collect();
+    for name in ["accessibilityControls", "accessibilityActiveDescendant"] {
+        assert!(host.contains(&name), "{name} is a host prop of `Input`");
+        assert!(spec.props.iter().all(|p| p.name != name));
+    }
 }

@@ -64,58 +64,6 @@ impl JsValue for AutoComplete {
     }
 }
 
-/// An element an input names for screen readers, or none
-/// (`accessibilityControls`, `accessibilityActiveDescendant`): the list a
-/// field drives and its highlighted row. Rust makes one from an
-/// `ElementRef` (`Some(row).into()`); TSX cannot pass one yet (its type
-/// there is `null`), as NSH takes these two from a Rust ref only.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct InputTarget(Option<ElementRef>);
-
-impl InputTarget {
-    /// No element.
-    pub const NONE: InputTarget = InputTarget(None);
-
-    /// The element, if it names one.
-    pub fn element(&self) -> Option<ElementRef> {
-        self.0
-    }
-}
-
-impl From<ElementRef> for InputTarget {
-    fn from(element: ElementRef) -> Self {
-        Self(Some(element))
-    }
-}
-
-impl From<Option<ElementRef>> for InputTarget {
-    fn from(element: Option<ElementRef>) -> Self {
-        Self(element)
-    }
-}
-
-nsh_core::static_reactive!(InputTarget: InputTarget, ElementRef, Option<ElementRef>);
-
-impl JsValue for InputTarget {
-    fn ts_type(_types: &mut TsTypes) -> String {
-        "null".into()
-    }
-
-    fn from_js(value: JsIn<'_>) -> Result<Self, PropError> {
-        if value.is_nullish() {
-            Ok(Self::NONE)
-        } else {
-            Err(PropError(
-                "an Input names its list and active row from a Rust element ref only".into(),
-            ))
-        }
-    }
-
-    fn to_js<'a>(&self, host: &'a dyn nsh_core::element::JsHost) -> Result<JsOwned<'a>, PropError> {
-        Option::<String>::None.to_js(host)
-    }
-}
-
 /// The props of [`Input`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct InputProps {
@@ -180,15 +128,11 @@ pub struct InputProps {
     /// a search field. Read when the field is made.
     pub role: Prop<Option<AccessibilityRole>>,
     /// Whether the list it drives is shown; when set, the field is one
-    /// that opens a popup. It draws nothing.
+    /// that opens a popup. It draws nothing. It is the field's
+    /// `accessibilityState.expanded` (and `hasPopup`), which the field
+    /// sets with its `invalid`: give it here, not in an
+    /// `accessibilityState` of the app's.
     pub expanded: Prop<Option<bool>>,
-    /// The list it drives (a `listbox`).
-    #[prop(default)]
-    pub accessibility_controls: Prop<InputTarget>,
-    /// The highlighted row of that list, which screen readers read as it
-    /// changes while the field keeps the keyboard focus.
-    #[prop(default)]
-    pub accessibility_active_descendant: Prop<InputTarget>,
 }
 
 /// The events of an [`Input`].
@@ -320,10 +264,6 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 has_popup: expanded.is_some(),
                 ..AccessibilityState::default()
             }
-        })
-        .accessibility_controls(move || props.accessibility_controls.get().element())
-        .accessibility_active_descendant(move || {
-            props.accessibility_active_descendant.get().element()
         })
         .accessibility_described_by_target(move || joined.described_by())
         .on_change(move |text: &str| cx.emit(InputEvent::Change(text.to_owned())))
