@@ -131,6 +131,7 @@ Every component takes `class` and `style` on its root, merged last.
 | `size` | `size` | `Size` | `"md"` | The items' height, type, icon and padding; see [Variants and sizes](#variants-and-sizes) |
 | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The popup (or sheet) surface. `contentStyle` is merged after the library's look and wins (a width, `{ width: 224 }`); `contentClass` is applied before the library's inline look, so it can add (`w-56`) but not override what the look sets (fill, edge, corners, padding, shadow): change those with tokens or `contentStyle` (NSH gaps 1) |
 | `contentStartingClass` / `contentEndingClass` | `content_starting_class` / `content_ending_class` | `string` | The library's | The popup's entrance and exit, in place of the library's: the classes the popup has in its first frame and the ones it goes to as it closes (`""`: none). See [Motion](#motion) |
+| `contentStartingStyle` / `contentEndingStyle` | `content_starting_style` / `content_ending_style` | `Style` | | The popup's inline style in its first frame and as it closes, with `contentStartingClass` / `contentEndingClass` (the library's when those are left out); where both set one property, the class wins, as in `nsh/base`. Not used by a sheet. See [Motion](#motion) |
 | `indicatorPlacement` | `indicator_placement` | `"start"` \| `"end"` (`MenuIndicatorPlacement`) | `"start"` | Where checkbox and radio items show their check or dot: before the label, or at the row's end. Read as the menu opens |
 | `class` / `style` | `class` / `style` | | | The root (`nsh/base`'s wrapper around the trigger): layout only |
 
@@ -226,7 +227,7 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 
 | Part | On | Customize with |
 |---|---|---|
-| content | The popup or sheet (`nsh/base`'s popup part) | `contentClass` / `contentStyle` on `DropdownMenu`; its entrance and exit with `contentStartingClass` / `contentEndingClass` |
+| content | The popup or sheet (`nsh/base`'s popup part) | `contentClass` / `contentStyle` on `DropdownMenu`; its entrance and exit with `contentStartingClass` / `contentStartingStyle` / `contentEndingClass` / `contentEndingStyle` |
 | sub content | The column of a submenu's items inside its popup | `contentClass` / `contentStyle` on `DropdownMenuSub` |
 | item root | Each item kind, the label, the separator | `class` / `style` |
 | `label` | The text wrapping an item's children | `labelClass` / `labelStyle` |
@@ -306,7 +307,7 @@ is 16 at `md` / `lg` (iOS's and Android's menus use 16–17), 14 at `xs` / `sm`.
 | Reduced motion | No transition (`nsh/base` skips the state looks) |
 | Sheet | `nsh/base`'s sheet motion; the backdrop fades with it |
 | Switch | `popover-animate` 0: no state looks, shown and gone in one frame (every popup at once) |
-| The app's own | `contentStartingClass` / `contentEndingClass` replace the library's starting and ending looks (not added to them): the popup moves from the first to its look and from its look to the second, over the surface's transition (`duration`, every property) and around its scale origin, both of which `contentStyle` overrides (`transitionDuration`, `transformOrigin`). `""` gives no entrance or no exit. Submenus take them with the menu's looks; `popover-animate` 0 and reduced motion still turn them off; a sheet keeps its own motion |
+| The app's own | `contentStartingClass` / `contentEndingClass` replace the library's starting and ending looks (not added to them): the popup moves from the first to its look and from its look to the second, over the surface's transition (`duration`, every property) and around its scale origin, both of which `contentStyle` overrides (`transitionDuration`, `transformOrigin`). `""` gives no entrance or no exit. `contentStartingStyle` / `contentEndingStyle` add an inline style to them (or to the library's). Submenus take them with the menu's looks; `popover-animate` 0 and reduced motion still turn them off; a sheet keeps its own motion |
 
 The motion is [Popover](popover.md)'s, shared by every popup; the menu defines none of its own.
 

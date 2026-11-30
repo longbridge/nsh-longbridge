@@ -195,6 +195,60 @@ where
         .set_popup_style(Prop::from(IntoReactive::<Style>::into_reactive(style)));
 }
 
+/// Gives `el`'s popup (an `nsh/base` popup component's
+/// `popupStartingStyle` / `popupEndingStyle`) the app's starting and ending
+/// styles, bound, with the starting and ending classes; none when
+/// `animate` is false, as the classes.
+pub(crate) fn set_popup_motion_styles<B>(
+    el: &mut B,
+    starting: Prop<Style>,
+    ending: Prop<Style>,
+    animate: impl Fn() -> bool + Copy + 'static,
+) where
+    B: ComponentBuilder,
+    <B::Component as Component>::Props: PopupMotionStyleProps,
+{
+    let own = move |style: Prop<Style>| {
+        Prop::from(IntoReactive::<Style>::into_reactive(move || {
+            if animate() {
+                style.get()
+            } else {
+                Style::default()
+            }
+        }))
+    };
+    let props = el.__element().__props_mut();
+    props.set_popup_starting_style(own(starting));
+    props.set_popup_ending_style(own(ending));
+}
+
+/// The props of an `nsh/base` popup component with a `popupStartingStyle`
+/// and a `popupEndingStyle`.
+pub(crate) trait PopupMotionStyleProps {
+    /// Sets `popupStartingStyle`.
+    fn set_popup_starting_style(&mut self, style: Prop<Style>);
+    /// Sets `popupEndingStyle`.
+    fn set_popup_ending_style(&mut self, style: Prop<Style>);
+}
+
+impl PopupMotionStyleProps for nsh_base::MenuProps {
+    fn set_popup_starting_style(&mut self, style: Prop<Style>) {
+        self.popup_starting_style = style;
+    }
+    fn set_popup_ending_style(&mut self, style: Prop<Style>) {
+        self.popup_ending_style = style;
+    }
+}
+
+impl PopupMotionStyleProps for nsh_base::PopoverProps {
+    fn set_popup_starting_style(&mut self, style: Prop<Style>) {
+        self.popup_starting_style = style;
+    }
+    fn set_popup_ending_style(&mut self, style: Prop<Style>) {
+        self.popup_ending_style = style;
+    }
+}
+
 /// The props of an `nsh/base` popup component with a `popupStyle`.
 pub(crate) trait PopupStyleProp {
     /// Sets `popupStyle`.

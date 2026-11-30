@@ -75,6 +75,15 @@ pub struct PopoverProps {
     /// Tailwind classes the popup goes to as it closes, in place of the
     /// library's exit (faded, at 95 %). An empty string: no exit.
     pub ending_class: Prop<Option<SharedString>>,
+    /// The inline style the popup has in its first frame, with
+    /// `startingClass` (the library's entrance when that is left out): the
+    /// popup moves from them to its look over `duration`.
+    #[prop(default)]
+    pub starting_style: Prop<Style>,
+    /// The inline style the popup goes to as it closes, with `endingClass`
+    /// (the library's exit when that is left out).
+    #[prop(default)]
+    pub ending_style: Prop<Style>,
     /// The content, made on each opening.
     #[prop(lazy)]
     pub children: Prop<Children>,
@@ -146,7 +155,7 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
         move || change(!untracked(is_open), OpenChangeReason::TriggerPress),
         is_open,
     );
-    base_popover()
+    let mut root = base_popover()
         .trigger(props.trigger.place(|trigger| trigger))
         .open(move || Some(is_open()))
         .placement(props.placement)
@@ -180,7 +189,9 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
                 cx.emit(PopoverEvent::Position(*placement, *bounds, *available));
             }
         })
-        .child(dynamic(panel))
+        .child(dynamic(panel));
+    popup::set_popup_motion_styles(&mut root, props.starting_style, props.ending_style, animate);
+    root
 }
 
 /// The popover's `class` and `style`, for its panel.

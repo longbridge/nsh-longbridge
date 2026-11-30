@@ -358,8 +358,9 @@ fn OwnMotion() -> impl IntoElement {
     view().pt(px(100.0)).pl(px(100.0)).child(
         view().self_start().child(
             popover()
-                .starting_class(Some("opacity-0 translate-x-4".into()))
+                .starting_class(Some("translate-x-4".into()))
                 .ending_class(Some("".into()))
+                .starting_style(|s| s.opacity(0.25))
                 .trigger(button().child("Open"))
                 .child(view().test_id("content").child(text("Body"))),
         ),
@@ -367,7 +368,8 @@ fn OwnMotion() -> impl IntoElement {
 }
 
 /// The app's `startingClass` is the popup's first look in place of the
-/// library's (its own slide, none toward the trigger), and an empty
+/// library's (its own slide, none toward the trigger), `startingStyle` is
+/// added to it (the class slides, the style fades), and an empty
 /// `endingClass` leaves no exit.
 #[test]
 fn the_apps_entrance_and_exit_replace_the_librarys() {
@@ -399,7 +401,10 @@ fn the_apps_entrance_and_exit_replace_the_librarys() {
         .find(|(id, _)| *id == popup)
         .map(|(_, s)| s.clone())
         .expect("the popup's style");
-    assert!(first.opacity < 1.0, "it starts faded: {first:?}");
+    assert_eq!(
+        first.opacity, 0.25,
+        "the starting style and the class together: {first:?}"
+    );
     let sum = |kind: nsh_core::TransformKind| -> f32 {
         first
             .transform

@@ -824,8 +824,9 @@ fn Model() -> impl IntoElement {
     view().pt(px(40.0)).pl(px(40.0)).items_start().child(
         dropdown_menu()
             .indicator_placement(MenuIndicatorPlacement::End)
-            .content_starting_class(Some("opacity-0 translate-x-4".into()))
+            .content_starting_class(Some("translate-x-4".into()))
             .content_ending_class(Some("".into()))
+            .content_starting_style(|s| s.opacity(0.25))
             .trigger(button().child("Open"))
             .child(dropdown_menu_item().icon(IconName::Settings).child("Plain"))
             .child(
@@ -999,7 +1000,8 @@ fn a_submenu_takes_a_width_of_its_own() {
 }
 
 /// The app's `contentStartingClass` is the popup's first look in place of
-/// the library's (no zoom, its own slide), and an empty
+/// the library's (no zoom, its own slide), `contentStartingStyle` is added
+/// to it (the class slides, the style fades), and an empty
 /// `contentEndingClass` leaves no exit: the popup is gone at once.
 #[test]
 fn the_apps_entrance_and_exit_replace_the_librarys() {
@@ -1022,7 +1024,10 @@ fn the_apps_entrance_and_exit_replace_the_librarys() {
         .find(|(id, _)| *id == popup)
         .map(|(_, s)| s.clone())
         .expect("the popup's style");
-    assert!(first.opacity < 1.0, "it starts faded: {first:?}");
+    assert_eq!(
+        first.opacity, 0.25,
+        "the starting style and the class together: {first:?}"
+    );
     let sum = |kind: nsh_core::TransformKind| -> f32 {
         first
             .transform

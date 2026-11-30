@@ -84,6 +84,16 @@ pub struct DropdownMenuProps {
     /// library's exit (faded, at 95 %). An empty string: no exit. Not used
     /// by a sheet.
     pub content_ending_class: Prop<Option<SharedString>>,
+    /// The inline style the popup has in its first frame, with
+    /// `contentStartingClass` (the library's entrance when that is left
+    /// out). Not used by a sheet.
+    #[prop(default)]
+    pub content_starting_style: Prop<Style>,
+    /// The inline style the popup goes to as it closes, with
+    /// `contentEndingClass` (the library's exit when that is left out). Not
+    /// used by a sheet.
+    #[prop(default)]
+    pub content_ending_style: Prop<Style>,
     /// Where the checkbox and radio items' check or dot sits: at the row's
     /// start (the default), or at its end, after a shortcut, which leaves
     /// the start to the items' icons. Read as the menu opens.
@@ -171,6 +181,12 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
             })
             .backdrop_style(move |s| s.bg(move || t.color(OVERLAY)));
         let content_style = props.content_style;
+        popup::set_popup_motion_styles(
+            &mut root,
+            props.content_starting_style,
+            props.content_ending_style,
+            move || popup::animate(t),
+        );
         set_popup_style(&mut root, move || {
             let look = if menu_as_sheet() {
                 sheet_look(t)

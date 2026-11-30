@@ -109,6 +109,7 @@ A child component cannot fill its parent's slot in NSH, so the trigger is a prop
 | `closeOnPressOutside` | `close_on_press_outside` | `boolean` | `true` | A press outside closes it; `onCancel` hears it either way |
 | `class` / `style` | `class` / `style` | | | The panel (the popup's box), merged after its own look (see "Implementation") |
 | `startingClass` / `endingClass` | `starting_class` / `ending_class` | `string` | The library's | The popup's entrance and exit, in place of the library's: the classes it has in its first frame and the ones it goes to as it closes (`""`: none). See "Motion" |
+| `startingStyle` / `endingStyle` | `starting_style` / `ending_style` | `Style` | | The popup's inline style in its first frame and as it closes, with `startingClass` / `endingClass` (the library's when those are left out); where both set one property, the class wins, as in `nsh/base`. See "Motion" |
 | `children` | `.child(..)` | elements | — | The content, made on each opening |
 
 `offset` and `margin` are not props: they are the `popover-offset` (4) and `popover-margin`
@@ -174,7 +175,7 @@ separators, check and chevron icons, the destructive item) is the menu family's 
 | Entrance | From `opacity-0 scale-95` and 8 toward the trigger (side `bottom`: `-translate-y-2`; `top`: `translate-y-2`; `right`: `-translate-x-2`; `left`: `translate-x-2`) to its look over `duration` (150), scale origin on the trigger's side (`origin-top` for `bottom`, …) |
 | Exit | To `opacity-0 scale-95` (no slide), then unmounted |
 | Reduced motion | No transitions (`nsh/base`'s presence skips the states) |
-| The app's own | `startingClass` / `endingClass` replace the library's starting and ending looks (not added to them): the popup moves from the first to its look and from its look to the second over `duration`, around the same scale origin. `""` gives no entrance or no exit; `popover-animate` 0 and reduced motion still turn them off. `DropdownMenu` has the same as `contentStartingClass` / `contentEndingClass` |
+| The app's own | `startingClass` / `endingClass` replace the library's starting and ending looks (not added to them): the popup moves from the first to its look and from its look to the second over `duration`, around the same scale origin. `""` gives no entrance or no exit; `popover-animate` 0 and reduced motion still turn them off. `startingStyle` / `endingStyle` add an inline style to them (the four are `nsh/base`'s `popupStartingClass` / `popupStartingStyle` / `popupEndingClass` / `popupEndingStyle`). `DropdownMenu` has the same as `contentStartingClass` / `contentStartingStyle` / `contentEndingClass` / `contentEndingStyle` |
 
 The side is the one the popup went on (`onPosition`), not the requested `placement`: after a flip it slides from the
 right side. `onPosition` comes before the first display frame (a test checks a flipped popup's first frame), so the
@@ -346,4 +347,6 @@ Settled in review.
 7. **`startingClass` / `endingClass` replace the library's entrance and exit**, they are not merged with them: an
    app with a motion of its own (a popup growing out of its trigger's corner) gives the whole starting look, and
    `""` turns the motion off for one popup. The time is still `duration`; a `ThemeScope` around the popover changes
-   it for that popover.
+   it for that popover. `startingStyle` / `endingStyle` complete the four, as `nsh/base` pairs them (api-design.md P3):
+   a style goes with the class (the app's or the library's; the class wins where both set one property, as in
+   `nsh/base`), and is dropped with it when motion is off.
