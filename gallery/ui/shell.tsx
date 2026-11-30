@@ -6,6 +6,7 @@
 
 import { keymap, openUrl, platform, Scroll, signal, Text, View, type JSX } from "nsh";
 import { TitleBar, Sheet } from "nsh/base";
+import { Head } from "nsh/web";
 import {
   Button,
   DropdownMenu,
@@ -468,10 +469,20 @@ function Content() {
   );
 }
 
+/**
+ * The tab's title on the web, as the site's build writes it into each page's
+ * own file (`website/scripts/gallery-heads.ts`): "Button · NSH Longbridge",
+ * the name alone at home. It follows `route()`, so it changes in the same turn
+ * as the address and each entry of the browser's history keeps its page's
+ * title.
+ */
+const titleOf = (id: string) => (id === "home" ? PRODUCT : `${pageById(id).label} · ${PRODUCT}`);
+
 export function Shell(): JSX.Element {
   const menu = signal(false);
   return (
     <View class="flex-1 bg-background" onKeyDown={() => keyboardUsed.set(true)}>
+      <Head title={titleOf(route())} />
       <If when={!solo()}>
         <Header onMenu={() => menu.set(true)} />
       </If>
