@@ -4,8 +4,9 @@
 //! `docs/components/input.md`.
 
 use nsh_core::{
+    Size as Extent,
     element::{
-        AutoFill, EdgeInsets, JsIn, JsOwned, JsValue, PropError, Selection, TsTypes,
+        AutoFill, Composition, EdgeInsets, JsIn, JsOwned, JsValue, PropError, Selection, TsTypes,
         input as host_input,
     },
     js::host::HostValue,
@@ -64,6 +65,111 @@ impl JsValue for AutoComplete {
     }
 }
 
+/// A pasted file with its bytes (`onPaste`'s `files`).
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct InputPastedFile {
+    /// Its name (`image.png` for an image without one).
+    pub name: String,
+    /// Its media type (`image/png`).
+    pub r#type: String,
+    /// Its size in bytes.
+    pub size: u64,
+    /// Its bytes.
+    pub data: Vec<u8>,
+}
+
+/// A pasted file larger than `pasteMaxSize`, whose bytes were not read
+/// (`onPaste`'s `tooLarge`).
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct InputUnreadFile {
+    /// Its name.
+    pub name: String,
+    /// Its media type.
+    pub r#type: String,
+    /// Its size in bytes.
+    pub size: u64,
+}
+
+/// What the user pasted into a field (`onPaste`): NSH's `PasteEvent`.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct InputPasteEvent {
+    /// The plain text, empty when there was none.
+    pub text: String,
+    /// The same content as HTML, empty when there was none.
+    pub html: String,
+    /// Files with their bytes: images (a screenshot, an image copied from
+    /// a page).
+    pub files: Vec<InputPastedFile>,
+    /// Files larger than `pasteMaxSize`, not read.
+    pub too_large: Vec<InputUnreadFile>,
+    /// `file:` URLs of local files copied in a file manager.
+    pub uris: Vec<String>,
+}
+
+impl From<&PasteEvent> for InputPasteEvent {
+    fn from(paste: &PasteEvent) -> Self {
+        Self {
+            text: paste.text.clone(),
+            html: paste.html.clone(),
+            files: paste
+                .files
+                .iter()
+                .map(|f| InputPastedFile {
+                    name: f.name.clone(),
+                    r#type: f.mime.clone(),
+                    size: f.len,
+                    data: f.data.clone(),
+                })
+                .collect(),
+            too_large: paste
+                .too_large
+                .iter()
+                .map(|f| InputUnreadFile {
+                    name: f.name.clone(),
+                    r#type: f.mime.clone(),
+                    size: f.len,
+                })
+                .collect(),
+            uris: paste.uris.clone(),
+        }
+    }
+}
+
+/// What the host text field reports beyond its text, submit and focus:
+/// `Input` and `Textarea` pass each on as their own event of the same
+/// name.
+pub(crate) enum HostEvent {
+    KeyPress(String),
+    Paste(InputPasteEvent),
+    SelectionChange(u32, u32),
+    CompositionChange(bool, String),
+    ContentSizeChange(Extent<Points>),
+}
+
+/// The host field's key press, paste, selection, composition and content size
+/// events, handed to `emit`, and the props that go with them. A component
+/// cannot tell which of its events the app listens to, so all are heard.
+pub(crate) fn pass_host_events(
+    el: nsh_core::element::Input,
+    paste_behavior: Prop<PasteBehavior>,
+    paste_max_size: Prop<Option<u64>>,
+    emit: impl Fn(HostEvent) + Copy + 'static,
+) -> nsh_core::element::Input {
+    el.paste_behavior(paste_behavior)
+        .when(paste_max_size.get_untracked().is_some(), |el| {
+            el.paste_max_size(move || paste_max_size.get().unwrap_or(u64::MAX))
+        })
+        .on_key_press(move |key: &str| emit(HostEvent::KeyPress(key.to_owned())))
+        .on_paste(move |paste: &PasteEvent| emit(HostEvent::Paste(paste.into())))
+        .on_selection_change(move |s: &Selection| emit(HostEvent::SelectionChange(s.start, s.end)))
+        .on_composition_change(move |c: &Composition| {
+            emit(HostEvent::CompositionChange(c.composing, c.text.clone()))
+        })
+        .on_content_size_change(move |size: &Extent<Points>| {
+            emit(HostEvent::ContentSizeChange(*size))
+        })
+}
+
 /// The props of [`Input`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct InputProps {
@@ -120,6 +226,13 @@ pub struct InputProps {
     /// Selects its whole text when it takes the focus.
     #[prop(default)]
     pub select_text_on_focus: Prop<bool>,
+    /// Whether a paste inserts its text (`insert`, the default) or only
+    /// reports it to `onPaste` (`report`).
+    #[prop(default)]
+    pub paste_behavior: Prop<PasteBehavior>,
+    /// Pasted files larger than this many bytes are not read: `onPaste`
+    /// lists them in `tooLarge`. Every file is read by default.
+    pub paste_max_size: Prop<Option<u64>>,
     /// What screen readers call it. Set it even beside a visible `Label`:
     /// a label does not name its field for screen readers.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -139,6 +252,49 @@ pub enum InputEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
+    /// A key was pressed, before the text changes: the typed text,
+    /// `Backspace`, `Enter` (and `Escape`, `ArrowUp`, `ArrowDown` where
+    /// the platform's field reports them). It prevents nothing: a key the
+    /// app takes over is bound with `nsh/keymap`.
+    #[args(key)]
+    KeyPress(String),
+    /// The user pasted, before the `onChange` of the text it inserts: the
+    /// text, files with their bytes, local files' URLs.
+    #[args(event)]
+    Paste(InputPasteEvent),
+    /// The selection or the caret moved (UTF-16 units; a caret when
+    /// equal).
+    SelectionChange {
+        /// Where it starts.
+        start: u32,
+        /// Where it ends.
+        end: u32,
+    },
+    /// An input method's composition started, changed or ended. The
+    /// committed text reaches `onChange` first.
+    CompositionChange {
+        /// A composition is going on.
+        composing: bool,
+        /// The text being composed, empty once it ends.
+        text: String,
+    },
+    /// The size of the text changed.
+    #[args(size)]
+    ContentSizeChange(Extent<Points>),
+}
+
+impl From<HostEvent> for InputEvent {
+    fn from(event: HostEvent) -> Self {
+        match event {
+            HostEvent::KeyPress(key) => Self::KeyPress(key),
+            HostEvent::Paste(paste) => Self::Paste(paste),
+            HostEvent::SelectionChange(start, end) => Self::SelectionChange { start, end },
+            HostEvent::CompositionChange(composing, text) => {
+                Self::CompositionChange { composing, text }
+            }
+            HostEvent::ContentSizeChange(size) => Self::ContentSizeChange(size),
+        }
+    }
 }
 
 /// The methods of an [`Input`]'s ref.
@@ -267,6 +423,12 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
             s.placeholder_color(move || t.color(INPUT_PLACEHOLDER_FOREGROUND))
         })
         .disabled_style(|s| s.cursor(Cursor::Default));
+    let el = pass_host_events(
+        el,
+        props.paste_behavior,
+        props.paste_max_size,
+        move |event| cx.emit(event.into()),
+    );
     let el = if props.masked.get_untracked() {
         keep_selection(el, field, masked, focused)
     } else {

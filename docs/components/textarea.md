@@ -34,7 +34,7 @@ As Input: NSH's host element `Input`, with `multiline` on (natively UITextView, 
 
 These are [Input's props](input.md#props), with the same meaning, type and default: `value`, `defaultValue`,
 `placeholder`, `size`, `disabled`, `readonly`, `invalid`, `autoCapitalize`, `autoCorrect`, `maxLength`, `autoFocus`,
-`accessibilityLabel`, `class`, `style`.
+`pasteBehavior`, `pasteMaxSize`, `accessibilityLabel`, `class`, `style`.
 
 Left out: `masked`, `keyboardType`, `returnKeyType`, `autoComplete`, `selectTextOnFocus` (of no use for several lines, or
 inconsistent across platforms there).
@@ -54,6 +54,18 @@ off.
 
 As Input: `onChange({ value })`, `onSubmit({ value })` (only when `submitBehavior` is not `"newline"`), `onFocus`,
 `onBlur`. In Rust, `TextareaEvent`'s `Change(String)` / `Submit(String)` / `Focus` / `Blur`.
+
+And the host element's own events, as [Input's](input.md#events), with the same payloads: `onKeyPress({ key })`,
+`onPaste(…)`, `onSelectionChange({ start, end })`, `onCompositionChange({ composing, text })`,
+`onContentSizeChange({ size })`; `TextareaEvent`'s `KeyPress(String)`, `Paste(InputPasteEvent)`, `SelectionChange { start, end }`, `CompositionChange { composing, text }`,
+`ContentSizeChange(Size<Points>)`. A message field uses them so:
+
+- Return sends: `submitBehavior="submit"` and `onSubmit` (Shift / Option / Alt + Return still break the line; a
+  Return that commits a composition does not submit). `onCompositionChange` tells the app a composition is going on.
+- A pasted image: `onPaste`'s `files`; with `pasteBehavior="report"` the text is the app's to insert.
+- Keys the app takes over (the arrows in a list of suggestions, Escape): `nsh/keymap` bindings
+  ([Input's Keys](input.md#keys)); `onKeyPress` only reports what was typed.
+- The field grows by itself; `onContentSizeChange` is for what follows its height (a list scrolled to its end).
 
 ### Ref
 

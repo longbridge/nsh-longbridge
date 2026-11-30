@@ -1,11 +1,12 @@
 //! `Textarea` in a headless engine: it grows with its text in the same
 //! layout as the edit, from its least height, up to an app's cap; its
 //! sizes change the text, not the height; Return breaks the line or
-//! submits; the states screen readers get.
+//! submits; the host field's own events passed on; the states screen
+//! readers get.
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{Size, textarea};
+use nsh_longbridge::{Size, TextareaEvent, textarea};
 use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -155,4 +156,40 @@ fn sizes_change_the_text_not_the_least_height() {
         assert_eq!(three_lines(true, size), pointer, "{size}");
         assert_eq!(three_lines(false, size), 3.0 * touch_line + frame, "{size}");
     }
+}
+
+/// A message field that notes its keys and whether a composition is going
+/// on.
+#[component]
+fn Message() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |line: String| log.update(|l| l.push(line));
+    view()
+        .items_start()
+        .child(
+            textarea()
+                .accessibility_label("Draft")
+                .on_key_press(move |key: &String| note(format!("press {key}")))
+                .on_composition_change(move |e: &TextareaEvent| {
+                    if let TextareaEvent::CompositionChange { composing, text } = e {
+                        note(format!("compose {composing} {text}"))
+                    }
+                })
+                .on_selection_change(move |e: &TextareaEvent| {
+                    if let TextareaEvent::SelectionChange { start, end } = e {
+                        note(format!("select {start}-{end}"))
+                    }
+                }),
+        )
+        .child(text(move || log.get().join("|")))
+}
+
+#[test]
+fn it_passes_on_the_host_fields_events() {
+    let mut app = start::<Message>(true);
+    app.type_text("label:Draft", "a").unwrap();
+    app.wait_for("text:/press a/").unwrap();
+    app.wait_for("text:/select 1-1/").unwrap();
+    app.compose("label:Draft", "ni").unwrap();
+    app.wait_for("text:/compose true ni/").unwrap();
 }
