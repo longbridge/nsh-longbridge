@@ -24,7 +24,7 @@ use nsh_longbridge::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID},
         labels::{Label, set_translator},
     },
-    input, input_group, input_group_addon, input_group_button, input_group_password_toggle,
+    icon, input, input_group, input_group_addon, input_group_button, input_group_password_toggle,
     textarea, theme_scope,
 };
 use nsh_testing::Headless;
@@ -472,4 +472,39 @@ fn tsx_gets_the_parts() {
     let start = ts.find("export interface InputGroupAddonProps").unwrap();
     let props = &ts[start..start + ts[start..].find("\n}").unwrap()];
     assert!(props.contains("align?:"), "{props}");
+}
+
+/// A field's button with an icon element and a label, and an icon-only
+/// one given an element child.
+#[component]
+fn ButtonContent() -> impl IntoElement {
+    view().items_start().child(
+        input_group()
+            .child(input().accessibility_label("Key"))
+            .child(
+                input_group_addon()
+                    .align(InputGroupAlign::InlineEnd)
+                    .child(
+                        input_group_button()
+                            .child(icon().test_id("glyph").name(IconName::Copy))
+                            .child("Copy"),
+                    )
+                    .child(
+                        input_group_button()
+                            .icon_only(true)
+                            .icon(IconName::X)
+                            .accessibility_label("Clear")
+                            .child(icon().test_id("unshown").name(IconName::Trash2)),
+                    ),
+            ),
+    )
+}
+
+#[test]
+fn a_buttons_icon_child_sits_beside_its_label_not_in_it() {
+    let app = start::<ButtonContent>(true);
+    common::assert_beside_words(&app, "id:glyph", "Copy");
+    common::assert_strut_fits_words(&app, "Copy");
+    // An icon-only button shows no children, elements included.
+    assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
 }

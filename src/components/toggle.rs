@@ -16,7 +16,7 @@ use crate::{
         press::{BUTTON_SCALE, PressEvent, Reports, press},
         shadow,
         size::{Size, hit_slop},
-        typography::{font_size_token, line_height, medium},
+        typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
         Token, kind,
@@ -118,7 +118,8 @@ pub struct ToggleProps {
     /// screens a toggle smaller than 44 points takes presses up to 44
     /// points around it; nothing otherwise.
     pub hit_slop: Prop<Option<EdgeInsets>>,
-    /// Tailwind classes of the label parts (one around each child).
+    /// Tailwind classes of the label parts (one around each string
+    /// child).
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label parts.
     #[prop(default)]
@@ -383,10 +384,11 @@ pub(crate) fn draw(
             let root = reports.listen(root, || false);
             motion::transition_all(root, t)
                 .children_each(props.children, move |child, _| {
-                    text("")
-                        .app_class(props.label_class)
-                        .inline_style(move || Style::from(props.label_style.get()))
-                        .child(child)
+                    label_or_as_is(child, || {
+                        text("")
+                            .app_class(props.label_class)
+                            .inline_style(move || Style::from(props.label_style.get()))
+                    })
                 })
                 .into_element()
         }};

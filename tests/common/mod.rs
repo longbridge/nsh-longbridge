@@ -215,3 +215,60 @@ pub fn dark(token: Token<kind::Color>) -> Color {
     let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
     Color::from(c.dark)
 }
+
+/// The text showing `words`: its paragraph's strut, the line height the
+/// platforms lay every line of it at, is at least its words' own line
+/// height. A shorter strut cuts the words on the platforms, while the
+/// headless layout lays each span at its own line height and shows
+/// nothing wrong.
+pub fn assert_strut_fits_words(app: &Headless, words: &str) {
+    let nodes = app.screen().layout_nodes();
+    let text = nodes
+        .iter()
+        .filter_map(|n| n.text.as_ref())
+        .find(|t| t.text.text == words)
+        .unwrap_or_else(|| panic!("no text {words:?}"));
+    let strut = text
+        .text
+        .paragraph_strut
+        .as_ref()
+        .unwrap_or_else(|| panic!("{words:?}: no strut"));
+    let line = text
+        .text
+        .spans
+        .iter()
+        .map(|span| span.style.line_height.0)
+        .fold(0.0_f32, f32::max);
+    assert!(
+        strut.line_height.0 >= line,
+        "{words:?}: its strut's line height {} is shorter than its words' {line}",
+        strut.line_height.0
+    );
+}
+
+/// The element `selector` names is placed as it is, beside the text
+/// showing `words`: both in the same view, not in a text (where it would
+/// be an attachment on the text's line).
+pub fn assert_beside_words(app: &Headless, selector: &str, words: &str) {
+    let nodes = app.screen().layout_nodes();
+    let of = app.screen().id(selector).unwrap();
+    let node = |id: NodeId| {
+        nodes
+            .iter()
+            .find(|n| n.id == id)
+            .unwrap_or_else(|| panic!("no view {id}"))
+    };
+    let element = node(of);
+    let text = nodes
+        .iter()
+        .find(|n| n.text.as_ref().is_some_and(|t| t.text.text == words))
+        .unwrap_or_else(|| panic!("no text {words:?}"));
+    assert_eq!(
+        element.parent, text.parent,
+        "{selector} is beside the text {words:?}"
+    );
+    assert!(
+        node(element.parent).text.is_none(),
+        "{selector} is not in a text"
+    );
+}

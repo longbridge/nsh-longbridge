@@ -18,7 +18,7 @@ use nsh_core::{
 use super::{
     button::{
         BUTTON_BORDER_FOCUS, BUTTON_GHOST_HOVER_FOREGROUND, BUTTON_OUTLINE_BORDER, ButtonVariant,
-        hover_fill, hover_foreground, rest_fill, rest_foreground, ring,
+        content_part, hover_fill, hover_foreground, rest_fill, rest_foreground, ring,
     },
     input::{font_size_token, height_token, padding_token, vertical_hit_slop},
 };
@@ -473,7 +473,7 @@ pub struct InputGroupButtonProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// What pressing it does, for screen readers.
     pub accessibility_hint: Prop<Option<SharedString>>,
-    /// Tailwind classes of the text part around each child.
+    /// Tailwind classes of the text part around each string child.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the text part around each child.
     #[prop(default)]
@@ -540,11 +540,7 @@ pub fn InputGroupButton(
             })
         }))
         .children_each(props.children, move |child, _| {
-            text("")
-                .app_class(props.label_class)
-                .inline_style(move || Style::from(props.label_style.get()))
-                .style_when(props.icon_only, |s| s.hidden())
-                .child(child)
+            content_part(child, props.label_class, props.label_style, props.icon_only)
         })
 }
 

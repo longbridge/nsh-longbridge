@@ -101,7 +101,7 @@ into the field (as a `Label`), except while the field is disabled.
 | `disabled` | `disabled` | `boolean` | `false` | No presses; also while the field is disabled |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say (an icon-only button's name) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does |
-| `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The text part around each child |
+| `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The text part around each string child (an element child is placed as it is) |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The icon |
 | `class` / `style` | `class` / `style` | | | The button, merged last |
 | `children` | `.child(..)` | elements | | Its label ("Copy") |

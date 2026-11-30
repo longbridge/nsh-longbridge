@@ -305,3 +305,20 @@ fn a_press_carries_its_event_and_the_focus_is_reported() {
     app.wait_for("text:on:false seen:None:0 focus:blurred")
         .unwrap();
 }
+
+/// A toggle with an icon element and a label.
+#[component]
+fn WithIcon() -> impl IntoElement {
+    view().items_start().child(
+        toggle()
+            .child(icon().test_id("glyph").name(IconName::Tag))
+            .child("Bold"),
+    )
+}
+
+#[test]
+fn an_icon_child_sits_beside_the_label_not_in_it() {
+    let app = start::<WithIcon>(true);
+    common::assert_beside_words(&app, "id:glyph", "Bold");
+    common::assert_strut_fits_words(&app, "Bold");
+}

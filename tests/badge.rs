@@ -171,3 +171,10 @@ fn a_width_class_goes_over_its_own_width() {
     let app = start::<Layouts>(true);
     assert_eq!(size(&app, "id:classed").0, 64.0);
 }
+
+#[test]
+fn an_icon_child_sits_beside_the_label_not_in_it() {
+    let app = start::<Badges>(true);
+    common::assert_beside_words(&app, "id:glyph", "Verified");
+    common::assert_strut_fits_words(&app, "Verified");
+}

@@ -1,14 +1,18 @@
 //! `Button` in a headless engine: presses and their data, the
 //! focus coming and going, the disabled, loading, selected and expanded
 //! states, what screen readers get, pointer and touch sizes and the press
-//! area, the gap between an icon and its label at each size, and a scope's
-//! tokens reaching its look.
+//! area, the gap between an icon and its label at each size, a scope's
+//! tokens reaching its look, and its children: a string in the `label`
+//! part, an element (an icon) as it is, beside it.
 
+mod common;
+
+use common::{assert_beside_words, assert_strut_fits_words};
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, table, table_body, table_cell,
-    table_row, theme_scope,
+    ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table, table_body,
+    table_cell, table_row, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -376,4 +380,51 @@ fn selected_and_expanded_buttons_are_lit_and_selected_is_announced() {
             .selected
     );
     assert!(screen.matches("role:link[Website]").unwrap());
+}
+
+/// A button whose content is an icon element and its label, and an
+/// icon-only one given an element child.
+#[component]
+fn Content() -> impl IntoElement {
+    view()
+        .items_start()
+        .child(
+            button()
+                .child(icon().test_id("glyph").name(IconName::Plus))
+                .child("New file"),
+        )
+        .child(
+            button()
+                .icon_only(true)
+                .icon(IconName::Plus)
+                .accessibility_label("Add")
+                .child(icon().test_id("unshown").name(IconName::Trash2)),
+        )
+}
+
+#[test]
+fn an_element_child_sits_beside_the_label_not_in_it() {
+    let app = start::<Content>(true);
+    // The icon is the button's, beside the label text, not an attachment
+    // on the label's line.
+    assert_beside_words(&app, "id:glyph", "New file");
+    // The label's line is its words' own: the platforms cut none of them.
+    assert_strut_fits_words(&app, "New file");
+    // Centered on the button, as the label is.
+    let button = common::bounds(&app, "role:button[New file]");
+    let glyph = common::bounds(&app, "id:glyph");
+    let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!((middle(glyph) - middle(button)).abs() <= 0.5);
+    // The icon, the gap, the label: as with `icon`.
+    let parts = parts(&app, "role:button[New file]");
+    assert_eq!(parts.len(), 2, "the icon and the label");
+    // An icon-only button shows no children, elements included.
+    assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+}
+
+#[test]
+fn from_tsx_a_string_child_is_the_label_and_an_element_sits_beside_it() {
+    let app = common::start_tsx("tests/tsx/button.tsx", true);
+    assert_beside_words(&app, "id:glyph", "Save");
+    assert_strut_fits_words(&app, "Save");
 }

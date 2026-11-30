@@ -2487,7 +2487,7 @@ dependencies = [
 [[package]]
 name = "nsh-base"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "chrono",
  "html5ever",
@@ -2512,7 +2512,7 @@ dependencies = [
 [[package]]
 name = "nsh-bundler"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "anyhow",
  "dunce",
@@ -2532,13 +2532,12 @@ dependencies = [
  "serde_json",
  "string_wizard",
  "tokio",
- "ttf-parser",
 ]
 
 [[package]]
 name = "nsh-core"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "cap-std",
  "crc32fast",
@@ -2563,11 +2562,11 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "simplecss",
+ "skrifa",
  "slab",
  "taffy",
  "tokio",
  "tokio-tungstenite",
- "ttf-parser",
  "unicode-linebreak",
  "unicode-properties",
  "ureq",
@@ -2579,7 +2578,7 @@ dependencies = [
 [[package]]
 name = "nsh-dev"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -2592,7 +2591,7 @@ dependencies = [
 [[package]]
 name = "nsh-engine"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "crossbeam-channel",
  "env_filter",
@@ -2614,7 +2613,7 @@ dependencies = [
 [[package]]
 name = "nsh-i18n"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "jiff-tzdb",
  "rust-i18n-support",
@@ -2624,7 +2623,7 @@ dependencies = [
 [[package]]
 name = "nsh-js"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "futures-util",
  "getrandom 0.4.3",
@@ -2662,20 +2661,20 @@ dependencies = [
 [[package]]
 name = "nsh-macros"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "imagesize",
  "proc-macro2",
  "quote",
+ "skrifa",
  "syn 2.0.119",
- "ttf-parser",
  "wuff",
 ]
 
 [[package]]
 name = "nsh-package"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
@@ -2689,7 +2688,7 @@ dependencies = [
 [[package]]
 name = "nsh-testing"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "base64 0.22.1",
  "crossbeam-channel",
@@ -2712,7 +2711,7 @@ dependencies = [
 [[package]]
 name = "nsh-updater"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=18a35e01cec38611e7a8f2588caa1ff26c8c4c24#18a35e01cec38611e7a8f2588caa1ff26c8c4c24"
+source = "git+https://github.com/longbridge/nsh?rev=137d1f86bf47272336ba2b2bb159ef27447113e8#137d1f86bf47272336ba2b2bb159ef27447113e8"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
@@ -5638,12 +5637,6 @@ dependencies = [
  "syn 2.0.119",
  "termcolor",
 ]
-
-[[package]]
-name = "ttf-parser"
-version = "0.25.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tungstenite"
