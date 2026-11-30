@@ -21,7 +21,7 @@ use crate::{
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         motion,
-        press::{SMALL_SCALE, press},
+        press::{SMALL_SCALE, press_scaled},
         shadow,
         size::{Size, pointer},
         typography::font_weight,
@@ -32,8 +32,9 @@ use crate::{
         semantic::{
             BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
-            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, INPUT, OPACITY_DISABLED,
-            PRIMARY, PRIMARY_FOREGROUND, RADIUS_SM, RING, RING_INVALID, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, FONT_SIZE_LG, FONT_SIZE_MD,
+            FONT_SIZE_SM, FONT_SIZE_XS, INPUT, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND,
+            RADIUS_SM, RING, RING_INVALID, RING_OPACITY,
         },
         theme,
     },
@@ -56,6 +57,14 @@ tokens! {
     CHECKBOX_RADIUS: Length = "checkbox-radius" => |t| t.length(RADIUS_SM) - 2.0,
     /// The space between the box and its label.
     CHECKBOX_GAP: Length = "checkbox-gap" => |t| t.length(SPACING) * 2.0,
+    /// An extra small checkbox's label text size.
+    CHECKBOX_LABEL_FONT_SIZE_XS: Length = "checkbox-label-font-size-xs" => |t| t.length(FONT_SIZE_XS),
+    /// A small checkbox's label text size.
+    CHECKBOX_LABEL_FONT_SIZE_SM: Length = "checkbox-label-font-size-sm" => |t| t.length(FONT_SIZE_SM),
+    /// A medium checkbox's label text size.
+    CHECKBOX_LABEL_FONT_SIZE_MD: Length = "checkbox-label-font-size-md" => |t| t.length(FONT_SIZE_MD),
+    /// A large checkbox's label text size.
+    CHECKBOX_LABEL_FONT_SIZE_LG: Length = "checkbox-label-font-size-lg" => |t| t.length(FONT_SIZE_LG),
     /// The box's fill while unchecked: transparent, `input` at 30 % in the
     /// dark.
     CHECKBOX: Color = "checkbox" => |t| t.light_dark(TRANSPARENT, t.color(INPUT).opacity(0.3)),
@@ -76,6 +85,8 @@ tokens! {
     CHECKBOX_RING: Color = "checkbox-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
     /// The focus ring while `invalid`.
     CHECKBOX_RING_INVALID: Color = "checkbox-ring-invalid" => |t| t.color(RING_INVALID),
+    /// How far the control sinks while pressed, as a scale (1: not at all).
+    CHECKBOX_PRESS_SCALE: Number = "checkbox-press-scale" => |t| t.value(SMALL_SCALE),
     /// The box's shadow level (1: `xs`; 0 for none).
     CHECKBOX_SHADOW: Number = "checkbox-shadow" => |t| t.value(1.0),
 }
@@ -176,6 +187,7 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     let t = theme();
     let size = move || props.size.get();
     let side = move || t.length(size_token(size()));
+    let label_font_size = move || t.length(label_font_size_token(size()));
     let checked = props.checked;
     let indeterminate = props.indeterminate;
     let on = move || checked.get() || indeterminate.get();
@@ -220,7 +232,13 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
         .h(side)
         // Centered on its label's first line, or on the text beside it in a
         // field.
-        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
+        .mt(move || {
+            choice_offset(
+                labelled() || joined.beside_content(),
+                label_font_size(),
+                side(),
+            )
+        })
         .flex_shrink_0()
         .items_center()
         .justify_center()
@@ -250,7 +268,9 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
             )
             .border_color(move || focus_border(t, on(), invalid()))
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .group_active_named(GROUP, move |s| {
+            press_scaled(s, move || t.number(CHECKBOX_PRESS_SCALE), disabled)
+        })
         .transition_shadow()
         .app_class(props.indicator_class)
         .inline_style(move || {
@@ -290,8 +310,7 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
         .indicator_style(|s| s.flex_shrink_0())
         .indicator(indicator)
         .child(choice_label(
-            t,
-            size,
+            label_font_size,
             side,
             font_weight(t, LABEL_FONT_WEIGHT),
             move || t.color(LABEL_FOREGROUND),
@@ -342,4 +361,14 @@ fn focus_border(t: Theme, on: bool, invalid: bool) -> AdaptiveColor {
     } else {
         t.color(CHECKBOX_BORDER_FOCUS)
     }
+}
+
+/// The label text size token of `size` (`checkbox-label-font-size-<size>`).
+fn label_font_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        CHECKBOX_LABEL_FONT_SIZE_XS,
+        CHECKBOX_LABEL_FONT_SIZE_SM,
+        CHECKBOX_LABEL_FONT_SIZE_MD,
+        CHECKBOX_LABEL_FONT_SIZE_LG,
+    )
 }

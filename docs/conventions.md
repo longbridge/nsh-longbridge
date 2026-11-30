@@ -16,30 +16,36 @@ mobile-first single column.
 
 ## API
 
+The rules of the public API (names, events and payloads, controlled values, defaults, parts, slots, refs,
+accessibility props, tokens, versions) are [api-design.md](api-design.md); `tests/api.rs` checks what it can. In
+short:
+
 - **One component per file**, `src/components/<name>.rs`, registered in the root's `#[native_module]`. The JS export
-  is the type's name.
-- **Props are a struct**, events an enum, choices a `PropEnum`. The TypeScript declarations are generated from them,
-  so every field has an English doc comment.
-- **Controlled**: the app owns the value and the component reports changes. Events are named as NSH names them
-  (`nsh/base`, NSH's `docs/dev/api-naming.md`): `onChange({ checked })`, `onChange({ value })`,
-  `onOpenChange({ open })`, `onPress`. Apps use this library beside `nsh/base`, so one thing has one name.
-- **Exports named like NSH's** (`Input`, `Button`) keep their names; an app using both renames one
-  (`import { Input as BaseInput } from "nsh/base"`).
+  is the type's name; Rust re-exports the component, its element, builder, props, events and ref API from the root.
+- **Props are a struct**, events an enum, choices a `PropEnum`; the TypeScript declarations are generated from them,
+  so every field and variant has an English doc comment.
+- **NSH's names**: `nsh/base`'s name for the same thing first, then NSH's `docs/dev/api-naming.md`. Controlled values
+  report with one payload object named as the prop: `onChange({ checked })`, `onChange({ value })`,
+  `onOpenChange({ open, reason })`, `onPress(e)`. Exports named like NSH's (`Input`, `Button`) keep their names; an
+  app using both renames one (`import { Input as BaseInput } from "nsh/base"`).
 - **`variant` and `size`**: variants have the usual names (`default`, `secondary`, `outline`, `ghost`, `destructive`,
   `link`; only those a component needs). `size` is `foundation`'s `Size` (`xs`, `sm`, `md`, `lg`; `md` by default),
   which changes the height, type, icon and padding together; there is no separate height prop.
-- **Styled parts**: the root takes `class` and `style` (merged last, over the component's own). Each meaningful part
-  takes `<part>Class` and `<part>Style` (`labelClass`, `iconStyle`), named in the spec. Every child is wrapped
-  in a text part named `label`, which gives a string child its text style (a component cannot tell a string child
-  from an element).
+- **Styled parts**: the root takes `class` and `style` (merged last, over the component's own); each part
+  `<part>Class` and `<part>Style`, named in the spec. Every child is wrapped in a text part named `label`, which gives
+  a string child its text style (a component cannot tell a string child from an element).
+- **Composition over switches**, content as slots and children; a state is a boolean, a mode a string union.
+- **Within `0.1.x` the API only grows**; api-design.md "Versions" lists what is breaking.
+- **A new component, or a new or changed public API, is reviewed**: its spec is written before its code, and the
+  pull request lists the API changes against api-design.md.
+
+Building them:
+
 - **Group names** a component uses inside start with `nlb-` (`group/nlb-checkbox`), leaving other names to the app
   and to `nsh/base`.
 - **Context instead of ancestor selectors**: a part that looks different inside a container (a `Kbd` inside a
   `Tooltip`) asks the container's context (`in_tooltip()`), which the container provides; NSH has no ancestor or
   `:has()` selectors.
-- **Composition over switches**: structure is made of parts (`Card`, `CardHeader`, `CardTitle`, `CardContent`), not
-  of boolean props that show or hide pieces.
-- **Content is slots and children**, not fixed markup.
 - **A component's own text** (accessibility labels, "Loading") is English by default; an app translates it with
   `labels::set_translator` in Rust or `setTranslator` in TSX. A multi-word key is kebab-case (`no-items`,
   `pick-a-date`).
@@ -48,7 +54,6 @@ mobile-first single column.
 - **In TSX examples**, an element that refers to an element after it keeps the ref in a signal (JSX reads a plain
   variable once, before the later element sets it), and text is cut with `class="truncate"` (the `numberOfLines`
   prop is not read on a Rust component).
-- **A new component, or a new or changed public API, is reviewed**: its spec is written before its code.
 
 ## Drawing
 
@@ -61,8 +66,12 @@ mobile-first single column.
   rest); invalid (a `destructive` edge, and the `ring-invalid` ring only while focused); loading (not pressable, not
   dimmed).
 - On a touch screen focus changes only the edge color, without a ring (as iOS's and Android's own controls).
-- A press goes through `foundation`'s `press(scale)`: 0.97 for buttons, 0.9 for small controls such as checkboxes and
-  radios; no scale with reduced motion. Color transitions take `duration`.
+- A press goes through `foundation`'s `press_scaled(scale)`, the scale the component's number token
+  `<component>-press-scale`: 0.97 for buttons and toggles, 0.9 for small controls such as checkboxes and radios, 1
+  for none; no scale with reduced motion. Color transitions take `duration`.
+- A control's text size is its own token by size, `<component>-font-size-<size>` (a choice control's label:
+  `<component>-label-font-size-<size>`), `font-size-<size>` by default: a theme sets a button's text without
+  changing a field's.
 - Fields (`Input`, `Textarea`, `Select`'s trigger, `Combobox`, `DatePicker`'s trigger, and later `NumberInput`) share
   `foundation`'s field look (edge, fill, shadow, focus, invalid, disabled) on the `input-*` tokens, rather than each
   drawing its own.
