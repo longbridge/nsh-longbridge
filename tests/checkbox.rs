@@ -271,28 +271,3 @@ fn a_scope_token_reaches_the_checked_fill() {
     assert_eq!(fill(&app, indicator(&app, "role:checkbox[Inside]")), blue);
     assert_ne!(fill(&app, indicator(&app, "role:checkbox[Outside]")), blue);
 }
-
-/// A checkbox outside and inside a scope that gives its label its own
-/// text size.
-#[component]
-fn Typed() -> impl IntoElement {
-    view().child(checkbox().child("Plain")).child(
-        theme_scope()
-            .tokens(ScopeTokens::new().set("checkbox-label-font-size-md", "18px"))
-            .child(checkbox().child("Large")),
-    )
-}
-
-#[test]
-fn a_scope_gives_the_label_its_own_text_size() {
-    let app = start::<Typed>(true);
-    let font = |label: &str| {
-        app.screen()
-            .span_style(&format!("text:{label}"))
-            .unwrap()
-            .font_size
-            .0
-    };
-    assert_eq!(font("Plain"), 14.0);
-    assert_eq!(font("Large"), 18.0);
-}

@@ -152,11 +152,9 @@ As [Input's](input.md#accessibility), with a multi-line text field's role. Keys 
 
 ## Tokens
 
-Every field look token is Input's, but the corners (`input-border*`, `input-background`, `input-foreground`,
+Every field look token is Input's (`input-radius`, `input-border*`, `input-background`, `input-foreground`,
 `input-placeholder-foreground`, `input-ring*`, `input-shadow`, `input-font-size-*`, `input-padding-x-*`):
-[Input's Tokens](input.md#tokens) (decided in review: shared, no `textarea-*` copies). Textarea's own, among them
-its corners: a text area has no height of a size for its corners to follow, and themes often give it a rounder
-corner than a one-line field, so it reads `textarea-radius` (`input-radius` by default) at every size:
+[Input's Tokens](input.md#tokens) (decided in review: shared, no `textarea-*` copies). Textarea's own:
 
 Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
@@ -165,7 +163,6 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 |---|---|---|---|
 | `textarea-min-height` | length | `spacing × 16` | 64 |
 | `textarea-padding-y` | length | `spacing × 2` | 8 |
-| `textarea-radius` | length | `input-radius` | 8 |
 <!-- /tokens -->
 
 `textarea-min-height` is `min-h-16`, `textarea-padding-y` is `py-2`.

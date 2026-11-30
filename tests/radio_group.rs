@@ -318,30 +318,3 @@ fn a_scope_token_reaches_the_dot() {
     assert_eq!(fill(&app, dot("Inside")), blue);
     assert_ne!(fill(&app, dot("Outside")), blue);
 }
-
-/// A radio outside and inside a scope that gives its label its own text
-/// size.
-#[component]
-fn Typed() -> impl IntoElement {
-    let group =
-        |name: &'static str| radio_group().child(radio_group_item().value(name).child(name));
-    view().child(group("Plain")).child(
-        theme_scope()
-            .tokens(ScopeTokens::new().set("radio-group-item-label-font-size-md", "18px"))
-            .child(group("Large")),
-    )
-}
-
-#[test]
-fn a_scope_gives_the_label_its_own_text_size() {
-    let app = start::<Typed>(true);
-    let font = |label: &str| {
-        app.screen()
-            .span_style(&format!("text:{label}"))
-            .unwrap()
-            .font_size
-            .0
-    };
-    assert_eq!(font("Plain"), 14.0);
-    assert_eq!(font("Large"), 18.0);
-}

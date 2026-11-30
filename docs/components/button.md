@@ -121,13 +121,6 @@ Each child gets its own `label` (see NSH gaps, G1): a string child's text takes 
 A press shows the hover fill (touch screens have no hover, so this is where the change shows), plus the sink (see
 States).
 
-Each variant has a shadow tier at rest, `button-<variant>-shadow`, and one under the pointer and while pressed,
-`button-<variant>-shadow-hover` (the tier at rest by default): 0 everywhere but `outline`'s 1 (`xs`). A theme whose
-secondary button is a raised surface that answers the pointer by its shadow, not its fill, sets
-`button-secondary: card`, `button-secondary-hover: card`, `button-secondary-shadow: 1` and
-`button-secondary-shadow-hover: 2`. A button lit by its open popup keeps the hover tier; a disabled or loading one
-the tier at rest.
-
 ### Sizes
 
 | `size` | Height (pointer / touch) | Horizontal padding (with an icon) | Gap | Type | Icon | Classes |
@@ -142,9 +135,7 @@ the tier at rest.
 - Paddings and gaps are multiples of `spacing`. The gap between the icon and the label is 4 at `xs` and `sm`, 8 at
   `md` and `lg` (gpui-kit's Design Guides), shared with Toggle, a tab and Pagination's Previous and Next. With an icon (`icon`, `iconEnd` or loading) both sides shrink
   (`has-[>svg]`), so the icon and the text sit balanced.
-- Type is `button-font-size-<size>` (`font-size-<size>` by default: 12 / 13 / 14 / 14), its line height from
-  foundation's `line_height`; weight `font-weight-medium` (500). A theme gives buttons another size than fields
-  (`button-font-size-sm: 12`), and a touch screen its own with `button-font-size-<size>-touch`.
+- Type is `font-size-*`, its line height from foundation's `line_height`; weight `font-weight-medium` (500).
 - Icons are `icon-size-*` (12 / 14 / 16 / 16), paired with the type. The button puts its `size` in context, so an
   `Icon` among its children without a size follows it. `sm` uses 14, not 16, next to 13pt type, so the icon does not
   outweigh the label.
@@ -155,7 +146,7 @@ the tier at rest.
 | State | Look | Behavior |
 |---|---|---|
 | hover (pointer) | See Variants | Cursor: a hand for `link`, an arrow for the others (desktop convention) |
-| active (pressed) | The hover fill and shadow tier, and a sink to `button-press-scale` (0.97; 1 for none; no scaling with reduced motion) | — |
+| active (pressed) | The hover fill, and a sink to 0.97 (foundation's `press`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
@@ -210,49 +201,33 @@ Values are those of `nsh/base`'s default theme.
 | `button-padding-x-sm` | length | `spacing × 3` | 12 |
 | `button-padding-x-md` | length | `spacing × 4` | 16 |
 | `button-padding-x-lg` | length | `spacing × 6` | 24 |
-| `button-font-size-xs` | length | `font-size-xs` | 12 |
-| `button-font-size-sm` | length | `font-size-sm` | 13 |
-| `button-font-size-md` | length | `font-size-md` | 14 |
-| `button-font-size-lg` | length | `font-size-lg` | 14 |
 | `button-default` | color | `primary` |  |
 | `button-default-foreground` | color | `primary-foreground` |  |
 | `button-default-hover` | color | `button-default × 90%` |  |
-| `button-default-shadow` | number | `0` | 0 |
-| `button-default-shadow-hover` | number | `button-default-shadow` | 0 |
 | `button-secondary` | color | `secondary` |  |
 | `button-secondary-foreground` | color | `secondary-foreground` |  |
 | `button-secondary-hover` | color | `button-secondary × 80%` |  |
-| `button-secondary-shadow` | number | `0` | 0 |
-| `button-secondary-shadow-hover` | number | `button-secondary-shadow` | 0 |
 | `button-outline` | color | `light_dark(background, input × 30%)` |  |
 | `button-outline-foreground` | color | `foreground` |  |
 | `button-outline-border` | color | `light_dark(border, input)` |  |
 | `button-outline-hover` | color | `light_dark(accent, input × 50%)` |  |
 | `button-outline-hover-foreground` | color | `accent-foreground` |  |
 | `button-outline-shadow` | number | `1` | 1 |
-| `button-outline-shadow-hover` | number | `button-outline-shadow` | 1 |
 | `button-ghost-foreground` | color | `foreground` |  |
 | `button-ghost-hover` | color | `light_dark(accent, accent × 50%)` |  |
 | `button-ghost-hover-foreground` | color | `accent-foreground` |  |
-| `button-ghost-shadow` | number | `0` | 0 |
-| `button-ghost-shadow-hover` | number | `button-ghost-shadow` | 0 |
 | `button-destructive` | color | `light_dark(destructive, destructive × 60%)` |  |
 | `button-destructive-foreground` | color | `destructive-foreground` |  |
 | `button-destructive-hover` | color | `destructive × 90%` |  |
 | `button-destructive-ring` | color | `light_dark(destructive × 20%, destructive × 40%)` |  |
-| `button-destructive-shadow` | number | `0` | 0 |
-| `button-destructive-shadow-hover` | number | `button-destructive-shadow` | 0 |
 | `button-link-foreground` | color | `primary` |  |
-| `button-link-shadow` | number | `0` | 0 |
-| `button-link-shadow-hover` | number | `button-link-shadow` | 0 |
 | `button-border-focus` | color | `ring` |  |
 | `button-border-invalid` | color | `destructive` |  |
 | `button-ring` | color | `ring × ring-opacity` |  |
 | `button-ring-invalid` | color | `ring-invalid` |  |
-| `button-press-scale` | number | `0.97` | 0.97 |
 <!-- /tokens -->
 
-Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon), `icon-size-*`,
+Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon), `font-size-*`, `icon-size-*`,
 `font-weight-medium`, `border-width`, `ring-width`, `opacity-disabled`, `touch-target` and `shadow`.
 
 ## Examples
@@ -321,9 +296,7 @@ button()
   again.
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
-  inline `Style`. The app's `style` still merges after it. For the same reason the hover tier is no `hover:` style:
-  the button hears the mouse entering and leaving its root and a press going down and up, and the binding reads
-  them.
+  inline `Style`. The app's `style` still merges after it.
 - **G4: `nsh/base`'s `Button` reports a press without its data, and no focus events.** Its `onPress` drops the
   host's `PressEvent`, and it has no `onFocus` / `onBlur`. The library hears them on the button's root through
   `ComponentBuilder::__listen`, the `#[doc(hidden)]` hook NSH's own component listeners (`on_mouse_enter`, ..) are
