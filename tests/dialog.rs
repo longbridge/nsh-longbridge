@@ -21,9 +21,9 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    ButtonVariant, DialogEvent, ScopeTokens, ThemeAppearance, button, components::dialog::DIALOG,
-    dialog, dialog_close, dialog_content, dialog_description, dialog_footer, dialog_header,
-    dialog_title, popover, theme_scope,
+    ButtonVariant, DialogEvent, DialogPlacement, ScopeTokens, ThemeAppearance, button,
+    components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
+    dialog_footer, dialog_header, dialog_title, popover, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -560,4 +560,92 @@ fn without_from_press_it_zooms_in_place() {
     let g = graph.lock().unwrap();
     assert!(g.transform(panel, TransformKind::TranslateX).is_empty());
     assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
+}
+
+/// A dialog whose panel is at the top (`placement`), or fills the window
+/// (`full_screen`), by the app's signal.
+fn placed(placement: DialogPlacement, full_screen: bool) -> impl IntoElement {
+    view().pt(px(300.0)).pl(px(40.0)).items_start().child(
+        dialog().trigger(button().child("Edit profile")).child(
+            dialog_content()
+                .placement(placement)
+                .full_screen(full_screen)
+                .child(
+                    dialog_header()
+                        .test_id("header")
+                        .child(dialog_title().child("Search"))
+                        .child(dialog_description().child("Make changes to your profile here.")),
+                ),
+        ),
+    )
+}
+
+#[component]
+fn AtTop() -> impl IntoElement {
+    placed(DialogPlacement::Top, false)
+}
+
+#[component]
+fn FullScreen() -> impl IntoElement {
+    // `placement` is not used by a panel that fills the window.
+    placed(DialogPlacement::Top, true)
+}
+
+/// `placement="top"`: the panel's top is `dialog-top-offset` (96) below
+/// the window's top, centered across and `dialog-max-width` wide.
+#[test]
+fn at_the_top_the_panel_is_96_below_the_windows_top() {
+    let mut app = start::<AtTop>(true);
+    open(&mut app);
+    let panel = panel(&app);
+    assert_eq!(panel.origin.y.0, 96.0, "{panel:?}");
+    assert_eq!(panel.size.width.0, 512.0, "{panel:?}");
+    assert!((panel.origin.x.0 - 144.0).abs() < 0.5, "{panel:?}");
+}
+
+/// At the top, pressed open, the panel zooms from 95% in place: it does
+/// not travel from the press.
+#[test]
+fn at_the_top_it_zooms_in_place() {
+    let mut app = start::<AtTop>(true);
+    let graph = watch_graph(&mut app);
+    open(&mut app);
+    let panel = app.screen().id(&panel_selector(&app)).unwrap();
+    let g = graph.lock().unwrap();
+    assert!(g.transform(panel, TransformKind::TranslateX).is_empty());
+    assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
+}
+
+/// `fullScreen`: the panel is the window's box, with no corners and no
+/// border, and it only fades in.
+#[test]
+fn full_screen_the_panel_fills_the_window() {
+    let mut app = start::<FullScreen>(true);
+    let graph = watch_graph(&mut app);
+    open(&mut app);
+    let selector = panel_selector(&app);
+    let panel = panel(&app);
+    assert_eq!(
+        (
+            panel.origin.x.0,
+            panel.origin.y.0,
+            panel.size.width.0,
+            panel.size.height.0
+        ),
+        (0.0, 0.0, 800.0, 600.0)
+    );
+    let id = app.screen().id(&selector).unwrap();
+    let g = graph.lock().unwrap();
+    let style = &g.styles[&id];
+    assert_eq!(style.border_radius.0, 0.0, "no corners");
+    assert_eq!(style.borders.widths.top.0, 0.0, "no border");
+    assert!(
+        style
+            .effects
+            .as_ref()
+            .is_none_or(|e| e.box_shadows.is_empty()),
+        "no shadow"
+    );
+    assert!(g.transform(id, TransformKind::TranslateX).is_empty());
+    assert_eq!(g.transform(id, TransformKind::Scale), [vec![1.0, 1.0]]);
 }

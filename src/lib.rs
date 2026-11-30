@@ -79,9 +79,10 @@ pub use crate::{
             Dialog, DialogClose, DialogCloseElement, DialogCloseProps, DialogContent,
             DialogContentElement, DialogContentProps, DialogDescription, DialogDescriptionElement,
             DialogDescriptionProps, DialogElement, DialogEvent, DialogFooter, DialogFooterElement,
-            DialogFooterProps, DialogHeader, DialogHeaderElement, DialogHeaderProps, DialogProps,
-            DialogTitle, DialogTitleElement, DialogTitleProps, dialog, dialog_close,
-            dialog_content, dialog_description, dialog_footer, dialog_header, dialog_title,
+            DialogFooterProps, DialogHeader, DialogHeaderElement, DialogHeaderProps,
+            DialogPlacement, DialogProps, DialogTitle, DialogTitleElement, DialogTitleProps,
+            dialog, dialog_close, dialog_content, dialog_description, dialog_footer, dialog_header,
+            dialog_title,
         },
         dropdown_menu::{
             DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemElement,
@@ -178,9 +179,9 @@ pub use crate::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
         toast::{
-            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastKind, ToastOptions,
-            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps, dismiss_toast,
-            toast, toaster,
+            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastEntry, ToastKind,
+            ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps,
+            dismiss_toast, toast, toaster,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{

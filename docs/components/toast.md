@@ -95,8 +95,10 @@ TSX: `toast(title: string, options?: ToastOptions): Promise<{ action: string | n
 | `description` | `string` | — | A second line under the title |
 | `kind` | `"default"` \| `"success"` \| `"info"` \| `"warning"` \| `"error"` \| `"loading"` | `"default"` | The icon before the text (`toast.success(…)` and the others elsewhere); `"loading"` spins and never times out |
 | `duration` | `number` (ms) | `Toaster`'s `duration` (4000) | How long it stays; `Infinity` until dismissed. Paused while the stack is expanded |
-| `action` | `{ id: string, label: string }` | — | A button after the text (`Button` `xs`, default variant); a press closes the toast and resolves `{ action: id }` |
-| `cancel` | `{ id: string, label: string }` | — | A secondary button before the action (`Button` `xs`, secondary); a press closes it and resolves `{ action: id }` |
+| `action` | `{ id: string, label: string, shortcut?: string }` | — | A button after the text (`Button` `xs`, default variant); a press closes the toast and resolves `{ action: id }`. `shortcut` is a hint after the label (see "Shortcut hints") |
+| `cancel` | `{ id: string, label: string, shortcut?: string }` | — | A secondary button before the action (`Button` `xs`, secondary); a press closes it and resolves `{ action: id }` |
+| `pressAction` | `string` | — | A press on the toast itself, anywhere but its buttons and the "×", closes it and resolves `{ action: pressAction }`: a toast that leads somewhere ("3 new messages") |
+| `data` | any JSON value | — | The app's own data for the `Toaster`'s `renderContent`, which draws this toast's content from it (see "The app's own content") |
 | `closeButton` | `boolean` | `Toaster`'s `closeButton` | The small "×" at its corner |
 | `timer` | `boolean` | `Toaster`'s `timer`; left out there too, shown when the toast has an `action` or a `cancel` | The remaining-time bar along its edge; never on a toast that does not time out (`loading`, `Infinity`) |
 
@@ -114,8 +116,38 @@ Where the API differs from the common toast API (`toast.success(…)`, `onClick`
   `const { action } = await toast("Deleted", { action: { id: "undo", label: "Undo" } }); if (action === "undo") …`.
 - **No `toast.promise`**: write it with `id` (`toast("Saving…", { id, kind: "loading" })`, then
   `toast("Saved", { id, kind: "success" })`).
-- **No rich colors, `invert`, JSX content or `unstyled`** in P2: one look, colored by the theme. A toast of the
-  app's own layout is `nsh/base`'s `Toast`.
+- **Content of the app's own is `data` + the `Toaster`'s `renderContent`, not JSX passed to `toast()`**: `toast()`
+  is called from anywhere (a handler, a task, Rust), and an element made there has no place in the tree to live in;
+  a function that is a prop of the `Toaster` does (NSH's `Renderer`, as `Select`'s `renderItem`). See "The app's
+  own content".
+- **No rich colors, `invert` or `unstyled`**: one look, colored by the theme. A toast with a box of the app's own
+  is `nsh/base`'s `Toast`.
+
+#### The app's own content
+
+`<Toaster renderContent={(entry) => …} />` draws the content of every toast shown with `data`, in place of its title
+and description: a progress bar, an avatar and two lines, a link. `entry` is `{ id, title, description, kind, data }`
+(`ToastEntry`). The box, the kind's icon, the buttons, the "×", the remaining-time bar, the stack and the timing
+stay the library's, so such a toast still looks and behaves as the others.
+
+- A toast without `data` is not passed to `renderContent`: it shows its title and description as usual, so one
+  `Toaster` serves both.
+- `title` is still required and is still what screen readers read as the toast shows (with `description`): give
+  it the words of the content.
+- Showing the toast again with its `id` and new `data` renders the content again in place (a progress that moves).
+- One function for the app: it tells its kinds of content apart by a field of `data` (`data.type`).
+- With `pressAction`, the press layer is over the content, so controls inside the content take no presses of their
+  own; use `action` / `cancel` for the toast's buttons.
+
+#### Shortcut hints
+
+`action: { id: "undo", label: "Undo", shortcut: "mod+z" }` shows the keystroke after the label as hints show it on
+the platform (`keymap.label`: `⌘Z` on Apple's platforms, `Ctrl+Z` elsewhere), in the button's text color at
+`toast-shortcut-opacity` (0.6), one en space after it. `shortcut` is the keystroke as `keymap` names it, as
+`nsh/base`'s `Command` items take theirs, so the same string goes to `keymap.bind`. It is a hint only: the app binds
+it and, when it is pressed, does the action and closes the toast with `dismissToast(id)`. The library binds nothing,
+because the keys of a toast are the app's (their scope, their conflicts with a focused field) and a toast is not
+focused when it shows. A string `keymap` does not read is shown as written.
 
 Coming from the common toast API:
 
@@ -142,7 +174,9 @@ dismiss_toast(Some("upload"));
 ```
 
 Builder methods: `id`, `description`, `kind`, `duration(Option<Duration>)` (`None`: until dismissed), `action(id,
-label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, then `show()`. Dropping the answer does not dismiss the toast.
+label)`, `cancel(id, label)`, `action_shortcut(keystroke)` / `cancel_shortcut(keystroke)` (after the button they hint),
+`press_action(id)`, `data(JsonValue)`, `close_button(bool)`, `timer(bool)`, then `show()`. The `Toaster`'s
+`render_content` takes a closure: `toaster().render_content(|entry: &ToastEntry| …)`. Dropping the answer does not dismiss the toast.
 `ToastAnswer` is `IntoFuture`, not a `Future` itself, so a toast shown for its message alone is a plain statement
 (`toast("Copied").show();`) without an unused-future warning.
 
@@ -155,6 +189,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, then `show()`
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
 | `closeButton` | `close_button` | `boolean` | `false` | Every toast shows the "×" |
 | `timer` | `timer` | `boolean` (Rust `Option<bool>`) | left out: shown on toasts with a button | `true`: every toast that times out shows the remaining-time bar; `false`: none does. A toast's own `timer` wins |
+| `renderContent` | `render_content` | `(entry: ToastEntry) => JSX.Element` / `Renderer<ToastEntry>` | — | Draws the content of each toast shown with `data`, in place of its title and description (see "The app's own content") |
 | `class` / `style` | `class` / `style` | | | The stack |
 | `toastClass` / `toastStyle` | `toast_class` / `toast_style` | | | Each toast's box |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The kind's icon |
@@ -183,7 +218,8 @@ Toaster
          ├─ timer clip             absolute over the box, the box's inner corners, clipping; hidden from accessibility
          │  └─ timer               the remaining-time bar at the placement's edge (`timerClass`)
          ├─ icon                   the kind's icon (`iconClass`)
-         ├─ content                a column: title (`titleClass`), description (`descriptionClass`)
+         ├─ content                a column: title (`titleClass`), description (`descriptionClass`); or what `renderContent` draws
+         ├─ press                  a button over the icon and the content, under what follows (`pressAction`)
          ├─ cancel                 Button xs secondary (`cancelClass`)
          ├─ action                 Button xs default (`actionClass`)
          └─ close                  the "×", last in the row at the top-end corner (`closeClass`)
@@ -206,6 +242,8 @@ A toast is a popup surface (`popover`, `popover-foreground`, `border`) with `rad
 | title | `font-weight-medium`, line height from foundation (13 → 18) |
 | description | Regular, line height 18, color `toast-description-foreground` (`muted-foreground`: see Decisions 3) |
 | action | The library's `Button` `size="xs"` `variant="default"` (24 high, 8 padding, 12 / medium), pushed to the end (`ml-auto` when it is the first button) |
+| shortcut hint | After a button's label, one en space apart, in the same text: the button's text color (`primary-foreground` / `secondary-foreground`) at `toast-shortcut-opacity` (0.6) |
+| press | With `pressAction`: a button over the whole box inside its border, the box's inner corners, no look at rest; under the pointer fill `toast-hover` (`toast-foreground` at 5%); the library's focus ring when focused by the keyboard. The buttons and the "×" come after it and stay on top |
 | cancel | `Button` `size="xs"` `variant="secondary"`; the cancel and the action are a row of their own, `spacing × 2` (8) apart (Decisions 11) |
 | close | A 20 square (`toast-close-size`), no border or fill, corners `radius-sm`, `x` icon 14 in `toast-description-foreground`; last in the row, `toast-gap` after the buttons, at the top-end corner: centered on the first line of the text, its end pulled `spacing` (4) into the padding so the glyph lines up with the padding's edge (Decisions 13); under the pointer the fill turns `accent` and the icon `toast-foreground` |
 | timer | A bar `toast-timer-height` (2) high along the toast's edge on the placement's side (the bottom edge of a bottom stack, the top edge of a top one), just inside the border, filled `toast-timer`; the full width when the time starts, shrinking toward the inline start (the left, the right in a right-to-left layout) at a constant pace to nothing as the time runs out. It is clipped by the toast's inner corners (`toast-radius` less `border-width`), so its ends follow the curve. No track: the toast's fill is what is left |
@@ -249,6 +287,8 @@ Swipe direction: right for `*Right`, left for `*Left`, down for
 | Expanded stack | `nsh/base`'s layout; timeouts paused |
 | "×" hover | Fill `accent`, icon `toast-foreground` (pointer only) |
 | Buttons | `Button`'s states |
+| Toast with `pressAction`, hover | Fill `toast-hover` over the box (pointer only), not while the pointer is on a button or the "×" |
+| Toast with `pressAction`, focus-visible | The focus ring around the box |
 | Loading | The spinning icon; no timeout until changed to another kind, so no remaining-time bar |
 | Time running | The remaining-time bar shrinks (toasts with a button, or `timer`) |
 | Paused (stack expanded) | The bar stands still at what is left; every toast's time stands still |
@@ -273,6 +313,9 @@ matches them.
 - Its buttons are reachable by Tab where the stack's overlay is in the Tab order (after the page's content, or the
   dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3).
 - The "×" is a `button` named "Close" (`labels`, shared with `Dialog`).
+- A toast with `pressAction` holds a `button` named by its title, before its other buttons in the Tab order.
+- A shortcut hint is part of its button's name ("Undo ⌘Z"), so a screen reader says the keys too.
+- What `renderContent` draws is not what is announced: the title and description are.
 - A toast with an action stays long enough to reach: an action toast's default `duration` is still 4000;
   apps give important actions `Infinity` or a longer time.
 - The remaining-time bar is decorative: hidden from accessibility (`accessible(false)`,
@@ -311,6 +354,8 @@ Values are those of `nsh/base`'s default theme.
 | `toast-animate` | number | `1` | 1 |
 | `toast-timer` | color | `primary` |  |
 | `toast-timer-height` | length | `2` | 2 |
+| `toast-hover` | color | `toast-foreground × 5%` |  |
+| `toast-shortcut-opacity` | number | `0.6` | 0.6 |
 <!-- /tokens -->
 - `toast` and `toast-foreground` follow the popup surface (`popover`) but are the
   toast's own, so a theme can make toasts inverted or colored without touching popovers.
@@ -368,6 +413,25 @@ if (action === "retry") resend();
 // No bar on this one; a bar on a toast without buttons.
 toast("Archived", { action: { id: "undo", label: "Undo" }, timer: false });
 toast("Copied", { timer: true });
+
+// A shortcut hint on the action; the app's keymap does the same and closes the toast.
+toast("Message archived", { id: "archive", action: { id: "undo", label: "Undo", shortcut: "mod+z" } });
+
+// A toast that leads somewhere: a press on it answers "open".
+const { action: pressed } = await toast("3 new messages", { pressAction: "open" });
+if (pressed === "open") openInbox();
+
+// Content of the app's own: `data` on the toast, drawn by the Toaster.
+<Toaster
+  renderContent={(entry) => (
+    <View class="gap-1">
+      <Text class="font-medium">{entry.title}</Text>
+      <Progress value={(entry.data as { progress: number }).progress} />
+    </View>
+  )}
+/>
+toast("Uploading report.pdf", { id: "upload", duration: Infinity, data: { progress: 40 } });
+toast("Uploading report.pdf", { id: "upload", duration: Infinity, data: { progress: 80 } }); // in place
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
@@ -464,3 +528,10 @@ Settled in review.
     corner, moved out over the border by 35% of its size: it covered the border and the corner radius, stood away
     from the title it closes and, on the start side, read before the message. Last in the row, it takes its own room,
     so it never covers the text or the buttons, and it mirrors with the layout direction.
+14. **`pressAction` is an `id`, as the buttons'**: the press on the toast is one more way to answer it, so it
+    resolves the same promise. The press layer is a real button (focusable, named), laid over the content and under
+    the buttons, not a handler on the box: a box that is itself a button could not hold buttons.
+15. **Custom content keeps the library's box**: an app that draws its content still gets the stack, the timing, the
+    swipe, the buttons and the bar, and its toasts sit in one stack with the plain ones. `data` is JSON, not an
+    element, so `toast()` stays callable from anywhere and a toast changed in place is a new value, not a new tree.
+16. **A shortcut is a hint**: see "Shortcut hints".

@@ -53,6 +53,16 @@ export function DialogPage() {
         </Demo>
       </Section>
 
+      <Section
+        title="Where the panel is"
+        description={'placement="top" keeps the panel\'s top a fixed distance below the window\'s, so a panel that grows with its results does not jump. fullScreen fills the window: an editor, a preview.'}
+      >
+        <Demo row class="gap-3">
+          <SearchDialog />
+          <PreviewDialog />
+        </Demo>
+      </Section>
+
       <Section title="Controlled" description="The app owns open. onOpen comes once the dialog is all there: the place to focus its first field.">
         <ControlledDemo />
       </Section>
@@ -187,6 +197,62 @@ function ShareDialog() {
         <DialogFooter class="justify-start">
           <DialogClose variant="secondary">
             <Text>Close</Text>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const pages = ["Installation", "Theming", "Dark mode", "Tokens", "Typography", "Dialog", "Dropdown menu", "Toast"];
+
+/** A search at the top: the results change its height, not where it starts. */
+function SearchDialog() {
+  const query = signal("");
+  const found = () => pages.filter((page) => page.toLowerCase().includes(query().toLowerCase()));
+  return (
+    <Dialog trigger={<Button variant="outline"><Text>Search the docs</Text></Button>}>
+      <DialogContent placement="top" showCloseButton={false} class="gap-3">
+        <DialogHeader>
+          <DialogTitle>
+            <Text>Search the docs</Text>
+          </DialogTitle>
+        </DialogHeader>
+        <Input value={query()} onChange={({ value }) => query.set(value)} placeholder="Type a page's name" accessibilityLabel="Search" />
+        <View class="gap-1">
+          {found().length === 0 ? <Text class="text-muted-foreground">No page by that name.</Text> : null}
+          {found().map((page) => (
+            <Text class="py-1">{page}</Text>
+          ))}
+        </View>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A long text in the whole window. */
+function PreviewDialog() {
+  return (
+    <Dialog trigger={<Button variant="outline"><Text>Full screen</Text></Button>}>
+      <DialogContent fullScreen>
+        <DialogHeader>
+          <DialogTitle>
+            <Text>Terms of service</Text>
+          </DialogTitle>
+          <DialogDescription>
+            <Text>The whole window, for a text worth the room.</Text>
+          </DialogDescription>
+        </DialogHeader>
+        <Scroll class="flex-1">
+          <View class="gap-3">
+            {terms.map((line) => (
+              <Text class="text-muted-foreground">{line}</Text>
+            ))}
+          </View>
+        </Scroll>
+        <DialogFooter>
+          <DialogClose>
+            <Text>Done</Text>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

@@ -17,8 +17,8 @@ use std::{
 use common::{bounds, start};
 use nsh_core::{MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
-    ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content, dialog_title,
-    dismiss_toast, theme_scope, toast, toaster,
+    ScopeTokens, ToastEntry, ToastKind, ToastPlacement, button, dialog, dialog_content,
+    dialog_title, dismiss_toast, theme_scope, toast, toaster,
 };
 use nsh_testing::Headless;
 
@@ -457,6 +457,9 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "export declare function dismissToast(id?: string | null): void;",
         "export type ToastKind = \"default\" | \"success\" | \"info\" | \"warning\" | \"error\" | \"loading\";",
         "export declare const Toaster: ((props: ToasterProps) => JSX.Element);",
+        "renderContent?: (value: ToastEntry) => JSX.Element;",
+        "pressAction?: string",
+        "shortcut?: string",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
@@ -858,4 +861,111 @@ fn the_icon_message_and_buttons_are_spaced_on_the_scale() {
         8.0,
         "between the buttons"
     );
+}
+
+fn make_hinted(_: u32) -> nsh_longbridge::ToastBuilder {
+    toast("Message archived")
+        .action("undo", "Undo")
+        .action_shortcut("mod+z")
+        .cancel("keep", "Keep")
+        .cancel_shortcut("shift+k")
+        .duration(None)
+}
+
+#[component]
+fn Hinted() -> impl IntoElement {
+    app(make_hinted, toaster().into_element())
+}
+
+/// A button's `shortcut` (a keystroke as `keymap` names it) shows after
+/// its label as hints show it on this platform (macOS here), and the
+/// button still answers its `id`.
+#[test]
+fn a_buttons_shortcut_shows_after_its_label() {
+    let mut app = start::<Hinted>(true);
+    show(&mut app);
+    assert!(app.shows("Undo\u{2002}⌘Z"));
+    assert!(app.shows("Keep\u{2002}⇧K"));
+    app.press("text:Undo\u{2002}⌘Z").unwrap();
+    app.wait_for("text:log:answer:undo").unwrap();
+}
+
+fn make_linked(_: u32) -> nsh_longbridge::ToastBuilder {
+    toast("3 new messages")
+        .press_action("open")
+        .action("mute", "Mute")
+        .duration(None)
+}
+
+#[component]
+fn Linked() -> impl IntoElement {
+    app(make_linked, toaster().into_element())
+}
+
+/// `pressAction`: a press on the toast itself closes it and answers that
+/// `id`; its buttons still answer their own.
+#[test]
+fn a_press_on_the_toast_answers_its_press_action() {
+    let mut app = start::<Linked>(true);
+    show(&mut app);
+    app.press("role:button[3 new messages]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("3 new messages"));
+    app.wait_for("text:log:answer:open").unwrap();
+
+    show(&mut app);
+    app.press("role:button[Mute]").unwrap();
+    app.wait_for("text:log:answer:open,answer:mute").unwrap();
+}
+
+/// Without `pressAction` a toast has no button of its own.
+#[test]
+fn a_toast_without_a_press_action_takes_no_press() {
+    let mut app = start::<Basic>(true);
+    show(&mut app);
+    assert!(!app.screen().matches("role:button[Event created]").unwrap());
+}
+
+fn make_custom(n: u32) -> nsh_longbridge::ToastBuilder {
+    let toast = toast(format!("Upload {n}"))
+        .description("In progress")
+        .action("cancel", "Cancel")
+        .duration(None);
+    if n == 1 {
+        toast.data(nsh_core::JsonValue::from(42))
+    } else {
+        toast
+    }
+}
+
+#[component]
+fn Custom() -> impl IntoElement {
+    app(
+        make_custom,
+        toaster()
+            .render_content(|entry: &ToastEntry| {
+                text(format!("{}: {}% done", entry.title, entry.data))
+            })
+            .into_element(),
+    )
+}
+
+/// `renderContent` draws the content of a toast shown with `data` in
+/// place of its title and description; its buttons and what screen
+/// readers read stay. A toast without `data` is drawn as usual.
+#[test]
+fn render_content_draws_a_toast_shown_with_data() {
+    let mut app = start::<Custom>(true);
+    show(&mut app);
+    assert!(app.shows("Upload 1: 42% done"));
+    assert!(!app.shows("In progress"));
+    assert!(app.screen().matches("role:button[Cancel]").unwrap());
+    assert!(
+        app.screen()
+            .matches("role:alert[Upload 1. In progress]")
+            .unwrap()
+    );
+    show(&mut app);
+    assert!(app.shows("Upload 2"));
+    assert!(app.shows("In progress"));
 }
