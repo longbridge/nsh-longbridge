@@ -8,7 +8,7 @@ use std::rc::Rc;
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
-    components::table,
+    components::{spinner, table},
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
@@ -300,17 +300,22 @@ pub(crate) fn draw_with(
     provide_icon_size(size);
     provide_text_color();
 
-    let icon_part = move |name: IconName, spin: bool| {
-        let icon = icon_view(t, move || name, icon_side);
-        let icon = if spin { motion::spin_in(icon, t) } else { icon };
-        icon.app_class(props.icon_class)
+    let icon_part = move |name: IconName| {
+        icon_view(t, move || name, icon_side)
+            .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
     };
+    // Loading, the spinner's arc stands where the leading icon is.
     let leading = move || {
         if props.loading.get() {
-            Some(icon_part(IconName::LoaderCircle, true))
+            Some(
+                spinner::arc_view(t, icon_side)
+                    .app_class(props.icon_class)
+                    .inline_style(move || props.icon_style.get())
+                    .into_element(),
+            )
         } else {
-            props.icon.get().map(|name| icon_part(name, false))
+            props.icon.get().map(|name| icon_part(name).into_element())
         }
     };
 
@@ -487,7 +492,7 @@ pub(crate) fn draw_with(
             (!props.icon_only.get())
                 .then(|| props.icon_end.get())
                 .flatten()
-                .map(|name| icon_part(name, false))
+                .map(icon_part)
         }))
         .children(extras.hint)
 }

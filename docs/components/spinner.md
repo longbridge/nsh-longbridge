@@ -16,10 +16,11 @@ Status: implemented (P1). A spinning loading indicator: something is in progress
 
 ## Built on
 
-`nsh/base` has no counterpart; this library draws a foundation icon, lucide's `loader-circle`,
-turned by `foundation`'s `motion::spin`: one turn a second, linear, endless, as Tailwind's `animate-spin`, but played as
-an NSH motion that ignores reduced motion (see "States" and "NSH gaps"). It has no behavior. `Button`'s `loading` and a
-loading toast turn their icon with the same `motion::spin`, so what stops a spinner stops them.
+`nsh/base` has no counterpart; this library draws an arc on a `canvas`, as lucide's `loader-circle` draws it, whose two
+ends are animated values: it stretches and shrinks while the whole turns at a constant speed (an indeterminate circular
+progress, as Material's; see "Look"). The turn is `foundation`'s spin, an NSH motion that ignores reduced motion; the
+ends' keyframes run regardless of it too (see "States" and "NSH gaps"). It has no behavior. `Button`'s `loading` and a
+loading toast draw the same arc, so what stops a spinner stops them.
 
 ## API
 
@@ -27,7 +28,7 @@ loading toast turn their icon with the same `motion::spin`, so what stops a spin
 |---|---|---|---|---|
 | `size` | `size` | `Size`: `"xs"` \| `"sm"` \| `"md"` \| `"lg"` | From context, else `"md"` | The icon's edge; see below |
 | `accessibilityLabel` | `accessibility_label` | `string` | `"Loading"` (translated with `setTranslator` in TSX, `labels::set_translator` in Rust) | Screen reader label |
-| `class` / `style` | `class` / `style` | | | The root, which is the icon; `class="size-8"` goes beyond the four sizes |
+| `class` / `style` | `class` / `style` | | | The root, which is the arc's canvas; `class="size-8"` goes beyond the four sizes |
 
 No events, no children, no parts.
 
@@ -51,13 +52,13 @@ Larger ones (32 in the middle of a page) use `class="size-8"`. Not enlarged on t
 
 ### Look
 
-In classes: `size-4 animate-spin`, color `currentColor` (the surrounding text).
+In classes: `size-4`, color `currentColor` (the surrounding text); no class draws the arc.
 
 | | Value |
 |---|---|
-| Shape | The `loader-circle` icon, with the icon set's stroke width (lucide's 2) |
+| Shape | An arc as `loader-circle` draws it: radius 9 and stroke 2 in a 24 box, round caps, scaled to the box it is laid out in (a `size-8` spinner draws in the middle of its 32 box) |
 | Color | Inside a library part that colors its text (a `Button`, a `Card`, a menu row, a `Badge`…), that text color (`currentColor`): the button's text color in a button. Elsewhere `foreground`, so it shows in both appearances. Another color: `class="text-…"`, which goes over both |
-| Animation | One turn per second, linear, endless (`animate-spin`'s timing; `foundation`'s `motion::spin`) |
+| Animation | Endless. The arc stretches from 20° to 280° as its head runs ahead, then shrinks back as its tail catches up, each half on `cubic-bezier(0.4, 0, 0.2, 1)`, 1333 ms a cycle; both ends finish a full turn on, so cycles join without a jump. Beneath, the whole turns at a constant speed, once every 1568 ms, so while one end eases to a stop the arc still moves |
 
 No color token: following the text keeps it right in every button variant; to change it everywhere, change the text
 color where it sits.
@@ -69,19 +70,21 @@ foundation's text color context, and a spinner outside them takes `foreground`, 
 
 ## States
 
-- **Reduced motion**: keeps spinning (decided). The spin is the "still in progress" information; a still icon looks
-  frozen. macOS and iOS system spinners keep spinning under reduced motion, and WCAG 2.3.3 exempts animation that is
+- **Reduced motion**: keeps spinning (decided), the arc stretching and shrinking as it turns. The spin is the "still in
+  progress" information; a still icon looks frozen. macOS and iOS system spinners keep spinning under reduced motion, and WCAG 2.3.3 exempts animation that is
   essential to the information. This is an exception to conventions.md's "transitions go to zero under reduced motion":
   it is not a transition. NSH's core starts no keyframe animation (`animate-spin` included) under reduced motion, so the
-  spinner turns through an NSH motion played with `play_ignoring_reduce_motion` instead.
+  spinner turns through an NSH motion played with `play_ignoring_reduce_motion` instead, and its ends are animated
+  values, whose keyframes reduced motion does not stop.
 - **Out of sight**: it stops where it is while the app is not visible (`lifecycle()` is `background`: its windows
   minimized, covered or hidden, a hidden browser tab), and while the app pauses the library's loops
-  (`foundation::motion::set_loops_paused`, Rust); it turns again, from the top, when that ends. Nobody sees a hidden
+  (`foundation::motion::set_loops_paused`, Rust); it turns again, from the top, when that ends. The arc's ends stop
+  with the turn and stay still as they are, and start again from the top of their cycle with it. Nobody sees a hidden
   spinner, and an endless animation keeps the display's clock running. [Skeleton](skeleton.md)'s "Pausing" has the
   whole table; an app that wants spinners still with reduced motion passes
   `set_loops_paused(|| reduce_motion())`.
-- **`spinner-animate` 0**: it does not turn, for the app or for a `ThemeScope` (a part of the screen the app knows
-  is hidden; a screenshot test).
+- **`spinner-animate` 0**: it does not turn and its arc keeps its length, for the app or for a `ThemeScope` (a part of
+  the screen the app knows is hidden; a screenshot test).
 - No hover / active / focus / disabled.
 
 ## Pointer and touch
@@ -107,11 +110,11 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 | `spinner-animate` | number | `1` | 1 |
 <!-- /tokens -->
 
-`spinner-animate` is read by everything that turns with `motion::spin`: `Spinner`, `Button`'s `loading`, a loading
-toast.
+`spinner-animate` is read by everything that draws the spinner's arc: `Spinner`, `Button`'s `loading`, a loading
+toast. It stops both the turn and the arc's stretching.
 
 No tokens for the look: the edge is the foundation's icon edge (`icon-size-xs/sm/md/lg`, 12 / 14 / 16 / 16), the color
-follows the text (`foreground` outside the library's parts), and the animation is `animate-spin`'s fixed timing (NSH tokens cannot hold a curve). To change size or color
+follows the text (`foreground` outside the library's parts), and the animation's timing is fixed (NSH tokens cannot hold a curve). To change size or color
 everywhere, change the `size` or the text color where it sits.
 
 ## Examples
@@ -141,8 +144,11 @@ spinner().app_class(Some("size-8 text-primary".into())).accessibility_label("Loa
 
 - **No `status` accessibility role.** Workaround: an indeterminate `progressbar` with `busy` (see "Accessibility").
 - **`animate-spin` stops under reduced motion.** NSH's core drops every keyframe animation then, with no way for a view
-  to opt out. Workaround: `foundation`'s `motion::spin` (a `motion()` bound to the icon, played ignoring reduced motion).
-  A per-animation opt-out (or `animate-spin` exempted, as the platforms' spinners are) would let this be a class again.
+  to opt out. Workaround: `foundation`'s spin (a `motion()` bound to the canvas, played ignoring reduced motion), and the
+  arc's ends are animated values whose keyframes reduced motion does not stop.
+- **A drawing does not scale to its canvas's box.** A `Painter` cannot map a view box onto the box (only an `svg` can),
+  so a class that resizes the spinner would leave the arc at the size `size` gives, off center. Workaround: the canvas
+  keeps its laid-out size (`on_layout`) and draws again for it.
 - **The default text color is black, and an unset color cannot be told from a set one.** Outside any `text-…` class an
   svg's `currentColor` is black, also in the dark appearance, so a bare spinner (or `Icon`) was black on black.
   Workaround: the library's parts that color their text provide the foundation's text color context, and the spinner
@@ -154,5 +160,8 @@ spinner().app_class(Some("size-8 text-primary".into())).accessibility_label("Loa
 - Keeps spinning under reduced motion (review outcome).
 - Stops while nobody can see it (the app out of sight, or paused by the app): that is not a state it reports, and it
   resumes by itself.
+- An arc that stretches and shrinks while it turns, not an icon turning at a constant speed: it reads as alive rather
+  than mechanical. Varying only the turning speed of a fixed arc was tried (an eased turn with a rest, then a speed
+  that swings once a turn); both looked abrupt or off. `Button`'s and `Toast`'s loading spinners draw the same arc.
 - Outside the library's parts it is `foreground`, not the inherited (black) text color, so it shows in the dark
   appearance; a class color goes over it.

@@ -1,6 +1,7 @@
 //! `Spinner` in a headless engine: its size by `size` and from the control
 //! it is in, its color in and out of the library's parts, what screen
-//! readers get, and when it turns (not out of sight, not paused).
+//! readers get, where its arc is drawn, and when it turns and its arc
+//! stretches (not out of sight, not paused).
 
 mod common;
 
@@ -8,8 +9,9 @@ use std::sync::{Arc, Mutex};
 
 use common::{dark, size, start, start_dark, stroke};
 use nsh_core::{
-    Color, MountItem, Size as Viewport,
-    animation::AnimationOp,
+    Color, MountItem, NodeId, Size as Viewport,
+    animation::{AnimationOp, Composite},
+    canvas::{CanvasOp, Num, PathOp},
     platform::{Lifecycle, Os},
     prelude::*,
 };
@@ -119,6 +121,73 @@ fn a_class_color_goes_over_foreground() {
     );
 }
 
+/// A spinner of the default size, and one made larger by a class.
+#[component]
+fn Sized() -> impl IntoElement {
+    view()
+        .items_start()
+        .child(spinner().test_id("md"))
+        .child(spinner().test_id("big").app_class(Some("size-8".into())))
+}
+
+/// The arc each canvas `app` sends from now on draws: its center, its
+/// radius, and whether both its ends are animated values.
+type Drawn = Arc<Mutex<std::collections::HashMap<NodeId, (f32, f32, f32, bool)>>>;
+
+fn watch_arcs(app: &mut Headless) -> Drawn {
+    let arcs = Drawn::default();
+    let seen = arcs.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::Canvas { id, drawing } = item {
+                let arc = drawing.ops.iter().find_map(|op| match op {
+                    CanvasOp::Path(PathOp::Arc {
+                        x: Num::Const(x),
+                        y: Num::Const(y),
+                        radius: Num::Const(r),
+                        start,
+                        end,
+                        ..
+                    }) => Some((
+                        *x,
+                        *y,
+                        *r,
+                        matches!((start, end), (Num::Slot(_), Num::Slot(_))),
+                    )),
+                    _ => None,
+                });
+                if let Some(arc) = arc {
+                    seen.lock().unwrap().insert(*id, arc);
+                }
+            }
+        }
+    });
+    arcs
+}
+
+#[test]
+fn the_arc_is_drawn_in_the_middle_of_its_box_with_animated_ends() {
+    let config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Sized>())
+    };
+    let mut app = Headless::start(config).unwrap();
+    let arcs = watch_arcs(&mut app);
+    app.first_render().unwrap();
+    let arc = |selector: &str| {
+        let node = app.screen().id(selector).unwrap();
+        arcs.lock().unwrap()[&node]
+    };
+    // lucide's `loader-circle`: radius 9 in a 24 box.
+    assert_eq!(size(&app, "id:md"), (16.0, 16.0));
+    assert_eq!(arc("id:md"), (8.0, 8.0, 6.0, true));
+    // Larger by a class: drawn in the middle of the larger box, which it
+    // turns around, not in the corner at the size it would have had.
+    assert_eq!(size(&app, "id:big"), (32.0, 32.0));
+    assert_eq!(arc("id:big"), (16.0, 16.0, 12.0, true));
+}
+
 /// A spinner and a view whose press pauses the library's loops (and lets
 /// them go on at the next).
 #[component]
@@ -141,9 +210,18 @@ fn Stilled() -> impl IntoElement {
         .child(spinner())
 }
 
-/// How many endless turns `app` started and how many stops it sent, from
-/// its first frame.
-type Turns = Arc<Mutex<(usize, usize)>>;
+/// What `app` started and stopped from its first frame: the endless
+/// turns, and the loops of the arc's two ends (one loop of both), each
+/// with how many stops it sent.
+#[derive(Default)]
+struct Seen {
+    turns: usize,
+    ends: usize,
+    turn_stops: usize,
+    end_stops: usize,
+}
+
+type Turns = Arc<Mutex<Seen>>;
 
 fn start_turning<C: Component<Props = ()>>() -> (Headless, Turns) {
     let mut config = EngineConfig {
@@ -156,13 +234,18 @@ fn start_turning<C: Component<Props = ()>>() -> (Headless, Turns) {
     let turns = Turns::default();
     let seen = turns.clone();
     app.observe(move |_, batch| {
-        let mut turns = seen.lock().unwrap();
+        let mut seen = seen.lock().unwrap();
         for item in &batch.items {
             match item {
-                MountItem::Animation(AnimationOp::StartComposite { .. }) => turns.0 += 1,
-                MountItem::Animation(
-                    AnimationOp::Stop { .. } | AnimationOp::StopAnimation { .. },
-                ) => turns.1 += 1,
+                // The arc's ends: one cycle of both, looped. The turn: a
+                // motion, its channels in parallel.
+                MountItem::Animation(AnimationOp::StartComposite { spec, .. }) => match spec {
+                    Composite::Loop { .. } => seen.ends += 1,
+                    _ => seen.turns += 1,
+                },
+                // A motion stops its values; an animation stops its run.
+                MountItem::Animation(AnimationOp::Stop { .. }) => seen.turn_stops += 1,
+                MountItem::Animation(AnimationOp::StopAnimation { .. }) => seen.end_stops += 1,
                 _ => {}
             }
         }
@@ -171,12 +254,22 @@ fn start_turning<C: Component<Props = ()>>() -> (Headless, Turns) {
     (app, turns)
 }
 
+/// How many turns started; the arc's ends start with each.
 fn started(turns: &Turns) -> usize {
-    turns.lock().unwrap().0
+    let seen = turns.lock().unwrap();
+    assert_eq!(seen.ends, seen.turns, "the ends start with the turn");
+    seen.turns
 }
 
+/// Whether the turn stopped; the arc's ends stop with it.
 fn stopped(turns: &Turns) -> bool {
-    turns.lock().unwrap().1 > 0
+    let seen = turns.lock().unwrap();
+    assert_eq!(
+        seen.end_stops > 0,
+        seen.turn_stops > 0,
+        "the ends stop with the turn"
+    );
+    seen.turn_stops > 0
 }
 
 #[test]

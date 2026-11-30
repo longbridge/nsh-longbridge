@@ -70,26 +70,34 @@ pub fn timing<E: Styled>(el: E, t: Theme) -> E {
 /// (Tailwind's `animate-spin`), **even with reduced motion**: a spinner's
 /// turning says that something is still going on, and a still one looks
 /// stuck (as the platforms' own spinners keep turning). `animate-spin`
-/// itself stops with reduced motion, so a spinner uses this instead. It
-/// stops where it is while nobody can see it ([`loops_paused`]) and while
-/// `spinner-animate` is 0, and turns again from the top after.
+/// itself stops with reduced motion, so a turning loader uses this
+/// instead. It stops where it is while nobody can see it
+/// ([`loops_paused`]) and while `spinner-animate` is 0, and turns again
+/// from the top after.
 pub fn spin<E: Element>(el: E) -> E {
-    spin_in(el, crate::theme::theme())
+    let t = crate::theme::theme();
+    spin_in(el, turning(t), 1000.0)
 }
 
-/// [`spin`] with the theme handle the component already holds: a part
-/// made later than its component's body (in a binding) reads the scope the
-/// component is in, not the one current then.
-pub(crate) fn spin_in<E: Element>(el: E, t: Theme) -> E {
+/// Whether a spinner turns now: `spinner-animate` is not 0 and the loops
+/// are not paused ([`loops_paused`]). A memo, so what follows it starts
+/// again only when this changes, not each time the app goes between
+/// active and inactive. Made with the theme handle the component already
+/// holds: a part made later than its component's body (in a binding)
+/// reads the scope the component is in, not the one current then.
+pub(crate) fn turning(t: Theme) -> Memo<bool> {
+    computed(move || t.number(SPINNER_ANIMATE) != 0.0 && !loops_paused())
+}
+
+/// [`spin`], once every `period_ms`, while `turning` holds (see
+/// [`turning`]).
+pub(crate) fn spin_in<E: Element>(el: E, turning: Memo<bool>, period_ms: f32) -> E {
     let turn = motion();
-    // A memo: the turn starts again only when this changes, not each time
-    // the app goes between active and inactive.
-    let turning = computed(move || t.number(SPINNER_ANIMATE) != 0.0 && !loops_paused());
     effect(move || {
         if turning.get() {
             let _ = turn.play_ignoring_reduce_motion(
                 MotionSpec::new(
-                    KeyframeTiming::new(1000.0)
+                    KeyframeTiming::new(period_ms)
                         .easing(Easing::Linear)
                         .infinite(),
                 )

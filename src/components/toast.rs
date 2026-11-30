@@ -28,7 +28,10 @@ use nsh_core::{
     time::{Instant, now},
 };
 
-use super::button::{ButtonVariant, button};
+use super::{
+    button::{ButtonVariant, button},
+    spinner,
+};
 use crate::{
     foundation::{
         class::Classes,
@@ -933,7 +936,8 @@ fn veiled<E: Styled>(el: E, behind: Memo<bool>) -> E {
         .duration(400.0)
 }
 
-/// A toast's icon: its kind's, spinning when `spins` (a loading toast).
+/// A toast's icon: the spinner's arc when `spins` (a loading toast), its
+/// kind's icon otherwise.
 fn toast_icon(
     t: Theme,
     props: ToasterProps,
@@ -942,12 +946,13 @@ fn toast_icon(
     spins: bool,
 ) -> AnyElement {
     let side = move || t.length(TOAST_ICON_SIZE);
+    if spins {
+        return veiled(spinner::arc_view(t, side), behind)
+            .app_class(props.icon_class)
+            .inline_style(move || props.icon_style.get())
+            .into_element();
+    }
     let icon = icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side);
-    let icon = if spins {
-        motion::spin_in(icon, t)
-    } else {
-        icon
-    };
     veiled(icon, behind)
         .flex_shrink_0()
         .app_class(props.icon_class)
@@ -1001,8 +1006,8 @@ fn boxed(
         move || countdown.with(Option::is_some),
         move || vec![timer(t, props, behind, countdown).into_element()],
     ))
-    // The kind's icon: a spinning one while loading, a still one for the
-    // other kinds, each made when its branch comes, so a loading toast
+    // The kind's icon: the spinner's arc while loading, a still icon for
+    // the other kinds, each made when its branch comes, so a loading toast
     // changed in place shows its new icon upright, not at the angle the
     // spinner stopped at.
     .child(when(
