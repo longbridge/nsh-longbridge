@@ -99,7 +99,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
-| `hitSlop` | `hit_slop` | `EdgeInsets` | none | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch. No `null`, unlike `Button`'s (see Decisions) |
 | `class` / `style` | `class` / `style` | | | The tab |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
 
@@ -108,11 +108,11 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 
 | TSX | Rust | When |
 |---|---|---|
-| `onPress` | `Press`; `.on_press(move \|\| ..)` | Pressed (never while `disabled`), selected already or not; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
-| `onPressInfo({ source, clickCount })` | `PressInfo(PressInfo)`; `.on_press_info(\|info: &PressInfo\| ..)` | How that press was made, after each `onPress`: [Button](button.md)'s `PressInfo` |
+| `onPress(e)` | `Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed (never while `disabled`), selected already or not, with [Button](button.md)'s `PressEvent`; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
 | `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
 
-`onPressInfo`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4). A trigger's state
+`onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4): `nsh/base`'s `Tab`
+reports its press without the data, and also when the arrows reach it. A trigger's state
 is its `Tabs`' value, and `nsh/base`'s `Tab` is a tab for screen readers: no `selected`, `expanded` or `role` prop.
 
 ### `TabsContent`
@@ -371,3 +371,8 @@ tabs()
    tabs is underlined, as most apps do; a column of them reads as a sidebar's section list, which apps mark with the
    row's own fill. An edge bar breaks the trigger's rounded shape and adds a second edge to a column that already
    aligns on its text (gpui-kit's Design Guides, interaction states).
+7. **`TabsTrigger.hitSlop` is `nsh/base`'s `number | Partial<Edges>`, 0 by default, with no `null`**, unlike
+   `Button.hitSlop` (`… | null`). A button's `null` means something of its own: the automatic 44-point press area on
+   touch screens. A trigger has no automatic area: a list's triggers touch, and areas past their bounds would take
+   each other's presses. So "not given" means none, which `0` says, and the prop takes `nsh/base`'s `Tab` type as it is
+   (api-design.md, A1 and D4).

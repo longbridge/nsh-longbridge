@@ -1052,7 +1052,7 @@ fn boxed(
                         veiled(button(), behind)
                             .size(Size::Xs)
                             .variant(ButtonVariant::Secondary)
-                            .on_press(move || {
+                            .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.cancel.map(|c| c.id);
                                 dismiss_with(&id, answer);
                             })
@@ -1072,7 +1072,7 @@ fn boxed(
                     vec![
                         veiled(button(), behind)
                             .size(Size::Xs)
-                            .on_press(move || {
+                            .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.action.map(|a| a.id);
                                 dismiss_with(&id, answer);
                             })

@@ -20,7 +20,7 @@ use crate::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         motion,
-        press::{PressInfo, Reports},
+        press::{PressEvent, Reports},
         shadow,
         size::Size,
         typography::{font_size_token, line_height, medium},
@@ -424,12 +424,11 @@ pub struct TabsTriggerProps {
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum TabsTriggerEvent {
     /// It was pressed (never while `disabled`), selected already or not:
-    /// after the root's `onChange`, if the press selected it.
-    Press,
-    /// How that press was made, after each `Press`: its source (a
-    /// pointer, a finger, the keyboard) and its click count.
+    /// after the root's `onChange`, if the press selected it; not when the
+    /// arrows reach it. Where, with which modifier keys, how many clicks
+    /// and by which pointer (`null` from the keyboard).
     #[args(event)]
-    PressInfo(PressInfo),
+    Press(PressEvent),
     /// It took the keyboard focus (Tab, or an arrow in its list).
     Focus,
     /// It lost the keyboard focus.
@@ -516,10 +515,11 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             if let Some(c) = tabs {
                 c.select(props.value.get_untracked());
             }
-            cx.emit(TabsTriggerEvent::Press);
         });
+    // A press (not the arrows) reaches `onPress`, with its data, after the
+    // selection above (`foundation::press`).
     let root = Reports::new(
-        move |info| cx.emit(TabsTriggerEvent::PressInfo(info)),
+        move |e| cx.emit(TabsTriggerEvent::Press(e)),
         move |focused| {
             cx.emit(if focused {
                 TabsTriggerEvent::Focus
@@ -528,7 +528,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             })
         },
     )
-    .listen(root, || false);
+    .listen(root, move || props.disabled.get_untracked());
     if is_terminal() {
         return root.children_each(props.children, |child, _| text("").child(child));
     }

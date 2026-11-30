@@ -32,7 +32,7 @@ fn app(make: fn(u32) -> nsh_longbridge::ToastBuilder, toaster_el: AnyElement) ->
         .pl(px(40.0))
         .items_start()
         .gap(px(8.0))
-        .child(button().child("Show").on_press(move || {
+        .child(button().child("Show").on_press(move |_: &_| {
             let n = count.get() + 1;
             count.replace(n);
             let answer = make(n).show();
@@ -42,7 +42,11 @@ fn app(make: fn(u32) -> nsh_longbridge::ToastBuilder, toaster_el: AnyElement) ->
                 log.update(|l| l.push(entry));
             });
         }))
-        .child(button().child("Dismiss").on_press(|| dismiss_toast(None)))
+        .child(
+            button()
+                .child("Dismiss")
+                .on_press(|_: &_| dismiss_toast(None)),
+        )
         .child(text(move || format!("log:{}", log.get().join(","))))
         .child(toaster_el)
 }
@@ -288,7 +292,7 @@ fn OverDialog() -> impl IntoElement {
                         .child(
                             dialog_content()
                                 .child(dialog_title().child("Settings"))
-                                .child(button().child("Notify").on_press(|| {
+                                .child(button().child("Notify").on_press(|_: &_| {
                                     toast("From the dialog").duration(None).show();
                                 })),
                         ),

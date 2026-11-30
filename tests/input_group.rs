@@ -19,7 +19,7 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    IconName, InputGroupAlign, ScopeTokens, Size,
+    IconName, InputGroupAlign, PressEvent, ScopeTokens, Size,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID},
         labels::{Label, set_translator},
@@ -65,7 +65,7 @@ fn Groups() -> impl IntoElement {
                     input_group_addon().align(InputGroupAlign::InlineEnd).child(
                         input_group_button()
                             .icon(IconName::Copy)
-                            .on_press(move || copies.update(|n| *n += 1))
+                            .on_press(move |e: &PressEvent| copies.update(|n| *n += e.click_count))
                             .child(text("Copy")),
                     ),
                 ),
@@ -96,7 +96,7 @@ fn Groups() -> impl IntoElement {
                             .test_id("locked-clear")
                             .icon_only(true)
                             .icon(IconName::X)
-                            .on_press(move || clears.update(|n| *n += 1))
+                            .on_press(move |_: &_| clears.update(|n| *n += 1))
                             .accessibility_label("Clear locked"),
                     ),
                 ),

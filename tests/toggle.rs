@@ -16,7 +16,7 @@ use std::{
 use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, ViewStyle, prelude::*};
 use nsh_longbridge::{
-    IconName, PressInfo, ScopeTokens, Size, ToggleVariant,
+    IconName, PressEvent, ScopeTokens, Size, ToggleVariant,
     components::toggle::{TOGGLE_HOVER, TOGGLE_OUTLINE_HOVER, TOGGLE_PRESSED},
     icon, theme_scope, toggle,
 };
@@ -262,7 +262,7 @@ fn a_scope_toggle_pressed_reaches_the_fill() {
     assert_eq!(fill(&app, "role:button[Outside]"), light(TOGGLE_PRESSED));
 }
 
-/// A toggle reporting how its presses were made and its focus.
+/// A toggle reporting its presses' data and its focus.
 #[component]
 fn Reporting() -> impl IntoElement {
     let on = signal(false);
@@ -274,8 +274,8 @@ fn Reporting() -> impl IntoElement {
             toggle()
                 .pressed(on)
                 .on_change(move |p: &bool| on.set(*p))
-                .on_press_info(move |info: &PressInfo| {
-                    seen.set(format!("{:?}:{}", info.source, info.click_count))
+                .on_press(move |e: &PressEvent| {
+                    seen.set(format!("{:?}:{}", e.pointer_type, e.click_count))
                 })
                 .on_focus(move || focus.set("focused".into()))
                 .on_blur(move || focus.set("blurred".into()))
@@ -289,19 +289,19 @@ fn Reporting() -> impl IntoElement {
 }
 
 #[test]
-fn a_press_says_how_it_was_made_and_the_focus_is_reported() {
+fn a_press_carries_its_event_and_the_focus_is_reported() {
     let mut app = start::<Reporting>(true);
     app.press("role:button[Bold]").unwrap();
-    app.wait_for("text:on:true seen:Pointer:1 focus:idle")
+    app.wait_for("text:on:true seen:Some(Mouse):1 focus:idle")
         .unwrap();
     app.run_for(Duration::from_secs(2)).unwrap();
     app.press_key("Tab").unwrap();
-    app.wait_for("text:on:true seen:Pointer:1 focus:focused")
+    app.wait_for("text:on:true seen:Some(Mouse):1 focus:focused")
         .unwrap();
     app.press_key("Space").unwrap();
-    app.wait_for("text:on:false seen:Keyboard:0 focus:focused")
+    app.wait_for("text:on:false seen:None:0 focus:focused")
         .unwrap();
     app.press_key("Tab").unwrap();
-    app.wait_for("text:on:false seen:Keyboard:0 focus:blurred")
+    app.wait_for("text:on:false seen:None:0 focus:blurred")
         .unwrap();
 }

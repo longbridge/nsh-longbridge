@@ -29,7 +29,9 @@ use crate::{
     foundation::{
         icon::{IconName, provide_text_color},
         labels::{self, Label},
-        popup, shadow,
+        popup,
+        press::PressEvent,
+        shadow,
         size::Size,
         trigger,
         typography::{font_size_token, line_height, medium, reset_inherited},
@@ -416,7 +418,7 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
                     .icon_only(true)
                     .icon(IconName::X)
                     .accessibility_label(move || Some(clear_words()))
-                    .on_press(move || cx.emit(SelectionBarEvent::Clear))
+                    .on_press(move |_: &_| cx.emit(SelectionBarEvent::Clear))
                     .app_class(props.clear_class)
                     .inline_style(move || props.clear_style.get()),
             );
@@ -653,8 +655,11 @@ pub struct SelectionBarActionProps {
 /// The events of a [`SelectionBarAction`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum SelectionBarActionEvent {
-    /// It was pressed (never while `disabled` or `loading`).
-    Press,
+    /// It was pressed (never while `disabled` or `loading`): where, with
+    /// which modifier keys, how many clicks and by which pointer (`null`
+    /// from the keyboard).
+    #[args(event)]
+    Press(PressEvent),
 }
 
 /// An action of a [`SelectionBar`]: a ghost button of the bar's size with
@@ -739,11 +744,11 @@ pub fn SelectionBarAction(
     draw_with(
         button_props,
         None,
-        move || cx.emit(SelectionBarActionEvent::Press),
+        move |e| cx.emit(SelectionBarActionEvent::Press(e)),
         Extras {
             words: Some(Rc::new(move || label.get())),
             hint: Some(hint),
-            ..Extras::default()
+            on_focus_change: None,
         },
     )
 }

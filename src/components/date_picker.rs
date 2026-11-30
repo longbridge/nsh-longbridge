@@ -1332,12 +1332,12 @@ fn confirmed(
         let cancel_button = button()
             .variant(ButtonVariant::Outline)
             .size(button_size)
-            .on_press(cancel)
+            .on_press(move |_: &_| cancel())
             .child(text(move || labels::text(Label::Cancel)));
         let apply_button = button()
             .size(button_size)
             .disabled(move || !can_apply())
-            .on_press(apply)
+            .on_press(move |_: &_| apply())
             .child(text(move || labels::text(Label::Apply)));
         let padding = move || t.length(CALENDAR_PADDING);
         let gap = move || t.length(SPACING) * 2.0;

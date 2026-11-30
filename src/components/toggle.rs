@@ -13,7 +13,7 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, PressInfo, Reports, press},
+        press::{BUTTON_SCALE, PressEvent, Reports, press},
         shadow,
         size::{Size, hit_slop},
         typography::{font_size_token, line_height, medium},
@@ -128,10 +128,11 @@ pub enum ToggleEvent {
     /// for, the opposite of `pressed`.
     #[args(pressed)]
     Change(bool),
-    /// How that press was made, after each `Change`: its source (a
-    /// pointer, a finger, the keyboard) and its click count.
+    /// It was pressed, after each `Change`: where, with which modifier
+    /// keys, how many clicks and by which pointer (`null` from the
+    /// keyboard).
     #[args(event)]
-    PressInfo(PressInfo),
+    Press(PressEvent),
     /// It took the keyboard focus (Tab, or an arrow in its group).
     Focus,
     /// It lost the keyboard focus.
@@ -146,7 +147,7 @@ pub enum ToggleEvent {
 #[component]
 pub fn Toggle(props: ToggleProps, cx: Scope<ToggleEvent>) -> impl IntoElement {
     let reports = Reports::new(
-        move |info| cx.emit(ToggleEvent::PressInfo(info)),
+        move |e| cx.emit(ToggleEvent::Press(e)),
         move |focused| {
             cx.emit(if focused {
                 ToggleEvent::Focus
@@ -172,7 +173,7 @@ pub(crate) struct ItemLook {
 
 /// The drawing of a toggle with `props`, alone or as a group's item
 /// (`item`), whose presses report the value they ask for to `on_change`,
-/// then how they were made to `reports`.
+/// then the press to `reports`.
 pub(crate) fn draw(
     props: ToggleProps,
     item: Option<ItemLook>,

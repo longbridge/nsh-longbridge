@@ -192,7 +192,7 @@ pub use crate::{
         tooltip::{Tooltip, TooltipElement, TooltipEvent, TooltipProps, tooltip},
     },
     foundation::{
-        FieldRef, Icon, IconElement, IconName, IconProps, PressInfo, PressSource, Size, icon,
+        FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
         labels::{self, set_translator},
     },
     theme::{

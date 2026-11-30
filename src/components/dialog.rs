@@ -1072,10 +1072,10 @@ impl DialogCloseProps {
 #[component]
 pub fn DialogClose(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
-    draw_button(props.button(), None, cx, move || {
+    draw_button(props.button(), None, cx, move |e| {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Select);
         }
-        cx.emit(ButtonEvent::Press);
+        cx.emit(ButtonEvent::Press(e));
     })
 }

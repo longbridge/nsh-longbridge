@@ -106,7 +106,8 @@ into the field (as a `Label`), except while the field is disabled.
 | `class` / `style` | `class` / `style` | | | The button, merged last |
 | `children` | `.child(..)` | elements | | Its label ("Copy") |
 
-Event: `onPress` (Rust `InputGroupButtonEvent::Press`), never while disabled.
+Event: `onPress(e)` (Rust `InputGroupButtonEvent::Press(PressEvent)`, `.on_press(move |_: &_| ..)`), never while
+disabled, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: `null` from the keyboard, ...).
 
 ### `InputGroupPasswordToggle` props
 

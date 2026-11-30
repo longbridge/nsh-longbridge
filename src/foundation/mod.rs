@@ -29,6 +29,6 @@ pub use icon::{
     Icon, IconElement, IconName, IconProps, icon, provide_icon_side, provide_icon_size,
     provide_text_color,
 };
-pub use press::{PressInfo, PressSource, press};
+pub use press::{PointerType, PressEvent, press};
 pub use size::Size;
 pub use typography::line_height;

@@ -267,7 +267,7 @@ alert_dialog()
             .child(
                 alert_dialog_footer()
                     .child(alert_dialog_cancel().child("Cancel"))
-                    .child(alert_dialog_action().on_press(move || delete_account()).child("Continue")),
+                    .child(alert_dialog_action().on_press(move |_: &_| delete_account()).child("Continue")),
             ),
     )
 ```

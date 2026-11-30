@@ -17,7 +17,7 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    PressInfo, ScopeTokens, Size, TabsVariant,
+    PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
         TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
         TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
@@ -537,8 +537,8 @@ fn a_vertical_list_is_as_tall_as_its_triggers_not_the_panel() {
     assert!(w < 200.0, "as wide as its triggers: {w}");
 }
 
-/// Tabs whose first trigger reports its presses, how they were made and
-/// its focus.
+/// Tabs whose first trigger reports its presses, their data and its
+/// focus.
 #[component]
 fn Reporting() -> impl IntoElement {
     let presses = signal(0u32);
@@ -555,9 +555,9 @@ fn Reporting() -> impl IntoElement {
                         .child(
                             tabs_trigger()
                                 .value("one")
-                                .on_press(move || presses.update(|n| *n += 1))
-                                .on_press_info(move |info: &PressInfo| {
-                                    seen.set(format!("{:?}:{}", info.source, info.click_count))
+                                .on_press(move |e: &PressEvent| {
+                                    presses.update(|n| *n += 1);
+                                    seen.set(format!("{:?}:{}", e.pointer_type, e.click_count))
                                 })
                                 .on_focus(move || focus.set("focused".into()))
                                 .on_blur(move || focus.set("blurred".into()))
@@ -579,20 +579,29 @@ fn Reporting() -> impl IntoElement {
 }
 
 #[test]
-fn a_trigger_reports_its_presses_how_they_were_made_and_its_focus() {
+fn a_trigger_reports_its_presses_with_their_data_and_its_focus() {
     let mut app = start::<Reporting>(true);
     app.press("role:tab[One]").unwrap();
-    app.wait_for("text:presses:1 seen:Pointer:1 focus:idle")
+    app.wait_for("text:presses:1 seen:Some(Mouse):1 focus:idle")
         .unwrap();
     assert!(app.shows("First panel"));
     // Pressed again while selected: reported again, a double click.
     app.press("role:tab[One]").unwrap();
-    app.wait_for("text:presses:2 seen:Pointer:2 focus:idle")
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:idle")
         .unwrap();
     app.press_key("Tab").unwrap();
-    app.wait_for("text:presses:2 seen:Pointer:2 focus:focused")
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:focused")
         .unwrap();
     app.press_key("ArrowRight").unwrap();
-    app.wait_for("text:presses:2 seen:Pointer:2 focus:blurred")
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:blurred")
+        .unwrap();
+    // The arrows reaching it select it without a press.
+    app.press_key("ArrowLeft").unwrap();
+    app.wait_for("text:presses:2 seen:Some(Mouse):2 focus:focused")
+        .unwrap();
+    assert!(app.shows("First panel"));
+    // The keyboard presses it without a pointer.
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:presses:3 seen:None:0 focus:focused")
         .unwrap();
 }

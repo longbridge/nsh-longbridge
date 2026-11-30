@@ -1,4 +1,4 @@
-//! `Button` in a headless engine: presses and how they were made, the
+//! `Button` in a headless engine: presses and their data, the
 //! focus coming and going, the disabled, loading, selected and expanded
 //! states, what screen readers get, pointer and touch sizes and the press
 //! area, the gap between an icon and its label at each size, and a scope's
@@ -7,7 +7,7 @@
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    ButtonVariant, IconName, PressInfo, ScopeTokens, Size, button, table, table_body, table_cell,
+    ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, table, table_body, table_cell,
     table_row, theme_scope,
 };
 use nsh_testing::Headless;
@@ -37,19 +37,19 @@ fn Buttons() -> impl IntoElement {
     view()
         .child(
             button()
-                .on_press(move || presses.update(|n| *n += 1))
+                .on_press(move |_: &_| presses.update(|n| *n += 1))
                 .child("Save"),
         )
         .child(
             button()
                 .disabled(true)
-                .on_press(move || disabled.update(|n| *n += 1))
+                .on_press(move |_: &_| disabled.update(|n| *n += 1))
                 .child("Disabled"),
         )
         .child(
             button()
                 .loading(true)
-                .on_press(move || loading.update(|n| *n += 1))
+                .on_press(move |_: &_| loading.update(|n| *n += 1))
                 .child("Saving"),
         )
         .child(
@@ -250,8 +250,8 @@ fn a_button_in_a_table_cell_is_centered_on_the_row() {
     assert_eq!(start_pad, end_pad, "end padding kept");
 }
 
-/// A button reporting how its presses were made, a loading one, and the
-/// focus coming and going.
+/// A button reporting its presses' data, a loading one, and the focus
+/// coming and going.
 #[component]
 fn Reporting() -> impl IntoElement {
     let seen = signal(String::from("none"));
@@ -260,13 +260,14 @@ fn Reporting() -> impl IntoElement {
     view()
         .child(
             button()
-                .on_press(move || {})
-                .on_press_info(move |info: &PressInfo| {
+                .on_press(move |e: &PressEvent| {
                     seen.set(format!(
-                        "{:?}:{}:{}",
-                        info.source,
-                        info.click_count,
-                        info.from_keyboard()
+                        "{:?}:{}:{}:{},{}",
+                        e.pointer_type,
+                        e.click_count,
+                        e.modifiers.shift,
+                        e.position.x.0,
+                        e.position.y.0
                     ))
                 })
                 .on_focus(move || focus.set("focused".into()))
@@ -276,7 +277,7 @@ fn Reporting() -> impl IntoElement {
         .child(
             button()
                 .loading(true)
-                .on_press_info(move |_: &PressInfo| loading.update(|n| *n += 1))
+                .on_press(move |_: &_| loading.update(|n| *n += 1))
                 .child("Busy"),
         )
         .child(button().child("Other"))
@@ -291,41 +292,54 @@ fn Reporting() -> impl IntoElement {
 }
 
 #[test]
-fn a_press_says_how_it_was_made() {
+fn a_press_carries_its_event() {
     let mut app = start::<Reporting>(true);
-    app.press("text:Open").unwrap();
-    app.wait_for("text:seen:Pointer:1:false focus:idle loading:0")
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):1:false:5,6 focus:idle loading:0")
         .unwrap();
     // A second press at once is a double click.
-    app.press("text:Open").unwrap();
-    app.wait_for("text:seen:Pointer:2:false focus:idle loading:0")
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):2:false:5,6 focus:idle loading:0")
         .unwrap();
     // A loading button reports none.
     let _ = app.press("text:Busy");
     app.press("text:Other").unwrap();
-    app.wait_for("text:seen:Pointer:2:false focus:idle loading:0")
+    app.wait_for("text:seen:Some(Mouse):2:false:5,6 focus:idle loading:0")
         .unwrap();
 }
 
 #[test]
-fn the_keyboard_presses_without_a_click_and_the_focus_is_reported() {
+fn a_press_carries_the_modifier_keys() {
+    let mut app = start::<Reporting>(true);
+    app.hold_keys("shift", true).unwrap();
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Mouse):1:true:5,6 focus:idle loading:0")
+        .unwrap();
+}
+
+#[test]
+fn the_keyboard_presses_without_a_pointer_and_the_focus_is_reported() {
     let mut app = start::<Reporting>(true);
     app.press_key("Tab").unwrap();
     app.wait_for("text:seen:none focus:focused loading:0")
         .unwrap();
     app.press_key("Enter").unwrap();
-    app.wait_for("text:seen:Keyboard:0:true focus:focused loading:0")
+    app.wait_for("text:seen:None:0:false:0,0 focus:focused loading:0")
         .unwrap();
     app.press_key("Tab").unwrap();
-    app.wait_for("text:seen:Keyboard:0:true focus:blurred loading:0")
+    app.wait_for("text:seen:None:0:false:0,0 focus:blurred loading:0")
         .unwrap();
 }
 
 #[test]
 fn a_press_on_a_touch_screen_is_a_touch() {
     let mut app = start::<Reporting>(false);
-    app.press("text:Open").unwrap();
-    app.wait_for("text:seen:Touch:1:false focus:idle loading:0")
+    app.press_at("role:button[Open]", point(px(5.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:seen:Some(Touch):1:false:5,6 focus:idle loading:0")
         .unwrap();
 }
 

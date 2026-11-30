@@ -500,7 +500,7 @@ fn Named() -> impl IntoElement {
         )
         .child(
             nsh_longbridge::button()
-                .on_press(|| {
+                .on_press(|_: &_| {
                     labels::set_translator(|label| match label {
                         Label::Month10 => Some("Oktober".into()),
                         Label::Weekday1 => Some("Mo.".into()),

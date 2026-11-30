@@ -23,7 +23,8 @@ icon button, loading button.
 
 The root is `nsh/base`'s `Button` (`nsh_base::button()`); the library does not reimplement its behavior. It gives:
 
-- Presses from the pointer, touch and the keyboard (Enter or Space while focused), as `onPress`. Inside a `Toolbar` it
+- Presses from the pointer, touch and the keyboard (Enter or Space while focused), as `onPress` (without the
+  press's data: see G4). Inside a `Toolbar` it
   is one of the toolbar's items (arrow-key navigation, disabled with the toolbar).
 - `disabled` (no presses, announced as dimmed, `disabled:` styles apply) and `busy` (announced as busy).
 - The `button` role (or the `role` given), `selected` for screen readers, `accessibilityLabel` and
@@ -32,8 +33,9 @@ The root is `nsh/base`'s `Button` (`nsh_base::button()`); the library does not r
 - A Tab stop; `focus-visible:` holds only for keyboard focus.
 
 The library adds the look (tokens), `variant`, `size`, icons, the icon-only form, `loading`, `invalid`, the press
-sink, the look of `selected` and `expanded`, and what `nsh/base`'s `Button` does not report: how a press was made
-(`onPressInfo`) and the focus coming and going (`onFocus`, `onBlur`), heard on its root (see NSH gaps, G4).
+sink, the look of `selected` and `expanded`, and what `nsh/base`'s `Button` does not report: each press's data
+(`onPress(e)`'s `PressEvent`) and the focus coming and going (`onFocus`, `onBlur`), heard on its root (see NSH gaps,
+G4).
 
 ## API
 
@@ -54,7 +56,7 @@ sink, the look of `selected` and `expanded`, and what `nsh/base`'s `Button` does
 | `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer, announced as selected. The app owns the value |
 | `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes. Not needed in a `trigger` slot, whose popup lights its button. Not announced yet (G5) |
 | `role` | `role` | `AccessibilityRole` | `"button"` | What it is for screen readers when not a button: `"link"` for one that opens a page, `"menuitem"`, `"tab"` |
-| `hitSlop` | `hit_slop` | `EdgeInsets` | automatic (Pointer and touch) | How far outside its bounds presses count. Given: used as is |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` \| `null` (`Option<EdgeInsets>`) | `null`: automatic (Pointer and touch) | How far outside its bounds presses count. Given: used as is |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `StyleProp<TextStyle>` | — | The `label` part; see Parts |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `StyleProp<ViewStyle>` | — | The `icon` part: `icon`, `iconEnd` and the spinner |
 | `class` / `style` | `class` / `style` | | — | The root, merged last, over the component's own |
@@ -64,22 +66,30 @@ sink, the look of `selected` and `expanded`, and what `nsh/base`'s `Button` does
 
 | TSX | Rust (`ButtonEvent` variant / setter) | Data | Description |
 |---|---|---|---|
-| `onPress` | `Press` / `.on_press(move \|\| ..)` | — | Pressed (never while `disabled` or `loading`) |
-| `onPressInfo` | `PressInfo(PressInfo)` / `.on_press_info(\|info: &PressInfo\| ..)` | `{ source, clickCount }` | How that press was made, after each `onPress` |
+| `onPress` | `Press(PressEvent)` / `.on_press(move \|e: &PressEvent\| ..)` | `PressEvent` | Pressed (never while `disabled` or `loading`) |
 | `onFocus` | `Focus` / `.on_focus(move \|\| ..)` | — | It took the keyboard focus (Tab, or `focus()`) |
 | `onBlur` | `Blur` / `.on_blur(move \|\| ..)` | — | It lost the keyboard focus |
 
-`PressInfo` (`foundation::press`, exported at the root):
+`PressEvent` (`foundation::press`, exported at the root; `#[non_exhaustive]`): the fields of NSH's `PressEvent`,
+which NSH's elements pass to their `onPress`, and the pointer type, which NSH's does not carry yet (G6). Every press
+event of the library passes it (api-design.md, E4).
 
 | Field (TSX / Rust) | Type | |
 |---|---|---|
-| `source` | `"pointer"` \| `"touch"` \| `"keyboard"` (`PressSource`) | `keyboard`: no pointer made it (Enter or Space while focused, or an assistive technology's activation). `touch`: a pointer press on a touch screen, where the library takes its touch sizes; `pointer` elsewhere (a mouse, a touchpad, a pen). See G6 |
-| `clickCount` / `click_count` | number (`u32`) | Consecutive clicks at the same place: 1 for a click, 2 for a double click; 0 from the keyboard, as NSH's `PressEvent` |
+| `position` | `Point` | Where, in the button (its transforms undone); 0, 0 when no pointer made it |
+| `pagePosition` / `page_position` | `Point` | Where, in the root view the button is in (the surface or its modal) |
+| `modifiers` | `Modifiers` | The modifier keys held when the press began |
+| `clickCount` / `click_count` | number (`u32`) | Consecutive clicks at the same place: 1 for a click, 2 for a double click; 0 when no pointer made it (Enter or Space while focused, an assistive technology's activation), as the DOM's `detail` |
+| `pointerType` / `pointer_type` | `"mouse"` \| `"pen"` \| `"touch"` \| `null` (`Option<PointerType>`) | The pointer that made it; `null` when none did (`clickCount` 0). See G6 |
 
-A menu the app opens from `onPress` puts the keyboard focus on its first item when `source` is `keyboard` and leaves
-it alone otherwise; `clickCount` tells a double click from a click. `onPress` stays without data, so Rust's
-`.on_press(move || ..)` is unchanged (G7). `DialogClose`, `AlertDialogCancel` and `AlertDialogAction` report the
-same events.
+A menu the app opens from `onPress` puts the keyboard focus on its first item when `pointerType` is `null` and leaves
+it alone otherwise; `clickCount` tells a double click from a click, `modifiers` a Shift-click from a click.
+`DialogClose`, `AlertDialogCancel` and `AlertDialogAction` report the same events.
+
+In Rust the listener takes the event: `.on_press(move |e: &PressEvent| ..)`, or `.on_press(move |_: &_| ..)` when it
+does not read it (`move |_| ..` does not compile: the closure's argument must be a reference to be general over its
+lifetime). An app that glob-imports NSH's prelude as well, which has a `PressEvent` of its own, names this one by
+its path or renames it on import (G7).
 
 No `onPressDown` / `onPressUp`: the library draws the press feedback itself. They can be added later under
 `nsh/base`'s names.
@@ -155,7 +165,7 @@ something is happening.
 | Height | `control-height-*`: 24 / 28 / 32 / 36 | `control-height-touch-*`: 32 / 36 / 40 / 48 |
 | Press area | The visible bounds | Below `touch-target` (44), a `hitSlop` of (44 − height) / 2 on each side; the look is unchanged |
 | `hitSlop` given | Used as is | Used as is, instead of the automatic one (buttons side by side whose areas must not overlap) |
-| `onPressInfo`'s `source` | `pointer`, or `keyboard` | `touch`, or `keyboard` |
+| `onPress`'s `pointerType` | `"mouse"`, or `null` | `"touch"`, or `null` |
 | Focus | The ring | The edge color only |
 | Hover | Yes | No (the fill changes on press) |
 
@@ -237,7 +247,7 @@ import { Button } from "nsh-longbridge";
 // The current view's button stays lit; the app's own menu takes the focus when the keyboard opened it.
 <Button variant="ghost" iconOnly icon="plus" selected={view() === "grid"} accessibilityLabel="Grid" onPress={showGrid} />
 <Button variant="outline" iconEnd="chevron-down" expanded={open()}
-  onPressInfo={(e) => openMenu({ focusFirst: e.source === "keyboard" })}>Sort</Button>
+  onPress={(e) => openMenu({ focusFirst: e.pointerType === null })}>Sort</Button>
 
 // Parts: a semibold label, a blue icon.
 <Button variant="outline" labelClass="font-semibold" iconClass="text-blue-600" icon="arrow-right">Next</Button>
@@ -249,13 +259,13 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{ButtonVariant, IconName, Size, button};
+use nsh_longbridge::{ButtonVariant, IconName, PressEvent, Size, button};
 
 button()
     .variant(ButtonVariant::Outline)
     .size(Size::Sm)
     .icon(IconName::Plus)
-    .on_press(move || add())
+    .on_press(move |_: &_| add())
     .child("New file")
 
 button().variant(ButtonVariant::Ghost).icon_only(true).icon(IconName::Plus).accessibility_label("Add")
@@ -265,7 +275,7 @@ button()
     .variant(ButtonVariant::Outline)
     .icon_end(IconName::ChevronDown)
     .expanded(move || open.get())
-    .on_press_info(move |info: &PressInfo| open_menu(info.from_keyboard()))
+    .on_press(move |e: &PressEvent| open_menu(e.pointer_type.is_none()))
     .child("Sort")
 ```
 
@@ -299,11 +309,16 @@ button()
   must not be a Tab stop is a `View` with `focusable={false}` drawn by the app. With those props on `nsh/base`'s
   `Button`, they would be passed through like `selected`.
 - **G6: a press does not say which pointer made it.** NSH's `PressEvent` has the click count (0 without a pointer)
-  and no pointer type. So `source` tells `keyboard` by the count, and `touch` from `pointer` by the device (the one
-  rule the library's touch sizes follow), not by the press: a mouse on a touch-first device reads `touch`.
+  and no pointer type, and has no conversion to TSX a component's event could use. So the library declares its own
+  `PressEvent` and `PointerType` with NSH's names, fields and values (api-design.md, E4): `pointerType` is `null`
+  by the count, and `"touch"` or `"mouse"` by the device (the one rule the library's touch sizes follow), not by the
+  press: a mouse on a touch-first device reads `"touch"`, and `"pen"` is not reported yet. Once NSH's `PressEvent`
+  carries its pointer type, the library takes NSH's. The TypeScript declaration marks `pointerType` optional (`?`),
+  as it does every Rust `Option` field of a payload; the object always has it, `null` without a pointer.
 - **G7: an event with data cannot keep `move || ..` in Rust.** A listener without arguments is implemented by NSH
-  for an event without data (and for its own `PressEvent`, which a component's event cannot carry to TSX); a library
-  cannot add it for its own type. So the data is a second event, `onPressInfo`, rather than `onPress`'s.
+  for an event without data and for its own `PressEvent`; a library cannot add one for its own type. So a Rust
+  listener of `onPress` takes the event (`move |_: &_| ..`), and NSH's prelude and this library both export a
+  `PressEvent`.
 - **G8: a component's element takes no tooltip in Rust** (tooltip.md, NSH gaps 6): `button().tooltip(..)` does not
   exist, and a tooltip goes on a `View` around the button, which adds a layout node (`flex-1` and widths go on that
   view). An element-level `tooltip` for components needs NSH; nothing is added here.
@@ -317,3 +332,7 @@ button()
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.
+- **`onPress(e)` carries the press**, as NSH's elements' `onPress` does, rather than a second event for its data
+  (api-design.md, E4 and E5). Rust's `.on_press(move || ..)` became `.on_press(move |_: &_| ..)` within `0.1.x`, for
+  every press event of the library at once: the one recorded exception to "the API only grows" (api-design.md,
+  "Exceptions"; `CHANGELOG.md`).
