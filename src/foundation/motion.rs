@@ -73,7 +73,14 @@ pub fn timing<E: Styled>(el: E, t: Theme) -> E {
 /// itself stops with reduced motion, so a spinner uses this instead. It
 /// stops where it is while nobody can see it ([`loops_paused`]) and while
 /// `spinner-animate` is 0, and turns again from the top after.
-pub fn spin<E: Element>(el: E, t: Theme) -> E {
+pub fn spin<E: Element>(el: E) -> E {
+    spin_in(el, crate::theme::theme())
+}
+
+/// [`spin`] with the theme handle the component already holds: a part
+/// made later than its component's body (in a binding) reads the scope the
+/// component is in, not the one current then.
+pub(crate) fn spin_in<E: Element>(el: E, t: Theme) -> E {
     let turn = motion();
     // A memo: the turn starts again only when this changes, not each time
     // the app goes between active and inactive.

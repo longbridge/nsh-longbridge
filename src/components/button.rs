@@ -256,7 +256,7 @@ pub(crate) fn draw_with(
 
     let icon_part = move |name: IconName, spin: bool| {
         let icon = icon_view(t, move || name, icon_side);
-        let icon = if spin { motion::spin(icon, t) } else { icon };
+        let icon = if spin { motion::spin_in(icon, t) } else { icon };
         icon.app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
     };

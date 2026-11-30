@@ -71,5 +71,5 @@ pub fn Spinner(props: SpinnerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     } else {
         root.text_color(move || t.color(FOREGROUND))
     };
-    motion::spin(root, t)
+    motion::spin_in(root, t)
 }
