@@ -18,7 +18,8 @@ Status: implemented (P1). A spinning loading indicator: something is in progress
 
 `nsh/base` has no counterpart; this library draws a foundation icon, lucide's `loader-circle`,
 turned by `foundation`'s `motion::spin`: one turn a second, linear, endless, as Tailwind's `animate-spin`, but played as
-an NSH motion that ignores reduced motion (see "States" and "NSH gaps"). It has no behavior.
+an NSH motion that ignores reduced motion (see "States" and "NSH gaps"). It has no behavior. `Button`'s `loading` and a
+loading toast turn their icon with the same `motion::spin`, so what stops a spinner stops them.
 
 ## API
 
@@ -73,6 +74,14 @@ foundation's text color context, and a spinner outside them takes `foreground`, 
   essential to the information. This is an exception to conventions.md's "transitions go to zero under reduced motion":
   it is not a transition. NSH's core starts no keyframe animation (`animate-spin` included) under reduced motion, so the
   spinner turns through an NSH motion played with `play_ignoring_reduce_motion` instead.
+- **Out of sight**: it stops where it is while the app is not visible (`lifecycle()` is `background`: its windows
+  minimized, covered or hidden, a hidden browser tab), and while the app pauses the library's loops
+  (`foundation::motion::set_loops_paused`, Rust); it turns again, from the top, when that ends. Nobody sees a hidden
+  spinner, and an endless animation keeps the display's clock running. [Skeleton](skeleton.md)'s "Pausing" has the
+  whole table; an app that wants spinners still with reduced motion passes
+  `set_loops_paused(|| reduce_motion())`.
+- **`spinner-animate` 0**: it does not turn, for the app or for a `ThemeScope` (a part of the screen the app knows
+  is hidden; a screenshot test).
 - No hover / active / focus / disabled.
 
 ## Pointer and touch
@@ -90,7 +99,18 @@ No difference.
 
 ## Tokens
 
-No component tokens: the edge is the foundation's icon edge (`icon-size-xs/sm/md/lg`, 12 / 14 / 16 / 16), the color
+Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+
+<!-- tokens:spinner -->
+| Token | Type | Derived default | Value |
+|---|---|---|---|
+| `spinner-animate` | number | `1` | 1 |
+<!-- /tokens -->
+
+`spinner-animate` is read by everything that turns with `motion::spin`: `Spinner`, `Button`'s `loading`, a loading
+toast.
+
+No tokens for the look: the edge is the foundation's icon edge (`icon-size-xs/sm/md/lg`, 12 / 14 / 16 / 16), the color
 follows the text (`foreground` outside the library's parts), and the animation is `animate-spin`'s fixed timing (NSH tokens cannot hold a curve). To change size or color
 everywhere, change the `size` or the text color where it sits.
 
@@ -132,5 +152,7 @@ spinner().app_class(Some("size-8 text-primary".into())).accessibility_label("Loa
 ## Decisions
 
 - Keeps spinning under reduced motion (review outcome).
+- Stops while nobody can see it (the app out of sight, or paused by the app): that is not a state it reports, and it
+  resumes by itself.
 - Outside the library's parts it is `foreground`, not the inherited (black) text color, so it shows in the dark
   appearance; a class color goes over it.

@@ -204,6 +204,15 @@ fn the_skeleton_token_table_is_current() {
 }
 
 #[test]
+fn the_spinner_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/spinner.md"),
+        "spinner",
+        &token_table(nsh_longbridge::components::spinner::TOKENS),
+    );
+}
+
+#[test]
 fn the_radio_group_token_table_is_current() {
     check_block(
         &root().join("docs/components/radio-group.md"),

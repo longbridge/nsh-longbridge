@@ -1020,7 +1020,11 @@ fn toast_icon(
 ) -> AnyElement {
     let side = move || t.length(TOAST_ICON_SIZE);
     let icon = icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side);
-    let icon = if spins { motion::spin(icon) } else { icon };
+    let icon = if spins {
+        motion::spin_in(icon, t)
+    } else {
+        icon
+    };
     veiled(icon, behind)
         .flex_shrink_0()
         .app_class(props.icon_class)

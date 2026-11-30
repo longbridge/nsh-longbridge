@@ -72,6 +72,12 @@ Building them:
 - A control's text size is its own token by size, `<component>-font-size-<size>` (a choice control's label:
   `<component>-label-font-size-<size>`), `font-size-<size>` by default: a theme sets a button's text without
   changing a field's.
+- An endless loop (a skeleton's pulse, a spinner's turn, an indeterminate bar's segment) runs only while something
+  can show it: it stops while `foundation`'s `motion::loops_paused()` holds, which is while the app is out of sight
+  (`lifecycle()` is `background`: every window minimized, covered or hidden, a hidden browser tab) or while the app
+  says so with `motion::set_loops_paused(..)` (what only it knows: one hidden window of several, a pane behind
+  another, a power-saving mode). Each loop also has a number token, `<component>-animate` (0 stops it), so a
+  `ThemeScope` stills the loops of one part of a screen. A stopped loop costs no frames and no timers.
 - Fields (`Input`, `Textarea`, `Select`'s trigger, `Combobox`, `DatePicker`'s trigger, and later `NumberInput`) share
   `foundation`'s field look (edge, fill, shadow, focus, invalid, disabled) on the `input-*` tokens, rather than each
   drawing its own.

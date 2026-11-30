@@ -11,7 +11,14 @@ use crate::{
         size::Size,
     },
     theme::{semantic::FOREGROUND, theme},
+    tokens,
 };
+
+tokens! {
+    /// Whether spinners turn (1) or stay still (0): `Spinner`, a loading
+    /// button's and a loading toast's.
+    SPINNER_ANIMATE: Number = "spinner-animate" => |t| t.value(1.0),
+}
 
 /// The props of [`Spinner`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -29,7 +36,9 @@ pub struct SpinnerProps {
 /// second, in the color of the text around it inside this library's parts
 /// (a button, a card, a menu), and `foreground` outside them, where NSH
 /// passes no color (a `class` color on it wins either way). It keeps
-/// turning with reduced motion (its turning is what it says). Screen
+/// turning with reduced motion (its turning is what it says), and stops
+/// while nobody can see it (the app out of sight, or its loops paused with
+/// `motion::set_loops_paused`) or `spinner-animate` is 0. Screen
 /// readers hear a busy progress indicator named "Loading".
 #[component]
 pub fn Spinner(props: SpinnerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
@@ -62,5 +71,5 @@ pub fn Spinner(props: SpinnerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     } else {
         root.text_color(move || t.color(FOREGROUND))
     };
-    motion::spin(root)
+    motion::spin_in(root, t)
 }

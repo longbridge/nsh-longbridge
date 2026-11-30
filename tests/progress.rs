@@ -163,3 +163,24 @@ fn with_reduced_motion_the_indeterminate_bar_is_still() {
         .opacity;
     assert_eq!(opacity, 0.5);
 }
+
+/// While the app is out of sight the indeterminate bar takes its still
+/// look and its timer stops; it moves again when the app shows.
+#[test]
+fn the_indeterminate_bar_is_still_while_the_app_is_out_of_sight() {
+    let mut app = start::<Bars>(true);
+    let (_, segment) = parts(&app, "Connecting");
+    assert_eq!(width_height(&app, segment), (160.0, 8.0));
+    app.set_environment("hidden", |e| {
+        e.lifecycle = nsh_core::platform::Lifecycle::Background;
+    })
+    .unwrap();
+    let (_, segment) = parts(&app, "Connecting");
+    assert_eq!(width_height(&app, segment), (400.0, 8.0));
+    app.set_environment("shown", |e| {
+        e.lifecycle = nsh_core::platform::Lifecycle::Active;
+    })
+    .unwrap();
+    let (_, segment) = parts(&app, "Connecting");
+    assert_eq!(width_height(&app, segment), (160.0, 8.0));
+}

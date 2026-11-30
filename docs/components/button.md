@@ -164,7 +164,8 @@ the tier at rest.
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
-`transition-all`); with reduced motion they take no time. The spinner keeps turning with reduced motion: it says that
+`transition-all`); with reduced motion they take no time. The spinner stops while the app is out of sight or
+pauses the library's loops, and with `spinner-animate` 0 ([Spinner](spinner.md), "States"). It keeps turning with reduced motion: it says that
 something is happening.
 
 ## Pointer and touch
