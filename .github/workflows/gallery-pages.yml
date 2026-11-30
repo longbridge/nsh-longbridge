@@ -28,6 +28,8 @@ concurrency:
 
 env:
   NSH_VERSION: v0.7.2
+  # The cached target directory holds no incremental state.
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   build:
@@ -40,13 +42,29 @@ jobs:
       - name: Install clang and LLVM
         run: sudo apt-get update && sudo apt-get install -y clang llvm libclang-dev
 
-      - uses: dtolnay/rust-toolchain@stable
+      - id: toolchain
+        uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
 
-      - uses: Swatinem/rust-cache@v2
+      # nsh writes the app's Cargo workspace into gallery/.nsh while it builds,
+      # so rust-cache finds no workspace at gallery/ and keeps none of the
+      # compiled dependencies. This caches gallery/target whole (the native
+      # build and the wasm32 web runtime), plus the registry and the nshm
+      # packages, which keep their timestamps and so aren't rebuilt. The key
+      # changes, and the cache is saved again, when the toolchain, nsh or a
+      # lockfile does; between those, only the crates that changed rebuild.
+      - uses: actions/cache@v4
         with:
-          workspaces: gallery -> target
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.nsh/nshms
+            gallery/target
+          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ env.NSH_VERSION }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
+          restore-keys: |
+            gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ env.NSH_VERSION }}-
 
       - name: Install nsh
         run: |
