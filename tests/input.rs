@@ -5,7 +5,7 @@
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    InputApi, ScopeTokens, Size, components::input::font_size_token, input,
+    InputApi, InputTarget, ScopeTokens, Size, components::input::font_size_token, input,
     theme::resolve_number_in, theme_scope,
 };
 use nsh_testing::Headless;
@@ -229,4 +229,94 @@ fn a_scope_input_background_reaches_the_field() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, "label:Inside"), blue);
     assert_ne!(fill(&app, "label:Outside"), blue);
+}
+
+/// A field that drives a list of results the app draws: the combobox
+/// role, whether the list is shown, the list and its highlighted row.
+#[component]
+fn Search() -> impl IntoElement {
+    let open = signal(false);
+    let active = signal(0usize);
+    let list = element_ref();
+    let rows = [element_ref(), element_ref()];
+    view()
+        .child(
+            input()
+                .accessibility_label("Search")
+                .role(AccessibilityRole::Combobox)
+                .expanded(move || Some(open.get()))
+                .accessibility_controls(move || InputTarget::from(open.get().then_some(list)))
+                .accessibility_active_descendant(move || {
+                    InputTarget::from(open.get().then(|| rows[active.get()]))
+                })
+                .on_change(move |value: &String| {
+                    open.set(!value.is_empty());
+                    active.set(value.len().saturating_sub(1).min(1));
+                }),
+        )
+        .child(input().accessibility_label("Plain"))
+        .child(
+            view()
+                .element_ref(&list)
+                .role(AccessibilityRole::Listbox)
+                .label("Results")
+                .accessible(true)
+                .w(px(200.0))
+                .child(
+                    view()
+                        .element_ref(&rows[0])
+                        .role(AccessibilityRole::Option)
+                        .label("One")
+                        .accessible(true)
+                        .h(px(24.0))
+                        .child(text("One")),
+                )
+                .child(
+                    view()
+                        .element_ref(&rows[1])
+                        .role(AccessibilityRole::Option)
+                        .label("Two")
+                        .accessible(true)
+                        .h(px(24.0))
+                        .child(text("Two")),
+                ),
+        )
+}
+
+#[test]
+fn a_field_that_drives_a_list_names_it_and_its_highlighted_row() {
+    let mut app = start::<Search>(true);
+    let screen = app.screen();
+    let state = screen.accessibility_state("role:combobox").unwrap();
+    assert_eq!(state.expanded, Some(false));
+    assert!(state.has_popup);
+    assert_eq!(screen.active_descendant("role:combobox"), Ok(None));
+    assert_eq!(screen.accessibility_controls("role:combobox"), Ok(None));
+    // A plain field says nothing of a list.
+    let plain = screen.accessibility_state("label:Plain").unwrap();
+    assert_eq!(plain.expanded, None);
+    assert!(!plain.has_popup);
+
+    app.type_text("role:combobox", "a").unwrap();
+    let listbox = app.screen().id("role:listbox").unwrap();
+    let one = app.screen().id("role:option[One]").unwrap();
+    let two = app.screen().id("role:option[Two]").unwrap();
+    let screen = app.screen();
+    assert_eq!(
+        screen
+            .accessibility_state("role:combobox")
+            .unwrap()
+            .expanded,
+        Some(true)
+    );
+    assert_eq!(
+        screen.accessibility_controls("role:combobox"),
+        Ok(Some(listbox))
+    );
+    assert_eq!(screen.active_descendant("role:combobox"), Ok(Some(one)));
+    app.type_text("role:combobox", "b").unwrap();
+    assert_eq!(
+        app.screen().active_descendant("role:combobox"),
+        Ok(Some(two))
+    );
 }

@@ -114,7 +114,9 @@ pub use crate::{
             field_error, field_group, field_label, field_legend, field_separator, field_set,
             field_title,
         },
-        input::{AutoComplete, Input, InputApi, InputElement, InputEvent, InputProps, input},
+        input::{
+            AutoComplete, Input, InputApi, InputElement, InputEvent, InputProps, InputTarget, input,
+        },
         input_group::{
             InputGroup, InputGroupAddon, InputGroupAddonElement, InputGroupAddonProps,
             InputGroupAlign, InputGroupButton, InputGroupButtonElement, InputGroupButtonEvent,

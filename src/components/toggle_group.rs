@@ -59,6 +59,12 @@ pub struct ToggleGroupProps {
     /// `FieldSet`'s.
     #[prop(default)]
     pub disabled: Prop<bool>,
+    /// The app's checks reject the value (a required choice left empty):
+    /// the items' edges and focus rings turn destructive, and screen
+    /// readers say the group is invalid. Or'ed with an enclosing
+    /// `Field`'s.
+    #[prop(default)]
+    pub invalid: Prop<bool>,
     /// What screen readers call the set ("Text alignment"), said as they
     /// enter it.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -85,6 +91,7 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     let t = theme();
     let joined_field = field::join(cx.__host(), Kind::Inert, move || props.disabled.get());
     let disabled = computed(move || props.disabled.get() || joined_field.disabled());
+    let invalid = computed(move || props.invalid.get() || joined_field.invalid());
     let own = signal(props.default_value.get_untracked());
     let value = computed(move || props.value.get().unwrap_or_else(|| own.get()));
     let set: Box<dyn Fn(Vec<SharedString>)> = Box::new(move |next: Vec<SharedString>| {
@@ -107,7 +114,11 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
         variant: props.variant,
         size: props.size,
         disabled,
-        look: ItemLook { joined, gap },
+        look: ItemLook {
+            joined,
+            gap,
+            invalid,
+        },
     });
     let label = props.accessibility_label;
     // `nsh/base`'s toolbar takes no name: the root is a group around it
@@ -116,13 +127,17 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     // override.
     view()
         .role(move || {
-            if label.with(Option::is_some) {
+            if label.with(Option::is_some) || invalid.get() {
                 AccessibilityRole::Group
             } else {
                 AccessibilityRole::None
             }
         })
         .optional_label(label)
+        .accessibility_state(move || AccessibilityState {
+            invalid: invalid.get(),
+            ..AccessibilityState::default()
+        })
         .accessibility_described_by_target(move || joined_field.described_by())
         .flex_row()
         .rounded(move || {

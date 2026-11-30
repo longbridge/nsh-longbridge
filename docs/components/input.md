@@ -64,6 +64,10 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `autoFocus` | `auto_focus` | `boolean` | `false` | Passed through; ignored while `disabled` |
 | `selectTextOnFocus` | `select_text_on_focus` | `boolean` | `false` | Passed through |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | The name screen readers say. **Set it even with a visible label**: NSH has no labelledby between elements (G1 under [NSH gaps](#nsh-gaps)) |
+| `role` | `role` | `AccessibilityRole?` | the text field's | What it is for screen readers when it is more than a text field: `"combobox"` for a field that drives a list of results ([A field that drives a list](#a-field-that-drives-a-list)), `"search"` for a search field. Read when the field is made |
+| `expanded` | `expanded` | `boolean?` | — | Whether the list it drives is shown (NSH's `accessibilityState.expanded`, `aria-expanded`); when set, the field is announced as one that opens a popup. It draws nothing |
+| `accessibilityControls` | `accessibility_controls` | `InputTarget` (Rust: an `ElementRef`) | none | The list it drives (`aria-controls`). Rust only for now (G8) |
+| `accessibilityActiveDescendant` | `accessibility_active_descendant` | `InputTarget` (Rust: an `ElementRef`) | none | The highlighted row, which screen readers read as it changes while the field keeps the focus (`aria-activedescendant`). Rust only for now (G8) |
 | `class` | `class` | `string` | — | The root's (the field's) Tailwind classes, merged last, over the component's |
 | `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor` |
 
@@ -96,6 +100,29 @@ it, so it takes a signal (`htmlFor={email()}`): see Label's API.
 | `blur()` | Gives up the focus |
 | `setSelection(start, end)` | The selection in UTF-16 indices, as the host's |
 | `insertText(text)` | Inserts at the caret, as the host's |
+
+### A field that drives a list
+
+A field whose text filters a list the app draws under it (a command palette, a list of suggestions while typing)
+keeps the keyboard focus while the arrow keys move a highlight in the list. For screen readers that is WAI-ARIA's
+combobox, and the field passes its four parts through to the host field, as `nsh/base`'s own `Combobox` and `Command`
+set them:
+
+- `role="combobox"`;
+- `expanded`: whether the list is shown;
+- `accessibilityControls`: the list (a view with the `listbox` role);
+- `accessibilityActiveDescendant`: the highlighted row (a view with the `option` role), or none. It may be rendered
+  after the field (a virtualized list's row).
+
+The list, its rows, the highlight and the keys are the app's: the field draws nothing for them. An app that only
+needs a list of choices uses [Combobox](combobox.md) or [Select](select.md), which do all of it.
+
+`InputTarget` is an element, or none: in Rust an `ElementRef` (`Some(row).into()`, `InputTarget::NONE`). TSX cannot
+pass one yet (its type there is `null`, and a ref logs a prop error): G8.
+
+The names are NSH's, as its elements and `nsh/base`'s components have them: `role`, the state word `expanded` (a
+component's state is a prop of its own, not an `accessibilityState` object), `accessibilityControls` and
+`accessibilityActiveDescendant`.
 
 ### Inside a `Field`
 
@@ -202,6 +229,9 @@ All from the host element; this library adds only the `invalid` state and the `d
 - Screen readers: the text field role, the value, `accessibilityLabel`; `invalid` maps on every platform (macOS
   `AXInvalid`, Windows `IsDataValidForForm`, AT-SPI's invalid entry, Android `setContentInvalid`, the web's
   `aria-invalid`, iOS in the value); `disabled` reads as dimmed.
+- A field that drives a list: `role`, `expanded`, `accessibilityControls` and
+  `accessibilityActiveDescendant` are passed through to the host field ([A field that drives a
+  list](#a-field-that-drives-a-list)); without them nothing changes.
 - Name: `accessibilityLabel`, which the app sets even when a visible [Label](label.md) names the field (G1).
 
 ## Tokens
@@ -338,6 +368,12 @@ This library's `Input` and `nsh/base`'s `Input` share a name; an app using both 
 - **G4 The selection takes only a fill.** The selected text's color cannot be set, the selection's alpha differs per
   platform, and iOS tints the selection and the caret with one color. Workaround: `selectionColor` is left unset (the
   platform's); an app that wants its brand color sets it in `style`.
+- **G8 An element a JS ref names cannot be set as the active descendant from Rust.** `accessibilityActiveDescendant`
+  and `accessibilityControls` take an `ElementRef` in Rust, and NSH has no form of them that takes the element a
+  component's prop holds (`ElementTarget`, as `accessibilityDescribedBy` has), so this component, written in Rust,
+  cannot pass on a ref from TSX. Workaround: the two props are Rust only; a TSX app that needs them uses `nsh/base`'s
+  `Input`, which takes both, with this library's field classes. With such a form in NSH, `InputTarget` takes a
+  `ViewRef` too (an addition).
 
 ## Decisions
 

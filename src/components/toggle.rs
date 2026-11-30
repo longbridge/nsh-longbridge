@@ -24,8 +24,9 @@ use crate::{
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING, RING_OPACITY,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
+            FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING,
+            RING_INVALID, RING_OPACITY,
         },
         theme,
     },
@@ -76,6 +77,11 @@ tokens! {
     TOGGLE_BORDER_FOCUS: Color = "toggle-border-focus" => |t| t.color(RING),
     /// The focus ring.
     TOGGLE_RING: Color = "toggle-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
+    /// The `outline` variant's edge in an invalid `ToggleGroup`, focused
+    /// or not.
+    TOGGLE_BORDER_INVALID: Color = "toggle-border-invalid" => |t| t.color(DESTRUCTIVE),
+    /// The focus ring in an invalid `ToggleGroup`.
+    TOGGLE_RING_INVALID: Color = "toggle-ring-invalid" => |t| t.color(RING_INVALID),
 }
 
 /// A toggle's look.
@@ -150,6 +156,8 @@ pub(crate) struct ItemLook {
     pub joined: Memo<bool>,
     /// The gap between the items.
     pub gap: Memo<Points>,
+    /// The group is invalid: the edge and the ring say so.
+    pub invalid: Memo<bool>,
 }
 
 /// The drawing of a toggle with `props`, alone or as a group's item
@@ -166,6 +174,7 @@ pub(crate) fn draw(
     let disabled = props.disabled;
     let outline = move || variant() == ToggleVariant::Outline;
     let joined = move || item.is_some_and(|i| i.joined.get());
+    let invalid = move || item.is_some_and(|i| i.invalid.get());
     let height = move || t.length(height_token(size()));
     let font_size = move || t.length(font_size_token(size()));
     provide_icon_size(size);
@@ -294,7 +303,13 @@ pub(crate) fn draw(
         .border_e(border)
         // The start edge of a joined item is its class's.
         .style_when(move || !joined(), move |s| s.border_s(border))
-        .border_color(move || t.color(TOGGLE_OUTLINE_BORDER))
+        .border_color(move || {
+            if invalid() {
+                t.color(TOGGLE_BORDER_INVALID)
+            } else {
+                t.color(TOGGLE_OUTLINE_BORDER)
+            }
+        })
         .bg(rest_fill)
         .text_color(rest_foreground)
         .text_size(font_size)
@@ -320,14 +335,23 @@ pub(crate) fn draw(
             )
         })
         .focus_visible(move |s| {
-            let s = focus_ring(s, t, move || t.color(TOGGLE_RING), None);
+            let ring = move || {
+                if invalid() {
+                    t.color(TOGGLE_RING_INVALID)
+                } else {
+                    t.color(TOGGLE_RING)
+                }
+            };
+            let s = focus_ring(s, t, ring, None);
             // The edge, where there is one; raised over its neighbors so
             // the ring is not covered.
             s.border_color(move || {
-                if outline() {
-                    t.color(TOGGLE_BORDER_FOCUS)
-                } else {
+                if !outline() {
                     AdaptiveColor::TRANSPARENT
+                } else if invalid() {
+                    t.color(TOGGLE_BORDER_INVALID)
+                } else {
+                    t.color(TOGGLE_BORDER_FOCUS)
                 }
             })
             .z_index(10)

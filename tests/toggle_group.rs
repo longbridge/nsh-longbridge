@@ -372,3 +372,46 @@ fn items_take_the_groups_size_and_hold_a_square() {
     assert_eq!(size(&touch, "role:button[Small a]").1, 36.0);
     assert_eq!(size(&touch, "role:button[Joined a]").1, 40.0);
 }
+
+/// An invalid outline group (named, and one without a name) beside a
+/// valid one.
+#[component]
+fn Invalid() -> impl IntoElement {
+    let group = |name: &'static str, invalid: bool| {
+        toggle_group()
+            .variant(ToggleVariant::Outline)
+            .invalid(invalid)
+            .accessibility_label(name)
+            .child(
+                toggle_group_item()
+                    .value("a")
+                    .accessibility_label(format!("{name} A"))
+                    .child(text("A")),
+            )
+    };
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(20.0))
+        .child(group("Required", true))
+        .child(group("Optional", false))
+}
+
+#[test]
+fn an_invalid_group_says_so() {
+    let app = start::<Invalid>(true);
+    let screen = app.screen();
+    assert!(
+        screen
+            .accessibility_state("role:group[Required]")
+            .unwrap()
+            .invalid
+    );
+    assert!(
+        !screen
+            .accessibility_state("role:group[Optional]")
+            .unwrap()
+            .invalid
+    );
+}
