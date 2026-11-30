@@ -119,8 +119,8 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **Dismissal**: Escape and back go to the topmost layer; a popup closes on a press outside, a modal on its overlay
   (never an `AlertDialog`). Every request is reported once as `onOpenChange({ open, reason })` with `nsh/base`'s
   reasons, before the state changes; a controlled layer waits for the app's `open`.
-- **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` around a
-  `Dialog`, `Popover` or trigger reaches its layer.
+- **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` (or a scope a
+  component provides, `provide_theme_scope`) around a `Dialog`, `Popover` or trigger reaches its layer.
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
 - **Surfaces**: modal panels take `radius-lg` and shadow tier 4; popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
