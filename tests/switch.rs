@@ -277,31 +277,6 @@ fn a_switch_in_a_table_cell_is_centered_on_the_row() {
     assert_eq!(start_pad, end_pad, "end padding kept");
 }
 
-/// A switch outside and inside a scope that gives its label its own text
-/// size.
-#[component]
-fn Typed() -> impl IntoElement {
-    view().child(switch().child("Plain")).child(
-        theme_scope()
-            .tokens(ScopeTokens::new().set("switch-label-font-size-md", "18px"))
-            .child(switch().child("Large")),
-    )
-}
-
-#[test]
-fn a_scope_gives_the_label_its_own_text_size() {
-    let app = start::<Typed>(true);
-    let font = |label: &str| {
-        app.screen()
-            .span_style(&format!("text:{label}"))
-            .unwrap()
-            .font_size
-            .0
-    };
-    assert_eq!(font("Plain"), 14.0);
-    assert_eq!(font("Large"), 18.0);
-}
-
 /// The thumb of the switch `selector` names.
 fn thumb(app: &Headless, selector: &str) -> NodeId {
     children(app, track(app, selector))[0]

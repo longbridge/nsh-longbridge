@@ -198,31 +198,6 @@ fn the_outline_variant_has_an_edge_and_a_shadow() {
     assert_eq!(shadows, 1, "{style:?}");
 }
 
-/// A toggle outside and inside a scope that gives toggles their own text
-/// size.
-#[component]
-fn Typed() -> impl IntoElement {
-    view().items_start().child(toggle().child("Plain")).child(
-        theme_scope()
-            .tokens(ScopeTokens::new().set("toggle-font-size-md", "18px"))
-            .child(toggle().child("Large")),
-    )
-}
-
-#[test]
-fn a_scope_gives_toggles_their_own_text_size() {
-    let app = start::<Typed>(true);
-    let font = |label: &str| {
-        app.screen()
-            .span_style(&format!("text:{label}"))
-            .unwrap()
-            .font_size
-            .0
-    };
-    assert_eq!(font("Plain"), 14.0);
-    assert_eq!(font("Large"), 18.0);
-}
-
 /// An icon alone in a toggle of each variant, at `md` and `lg`. The
 /// headless engine does not measure a view inside a text (the label holding
 /// the icon), so the label is given the icon's width (16).

@@ -215,7 +215,7 @@ No variants.
 
 - Height, text and padding are Input's tokens, so an Input, a Select and a Combobox of one `size` line up.
 - **The buttons** are squares of the field's height − 8, inset 4 from the field's end and centered (`md`: 24). Their
-  corners are concentric with the field's: `input-radius-<size> − 4` (4 at `md`), clamped at 0. Hover fill
+  corners are concentric with the field's: `input-radius − 4` (4 at `md`), clamped at 0. Hover fill
   `button-ghost-hover` (the ghost button's), the icon `combobox-icon-foreground` (`muted-foreground`); pressed: no
   fill. The input's end padding is 0 when a button follows (the button's inset is the gap).
 - **Width**: as wide as its parent (`w-full min-w-0`, Input's), the app sets one with `class`: NSH's input has no

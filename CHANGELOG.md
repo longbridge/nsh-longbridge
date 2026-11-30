@@ -47,3 +47,25 @@ Migration:
 - `Button` (and `AlertDialogAction`): `selected`, `expanded`, `role`, `hitSlop`; with `AlertDialogCancel` and
   `DialogClose`, `onFocus` and `onBlur`.
 - `DropdownMenuItem`: `role`.
+
+### Removed before any release
+
+These were added in this unreleased cycle and never shipped (the library has had no release yet), so taking them
+out breaks no released API. They served one app's look rather than a general need; a theme, `class` / `style` or a
+`ThemeScope` covers the same ground.
+
+- Tokens: `button-font-size-<size>`, `toggle-font-size-<size>`, `tabs-trigger-font-size-<size>`,
+  `checkbox-label-font-size-<size>`, `switch-label-font-size-<size>`, `radio-group-item-label-font-size-<size>`;
+  `button-<variant>-shadow` and `button-<variant>-shadow-hover` (`button-outline-shadow` stays); `button-press-scale`,
+  `toggle-press-scale`, `checkbox-press-scale`, `radio-group-item-press-scale`. Controls read `font-size-<size>`
+  again and sink by the fixed 0.97 / 0.9.
+- Tokens: `input-radius-xs` / `-sm` / `-md` / `-lg` and `textarea-radius`. Every field's corners are `input-radius`
+  again. `Input` and `Textarea` keep `variant="unstyled"`.
+- `DropdownMenu`: `indicatorPlacement` and the `MenuIndicatorPlacement` type; `contentStartingClass`,
+  `contentStartingStyle`, `contentEndingClass`, `contentEndingStyle`. `Popover`: `startingClass`, `startingStyle`,
+  `endingClass`, `endingStyle`. `DropdownMenuSub` keeps `contentClass` / `contentStyle`; checkbox and radio items
+  keep `icon`.
+- `Toaster`: `renderContent` and the `ToastEntry` type. `ToastOptions`: `pressAction`, `data`. `ToastButton`:
+  `shortcut`. The Rust builder's `.press_action(..)`, `.data(..)`, `.action_shortcut(..)`, `.cancel_shortcut(..)` and
+  `toaster().render_content(..)`. Tokens `toast-hover`, `toast-shortcut-opacity`. `DialogContent` keeps `placement`
+  (`"center"`, `"top"`, `"fullScreen"`).

@@ -67,23 +67,6 @@ pub struct PopoverProps {
     /// (`{ width: 320 }`).
     #[prop(default)]
     pub style: Prop<Style>,
-    /// Tailwind classes the popup has in its first frame, in place of the
-    /// library's entrance (faded, at 95 %, 8 points toward the trigger):
-    /// the popup moves from them to its look over `duration`. An empty
-    /// string: no entrance.
-    pub starting_class: Prop<Option<SharedString>>,
-    /// Tailwind classes the popup goes to as it closes, in place of the
-    /// library's exit (faded, at 95 %). An empty string: no exit.
-    pub ending_class: Prop<Option<SharedString>>,
-    /// The inline style the popup has in its first frame, with
-    /// `startingClass` (the library's entrance when that is left out): the
-    /// popup moves from them to its look over `duration`.
-    #[prop(default)]
-    pub starting_style: Prop<Style>,
-    /// The inline style the popup goes to as it closes, with `endingClass`
-    /// (the library's exit when that is left out).
-    #[prop(default)]
-    pub ending_style: Prop<Style>,
     /// The content, made on each opening.
     #[prop(lazy)]
     pub children: Prop<Children>,
@@ -155,7 +138,7 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
         move || change(!untracked(is_open), OpenChangeReason::TriggerPress),
         is_open,
     );
-    let mut root = base_popover()
+    base_popover()
         .trigger(props.trigger.place(|trigger| trigger))
         .open(move || Some(is_open()))
         .placement(props.placement)
@@ -168,10 +151,8 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
             let s = popup::transitions(s, t);
             s.style_with(move |s| popup::origin(s, side.get()))
         })
-        .popup_starting_class(move || {
-            popup::starting_class_or(props.starting_class.get(), side.get(), animate())
-        })
-        .popup_ending_class(move || popup::ending_class_or(props.ending_class.get(), animate()))
+        .popup_starting_class(move || popup::starting_class(side.get(), animate()))
+        .popup_ending_class(move || popup::ending_class(animate()))
         .on_open_change(move |e: &BaseEvent| {
             if let BaseEvent::OpenChange(open, reason) = e {
                 change(*open, *reason);
@@ -189,9 +170,7 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
                 cx.emit(PopoverEvent::Position(*placement, *bounds, *available));
             }
         })
-        .child(dynamic(panel));
-    popup::set_popup_motion_styles(&mut root, props.starting_style, props.ending_style, animate);
-    root
+        .child(dynamic(panel))
 }
 
 /// The popover's `class` and `style`, for its panel.

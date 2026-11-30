@@ -231,10 +231,7 @@ pub fn InputGroup(props: InputGroupProps, _cx: Scope<NoEvent>) -> impl IntoEleme
                 1.0
             }
         });
-    let el = crate::foundation::field::field_corners(field_rest(el, t, invalid), t, move || {
-        group.size()
-    })
-    .style_when(focused, move |s| field_focus(s, t, invalid));
+    let el = field_rest(el, t, invalid).style_when(focused, move |s| field_focus(s, t, invalid));
     motion::transition_all(el, t).child(props.children)
 }
 
@@ -399,7 +396,7 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
                 t.length(SPACING) * size.get().pick(1.5, 1.5, 2.0, 2.0)
             }
         })
-        .rounded(move || field_button_radius(t, size.get()))
+        .rounded(move || field_button_radius(t))
         .border(move || {
             if variant.get() == ButtonVariant::Outline {
                 t.length(BORDER_WIDTH)
