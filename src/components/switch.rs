@@ -208,6 +208,12 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
             }
         })
         .translate_x(move || DefiniteLength::from(travel()))
+        // Unstretched, the scale is still there: a transform transitions
+        // only between lists of the same steps, so a stretch that comes or
+        // goes in the same change as the travel (a release that toggles,
+        // a tap that presses and toggles at once) would make the thumb jump
+        // rather than slide.
+        .scale_x(1.0)
         .origin_left()
         .style_when(from_right, |s| s.origin_right())
         .group_active_named(GROUP, move |s| {
