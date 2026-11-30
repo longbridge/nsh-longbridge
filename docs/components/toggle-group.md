@@ -82,7 +82,7 @@ the gap or the joined look, and the items' look (Toggle's).
 | `spacing` | `spacing` | `number` | `0` | The gap between items in `spacing` units (`2` is 8); `0` joins them into one shape |
 | `disabled` | `disabled` | `boolean` | `false` | Every item disabled; or'ed with an enclosing `Field`'s or `FieldSet`'s |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the set ("Text alignment") |
-| `semantics` | `semantics` | `"toolbar"` \| `"radio"` (`ToggleGroupSemantics`) | `"toolbar"` | What it is for screen readers and the keyboard. `radio`, for a group without `multiple` that always has one value (a filter, a view mode): a radio group and its radios; see Accessibility. Read when made |
+| `role` | `role` | `AccessibilityRole \| null` | `null` (a `group` when named) | The root's role. `"radiogroup"`, for a group without `multiple` that always has one value (a filter, a view mode): a radio group and its items radios; see Accessibility. Ignored with `multiple`. Another role is the root's, as on a view. Read when made |
 | `children` | `.child(..)` | `ToggleGroupItem`s | — | The items, direct children for the joined look |
 | `class` / `style` | `class` / `style` | | | The root (the group around the row), merged last |
 
@@ -149,13 +149,13 @@ items are `button`s with their pressed state; the arrow keys move between them w
 press. A single group's items stay toggle buttons by default, not radios, which screen readers announce as pressed
 or not (Decisions 2). An app whose set is a form's choice uses `RadioGroup`, which has the radio roles.
 
-With `semantics="radio"` a single group is drawn the same on `nsh/base`'s `RadioGroup` and `Radio`: the row is a
+With `role="radiogroup"` a single group is drawn the same on `nsh/base`'s `RadioGroup` and `Radio`: the row is a
 `radiogroup` named by `accessibilityLabel`, each item a `radio` whose checked state is whether it is the value
 ("selected, 2 of 3" rather than "pressed"). The keyboard is the radio group's: one Tab stop at the chosen item, the
 arrows move to the next item and choose it, Space chooses the focused one. A chosen item cannot be released, so
-`onChange` never reports `[]`; the group shows no value only until the first choice. With `multiple` the prop is
-ignored (a set of several values is no radio group) and a debug build warns. Use it for a row that filters or sets
-what the page shows and always has one value; a row of independent or releasable options keeps `toolbar`. Inside a
+`onChange` never reports `[]`; the group shows no value only until the first choice. With `multiple` `role="radiogroup"`
+is ignored (a set of several values is no radio group) and a debug build warns. Use it for a row that filters or sets
+what the page shows and always has one value; a row of independent or releasable options keeps the toolbar. Inside a
 [Field](field.md) the group joins it: `disabled`, and its description read with the group (on the root, as the
 toolbar takes none: NSH gaps 5).
 
@@ -265,9 +265,11 @@ Settled in the P3 review:
    generate, and one name with `Combobox`. A single group's app writes `[x]` and reads `value[0]`.
 2. **Items stay toggle buttons for screen readers** (`nsh/base`'s), not radios, even in a single group: the row is a
    set of options applied at once, and a form's choice has `RadioGroup`, which has the radio roles. A single group
-   that is a choice all the same (a segmented filter over a list) asks for the radio roles with `semantics="radio"`:
+   that is a choice all the same (a segmented filter over a list) asks for the radio roles with `role="radiogroup"`:
    the roles differ in behavior too (a radio cannot be released, the arrows choose), so it is the app's to say, not
-   something the group infers from `multiple`.
+   something the group infers from `multiple`. It is NSH's `role` prop (`AccessibilityRole | null`), not an enum of
+   the library's (api-design.md R2): the items' role follows from the group's (`radio` in a radio group, `button`
+   otherwise), and `multiple` keeps the toolbar, as a set of several values is no radio group.
 3. **The gallery's Segmented becomes a `ToggleGroup`** (`variant="outline"`, `size="sm"`, joined): no "segmented"
    variant is added: the outline joined row already reads as a segmented control, and a second look would need its
    own tokens.

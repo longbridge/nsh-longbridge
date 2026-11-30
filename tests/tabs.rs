@@ -17,7 +17,7 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    ScopeTokens, Size, TabsSemantics, TabsVariant,
+    ScopeTokens, Size, TabsVariant,
     components::tabs::{
         TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
         TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
@@ -472,13 +472,13 @@ fn Filter() -> impl IntoElement {
         .items_start()
         .child(
             tabs()
-                .semantics(TabsSemantics::Radio)
                 .default_value(Some(SharedString::from("all")))
                 .on_change(move |value: &SharedString| {
                     changes.update(|c| c.push(value.to_string()))
                 })
                 .child(
                     tabs_list()
+                        .role(Some(AccessibilityRole::Radiogroup))
                         .accessibility_label("Status")
                         .child(tabs_trigger().value("all").child("All"))
                         .child(tabs_trigger().value("open").child("Open"))
@@ -494,7 +494,7 @@ fn Filter() -> impl IntoElement {
 }
 
 #[test]
-fn radio_semantics_make_the_list_a_radio_group() {
+fn the_radiogroup_role_makes_the_list_a_radio_group() {
     let mut app = start::<Filter>(true);
     let checked = |app: &Headless, name: &str| {
         app.screen()

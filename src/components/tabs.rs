@@ -108,20 +108,6 @@ pub enum TabsVariant {
 
 nsh_core::static_reactive!(TabsVariant: TabsVariant);
 
-/// What a [`Tabs`]' list is for screen readers and the keyboard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
-pub enum TabsSemantics {
-    /// A tab list, its triggers tabs and its panels tab panels.
-    #[default]
-    Tabs,
-    /// A radio group, its triggers radios (the selected one checked): a
-    /// list that filters or sets what is on the page rather than switching
-    /// between panels.
-    Radio,
-}
-
-nsh_core::static_reactive!(TabsSemantics: TabsSemantics);
-
 /// What a `Tabs` gives the lists, triggers and panels inside it.
 #[derive(Clone, Copy)]
 struct TabsContext {
@@ -130,8 +116,9 @@ struct TabsContext {
     /// The root's own value, while uncontrolled.
     own: Signal<Option<SharedString>>,
     orientation: Axis,
-    /// The list is a radio group.
-    radio: bool,
+    /// A list is a radio group (`role="radiogroup"`): the panels are no
+    /// tab panels.
+    radio: Signal<bool>,
     cx: Scope<TabsEvent>,
 }
 
@@ -151,6 +138,8 @@ impl TabsContext {
 struct ListContext {
     variant: Prop<TabsVariant>,
     size: Prop<Size>,
+    /// The list is a radio group: its triggers are radios.
+    radio: bool,
     /// The selected trigger, which the list's indicator follows.
     active: Signal<Option<ActiveTab>>,
 }
@@ -185,11 +174,6 @@ pub struct TabsProps {
     /// made.
     #[prop(default = Axis::Horizontal)]
     pub orientation: Prop<Axis>,
-    /// What the list is for screen readers and the keyboard: `tabs`, or
-    /// `radio` (a radio group and its radios) for a list that filters or
-    /// sets what is on the page. Read when made.
-    #[prop(default)]
-    pub semantics: Prop<TabsSemantics>,
     /// The `TabsList` and the `TabsContent` panels, and anything around
     /// them.
     pub children: Prop<Children>,
@@ -218,7 +202,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         value,
         own,
         orientation,
-        radio: props.semantics.get_untracked() == TabsSemantics::Radio,
+        radio: signal(false),
         cx,
     });
     view()
@@ -241,6 +225,13 @@ pub struct TabsListProps {
     pub size: Prop<Size>,
     /// What screen readers call the list ("Sections").
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The list's role for screen readers, left out a tab list.
+    /// `"radiogroup"` makes it a radio group and its triggers radios (the
+    /// selected one checked; the arrows select), for a list that filters
+    /// or sets what is on the page rather than switching panels; the
+    /// `TabsContent` panels are then no tab panels. Other roles are not
+    /// taken. Read when made.
+    pub role: Prop<Option<AccessibilityRole>>,
     /// The `TabsTrigger`s, or views around them.
     pub children: Prop<Children>,
 }
@@ -255,9 +246,15 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let orientation = tabs.map_or(Axis::Horizontal, |c| c.orientation);
     let horizontal = orientation == Axis::Horizontal;
     let active = signal_with(None, SignalEquals::Never);
+    let role = props.role.get_untracked();
+    let radio = role == Some(AccessibilityRole::Radiogroup);
+    if radio && let Some(c) = tabs {
+        c.radio.set(true);
+    }
     provide_context(ListContext {
         variant: props.variant,
         size: props.size,
+        radio,
         active,
     });
     let line = move || props.variant.get() == TabsVariant::Line;
@@ -308,9 +305,13 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .into_element()
         }};
     }
-    if tabs.is_some_and(|c| c.radio) {
+    if radio {
         look!(base_radio_group().accessibility_label(props.accessibility_label))
     } else {
+        if role.is_some_and(|r| r != AccessibilityRole::Tablist) {
+            #[cfg(debug_assertions)]
+            log::warn!("a `TabsList` is a tab list or a radio group: its `role` is ignored");
+        }
         look!(
             base_tabs()
                 .orientation(Some(orientation))
@@ -594,7 +595,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, _cx: Scope<NoEvent>) -> impl IntoEle
             .into_element()
         }};
     }
-    if tabs.is_some_and(|c| c.radio) {
+    if list.is_some_and(|l| l.radio) {
         // One of a set for screen readers: `nsh/base`'s radio, which asks
         // to be checked on a press and when an arrow reaches it.
         look!(
@@ -642,12 +643,14 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
         tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())))
     });
     // Beside a radio group it is no tab's panel.
-    let radio = tabs.is_some_and(|c| c.radio);
+    let radio = move || tabs.is_some_and(|c| c.radio.get());
     view()
-        .role(if radio {
-            AccessibilityRole::None
-        } else {
-            AccessibilityRole::TabPanel
+        .role(move || {
+            if radio() {
+                AccessibilityRole::None
+            } else {
+                AccessibilityRole::TabPanel
+            }
         })
         .optional_label(props.accessibility_label)
         .flex_1()

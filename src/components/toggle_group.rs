@@ -20,22 +20,6 @@ use crate::{
     theme::{seeds::SPACING, theme},
 };
 
-/// What a [`ToggleGroup`] is for screen readers and the keyboard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
-pub enum ToggleGroupSemantics {
-    /// A toolbar of toggle buttons: the arrows move between them without
-    /// pressing, and a pressed item can be released.
-    #[default]
-    Toolbar,
-    /// A radio group (a group without `multiple`): its items are radios,
-    /// the chosen one checked; the arrows move and choose, and a chosen
-    /// item cannot be released. For a filter or a setting that always has
-    /// one value.
-    Radio,
-}
-
-nsh_core::static_reactive!(ToggleGroupSemantics: ToggleGroupSemantics);
-
 /// What an item finds of its group.
 #[derive(Clone, Copy)]
 struct GroupContext {
@@ -80,11 +64,14 @@ pub struct ToggleGroupProps {
     /// What screen readers call the set ("Text alignment"), said as they
     /// enter it.
     pub accessibility_label: Prop<Option<SharedString>>,
-    /// What it is for screen readers and the keyboard: `toolbar` (toggle
-    /// buttons), or `radio` for a group without `multiple` that always has
-    /// one value (a radio group and its radios). Read when it is made.
-    #[prop(default)]
-    pub semantics: Prop<ToggleGroupSemantics>,
+    /// The group's role for screen readers, left out a `group` (when
+    /// named) around a toolbar of toggle buttons. `"radiogroup"`, for a
+    /// group without `multiple` that always has one value (a filter, a
+    /// view mode), makes it a radio group and its items radios: the chosen
+    /// one checked, the arrows move and choose, a chosen item cannot be
+    /// released. Ignored with `multiple`. Another role goes to the root as
+    /// on a view. Read when it is made.
+    pub role: Prop<Option<AccessibilityRole>>,
     /// The items.
     pub children: Prop<Children>,
 }
@@ -124,10 +111,12 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     let gap = computed(move || t.length(SPACING) * props.spacing.get().max(0.0));
     let outline = move || props.variant.get() == ToggleVariant::Outline;
     let multiple = props.multiple.get_untracked();
-    let radio = props.semantics.get_untracked() == ToggleGroupSemantics::Radio;
+    let radio = props.role.get_untracked() == Some(AccessibilityRole::Radiogroup);
     if radio && multiple {
         #[cfg(debug_assertions)]
-        log::warn!("a `ToggleGroup` with `multiple` is no radio group: `semantics` is ignored");
+        log::warn!(
+            "a `ToggleGroup` with `multiple` is no radio group: `role=\"radiogroup\"` is ignored"
+        );
     }
     let radio = radio && !multiple;
     provide_context(GroupContext {
@@ -148,7 +137,16 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
     view()
         // A radio group takes its name itself.
         .role(move || {
-            if !radio && label.with(Option::is_some) {
+            if radio {
+                AccessibilityRole::None
+            } else if let Some(role) = props
+                .role
+                .get()
+                // Asked for with `multiple`: ignored.
+                .filter(|r| *r != AccessibilityRole::Radiogroup)
+            {
+                role
+            } else if label.with(Option::is_some) {
                 AccessibilityRole::Group
             } else {
                 AccessibilityRole::None

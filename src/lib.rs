@@ -171,9 +171,8 @@ pub use crate::{
         },
         tabs::{
             Tabs, TabsContent, TabsContentElement, TabsContentProps, TabsElement, TabsEvent,
-            TabsList, TabsListElement, TabsListProps, TabsProps, TabsSemantics, TabsTrigger,
-            TabsTriggerElement, TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list,
-            tabs_trigger,
+            TabsList, TabsListElement, TabsListProps, TabsProps, TabsTrigger, TabsTriggerElement,
+            TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list, tabs_trigger,
         },
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
@@ -186,8 +185,8 @@ pub use crate::{
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{
             ToggleGroup, ToggleGroupElement, ToggleGroupEvent, ToggleGroupItem,
-            ToggleGroupItemElement, ToggleGroupItemProps, ToggleGroupProps, ToggleGroupSemantics,
-            toggle_group, toggle_group_item,
+            ToggleGroupItemElement, ToggleGroupItemProps, ToggleGroupProps, toggle_group,
+            toggle_group_item,
         },
         tooltip::{Tooltip, TooltipElement, TooltipEvent, TooltipProps, tooltip},
     },

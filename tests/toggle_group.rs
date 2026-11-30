@@ -16,8 +16,7 @@ use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    Size, ToggleGroupSemantics, ToggleVariant, components::toggle::TOGGLE_PRESSED, toggle_group,
-    toggle_group_item,
+    Size, ToggleVariant, components::toggle::TOGGLE_PRESSED, toggle_group, toggle_group_item,
 };
 use nsh_testing::Headless;
 
@@ -205,7 +204,7 @@ fn Modes() -> impl IntoElement {
         .items_start()
         .child(
             toggle_group()
-                .semantics(ToggleGroupSemantics::Radio)
+                .role(Some(AccessibilityRole::Radiogroup))
                 .accessibility_label("View")
                 .default_value(vec![SharedString::from("list")])
                 .on_change(move |value: &Vec<SharedString>| {
@@ -218,7 +217,7 @@ fn Modes() -> impl IntoElement {
         .child(
             toggle_group()
                 .multiple(true)
-                .semantics(ToggleGroupSemantics::Radio)
+                .role(Some(AccessibilityRole::Radiogroup))
                 .accessibility_label("Marks")
                 .child(toggle_group_item().value("bold").child("Bold")),
         )
@@ -226,7 +225,7 @@ fn Modes() -> impl IntoElement {
 }
 
 #[test]
-fn radio_semantics_make_a_single_group_a_radio_group() {
+fn the_radiogroup_role_makes_a_single_group_a_radio_group() {
     let mut app = start::<Modes>(true);
     let checked = |app: &Headless, name: &str| {
         app.screen()
@@ -263,7 +262,7 @@ fn the_arrows_choose_in_a_radio_group() {
 }
 
 #[test]
-fn a_multiple_group_ignores_radio_semantics() {
+fn a_multiple_group_ignores_the_radiogroup_role() {
     let app = start::<Modes>(true);
     let screen = app.screen();
     assert!(screen.matches("role:group[Marks]").unwrap());
