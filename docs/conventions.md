@@ -118,7 +118,7 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 
 - **Two kinds of layers.** A modal layer (`Dialog`, `AlertDialog`, later `Sheet`, `Drawer`) is `nsh/base`'s
   `Dialog` with the library's own motion and closing: it dims and blocks the page, traps the focus and gives it back.
-  A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, later `ContextMenu`) is the
+  A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, `ContextMenu`) is the
   `nsh/base` component's overlay: it does not trap the focus, and on the desktops a press outside closes it and goes
   on.
 - **The trigger is a `trigger` slot** of the component, not a `…Trigger` part (an NSH child component cannot fill
@@ -133,7 +133,7 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
 - **Surfaces**: modal panels take `radius-lg` and shadow tier 4; popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
-  (`DropdownMenu`, `Select`, `Combobox`, later `ContextMenu`, `Command`) share `foundation::menu` and the `menu-*`
+  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, later `Command`) share `foundation::menu` and the `menu-*`
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.

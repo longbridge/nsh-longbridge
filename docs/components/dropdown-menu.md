@@ -4,8 +4,8 @@ Status: implemented (P2). A menu of commands and settings that a trigger (usuall
 checkbox and radio items, labels, separators, shortcuts, submenus and destructive items.
 
 This spec also owns the **menu look** (`foundation::menu`, the `menu-*` tokens under [Tokens](#tokens)): the popup
-list's surface and its rows, which [Select](select.md)'s list shares now and the later ContextMenu, Combobox and
-Command will share, as `foundation::field` is shared by every field. A change to the menu look is made here and
+list's surface and its rows, which [ContextMenu](context-menu.md) and [Select](select.md)'s and Combobox's lists
+share and the later Command will share, as `foundation::field` is shared by every field. A change to the menu look is made here and
 applies to all of them.
 
 ## Usage
@@ -21,7 +21,7 @@ applies to all of them.
 |---|---|
 | Choosing a value a form submits, shown in the trigger | [Select](select.md) (its trigger shows the value; the menu's does not) |
 | Searching many commands | Command (later) or Combobox (P3) |
-| A menu opened by the secondary button or a held finger | ContextMenu (later; `nsh/base`'s `ContextMenu` with this look) |
+| A menu opened by the secondary button or a held finger | [ContextMenu](context-menu.md), with these items |
 | Content that is not a list of commands (a form, a preview) | Popover (P2) |
 | The system's own menu (native look, drawn by the OS) | `nsh/base`'s `MenuButton` (iOS and Android draw the system menu; desktops the platform's context menu) |
 | The app's menu bar | `nsh/desktop`'s menus |
@@ -355,8 +355,8 @@ All of it is `nsh/base`'s:
 
 ## Tokens
 
-The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and read by DropdownMenu and Select (later
-ContextMenu, Combobox and Command); a theme that changes `menu-item-focus` changes them all. The surface's tokens are
+The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and read by DropdownMenu, ContextMenu, Select and
+Combobox (later Command); a theme that changes `menu-item-focus` changes them all. The surface's tokens are
 Popover's (`popover-border`, `popover-radius`, `popover-shadow`, `popover-offset`, `popover-animate`), read directly: a
 theme that changes `popover-radius` changes popovers, menus and Select's list together. Values are those of
 `nsh/base`'s default theme. Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`);
@@ -610,7 +610,7 @@ dropdown_menu()
 4. **Checkable items report `onChange({ checked })`**, as the library's `Checkbox`, rather than `nsh/base`'s bare
    `onSelect`; radio groups report `onChange({ value })`.
 5. **The menu look is shared** (`foundation::menu`, `menu-*`: the rows, separators, shortcuts, the sheet), owned by
-   this spec: Select's list uses it now; Combobox, ContextMenu and Command will. The surface is Popover's
+   this spec: ContextMenu and Select's and Combobox's lists use it; Command will. The surface is Popover's
    (`foundation::popup::surface`, `popover-*`).
 6. **Close reasons are `nsh/base`'s** (`"select"`, `"cancel"`, …); none is added.
 7. **The indicator's place is the menu's choice** (`indicatorPlacement`), not each item's: the marks of a menu line

@@ -10,6 +10,7 @@ import { CardPage } from "./pages/card";
 import { CheckboxPage } from "./pages/checkbox";
 import { ColorsPage } from "./pages/colors";
 import { ComboboxPage } from "./pages/combobox";
+import { ContextMenuPage } from "./pages/context-menu";
 import { CustomizePage } from "./pages/customize";
 import { DataTablePage } from "./pages/data-table";
 import { DatePickerPage } from "./pages/date-picker";
@@ -75,6 +76,7 @@ export const catalog: PageGroup[] = [
       { id: "card", label: "Card", page: CardPage },
       { id: "checkbox", label: "Checkbox", page: CheckboxPage },
       { id: "combobox", label: "Combobox", page: ComboboxPage },
+      { id: "context-menu", label: "Context Menu", page: ContextMenuPage },
       { id: "data-table", label: "Data Table", page: DataTablePage },
       { id: "date-picker", label: "Date Picker", page: DatePickerPage },
       { id: "dialog", label: "Dialog", page: DialogPage },
