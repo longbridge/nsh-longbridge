@@ -50,7 +50,7 @@ jobs:
     # The organization's `public` runners, as the Pages workflow and nsh's
     # own use them. They don't take pull requests from forks, which run on
     # GitHub's hosted runner instead.
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["public", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest # TEMP: check the hosted runner; reverted before merging
     steps:
       - uses: actions/checkout@v6
 
