@@ -79,6 +79,9 @@ Migration:
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
   chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
   one, so an app could not act on the current value chosen again.
+- `Toaster` and `ToasterOutlet`: a modal holding two outlets (one of the library's dialogs with a `ToasterOutlet` in
+  it) no longer panics as it opens or closes. Each outlet took the stack over in turn within the same update, and the
+  stack made for the first was rendered after it was taken down.
 
 ### Removed before any release
 

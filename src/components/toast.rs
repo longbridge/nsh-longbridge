@@ -614,6 +614,27 @@ struct OpenModals {
     next: u64,
 }
 
+/// The modal drawing the stack (`None`: the `Toaster`), settled from
+/// [`OpenModals`] in a task. Several outlets come and go in one update (a
+/// dialog of the library's holding a `ToasterOutlet`): following each of
+/// them at once would make a stack in one place and take it down in the
+/// same update, before it is laid out.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Drawer(Option<u64>);
+
+/// Settles [`Drawer`] once the update that changed [`OpenModals`] is made.
+fn settle_drawer() {
+    Owner::detached().run(|| {
+        drop(spawn(async {
+            if let (Some(modals), Some(drawer)) =
+                (try_global::<OpenModals>(), try_global::<Drawer>())
+            {
+                drawer.set(Drawer(modals.with_untracked(|m| m.open.last().copied())));
+            }
+        }));
+    });
+}
+
 /// Where a modal draws the stack while it is the topmost: put it last in
 /// the modal's children. The library's dialogs place one; a modal of the
 /// app's own places a [`ToasterOutlet`].
@@ -624,13 +645,16 @@ pub(crate) fn modal_outlet() -> impl IntoElement {
         m.next += 1;
         m.open.push(id);
     });
+    settle_drawer();
     cleanup(move || {
         if let Some(modals) = try_global::<OpenModals>() {
             modals.update(|m| m.open.retain(|o| *o != id));
+            settle_drawer();
         }
     });
     let slot = global::<ToasterSlot>();
-    let topmost = move || modals.with(|m| m.open.last() == Some(&id));
+    let drawer = global::<Drawer>();
+    let topmost = move || drawer.get() == Drawer(Some(id));
     let draw = move || slot.with(|s| s.draw.clone());
     when(
         move || topmost() && draw().is_some(),
@@ -864,10 +888,10 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let draw: Rc<dyn Fn() -> AnyElement> =
         Rc::new(move || stack(props, scope, state, focused, paused).into_element());
     slot.update(|s| s.draw = Some(draw.clone()));
-    let modals = global::<OpenModals>();
+    let drawer = global::<Drawer>();
     view()
         .child(when(
-            move || modals.with(|m| m.open.is_empty()),
+            move || drawer.get() == Drawer(None),
             move || vec![draw()],
         ))
         .into_element()
