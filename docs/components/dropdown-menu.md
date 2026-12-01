@@ -302,7 +302,7 @@ is 16 at `md` / `lg` (iOS's and Android's menus use 16–17), 14 at `xs` / `sm`.
 | Exit | To opacity 0 and scale 0.95 (no slide) through `popupEndingClass` / `Style`, then unmounted |
 | Side | The side `onPosition` reports, the requested `placement` until the first report. If that report comes after the first frame (★ NSH gaps 4), the slide is dropped and only fade and zoom stay |
 | Reduced motion | No transition (`nsh/base` skips the state looks) |
-| Sheet | `nsh/base`'s sheet motion; the backdrop fades with it |
+| Sheet | `nsh/base`'s sheet motion alone (a slide; the backdrop fades with it): the sheet's look has no transition, which would drag it behind that motion |
 | Switch | `popover-animate` 0: no state looks, shown and gone in one frame (every popup at once) |
 
 The motion is [Popover](popover.md)'s, shared by every popup; the menu defines none of its own.

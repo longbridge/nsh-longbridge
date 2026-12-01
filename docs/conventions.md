@@ -145,6 +145,8 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
   while it is open shows at the next open.
 - **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration`; modals fade (and
   zoom their panel) over `dialog-duration`; nothing moves with reduced motion; `<component>-animate` 0 turns it off.
+  A bottom sheet moves with `nsh/base`'s motion alone (a slide, the backdrop fading with it): its look carries no
+  transition, which would restart on each frame of that motion and drag the panel behind it.
 - **Touch screens**: a layer keeps its form unless the platform's habit differs and `nsh/base` already does it
   (menus and `Select`'s list become bottom sheets; dialogs stay centered panels; toasts span a narrow window).
 

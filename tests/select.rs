@@ -378,6 +378,24 @@ fn touch_screens_get_a_sheet_of_taller_rows() {
     assert_eq!(size(&touch, &format!("view:{sheet}")).0, 800.0);
 }
 
+#[test]
+fn the_sheet_moves_with_its_own_motion_alone() {
+    // A transition on the sheet would restart on each frame of the motion
+    // that slides it and drag it behind: crawling, then jumping in place.
+    let transition = |desktop| {
+        let mut app = start::<Fruit>(desktop);
+        let styles = watch_styles(&mut app);
+        open(&mut app, "Fruit");
+        app.run_for(Duration::from_millis(600)).unwrap();
+        let popup = popup_of(&app, "role:option[Apple]");
+        let style = styles.lock().unwrap().get(&popup).cloned().unwrap();
+        style.transition.is_some()
+    };
+    assert!(!transition(false), "the sheet has a transition");
+    // The desktop popup keeps its entrance's transitions.
+    assert!(transition(true), "the popup has no transition");
+}
+
 /// An invalid select, and one with the app's rows.
 #[component]
 fn Custom() -> impl IntoElement {

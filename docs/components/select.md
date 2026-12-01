@@ -94,7 +94,8 @@ component cannot read its children's props. So:
   `popupClass` / `popupStyle`, set as a bound prop as DropdownMenu's (its NSH gaps 1, the same accepted limits), so it
   follows the tokens while open; `listStyle` (bound too) gives the list the menu's padding (`menu-padding`;
   `menu-sheet-padding` in the sheet, whose panel has none but the bottom safe area). The sheet is `!is_desktop()`
-  here (`popup::dropdown`), unlike a menu's, which stays a popup on an iPad in a regular width.
+  here (`popup::dropdown`), unlike a menu's, which stays a popup on an iPad in a regular width. The sheet takes the
+  surface without its transitions (`popup::still_surface`): `nsh/base` slides it, and a transition would drag it.
 - **Text styles and scope**: as DropdownMenu's: the popup resets inherited text styles and reads the `ThemeScope`
   around the `Select`.
 - **The search field** (`searchable`): `nsh/base`'s input above the rows, its look a bound `searchStyle` (the app's
