@@ -335,6 +335,72 @@ fn OverDialog() -> impl IntoElement {
         )
 }
 
+/// The library's dialog (which places an outlet of its own) with a
+/// `ToasterOutlet` in it as well, as a wrapper of the app's may place one
+/// in whatever it opens.
+#[component]
+fn TwoOutletsInADialog() -> impl IntoElement {
+    let open = signal(true);
+    view().child(toaster()).child(when(
+        move || open.get(),
+        move || {
+            // Taken down at once as it closes (no exit), as such a wrapper
+            // may do.
+            dialog()
+                .open(Some(true))
+                .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
+                    if let nsh_longbridge::DialogEvent::OpenChange(false, _) = e {
+                        open.set(false);
+                    }
+                })
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Settings"))
+                        .child(button().child("Notify").on_press(|_: &_| {
+                            toast("From the dialog").duration(None).show();
+                        })),
+                )
+                .child(toaster_outlet())
+        },
+    ))
+}
+
+/// A modal with two outlets in it, opened and closed while a toast is
+/// shown, draws the stack once and moves it back to the page, without a
+/// panic: a stack made for the first outlet and taken down for the second
+/// in the same update was rendered after its owner was gone.
+#[test]
+fn a_modal_with_two_outlets_draws_the_stack_without_a_panic() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // The engine catches a component's panic and carries on, so only the
+    // panic hook can see one.
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("after its owner was disposed") {
+            DISPOSED.fetch_add(1, Ordering::SeqCst);
+        }
+        previous(info);
+    }));
+    let mut app = start::<TwoOutletsInADialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("role:button[Notify]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(in_dialog(&app, "From the dialog"));
+    let copies = app
+        .screen()
+        .texts()
+        .iter()
+        .filter(|t| t.trim() == "From the dialog")
+        .count();
+    assert_eq!(copies, 1, "drawn once");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Settings"));
+    assert!(app.shows("From the dialog"), "it moved back to the page");
+    assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
+}
+
 /// Whether the toast `label` is inside the dialog's modal.
 fn in_dialog(app: &Headless, label: &str) -> bool {
     let Ok(modal) = app.screen().id("role:dialog[Settings]") else {

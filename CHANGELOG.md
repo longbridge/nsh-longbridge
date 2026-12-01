@@ -81,6 +81,9 @@ Migration:
   one, so an app could not act on the current value chosen again.
 - `DropdownMenu` and `ContextMenu`: an item whose `onSelect` removes the menu (signing out from an account menu) no
   longer panics as its rows are taken down.
+- `Toaster` and `ToasterOutlet`: a modal holding two outlets (one of the library's dialogs with a `ToasterOutlet` in
+  it) no longer panics as it opens or closes. Each outlet took the stack over in turn within the same update, and the
+  stack made for the first was rendered after it was taken down.
 
 ### Removed before any release
 
