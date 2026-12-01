@@ -58,6 +58,8 @@ Migration:
   stack is (a command palette at the window's top).
 - `ToasterOutlet` (Rust `toaster_outlet()`): placed in a modal of the app's own, the toasts show above it while it is
   open, as they do above the library's dialogs.
+- `Toaster`: `renderIcon` (Rust `render_icon`), the app's icon for each kind of toast, given a `ToastIcon`
+  (`{ kind }`); the loading spinner stays the library's.
 - `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
   `actionTestID`, `cancelTestID`, `closeTestID`; the Rust builder's `.accessibility_label(..)`, `.test_id(..)`,
   `.action_test_id(..)`, `.cancel_test_id(..)`, `.close_test_id(..)`.

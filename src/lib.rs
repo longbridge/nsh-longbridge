@@ -186,8 +186,8 @@ pub use crate::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
         toast::{
-            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastKind, ToastOptions,
-            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterOutlet,
+            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastIcon, ToastKind,
+            ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterOutlet,
             ToasterOutletElement, ToasterOutletProps, ToasterProps, dismiss_toast, toast, toaster,
             toaster_outlet,
         },
