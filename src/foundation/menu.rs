@@ -95,6 +95,10 @@ tokens! {
     MENU_ITEM_DESTRUCTIVE_FOCUS: Color = "menu-item-destructive-focus" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.1), t.color(DESTRUCTIVE).opacity(0.2)),
     /// A row's description: the line under its label.
     MENU_ITEM_DESCRIPTION_FOREGROUND: Color = "menu-item-description-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// A highlighted row's description: the highlight's text color, which
+    /// reads on its fill (`muted-foreground` on `accent` falls short of
+    /// 4.5 : 1 in the default light theme).
+    MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND: Color = "menu-item-description-focus-foreground" => |t| t.color(MENU_ITEM_FOCUS_FOREGROUND),
     /// A row's description text size: Tailwind's `text-xs`, explanatory
     /// text; 14 on touch screens, whose rows take larger text.
     MENU_ITEM_DESCRIPTION_FONT_SIZE: Length = "menu-item-description-font-size" => |t| t.pointer_touch(t.px(12.0), t.px(14.0)),
