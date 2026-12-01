@@ -273,7 +273,7 @@ In classes:
 | Part | This library |
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
-| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; height `menu-item-height-<size>`, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
+| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
 | Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
@@ -678,3 +678,10 @@ dropdown_menu()
    text; the name is shadcn/ui's (`CardDescription`, `DialogDescription`, A3). Content richer than a line of text is
    the app's own element, as the row's child. It is read with the label rather than as an accessibility description:
    a row's name is the text in it (with its shortcut), so a separate description would be read twice.
+10. **A row is as tall as its content, at least the size's height**, as Radix's `DropdownMenu.Item` (shadcn/ui's
+    `min-h`-less `py-1.5`: the row's padding, not a fixed height). A fixed height cut what was taller than a line: a
+    32 avatar, a block of several lines. A block that is the whole row (an account card, a note with a link) is a
+    child of the item with the item's padding taken off by the app, as shadcn/ui's `className="p-0"`, and an
+    `accessibilityLabel` for its name when no string child gives one; it is highlighted, reached with the keyboard
+    and chosen as any row. No `asChild`: the item is the row the menu moves through, and a part made of the app's
+    element would leave the row's focus, roles and keys to it.

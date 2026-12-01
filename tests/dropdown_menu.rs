@@ -1401,3 +1401,89 @@ fn on_touch_screens_a_description_is_14_points() {
         .unwrap();
     assert_eq!(size, 14.0);
 }
+
+/// Rows with content taller than a line: an avatar beside the label, and
+/// a card the app draws, its row's padding taken off by the app's style
+/// (shadcn/ui's `className="p-0"`), named for screen readers and
+/// typeahead by `accessibilityLabel`.
+#[component]
+fn TallRows() -> impl IntoElement {
+    let chosen = signal(SharedString::from("none"));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || format!("chose {}", chosen.get())))
+        .child(
+            dropdown_menu()
+                .trigger(button().child("Open"))
+                .child(
+                    dropdown_menu_item()
+                        .test_id("card-row")
+                        .accessibility_label("Plan and usage")
+                        .on_select(move || chosen.set("card".into()))
+                        .p(px(0.0))
+                        .child(
+                            view()
+                                .test_id("card")
+                                .w_full()
+                                .h(px(64.0))
+                                .child(text("Pro plan"))
+                                .child(text("40% used")),
+                        ),
+                )
+                .child(
+                    dropdown_menu_item()
+                        .test_id("avatar-row")
+                        .child(view().test_id("avatar").w(px(32.0)).h(px(32.0)))
+                        .child("Ada"),
+                )
+                .child(dropdown_menu_item().test_id("plain-row").child("Plain")),
+        )
+}
+
+/// A row grows with content taller than its label's line, keeping a
+/// one-line row's space above and below (4 at `md`) as its padding; a
+/// one-line row stays 28. A row the app takes the padding off holds its
+/// content flush, as tall as it: the keys reach it, light it and choose it
+/// as any row, by the name it is given.
+#[test]
+fn a_row_grows_with_taller_content() {
+    let mut app = start::<TallRows>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::size(&app, "id:plain-row").1, 28.0);
+    let row = common::bounds(&app, "id:avatar-row");
+    let avatar = common::bounds(&app, "id:avatar");
+    assert_eq!(row.size.height.0, 40.0, "32 + 4 above and below");
+    assert_eq!((avatar.origin.y - row.origin.y).0, 4.0);
+
+    let row = common::bounds(&app, "id:card-row");
+    let card = common::bounds(&app, "id:card");
+    assert_eq!(row.size.height.0, 64.0, "as tall as the card");
+    assert_eq!(
+        (card.origin, card.size.width),
+        (row.origin, row.size.width),
+        "flush"
+    );
+    assert_eq!(
+        common::fill(&app, "id:card-row"),
+        light(MENU_ITEM_FOCUS),
+        "the keys open the menu on it, highlighted"
+    );
+    assert!(
+        app.screen()
+            .matches("role:menuitem[Plan and usage]")
+            .unwrap()
+    );
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(common::fill(&app, "id:avatar-row"), light(MENU_ITEM_FOCUS));
+    assert_eq!(common::fill(&app, "id:card-row"), None);
+    app.press_key("ArrowUp").unwrap();
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:chose card").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Ada"), "choosing it closes the menu");
+}
