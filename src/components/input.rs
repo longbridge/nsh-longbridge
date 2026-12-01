@@ -505,7 +505,7 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
         // addons leave, its padding by its place among them.
         Some(g) => el
             .style_when(move || !g.column(), |s| s.flex_1())
-            .h(move || input_group::field_height(t, size()))
+            .h(move || input_group::field_height(t, g))
             .app_class(move || Some(input_group::field_class(t, g)))
             .bg(AdaptiveColor::TRANSPARENT)
             .text_color(move || t.color(INPUT_FOREGROUND)),

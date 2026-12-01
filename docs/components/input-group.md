@@ -13,6 +13,8 @@ Status: implemented (P3). Icons, words, key hints, spinners and buttons around a
 - A field with an action on its edge: Copy, Send, Generate.
 - A field checking itself (a user name's availability): a spinner while it checks, a check mark after.
 - A message box: a `Textarea` with a toolbar under it (attach, a count of characters, Send) or a header over it.
+- A search field inside a frame something else draws (a floating search bar, a panel's header): `variant="unstyled"`
+  keeps the addons and their buttons and leaves the frame to it.
 - Search terms: input group, input addon, prefix, suffix, adornment, leading icon, trailing icon, inline button,
   password toggle, show password, reveal password, search field, clearable input, input with button.
 
@@ -73,6 +75,7 @@ The field is this library's `Input` or `Textarea`, a child of the group.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | The size of the field, its addons, icons and buttons together ([Sizes](#sizes)). The field's own `size` is not read inside a group |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the frame: `default`, the group (the field look); `unstyled`, what is around it ([Variants](#variants-and-sizes)). As `Input`'s; read when the group is made |
 | `class` / `style` | `class` / `style` | | | The frame (the root): width (`max-w-80`), merged last |
 | `children` | `.child(..)` | elements | | The field and its addons, in the order they show |
 
@@ -127,7 +130,17 @@ app keeps `masked` as it is. When the toggle goes away, the password is hidden a
 
 ## Variants and sizes
 
-No variants of the group. The group's `size` sets everything inside:
+`variant` is `Input`'s `InputVariant`:
+
+- `default`: the group draws the field look around its children, as below.
+- `unstyled`: the group draws no frame of its own (no edge, fill, shadow, corners or focus ring, no invalid or disabled
+  look) and has no padding at its edges: the first addon (or the field) starts the row and the last one ends it, and a
+  button at the edge stays where it is, with nothing to move out to. The frame around it draws all of that, the focus
+  included. The height, the gaps between the field and its addons, the buttons' size, the behavior and what screen
+  readers get stay; a disabled field still disables the buttons. The field inside is as tall as the group (no edges
+  to leave).
+
+The group's `size` sets everything inside:
 
 | `size` | Height (pointer / touch) | Text | Icons | Edge padding | Button side (pointer / touch) |
 |---|---|---|---|---|---|
@@ -324,5 +337,10 @@ input_group()
   "Hide password, pressed". There is no `hide-password` word.
 - **Buttons are the field's height less 8**, not a `Button` size: a `Button` `xs` fits `md` but no size fits `sm` or
   `xs` fields, and the corners must be the frame's inset.
+- **`variant="unstyled"` on the group, not a clear button on `Input`.** A field in a frame something else draws (a
+  floating search bar) still wants a search icon and a Clear button; `Input`'s `unstyled` has no addons, and a
+  `clearable` on `Input` would duplicate the group. The group takes the same `variant` and type as `Input`, `Textarea`
+  and `Select` (A1, X4), so a frame drawn around any of them is asked for one way. No padding at its edges, as an
+  unstyled `Input` has none: the frame around it sets them.
 - **A press on a button does not move the focus** (NSH's rule for views that are not `focusable`): the caret stays in
   the field when the eye or Clear is clicked, while Tab still reaches every button.

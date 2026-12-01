@@ -5,7 +5,8 @@ Status: implemented (P1). Key caps: a key or a key combination drawn as small ca
 
 ## Usage
 
-- Shortcuts in menu items, buttons and tooltips (`Tooltip`); a key mentioned in help text.
+- Shortcuts in menu items, buttons (`Button`: it takes the button's colors) and tooltips (`Tooltip`); a key mentioned in
+  help text.
 - Search terms: kbd, keyboard shortcut, hotkey, key hint.
 
 ## When not to use
@@ -70,6 +71,14 @@ inverted (`foreground` fill). NSH has no ancestor selectors, so this library use
 a tooltip" context, and a `Kbd` that reads it uses `kbd-tooltip` / `kbd-tooltip-foreground` and `kbd-tooltip-radius`
 (concentric with the bubble it fills but for its padding, no less than `radius-xs`). Nothing for the app to do.
 
+### In a `Button`
+
+A cap in a button's content (a shortcut after its label: `Allow ↵`, `Deny Esc`) takes the button's text color, and that
+color at `kbd-button-opacity` (15 %) as its fill, so it reads on every variant: faint white on a `default` button's
+dark fill, faint dark on an `outline` one. Its text color is not set on the cap: it is the button's, so it follows the
+button's hover and pressed colors. `Button` provides its text color as a context, as `Tooltip` does; a `Tooltip`
+inside the button wins (the bubble is inverted). Nothing for the app to do.
+
 ## States
 
 No hover / active / focus / disabled: not interactive. When the menu item or button around it is disabled, that row's
@@ -99,6 +108,7 @@ Values are those of `nsh/base`'s default theme.
 | `kbd-foreground` | color | `muted-foreground` |  |
 | `kbd-tooltip` | color | `light_dark(tooltip-foreground × 20%, tooltip-foreground × 10%)` |  |
 | `kbd-tooltip-foreground` | color | `tooltip-foreground` |  |
+| `kbd-button-opacity` | number | `0.15` | 0.15 |
 | `kbd-radius` | length | `radius-sm` | 6 |
 | `kbd-tooltip-radius` | length | `max(tooltip-radius − tooltip-padding-y, radius-xs)` | 2 |
 | `kbd-height` | length | `spacing × 5` | 20 |
@@ -106,6 +116,8 @@ Values are those of `nsh/base`'s default theme.
 | `kbd-font-size` | length | `font-size-xs` | 12 |
 | `kbd-group-gap` | length | `spacing` | 4 |
 <!-- /tokens -->
+
+`kbd-button-opacity` has no shadcn/ui counterpart (its caps keep the muted look in a button); see "Decisions".
 
 `kbd-tooltip` is `bg-background/20` (`dark:bg-background/10`) inside a tooltip, based on the tooltip's text
 color rather than `background`, so the caps follow a recolored tooltip.
@@ -155,3 +167,7 @@ kbd_group()
 ## Decisions
 
 - No `keys="mod+k"`: the component does not parse key names; apps use `keymap.label(..)`.
+- In a `Button`, the button's colors, not the muted cap: a muted cap on a `default` (dark) or `destructive` button is a
+  light patch in a dark control, as it would be in a tooltip, which shadcn/ui already recolors. One rule for every
+  variant (the button's text color, faint) instead of a per-variant table; a cap that should stay muted is given
+  `class` / `style` (`bg-muted text-muted-foreground`). No prop: it is the context's, as in a tooltip.
