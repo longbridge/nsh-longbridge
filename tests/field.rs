@@ -732,3 +732,138 @@ fn a_labels_hit_area_widens_with_a_class_and_nothing_moves() {
         assert_eq!(bounds(&app, "label:Name box").origin.y, px(28.0));
     }
 }
+
+/// Errors that say more to screen readers than they show, and errors that
+/// are heard at once, when idle or only with their control.
+#[component]
+fn Announced() -> impl IntoElement {
+    let polite = signal(LiveRegion::Polite);
+    let error = |name: &'static str, live: Option<Signal<LiveRegion>>| {
+        let error = field_error().test_id(name).child(text("Name is required."));
+        let error = match live {
+            Some(live) => error.accessibility_live_region(move || live.get()),
+            None => error,
+        };
+        field()
+            .invalid(true)
+            .child(field_label().child(text(name)))
+            .child(input().accessibility_label(format!("{name} box")))
+            .child(error)
+    };
+    view()
+        .p(px(20.0))
+        .w(px(400.0))
+        .child(
+            field()
+                .invalid(true)
+                .child(field_label().child(text("Legal name")))
+                .child(input().accessibility_label("Legal name box"))
+                .child(
+                    field_error()
+                        .accessibility_label("Name is required. Use the name on your passport.")
+                        .child(text("Name is required.")),
+                ),
+        )
+        .child(error("assertive", None))
+        .child(error("polite", Some(polite)))
+        .child(error("quiet", Some(signal(LiveRegion::None))))
+        .child(
+            view()
+                .on_press(move || polite.set(LiveRegion::Assertive))
+                .child(text("Urgent")),
+        )
+}
+
+/// The accessibility props of each view, as the host last got them.
+type Props = Arc<Mutex<HashMap<NodeId, Accessibility>>>;
+
+/// [`Announced`] on a desktop, with every view's accessibility props kept
+/// from the first frame.
+fn start_announced() -> (Headless, Props) {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Announced>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let props = Props::default();
+    let seen = props.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewProps { id, props } = item {
+                seen.lock()
+                    .unwrap()
+                    .insert(*id, props.accessibility.clone());
+            }
+        }
+    });
+    app.first_render().unwrap();
+    (app, props)
+}
+
+#[test]
+fn a_field_errors_accessibility_label_is_what_screen_readers_hear() {
+    let (app, _) = start_announced();
+    let said = "Name is required. Use the name on your passport.";
+    // Shown as written; announced, and read with the control, with what
+    // only screen readers need.
+    assert!(app.shows("Name is required."));
+    assert!(
+        app.screen()
+            .matches(&format!("role:alert[{said}]"))
+            .unwrap()
+    );
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:Legal name box")
+            .unwrap()
+            .as_deref(),
+        Some(said)
+    );
+    // Without one, its text.
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:assertive box")
+            .unwrap()
+            .as_deref(),
+        Some("Name is required.")
+    );
+}
+
+#[test]
+fn a_field_error_is_heard_at_once_when_idle_or_only_with_its_control() {
+    let (mut app, props) = start_announced();
+    let live = |app: &Headless, name: &str| {
+        let id = app.screen().id(&format!("id:{name}")).unwrap();
+        let a = props.lock().unwrap()[&id].clone();
+        (a.role, a.live_region)
+    };
+    assert_eq!(
+        live(&app, "assertive"),
+        (AccessibilityRole::Alert, LiveRegion::Assertive)
+    );
+    assert_eq!(
+        live(&app, "polite"),
+        (AccessibilityRole::Alert, LiveRegion::Polite)
+    );
+    // Not an alert, which screen readers would announce anyway: read with
+    // its control only.
+    assert_eq!(
+        live(&app, "quiet"),
+        (AccessibilityRole::None, LiveRegion::None)
+    );
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:quiet box")
+            .unwrap()
+            .as_deref(),
+        Some("Name is required.")
+    );
+    app.press("text:Urgent").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(
+        live(&app, "polite"),
+        (AccessibilityRole::Alert, LiveRegion::Assertive)
+    );
+}
