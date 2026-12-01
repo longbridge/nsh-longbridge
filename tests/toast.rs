@@ -8,7 +8,8 @@
 //! stands still while the stack is expanded, starts over by `id` and runs
 //! out as the toast goes; the gaps between its icon, message and buttons;
 //! test ids name a toast and its buttons; the app's words for screen
-//! readers; a `ToasterOutlet` draws the stack in a modal of the app's own.
+//! readers; a `ToasterOutlet` draws the stack in a modal of the app's own; a
+//! dialog with `toasts={false}` leaves it below.
 
 mod common;
 
@@ -20,8 +21,8 @@ use std::{
 use common::{bounds, start};
 use nsh_core::{MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
-    ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content, dialog_title,
-    dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
+    DialogPlacement, ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content,
+    dialog_title, dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
 };
 use nsh_testing::Headless;
 
@@ -403,7 +404,12 @@ fn a_modal_with_two_outlets_draws_the_stack_without_a_panic() {
 
 /// Whether the toast `label` is inside the dialog's modal.
 fn in_dialog(app: &Headless, label: &str) -> bool {
-    let Ok(modal) = app.screen().id("role:dialog[Settings]") else {
+    in_modal(app, "Settings", label)
+}
+
+/// Whether the toast `label` is inside the modal of the dialog named `name`.
+fn in_modal(app: &Headless, name: &str, label: &str) -> bool {
+    let Ok(modal) = app.screen().id(&format!("role:dialog[{name}]")) else {
         return false;
     };
     let nodes = app.screen().layout_nodes();
@@ -554,6 +560,91 @@ fn a_toaster_outlet_draws_the_stack_in_the_apps_own_modal() {
     assert!(!app.shows("Settings"));
     assert!(app.shows("From the dialog"), "it moved back to the page");
     assert!(!in_dialog(&app, "From the dialog"));
+}
+
+/// A dialog at the window's top that keeps the toasts below it
+/// (`toasts(false)`), named "Search", with a "Notify" button.
+fn search(open: Signal<bool>) -> impl IntoElement {
+    dialog()
+        .open(move || Some(open.get()))
+        .toasts(false)
+        .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
+            if let nsh_longbridge::DialogEvent::OpenChange(next, _) = e {
+                open.set(*next);
+            }
+        })
+        .child(
+            dialog_content()
+                .placement(DialogPlacement::Top)
+                .child(dialog_title().child("Search"))
+                .child(button().child("Notify").on_press(|_: &_| {
+                    toast("From the search").duration(None).show();
+                })),
+        )
+}
+
+/// The search dialog open over the page.
+#[component]
+fn SearchOverPage() -> impl IntoElement {
+    view().child(toaster()).child(search(signal(true)))
+}
+
+/// The search dialog opened from a "Settings" dialog, over it.
+#[component]
+fn SearchOverDialog() -> impl IntoElement {
+    let open = signal(false);
+    view()
+        .child(toaster())
+        .child(
+            dialog().open(|| Some(true)).child(
+                dialog_content()
+                    .child(dialog_title().child("Settings"))
+                    .child(
+                        button()
+                            .child("Search")
+                            .on_press(move |_: &_| open.set(true)),
+                    ),
+            ),
+        )
+        .child(search(open))
+}
+
+/// A dialog with `toasts={false}` does not draw the stack: over the page the
+/// toasts stay on the page, over another dialog they stay in that one, and
+/// they are drawn once.
+#[test]
+fn a_dialog_without_toasts_leaves_the_stack_below_it() {
+    let mut app = start::<SearchOverPage>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("role:button[Notify]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("From the search"));
+    assert!(
+        !in_modal(&app, "Search", "From the search"),
+        "drawn on the page, not in the search dialog"
+    );
+    let copies = |app: &Headless| {
+        app.screen()
+            .texts()
+            .iter()
+            .filter(|t| t.trim() == "From the search")
+            .count()
+    };
+    assert_eq!(copies(&app), 1, "drawn once");
+
+    let mut app = start::<SearchOverDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("role:button[Search]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("role:button[Notify]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("From the search"));
+    assert!(
+        in_modal(&app, "Settings", "From the search"),
+        "drawn in the dialog under the search"
+    );
+    assert!(!in_modal(&app, "Search", "From the search"));
+    assert_eq!(copies(&app), 1, "drawn once");
 }
 
 fn make_named(_: u32) -> nsh_longbridge::ToastBuilder {

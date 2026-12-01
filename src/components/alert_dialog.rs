@@ -110,6 +110,7 @@ pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl
             close_on_escape: props.close_on_escape,
             close_on_backdrop_press: None,
             accessibility_label: props.accessibility_label,
+            toasts: Prop::new(true),
             children: props.children,
         },
         true,
