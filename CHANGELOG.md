@@ -49,17 +49,25 @@ Migration:
 - `DropdownMenuItem`: `role`.
 - `Button`: `hasPopup`; with it, `expanded` is announced to screen readers (a button that opens the app's own menu
   or popover), passed to `nsh/base`'s `Button`.
+- `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioItem`, `DropdownMenuSubTrigger` (in a
+  `DropdownMenu` or a `ContextMenu`): `description`, a line under the label, with its part `descriptionClass` /
+  `descriptionStyle`; tokens `menu-item-description-foreground` and `menu-item-description-font-size`.
 - `ToasterOutlet` (Rust `toaster_outlet()`): placed in a modal of the app's own, the toasts show above it while it is
   open, as they do above the library's dialogs.
 - `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
   `actionTestID`, `cancelTestID`, `closeTestID`; the Rust builder's `.accessibility_label(..)`, `.test_id(..)`,
   `.action_test_id(..)`, `.cancel_test_id(..)`, `.close_test_id(..)`.
 
+### Changed
+
+- A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
+  set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
+  take the room left and push the label to the row's end. What follows the label sits at the end, as before.
+
 ### Fixed
 
 - `toast()`: a toast changed in place by `id` (a loading toast becoming its result) is read by screen readers with
   its new words. It stayed mounted, and its new title and description were never announced.
-
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
   chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
   one, so an app could not act on the current value chosen again.

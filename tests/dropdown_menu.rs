@@ -1023,12 +1023,13 @@ fn an_element_in_a_row_sits_in_its_lane_not_in_a_text() {
     // In a view of its own (its lane), not in a text.
     let lane = node(node(glyph).parent);
     assert!(lane.text.is_none(), "the element is not in a text");
-    // The lane is the row's, beside the label, and at the row's end.
+    // The lane is the row's, beside the label's (the label in a column of
+    // its own, which holds its description), and at the row's end.
     let label = nodes
         .iter()
         .find(|n| n.text.as_ref().is_some_and(|t| t.text.text == "Share"))
         .unwrap();
-    assert_eq!(lane.parent, label.parent);
+    assert_eq!(lane.parent, node(label.parent).parent);
     let row = common::bounds(&app, "role:menuitem[Share]");
     let glyph = common::bounds(&app, "id:glyph");
     let label_end = label.bounds.origin.x + label.bounds.size.width;
@@ -1139,4 +1140,220 @@ fn a_ref_on_the_sub_trigger_focuses_the_item() {
     assert!(highlighted(&app, "role:menuitem[Email]"));
     app.press_key("Enter").unwrap();
     app.wait_for("text:/email/").unwrap();
+}
+
+/// A menu whose rows have free content: an icon or an app's element
+/// before the label, a shortcut at the end, a description under the label.
+#[component]
+fn FreeRows() -> impl IntoElement {
+    let speed = signal(Some(SharedString::from("fast")));
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dropdown_menu()
+            .trigger(button().variant(ButtonVariant::Outline).child("Open"))
+            .child(
+                dropdown_menu_item()
+                    .test_id("copy-row")
+                    .child(icon().test_id("copy-icon").name(IconName::Copy))
+                    .child("Copy")
+                    .child(dropdown_menu_shortcut().child("⌘C")),
+            )
+            .child(
+                dropdown_menu_item()
+                    .test_id("logo-row")
+                    .child(view().test_id("logo").w(px(20.0)).h(px(20.0)))
+                    .child("Model"),
+            )
+            .child(dropdown_menu_item().test_id("plain-row").child("Plain"))
+            .child(
+                dropdown_menu_radio_group()
+                    .value(move || speed.get())
+                    .on_change(move |value: &SharedString| speed.set(Some(value.clone())))
+                    .child(
+                        dropdown_menu_radio_item()
+                            .test_id("fast-row")
+                            .value("fast")
+                            .description("For everyday tasks")
+                            .child("Fast")
+                            .child(dropdown_menu_shortcut().child("⌘1")),
+                    )
+                    .child(
+                        dropdown_menu_radio_item()
+                            .test_id("deep-row")
+                            .value("deep")
+                            .description("Takes longer")
+                            .accessibility_description("Thinks longer before it answers")
+                            .child("Deep"),
+                    ),
+            )
+            .child(
+                dropdown_menu_item()
+                    .test_id("described-row")
+                    .icon(IconName::Settings)
+                    .description("Open the settings")
+                    .child("Settings"),
+            ),
+    )
+}
+
+/// An element before the label is the row's leading part: as large as it
+/// is, at the row's start, 4 from the label, as the `icon` prop's; the
+/// label takes the room left, and what follows it sits at the end, 8 from
+/// it.
+#[test]
+fn an_element_before_the_label_leads_the_row() {
+    let mut app = start::<FreeRows>(true);
+    open(&mut app);
+    let end = |b: nsh_core::geometry::Bounds<Points>| (b.origin.x + b.size.width).0;
+    for (row, lead, words, side) in [
+        ("id:copy-row", "id:copy-icon", "Copy", 16.0),
+        ("id:logo-row", "id:logo", "Model", 20.0),
+    ] {
+        let b = common::bounds(&app, row);
+        let lead = common::bounds(&app, lead);
+        let label = common::bounds(&app, &format!("{row} >> text:{words}"));
+        assert_eq!((lead.origin.x - b.origin.x).0, 8.0, "{row}: at the start");
+        assert_eq!(lead.size.width.0, side, "{row}: as large as it is");
+        assert_eq!(label.origin.x.0 - end(lead), 4.0, "{row}: 4 from the label");
+        let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+        assert!((middle(lead) - middle(b)).abs() <= 0.5, "{row}: centered");
+        assert_eq!(b.size.height.0, 28.0, "{row}: one line");
+    }
+    common::assert_strut_fits_words(&app, "Copy");
+    let label = common::bounds(&app, "id:copy-row >> text:Copy");
+    let keys = common::bounds(&app, "id:copy-row >> text:⌘C");
+    let row = common::bounds(&app, "id:copy-row");
+    assert_eq!(keys.origin.x.0 - end(label), 8.0, "the end lane");
+    assert_eq!(end(keys), end(row) - 8.0, "at the row's end");
+    // The row's name is its words, not the icon's.
+    assert!(app.screen().id("role:menuitem[Copy ⌘C]").is_ok());
+}
+
+/// From TSX: an `Icon` before the label takes the leading icon's color,
+/// lit with the row; an app's element before the label leads the row; a
+/// badge after it sits at the end.
+#[test]
+fn from_tsx_an_icon_before_the_label_takes_the_leading_icons_color() {
+    let (mut app, strokes) = common::start_tsx_dark("tests/tsx/dropdown_menu_rows.tsx");
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(
+        common::stroke(&app, &strokes, "id:copy-icon"),
+        common::dark(MENU_ITEM_ICON_FOREGROUND),
+        "at rest"
+    );
+    app.hover("id:copy-row").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(
+        common::fill(&app, "id:copy-row"),
+        Some(common::dark(MENU_ITEM_FOCUS).0)
+    );
+    assert_eq!(
+        common::stroke(&app, &strokes, "id:copy-icon"),
+        common::dark(MENU_ITEM_FOCUS_FOREGROUND),
+        "lit with the row"
+    );
+    let end = |b: nsh_core::geometry::Bounds<Points>| (b.origin.x + b.size.width).0;
+    let row = common::bounds(&app, "id:model-row");
+    let logo = common::bounds(&app, "id:logo");
+    let label = common::bounds(&app, "id:model-row >> text:Model");
+    let badge = common::bounds(&app, "id:badge");
+    assert_eq!((logo.origin.x - row.origin.x).0, 8.0);
+    assert_eq!(label.origin.x.0 - end(logo), 4.0);
+    assert_eq!(badge.origin.x.0 - end(label), 8.0);
+    assert_eq!(end(badge), end(row) - 8.0);
+    // A description under the label, from TSX too.
+    let fast = common::bounds(&app, "id:fast-row >> text:Fast");
+    let words = common::bounds(&app, "id:fast-row >> text:For everyday tasks");
+    assert_eq!(words.origin.x, fast.origin.x);
+    assert_eq!(words.origin.y, fast.origin.y + fast.size.height);
+}
+
+/// A `description` goes under the label, in the same column, muted and
+/// 12 points; the row grows to its two lines, keeping a one-line row's
+/// space above and below (4 + 20 + 16 + 4 at `md`), and what sits at
+/// its end stays centered. Screen readers read it with the label, as a
+/// shortcut; the app's `accessibilityDescription` is its own.
+#[test]
+fn a_description_goes_under_the_label() {
+    let mut app = start::<FreeRows>(true);
+    open(&mut app);
+    for row in ["id:fast-row", "id:described-row"] {
+        assert_eq!(common::size(&app, row).1, 44.0, "{row}");
+    }
+    assert_eq!(common::size(&app, "id:plain-row").1, 28.0);
+    let row = common::bounds(&app, "id:fast-row");
+    let label = common::bounds(&app, "id:fast-row >> text:Fast");
+    let words = common::bounds(&app, "id:fast-row >> text:For everyday tasks");
+    assert_eq!((label.origin.y - row.origin.y).0, 4.0);
+    assert_eq!(words.origin.x, label.origin.x, "under the label");
+    assert_eq!(words.origin.y, label.origin.y + label.size.height);
+    assert_eq!(words.size.height.0, 16.0);
+    // After the radio's indicator column.
+    assert_eq!((label.origin.x - row.origin.x).0, 28.0);
+    let keys = common::bounds(&app, "id:fast-row >> text:⌘1");
+    let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!(
+        (middle(keys) - middle(row)).abs() <= 0.5,
+        "the end stays centered"
+    );
+    // An icon row's description starts under its label, past the icon.
+    let label = common::bounds(&app, "id:described-row >> text:Settings");
+    let words = common::bounds(&app, "id:described-row >> text:Open the settings");
+    assert_eq!(words.origin.x, label.origin.x);
+    let nodes = app.screen().layout_nodes();
+    let size_of = |words: &str| {
+        nodes
+            .iter()
+            .filter_map(|n| n.text.as_ref())
+            .find(|t| t.text.text == words)
+            .map(|t| t.text.spans[0].style.font_size.0)
+            .unwrap()
+    };
+    assert_eq!(size_of("For everyday tasks"), 12.0);
+    assert_eq!(size_of("Fast"), 14.0);
+    // Read with the label, after it, as the shortcut is.
+    let screen = app.screen();
+    assert!(
+        screen
+            .id("role:menuitemradio[Fast For everyday tasks ⌘1]")
+            .is_ok()
+    );
+    assert_eq!(
+        screen.accessibility_description("id:fast-row").unwrap(),
+        None
+    );
+    assert_eq!(
+        screen
+            .accessibility_description("id:deep-row")
+            .unwrap()
+            .as_deref(),
+        Some("Thinks longer before it answers")
+    );
+}
+
+/// On a touch screen a row with a description keeps a one-line row's
+/// space above its label and below its description, and its description
+/// is 14 points.
+#[test]
+fn on_touch_screens_a_description_is_14_points() {
+    let mut app = start::<FreeRows>(false);
+    open(&mut app);
+    let row = common::bounds(&app, "id:fast-row");
+    let label = common::bounds(&app, "id:fast-row >> text:Fast");
+    let words = common::bounds(&app, "id:fast-row >> text:For everyday tasks");
+    let pad = (label.origin.y - row.origin.y).0;
+    assert_eq!(words.origin.y, label.origin.y + label.size.height);
+    assert_eq!(
+        row.size.height.0,
+        pad + label.size.height.0 + words.size.height.0 + pad
+    );
+    assert!(row.size.height.0 > 44.0);
+    let size = app
+        .screen()
+        .layout_nodes()
+        .iter()
+        .filter_map(|n| n.text.as_ref())
+        .find(|t| t.text.text == "For everyday tasks")
+        .map(|t| t.text.spans[0].style.font_size.0)
+        .unwrap();
+    assert_eq!(size, 14.0);
 }

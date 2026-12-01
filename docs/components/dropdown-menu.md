@@ -149,23 +149,34 @@ are added under these names when a need comes.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `children` | `.child(..)` | text, elements | — | Its label (in a `label` part), then a `DropdownMenuShortcut` if any; an element child sits in a view of its own (its lane), not in a text |
+| `children` | `.child(..)` | text, elements | — | Its content, in order (see [A row's content](#a-rows-content)): an element before the label (an icon, a logo) at the row's start, the label (a string, in a `label` part), then what sits at its end (a `DropdownMenuShortcut`, a `Badge`) |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
 | `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant) |
 | `inset` | `inset` | `boolean` | `false` | The label starts where an icon's or a check's label would, lining up with such items |
+| `description` | `description` | `string` / `Prop<Option<SharedString>>` | — | A line under the label that says more about it (what a choice does): muted, smaller, one line cut with an ellipsis. The row grows to its two lines; screen readers read it with the label |
 | `disabled` | `disabled` | `boolean` | `false` | Not chosen, skipped by the keys, dimmed |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say and typeahead matches, when the text is not enough |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
 | `role` | `role` | `AccessibilityRole` | `"menuitem"` | What it is for screen readers when not a menu item (`nsh/base`'s): `"link"` for one that opens a page |
-| `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
+| `labelClass` / `labelStyle`, `iconClass` / `iconStyle`, `descriptionClass` / `descriptionStyle` | `label_class` …, `icon_class` …, `description_class` … | | | The `label`, `icon` and `description` parts |
 
 Event: `onSelect` (`DropdownMenuItemEvent::Select`, `.on_select(..)`), `nsh/base`'s, when it is chosen (a press,
 Return or Space).
 
-An `Icon` given as a child takes the item's text color (turning every uncolored icon muted would need a `[&_svg]`
-descendant selector, which NSH does not have). Use `icon` for the leading icon; an `Icon` child with its own class
-otherwise.
+#### A row's content
+
+An item's children are its content, placed in their order as Radix places an item's (`<Icon /> Label
+<DropdownMenuShortcut />`); every item kind and `DropdownMenuSubTrigger` takes them so:
+
+| Child | Where it goes |
+|---|---|
+| The label: the first string (or `Text`) child | The `label` part: it takes the room left, one line cut with an ellipsis; the `description`, if any, goes under it, in one column. Without a string child, the first child takes the room left |
+| An element before the label | The row's leading part: as large as it is, `menu-item-gap` (4) from the label, centered on the row. It sits in the leading icon's color (`menu-item-icon-foreground`, lit with the row; `destructive` in the destructive variant), which an `Icon` and an app's icon drawn in `currentColor` take, as the `icon` prop's: an icon of the app's own set (`nsh-icon`), a brand or model logo, an `Avatar` |
+| What comes after the label | At the row's end, `menu-item-end-gap` (8) from it, in the row's text color: a `DropdownMenuShortcut`, a `Badge`, a `Kbd`, an `Icon`. A later string child sits there too |
+
+An element is placed as it is, in a view of its own (its lane), never in a text, whose line would be the element's
+line. `icon` stays the short way to the library's own icons; an icon the library does not draw goes in as a child.
 
 ### `DropdownMenuCheckboxItem`
 
@@ -174,6 +185,7 @@ As `DropdownMenuItem` without `variant` and `inset`, plus:
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
+| `description` | `description` | `string` | — | A line under the label, as an item's |
 | `icon` | `icon` | `IconName` | — | An icon before the label, after the check |
 | `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the start that holds the check |
 
@@ -189,6 +201,7 @@ the requested value. Choosing it closes the menu unless `closeOnSelect={false}`.
 | Group | `children` | `.child(..)` | radio items, labels, separators | |
 | Item | `value` | `value` | `string` | What choosing it sets the group's value to |
 | Item | `disabled`, `closeOnSelect`, `accessibilityLabel`, `icon`, `iconClass` / `iconStyle`, `indicatorClass` / `indicatorStyle` | | | As the checkbox item's |
+| Item | `description`, `descriptionClass` / `descriptionStyle` | `description` … | `string` | A line under the label, as an item's: what the choice does (a mode, a model, a plan) |
 
 Event: the group's `onChange({ value })` (`DropdownMenuRadioGroupEvent::Change(SharedString)`), each time an item is
 chosen, the checked one too (as Radix's `onValueChange`: choosing the current value again is an answer the app may act
@@ -215,7 +228,7 @@ unchecked and logs a warning in development builds.
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |
 | Sub | `backLabel` | `back_label` | `string` | "Back" (`labels`) | In a sheet: the text of the row that goes back up |
 | Sub | `contentClass` / `contentStyle` | `content_class` / `content_style` | | | The box around its items inside its popup: a width of its own (`w-56`, `{ width: 224 }`), which the popup takes. The surface's look stays the menu's (NSH gaps 3). Not used in a sheet |
-| SubTrigger | `children`, `icon`, `inset` | | | | As an item's; a `chevron-right` is drawn at its end. A row with the item look, not an item of its own: `DropdownMenuSub` puts it in `nsh/base`'s `trigger` slot as it is, and `nsh/base` makes it the submenu's item (its role, the focus, Right / Return / Space opening the submenu on its first item). A ref the app holds on it focuses it, as an item's ref does |
+| SubTrigger | `children`, `icon`, `inset`, `description`, `descriptionClass` / `descriptionStyle` | | | | As an item's; a `chevron-right` is drawn at its end. A row with the item look, not an item of its own: `DropdownMenuSub` puts it in `nsh/base`'s `trigger` slot as it is, and `nsh/base` makes it the submenu's item (its role, the focus, Right / Return / Space opening the submenu on its first item). A ref the app holds on it focuses it, as an item's ref does |
 
 Event: the sub's `onOpenChange({ open, reason })` (`DropdownMenuSubEvent::OpenChange`), `nsh/base`'s.
 
@@ -230,6 +243,7 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | sub content | The column of a submenu's items inside its popup | `contentClass` / `contentStyle` on `DropdownMenuSub` |
 | item root | Each item kind, the label, the separator | `class` / `style` |
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
+| `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
 | `indicator` | The check or dot box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
 
@@ -249,6 +263,9 @@ In classes:
   `text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/20`, its icons `text-destructive`.
 - Checkbox and radio items: `pl-8`, the indicator `absolute left-2 size-3.5`, a `CheckIcon size-4` or a
   `CircleIcon size-2 fill-current`.
+- An item's own content is its children (`[&_svg:not([class*='text-'])]:text-muted-foreground` colors their icons);
+  a two-line item is the app's markup there (`<div class="flex flex-col"><span /><span class="text-xs
+  text-muted-foreground" /></div>`).
 - Label: `px-2 py-1 text-sm font-medium`, `pl-8` inset. Separator: `-mx-1 my-1 h-px bg-border`. Shortcut: `ml-auto
   text-xs tracking-widest text-muted-foreground`. Sub trigger: an item, `data-[state=open]:bg-accent`, a
   `ChevronRightIcon ml-auto size-4`.
@@ -261,7 +278,9 @@ In classes:
 | Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
-| Shortcut | At the row's end (the item's first child takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
+| Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
+| Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis, not lit with the row. The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
+| Leading element | An element child before the label: its own size, `menu-item-gap` from the label, in `menu-item-icon-foreground` (lit with the row) as the `icon` part |
 | Sub trigger | An item, with `chevron-right` at its end (`icon-size-<size>`, `menu-item-icon-foreground`) |
 
 Decisions on the look:
@@ -345,7 +364,10 @@ All of it is `nsh/base`'s:
   (`opacity-disabled`) and makes it `disabled` for screen readers, which `nsh/base` does not.
 - The keys and focus return are under [Built on](#built-on). Typeahead matches each item's `accessibilityLabel`, else
   its text.
-- The shortcut is part of the item's text for screen readers. Icons and indicators are hidden from them.
+- The shortcut and the description are part of the item's text for screen readers: they read the label, the
+  description, then the shortcut. An app that wants the description apart gives the item its `accessibilityLabel`
+  and `accessibilityDescription`. Icons and indicators are hidden from them; an app's element before the label is
+  read as it is (a logo with its own label).
 - A label is plain text; a separator is not focusable.
 
 ## Tokens
@@ -380,6 +402,8 @@ a test keeps it current.
 | `menu-item-icon-foreground` | color | `muted-foreground` |  |
 | `menu-item-destructive-foreground` | color | `destructive` |  |
 | `menu-item-destructive-focus` | color | `light_dark(destructive × 10%, destructive × 20%)` |  |
+| `menu-item-description-foreground` | color | `muted-foreground` |  |
+| `menu-item-description-font-size` | length | `pointer_touch(12, 14)` | 12 (touch 14) |
 | `menu-separator` | color | `border` |  |
 | `menu-shortcut-foreground` | color | `muted-foreground` |  |
 | `menu-shortcut-font-size` | length | `12` | 12 |
@@ -395,6 +419,8 @@ a test keeps it current.
 - `menu-item-radius` is drawn between 0 and half the item's height, so `radius: 0` gives square highlights rather than
   a negative radius.
 - `menu-shortcut-font-size` is Tailwind's fixed 12, as `tooltip-font-size`: explanatory text, not a control.
+- `menu-item-description-font-size` is that 12 too (`text-xs`, under a `text-sm` label); 14 on touch screens, whose
+  labels are 16 there. `menu-item-description-foreground` is `muted-foreground`, as the shortcut's.
 - `menu-sub-offset` is negative because a submenu should sit against its trigger item, which sits inside the
   surface's padding and edge, while `nsh/base` measures the gap from the menu's edge.
 - An app that changes a touch value alone writes `<name>-touch` (tokens.md).
@@ -413,7 +439,7 @@ Other tokens it reads: `popover`, `popover-foreground`, `popover-border`, `popov
 ```tsx
 import { keymap, signal } from "nsh";
 import {
-  Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
+  Badge, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
   DropdownMenuSubTrigger, Kbd,
 } from "nsh-longbridge";
@@ -467,6 +493,29 @@ const position = signal("bottom");
   <DropdownMenuItem variant="destructive" disabled={!canDelete()} onSelect={remove}>Delete</DropdownMenuItem>
 </DropdownMenu>
 
+// Free content in a row: an icon of the app's own set or a logo before the label, a badge at the end, a
+// description under the label.
+import { Icon as AppIcon } from "nsh-icon";
+import { Pencil, Pin } from "nsh-icon-lucide";
+
+<DropdownMenu trigger={<Button variant="outline">Actions</Button>}>
+  <DropdownMenuItem onSelect={rename}>
+    <AppIcon icon={Pencil} size={16} />
+    Rename
+    <DropdownMenuShortcut>{keymap.label("f2")}</DropdownMenuShortcut>
+  </DropdownMenuItem>
+  <DropdownMenuItem onSelect={pin}>
+    <AppIcon icon={Pin} size={16} />
+    Pin
+    <Badge variant="secondary">New</Badge>
+  </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <DropdownMenuRadioGroup value={mode()} onChange={({ value }) => mode.set(value)}>
+    <DropdownMenuRadioItem value="fast" description="Answers right away">Fast</DropdownMenuRadioItem>
+    <DropdownMenuRadioItem value="thorough" description="Takes longer, checks more">Thorough</DropdownMenuRadioItem>
+  </DropdownMenuRadioGroup>
+</DropdownMenu>
+
 // Icons after the dots; a wider submenu.
 <DropdownMenu trigger={<Button variant="outline">Speed</Button>}>
   <DropdownMenuRadioGroup value={speed()} onChange={({ value }) => speed.set(value)}>
@@ -515,6 +564,16 @@ dropdown_menu()
             .child("Status Bar"),
     )
     .child(dropdown_menu_item().variant(MenuItemVariant::Destructive).child("Log out"))
+
+// Free content: an app's element before the label, a description under it.
+dropdown_menu()
+    .trigger(button().child("Mode"))
+    .child(
+        dropdown_menu_item()
+            .child(logo()) // the app's element: an image, its own icon
+            .child("Large")
+            .description("The most capable"),
+    )
 ```
 
 ## NSH gaps
@@ -546,7 +605,10 @@ dropdown_menu()
    it. Checked by a headless test: a menu in a dark scope that changes `menu-item-focus` has a dark popup and the
    scope's highlight.
 6. **No descendant selectors** (CSS's `[&_svg]:size-4 text-muted-foreground`): an `Icon` child gets its size from the
-   item's context (`provide_icon_size`) but the item's text color. Workaround: the `icon` prop.
+   item's context (`provide_icon_size`), and its color from the lane the row puts it in: an element before the label
+   sits in a view in `menu-item-icon-foreground` (lit on the row's group), whose color an `Icon` and an svg in
+   `currentColor` take; one after the label, in the row's text color. An icon after the label is not muted, as a
+   `[&_svg]` rule would make it: it reads as part of the end (a badge's, a mark's) more often than as decoration.
 7. **String children** (Button's G0): until NSH releases its fix, the gallery wraps them in `<Text>`.
 8. **A pressable in the trigger slot takes the press** (Popover's NSH gap 7): the library keeps the open state
    (`nsh/base`'s menu is controlled) and a library `Button` as the trigger opens it through `foundation::trigger`;
@@ -600,3 +662,19 @@ dropdown_menu()
    this spec: ContextMenu and Select's and Combobox's lists use it; Command will. The surface is Popover's
    (`foundation::popup::surface`, `popover-*`).
 6. **Close reasons are `nsh/base`'s** (`"select"`, `"cancel"`, …); none is added.
+7. **A row's content is its children, in order**, as Radix's `DropdownMenu.Item` takes any children (shadcn/ui puts
+   the icon, the label and `DropdownMenuShortcut` in it): no `leading` / `trailing` slots. Each child is placed on its
+   own (`children_each`), so the row keeps where its string children are and each child places itself against the
+   first of them (before it: the leading part; after it: the end). An element first used to take the room left,
+   which pushed the label to the row's end; it now does only when no string child follows (a look change, V4).
+8. **Icons the library does not draw go in as children**, not as new `IconName` values. The library's `Icon` draws the
+   few icons its own parts need; an app brings its own set (`nsh-icon`) or a logo, and the row gives it the leading
+   icon's look. Growing `IconName` for the icons apps put in menus would make the library an icon set, and still miss
+   the next app's.
+9. **`description` is a prop of the row, not a child part.** The description shares the label's column (under it,
+   with the leading part and the end centered on both lines), and a child cannot reach another child's place: each is
+   placed on its own. As `toast()`'s `description`, `AlertDialog`'s and the platforms' menu item subtitles (AppKit's
+   `NSMenuItem.subtitle`, iOS's `UIAction.subtitle`, Fluent's `subText`, React Aria's `description` slot), it is
+   text; the name is shadcn/ui's (`CardDescription`, `DialogDescription`, A3). Content richer than a line of text is
+   the app's own element, as the row's child. It is read with the label rather than as an accessibility description:
+   a row's name is the text in it (with its shortcut), so a separate description would be read twice.
