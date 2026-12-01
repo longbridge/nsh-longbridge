@@ -480,6 +480,69 @@ fn has_popup_announces_expanded_and_a_trigger_slot_announces_its_own() {
     assert_eq!(menu(&app).expanded, Some(true));
 }
 
+/// A button in each overlay's trigger slot, wrapped in a view of the
+/// app's (a badge over it) rather than given as the slot's element.
+#[component]
+fn WrappedOpeners() -> impl IntoElement {
+    let wrapped = |name: &'static str, id: &'static str| {
+        view()
+            .test_id(id)
+            .relative()
+            .child(button().child(name))
+            .child(view().absolute().top(px(0.0)).right(px(0.0)).size(px(6.0)))
+    };
+    view()
+        .items_start()
+        .child(
+            nsh_longbridge::dropdown_menu()
+                .trigger(wrapped("Menu", "wrap-Menu"))
+                .child(nsh_longbridge::dropdown_menu_item().child("Item")),
+        )
+        .child(
+            nsh_longbridge::popover()
+                .trigger(wrapped("Popover", "wrap-Popover"))
+                .child(text("Panel")),
+        )
+        .child(
+            nsh_longbridge::dialog()
+                .trigger(wrapped("Dialog", "wrap-Dialog"))
+                .child(nsh_longbridge::dialog_content().child(text("Body"))),
+        )
+        .child(
+            nsh_longbridge::date_picker()
+                .accessibility_label("Due")
+                .trigger(wrapped("Date", "wrap-Date")),
+        )
+}
+
+#[test]
+fn a_button_wrapped_in_a_trigger_slot_announces_its_popup() {
+    for name in ["Menu", "Popover", "Dialog", "Date"] {
+        let mut app = common::start::<WrappedOpeners>(true);
+        let state = |app: &Headless| {
+            app.screen()
+                .accessibility_state(&format!("role:button[{name}]"))
+                .unwrap()
+        };
+        // The button is announced as opening a popup, collapsed: the
+        // slot's state is on the view around it, which is not read.
+        assert!(state(&app).has_popup, "{name} opens a popup");
+        assert_eq!(state(&app).expanded, Some(false), "{name}");
+        let wrapper = app
+            .screen()
+            .accessibility(Some(&format!("id:wrap-{name}")))
+            .unwrap()
+            .unwrap();
+        assert_eq!(wrapper.role, None, "{name}'s wrapper has no role");
+        app.press(&format!("role:button[{name}]")).unwrap();
+        app.run_for(std::time::Duration::from_millis(300)).unwrap();
+        assert_eq!(state(&app).expanded, Some(true), "{name} opened");
+        app.press_key("escape").unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        assert_eq!(state(&app).expanded, Some(false), "{name} closed");
+    }
+}
+
 /// A ghost button that shows a section in place, flipping it on each
 /// press, and a ghost button at rest to compare.
 #[component]
