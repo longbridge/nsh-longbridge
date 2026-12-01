@@ -256,6 +256,12 @@ pub struct InputProps {
     /// The return key's label (the platform's by default).
     #[prop(default)]
     pub return_key_type: Prop<ReturnKeyType>,
+    /// What Return does: reports `onSubmit` and gives up the focus
+    /// (`blurAndSubmit`, the default), or reports it and keeps the focus
+    /// (`submit`: a field that adds what was typed and takes the next
+    /// entry, as a tag field or a chat line).
+    #[prop(default = SubmitBehavior::BlurAndSubmit)]
+    pub submit_behavior: Prop<SubmitBehavior>,
     /// Automatic capitals (the platform's by default).
     pub auto_capitalize: Prop<Option<AutoCapitalize>>,
     /// The system's corrections (the platform's by default).
@@ -444,6 +450,7 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
         .masked(masked)
         .keyboard_type(props.keyboard_type)
         .return_key_type(props.return_key_type)
+        .submit_behavior(props.submit_behavior)
         .when(props.auto_capitalize.get_untracked().is_some(), |el| {
             el.auto_capitalize(move || props.auto_capitalize.get().unwrap_or_default())
         })
