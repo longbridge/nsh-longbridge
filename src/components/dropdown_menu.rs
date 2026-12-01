@@ -484,15 +484,13 @@ fn description_text(t: Theme, words: SharedString, sub_trigger: bool) -> Text {
     })
 }
 
-/// A row with a `description` on `el`: as tall as its two lines, with the
-/// space a one-line row keeps above and below its label, at least
-/// `menu-item-height-<size>`.
-fn two_lines<E: Styled>(
-    el: E,
-    t: Theme,
-    size: Memo<Size>,
-    description: Prop<Option<SharedString>>,
-) -> E {
+/// A row on `el` at least `menu-item-height-<size>` tall, growing with
+/// what is taller than its label's line (a `description` under the label,
+/// an app's element: an avatar, a card): the space a one-line row keeps
+/// above and below its label stays as its padding, as shadcn/ui sizes an
+/// item by its padding (`py-1.5`). A one-line row is
+/// `menu-item-height-<size>` as before.
+fn grows<E: Styled>(el: E, t: Theme, size: Memo<Size>) -> E {
     if is_terminal() {
         return el;
     }
@@ -501,10 +499,7 @@ fn two_lines<E: Styled>(
         let line = line_height(t.length(item_font_size_token(size.get())));
         ((height() - line) / 2.0).max(px(0.0))
     };
-    el.style_when(
-        move || description.get().is_some(),
-        move |s| s.h(auto()).min_h(height).py(pad),
-    )
+    el.style_with(move |s| s.h(auto()).min_h(height).py(pad))
 }
 
 /// The props of [`DropdownMenuItem`].
@@ -582,7 +577,7 @@ pub fn DropdownMenuItem(
         .accessibility_description(props.accessibility_description)
         .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
-    let el = two_lines(row(el, t, size, destructive), t, size, props.description).child(leading(
+    let el = grows(row(el, t, size, destructive), t, size).child(leading(
         t,
         size,
         props.icon,
@@ -758,7 +753,7 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = two_lines(row(el, t, size, || false), t, size, content.description);
+    let el = grows(row(el, t, size, || false), t, size);
     let el = if is_terminal() { el } else { el.child(mark()) };
     let el = el.child(leading(
         t,
@@ -1225,7 +1220,7 @@ pub fn DropdownMenuSubTrigger(
         })
         .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
     let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
-    let el = two_lines(el, t, size, props.description).child(leading(
+    let el = grows(el, t, size).child(leading(
         t,
         size,
         props.icon,

@@ -70,6 +70,10 @@ Migration:
 
 ### Changed
 
+- A menu row (`DropdownMenuItem`, its checkbox and radio items, `DropdownMenuSubTrigger`; `ContextMenu`'s too) is
+  as tall as its content, at least `menu-item-height-<size>`, as Radix's: what is taller than a line (an avatar, a
+  block of several lines) makes the row taller, with the same space above and below. It used to be cut to the
+  size's height. A row taking a whole block (an account card) sets its own padding to 0.
 - A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
   set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
   take the room left and push the label to the row's end. What follows the label sits at the end, as before.
