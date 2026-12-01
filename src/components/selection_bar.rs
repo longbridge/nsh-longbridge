@@ -406,22 +406,17 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
         .app_class(props.count_class)
         .inline_style(move || Style::from(props.count_style.get()));
         let clear_words = move || labels::text(Label::ClearSelection);
-        // The tooltip's anchor: a view around the button (a component's
-        // element takes no tooltip in Rust).
-        let clear = view()
-            .flex_shrink_0()
+        let clear = button()
+            .variant(ButtonVariant::Ghost)
+            .size(move || size.get())
+            .icon_only(true)
+            .icon(IconName::X)
+            .accessibility_label(move || Some(clear_words()))
             .tooltip(tooltip().child(text(clear_words)))
-            .child(
-                button()
-                    .variant(ButtonVariant::Ghost)
-                    .size(move || size.get())
-                    .icon_only(true)
-                    .icon(IconName::X)
-                    .accessibility_label(move || Some(clear_words()))
-                    .on_press(move |_: &_| cx.emit(SelectionBarEvent::Clear))
-                    .app_class(props.clear_class)
-                    .inline_style(move || props.clear_style.get()),
-            );
+            .on_press(move |_: &_| cx.emit(SelectionBarEvent::Clear))
+            .flex_shrink_0()
+            .app_class(props.clear_class)
+            .inline_style(move || props.clear_style.get());
         let head_part = view()
             .flex_row()
             .items_center()
