@@ -72,6 +72,11 @@ Migration:
 - `InputGroup`: `variant` (`InputVariant`), `"unstyled"` for a group whose frame something else draws (a floating
   search bar): no frame and no padding at its edges; the addons, their buttons and the behavior stay.
 - Token `kbd-button-opacity` (0.15): how much of a `Button`'s text color a `Kbd` inside it takes as its fill.
+- `TabsList`: `variant="enclosed"`, folder tabs on a line along the panels, the selected one joined to its panel;
+  tokens `tabs-enclosed-selected` and `tabs-enclosed-border`.
+- `TabsClose` (Rust `tabs_close()`), the "×" of a closable tab, and `TabsTrigger`'s `onClose` (`TabsTriggerEvent::Close`):
+  a tab with a `TabsClose` closes from it, and from Delete or Backspace while focused, and says so to screen readers;
+  label `close-tab-hint` ("Press Delete to close"); tokens `tabs-close-radius` and `tabs-close-hover`.
 
 ### Changed
 

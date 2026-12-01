@@ -19,10 +19,11 @@ use nsh_core::{
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
-        TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST,
-        TABS_LIST_PADDING, TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
+        TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_INDICATOR,
+        TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_PADDING,
+        TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
     },
-    icon, tabs, tabs_content, tabs_list, tabs_trigger, theme_scope,
+    icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -696,4 +697,196 @@ fn an_icon_child_sits_beside_the_label_not_in_it() {
     let app = start::<WithIcon>(true);
     common::assert_beside_words(&app, "id:glyph", "Files");
     common::assert_strut_fits_words(&app, "Files");
+}
+
+/// Folder tabs over their panel: three tabs, two closable (one disabled),
+/// closing a tab removing it and counting the closes.
+#[component]
+fn Folder() -> impl IntoElement {
+    let tab = signal(SharedString::from("report"));
+    let open = signal(vec!["report", "notes", "pinned", "locked"]);
+    let closes = signal(Vec::<&'static str>::new());
+    let trigger = move |value: &'static str, name: &'static str| {
+        let closable = value != "pinned";
+        let t = tabs_trigger()
+            .value(value)
+            .disabled(value == "locked")
+            .on_close(move || {
+                closes.update(|c| c.push(value));
+                open.update(|o| o.retain(|v| *v != value));
+            })
+            .child(name);
+        if closable {
+            t.child(tabs_close().accessibility_label(format!("Close {name}")))
+        } else {
+            t
+        }
+    };
+    view()
+        .w(px(600.0))
+        .items_stretch()
+        .child(
+            tabs()
+                .value(move || Some(tab.get()))
+                .on_change(move |value: &SharedString| tab.set(value.clone()))
+                .child(
+                    tabs_list()
+                        .variant(TabsVariant::Enclosed)
+                        .accessibility_label("Files")
+                        .app_class(Some("w-full".into()))
+                        .child(dynamic(move || {
+                            open.get()
+                                .into_iter()
+                                .map(|v| {
+                                    let name = match v {
+                                        "report" => "Report",
+                                        "notes" => "Notes",
+                                        "pinned" => "Pinned",
+                                        _ => "Locked",
+                                    };
+                                    trigger(v, name).into_element()
+                                })
+                                .collect::<Vec<_>>()
+                        })),
+                )
+                .child(
+                    tabs_content()
+                        .value("report")
+                        .child(view().test_id("report-panel").h(px(40.0))),
+                )
+                .child(tabs_content().value("notes").child("Notes panel")),
+        )
+        .child(text(move || {
+            format!("tab:{} closed:{}", tab.get(), closes.get().join(","))
+        }))
+}
+
+/// The list's shown children with a fill: its line and the indicator.
+fn filled_children(app: &Headless, selector: &str) -> Vec<(NodeId, Bounds<Points>)> {
+    let screen = app.screen();
+    let list = screen.id(selector).unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == list && !n.hidden)
+        .filter(|n| {
+            let style = screen
+                .view_style(&format!("view:{}", n.id))
+                .unwrap()
+                .unwrap();
+            style.background_color.is_some() && style.opacity > 0.0
+        })
+        .map(|n| (n.id, n.bounds))
+        .collect()
+}
+
+#[test]
+fn an_enclosed_list_joins_the_selected_tab_to_its_panel() {
+    let (app, styles) = start_styled::<Folder>(true);
+    let list = bounds(&app, "role:tablist[Files]");
+    assert_eq!(fill(&app, "role:tablist[Files]"), None, "no track");
+    let filled = filled_children(&app, "role:tablist[Files]");
+    assert_eq!(filled.len(), 2, "the line and the indicator: {filled:?}");
+    let (line_id, line) = filled[0];
+    let (tab_id, folder) = filled[1];
+    // The line along the panel side, the whole list long.
+    assert_eq!(
+        fill(&app, &format!("view:{line_id}")),
+        light(TABS_ENCLOSED_BORDER)
+    );
+    assert_eq!(line.size.height.0, 1.0);
+    assert_eq!(line.size.width, list.size.width);
+    assert_eq!(
+        line.origin.y + line.size.height,
+        list.origin.y + list.size.height
+    );
+    // The selected tab in the panel's fill, over the line, down to it.
+    assert_eq!(
+        fill(&app, &format!("view:{tab_id}")),
+        light(TABS_ENCLOSED_SELECTED)
+    );
+    let report = bounds(&app, "role:tab[Report]");
+    assert_eq!(folder.origin.x, report.origin.x);
+    assert_eq!(folder.size.width, report.size.width);
+    assert_eq!(
+        folder.origin.y + folder.size.height,
+        list.origin.y + list.size.height
+    );
+    // An edge on its other sides, rounded away from the panel.
+    let style = common::style(&app, &styles, &format!("view:{tab_id}"));
+    let widths = style.borders.widths;
+    assert_eq!(
+        (widths.top.0, widths.right.0, widths.bottom.0, widths.left.0),
+        (1.0, 1.0, 0.0, 1.0)
+    );
+    assert_eq!(Some(style.borders.colors[0].0), light(TABS_ENCLOSED_BORDER));
+    assert_eq!(style.border_radius.0, 8.0);
+    assert_eq!(style.corner_radius.bottom_left, Some(px(0.0)));
+    assert_eq!(style.corner_radius.bottom_right, Some(px(0.0)));
+    // Tabs from the start, at their own widths, as tall as the list; the
+    // panel right under it.
+    assert_eq!(report.origin.x, list.origin.x);
+    assert!(report.size.width.0 < 200.0, "{report:?}");
+    assert_eq!(report.size.height, list.size.height);
+    let panel = bounds(&app, "id:report-panel");
+    assert_eq!(panel.origin.y, list.origin.y + list.size.height);
+}
+
+#[test]
+fn a_tabs_close_closes_its_tab_without_selecting_it() {
+    let mut app = start::<Folder>(true);
+    app.press("role:button[Close Notes]").unwrap();
+    app.wait_for("text:tab:report closed:notes").unwrap();
+    assert_eq!(app.screen().count("role:tab[Notes]").unwrap(), 0);
+    // A disabled tab's closes nothing.
+    let _ = app.press("role:button[Close Locked]");
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.wait_for("text:tab:report closed:notes").unwrap();
+}
+
+#[test]
+fn delete_and_backspace_close_the_focused_closable_tab() {
+    let mut app = start::<Folder>(true);
+    // Tab reaches the selected tab, not its "×".
+    app.press_key("Tab").unwrap();
+    app.press_key("Delete").unwrap();
+    app.wait_for("text:tab:report closed:report").unwrap();
+    // A tab with no `TabsClose` is not closable.
+    let mut app = start::<Folder>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:tab:notes closed:").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:tab:notes closed:notes").unwrap();
+    app.press_key("Tab").unwrap();
+    let _ = app;
+    let mut app = start::<Folder>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    app.wait_for("text:tab:pinned closed:").unwrap();
+    app.press_key("Delete").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.wait_for("text:tab:pinned closed:").unwrap();
+}
+
+#[test]
+fn a_closable_tab_says_how_to_close_it() {
+    let app = start::<Folder>(true);
+    let screen = app.screen();
+    assert_eq!(
+        screen
+            .accessibility_description("role:tab[Report]")
+            .unwrap()
+            .as_deref(),
+        Some("Press Delete to close")
+    );
+    assert_eq!(
+        screen
+            .accessibility_description("role:tab[Pinned]")
+            .unwrap(),
+        None
+    );
+    // Its "×" is a button for screen readers, named by the app.
+    assert!(screen.matches("role:button[Close Report]").unwrap());
 }

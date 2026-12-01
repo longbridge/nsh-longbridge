@@ -195,6 +195,10 @@ pub enum Label {
     /// "Clear selection": a selection bar's "×".
     #[prop(rename = "clear-selection")]
     ClearSelection,
+    /// "Press Delete to close": what screen readers say after a closable
+    /// tab's name.
+    #[prop(rename = "close-tab-hint")]
+    CloseTabHint,
 }
 
 impl Label {
@@ -259,6 +263,7 @@ impl Label {
         Label::ShowPassword,
         Label::CountSelected,
         Label::ClearSelection,
+        Label::CloseTabHint,
     ];
 
     /// Its key, which a translator is given (`"loading"`).
@@ -323,6 +328,7 @@ impl Label {
             Label::ShowPassword => "show-password",
             Label::CountSelected => "count-selected",
             Label::ClearSelection => "clear-selection",
+            Label::CloseTabHint => "close-tab-hint",
         }
     }
 
@@ -388,6 +394,7 @@ impl Label {
             Label::ShowPassword => "Show password",
             Label::CountSelected => "{count} selected",
             Label::ClearSelection => "Clear selection",
+            Label::CloseTabHint => "Press Delete to close",
         }
     }
 

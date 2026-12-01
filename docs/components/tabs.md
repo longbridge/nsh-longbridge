@@ -1,20 +1,24 @@
 # Tabs
 
 Status: implemented (P2). A set of views of one page, one shown at a time, switched by a row of tabs:
-a segmented tab list, and an underlined `line` variant.
+a segmented tab list, an underlined `line` variant, and `enclosed` folder tabs joined to their panel. A tab with a
+`TabsClose` is closable.
 
 ## Usage
 
 - The sections of a settings page, the views of one object (Overview, Activity, Settings), a chart's periods, the panes
   of a dialog.
-- Search terms: tabs, tab bar, tab list, segmented control, segmented tabs, underline tabs.
+- Files or results the user opens beside each other in one pane and closes (a preview pane's open files, a query
+  editor's result sets): `enclosed` tabs, each with a `TabsClose`.
+- Search terms: tabs, tab bar, tab list, segmented control, segmented tabs, underline tabs, folder tabs, enclosed tabs,
+  card tabs, closable tabs, close button on a tab.
 
 ## When not to use
 
 | Need | Use instead |
 |---|---|
 | Navigating between pages or windows of the app | The app's navigation (`nsh/base`'s navigation, a sidebar) |
-| Long-lived documents the user opens and closes | A dock or tab area of the app's (gpui-kit's document tabs), not these tabs |
+| A document workspace: tabs dragged between panes, split, pinned, kept across launches | A dock or tab area of the app's (gpui-kit's document tabs). Closable `enclosed` tabs cover a pane's few open items, not a workspace |
 | Choosing a value a form submits | [RadioGroup](radio-group.md), [Select](select.md) |
 | The system's segmented control on phones | `nsh/mobile`'s `SegmentedControl` (native on iOS and Android) |
 | A bar at the bottom of a phone app | `nsh/mobile`'s `TabBar` |
@@ -61,6 +65,7 @@ Decisions 2.
 | `Tabs` | `<Tabs>` | `tabs()` | The root: the value, the list and the panels |
 | `TabsList` | `<TabsList>` | `tabs_list()` | The row (or column) of triggers |
 | `TabsTrigger` | `<TabsTrigger>` | `tabs_trigger()` | One tab |
+| `TabsClose` | `<TabsClose>` | `tabs_close()` | The "×" in a trigger: makes the tab closable |
 | `TabsContent` | `<TabsContent>` | `tabs_content()` | The panel shown while its tab is selected |
 
 TSX apps that also use `nsh/base`'s `Tabs` rename one (`import { Tabs as BaseTabs } from "nsh/base"`), as conventions
@@ -83,7 +88,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"line"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill |
+| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel (see Variants) |
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
@@ -111,10 +116,27 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 |---|---|---|
 | `onPress(e)` | `Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed (never while `disabled`), selected already or not, with [Button](button.md)'s `PressEvent`; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
 | `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
+| `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
+
+A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, and its
+`accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable).
 
 `onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4): `nsh/base`'s `Tab`
 reports its press without the data, and also when the arrows reach it. A trigger's state
 is its `Tabs`' value, and `nsh/base`'s `Tab` is a tab for screen readers: no `selected`, `expanded` or `role` prop.
+
+### `TabsClose`
+
+| TSX | Rust | Type | Default | Description |
+|---|---|---|---|---|
+| `accessibilityLabel` | `accessibility_label` | `string` | "Close" (`close`, translatable) | What screen readers call it; put the tab's name in it ("Close Report.pdf") |
+| `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The "×" |
+| `class` / `style` | `class` / `style` | | | The button (visibility on hover, its place) |
+
+Written in a `TabsTrigger`'s children, after its label. Being there makes the tab closable; a press on it reports the
+trigger's `onClose` and does not select the tab. It is not a stop of Tab (the focused tab's Delete is the keyboard's
+way); it is a button for screen readers, disabled with its tab. Outside a trigger it closes nothing (a debug build
+warns). No events of its own: closing is the trigger's (`onClose`), where the tab's value is known.
 
 ### `TabsContent`
 
@@ -136,6 +158,7 @@ it in its own signals, or shows and hides its own views with the value.
 | trigger | `nsh/base`'s tab | `TabsTrigger`'s `class` / `style` |
 | `label` | The text wrapping each string child of a trigger | `labelClass` / `labelStyle` |
 | `icon` | A trigger's icon | `iconClass` / `iconStyle` |
+| close | A trigger's `TabsClose` | `TabsClose`'s `class` / `style`, its "×" `iconClass` / `iconStyle` |
 | content | A panel | `TabsContent`'s `class` / `style` |
 
 ## Variants and sizes
@@ -163,6 +186,23 @@ In classes (the list's `h-9` is `lg`):
 | Trigger hovered | Text `tabs-trigger-hover-foreground` | Same |
 | Trigger selected | Text `tabs-trigger-selected-foreground`, on the indicator: fill `tabs-trigger-selected`, edge `tabs-trigger-selected-border`, shadow tier `tabs-trigger-selected-shadow` (2, `sm`), the trigger's corners | Text `tabs-trigger-selected-foreground`; the indicator an underline `tabs-line-indicator-width` (2) thick in `tabs-line-indicator`, as long as the trigger, its bottom edge on the list's; a column: the indicator a fill `tabs-line-selected` with the trigger's corners, text `tabs-line-selected-foreground` |
 | Dark | Rest text `muted-foreground`; selected fill `input` at 30%, edge `input` | Rest text `muted-foreground`; no selected edge |
+
+`enclosed` (folder tabs):
+
+- List: no fill, square, no padding, triggers touching; a `border-width` line in `tabs-enclosed-border` along its panel
+  side (its bottom in a row, its end in a column), the list's whole length. Triggers keep their own width from the
+  start of the line (no `flex: 1`), as tall as the list; their corners square on the panel side.
+- Selected: the indicator in `tabs-enclosed-selected` (`background`, the panel's usual fill) with a `border-width` edge
+  in `tabs-enclosed-border` on its other sides and `tabs-trigger-radius` corners away from the panel. It reaches the
+  panel side and covers the line there, so the tab and the panel read as one surface; it travels to the selected tab as
+  in the other variants.
+- The root puts no `tabs-gap` between an `enclosed` list and its panels: the panel starts at the line. The panel's own
+  fill and edges are the app's (`class` on `TabsContent`, or a `Card` in it); a panel in another fill sets
+  `tabs-enclosed-selected` to it.
+- Text and states as in the other variants.
+
+`TabsClose`: a square as large as the trigger's icon (16 at `md`), its "×" a size smaller (12 at `xs` / `sm` / `md`,
+14 at `lg`) in the tab's text color, corners `tabs-close-radius`, `tabs-close-hover` under the pointer.
 
 ### Sizes
 
@@ -226,6 +266,10 @@ The same look on every platform; a phone app that wants the system's segmented c
   not own (Input's G1), so a panel is not named by its tab; give the panel an `accessibilityLabel` when its first
   heading does not name it.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
+- A closable tab (with a `TabsClose`) follows WAI-ARIA's tabs pattern for deletable tabs: Delete (and Backspace, the
+  key Macs label Delete) closes the focused tab, and the tab says so in its description ("Press Delete to close"), as
+  `nsh/base`'s `Tab` suggests for its `accessibilityDescription`. The `TabsClose` is a `button` for screen readers,
+  named "Close" or the app's `accessibilityLabel`, and no Tab stop: the list stays one stop.
 - With `role="radiogroup"` on the `TabsList` the same look is drawn on `nsh/base`'s `RadioGroup` and `Radio`: the list is a
   `radiogroup` named by `accessibilityLabel`, each trigger a `radio`, the selected one checked. The keyboard is the
   radio group's: one Tab stop at the selected trigger, every arrow moves to the next one and selects it (the list
@@ -264,6 +308,10 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-line-indicator-width` | length | `2` | 2 |
 | `tabs-line-selected` | color | `accent` |  |
 | `tabs-line-selected-foreground` | color | `tabs-trigger-selected-foreground` |  |
+| `tabs-enclosed-selected` | color | `background` |  |
+| `tabs-enclosed-border` | color | `border` |  |
+| `tabs-close-radius` | length | `radius-sm` | 6 |
+| `tabs-close-hover` | color | `button-ghost-hover` |  |
 <!-- /tokens -->
 
 - `selected` is the trigger's form, so it goes where a variant goes (`tabs-trigger-selected-border`), as Checkbox's
@@ -271,6 +319,9 @@ Values are those of `nsh/base`'s default theme.
 - The `line` variant uses the same trigger tokens and ignores the selected fill, edge and shadow; a theme that wants a
   filled line tab writes `class` on its triggers.
 - `tabs-trigger-radius` is drawn between 0 and half the trigger's height.
+- `tabs-enclosed-selected` is the selected folder tab's fill, as `tabs-line-selected` is a `line` column's; the edge
+  shares `tabs-enclosed-border` with the list's line, so the two meet as one line.
+- `tabs-close-hover` follows `button-ghost-hover`: the "×" lights as a ghost icon button does.
 
 Other tokens it reads: `spacing`, `font-size-*`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
 `opacity-disabled`, `touch-target`, `shadow`, `duration`.
@@ -305,6 +356,19 @@ const tab = signal("account");
   </TabsList>
   <TabsContent value="overview">{/* … */}</TabsContent>
   <TabsContent value="activity">{/* … */}</TabsContent>
+</Tabs>
+
+// Folder tabs the user closes.
+<Tabs value={file()} onChange={({ value }) => file.set(value)}>
+  <TabsList variant="enclosed" accessibilityLabel="Open files" class="w-full">
+    {files().map((f) => (
+      <TabsTrigger value={f.id} onClose={() => closeFile(f.id)}>
+        {f.name}
+        <TabsClose accessibilityLabel={`Close ${f.name}`} />
+      </TabsTrigger>
+    ))}
+  </TabsList>
+  {files().map((f) => <TabsContent value={f.id} class="border border-t-0">{/* … */}</TabsContent>)}
 </Tabs>
 
 // Vertical.
@@ -391,3 +455,14 @@ tabs()
    touch screens. A trigger has no automatic area: a list's triggers touch, and areas past their bounds would take
    each other's presses. So "not given" means none, which `0` says, and the prop takes `nsh/base`'s `Tab` type as it is
    (api-design.md, A1 and D4).
+9. **`enclosed` for folder tabs.** A tab joined to its panel is a common form (Chakra's `enclosed`, Mantine's `outline`,
+   Ant Design's `card`) that shadcn does not have, so the name is taken from that vocabulary (api-design.md A3, A4):
+   `enclosed` says what is drawn (the tab enclosed by the panel's edge), where `folder` names a metaphor. It is a
+   `TabsVariant` value, not a prop of its own, since it replaces the list's look as `line` does.
+10. **Closing is the trigger's `onClose` and a `TabsClose` part, not a `closable` prop.** NSH cannot tell a component
+    whether an event is listened to, so something must say a tab is closable; the part does, by being there (as an
+    `InputGroupAddon` makes its group a column), and it is the "×" the pointer needs anyway, placed and styled by the
+    app (api-design.md L4: parts composed as children). The event is on the trigger, where the value is known, and is
+    named for what the user asked (E1). Delete and Backspace close the focused tab, as WAI-ARIA's tabs pattern
+    says; the "×" is no Tab stop, so the list stays one stop. Whether a closed tab's neighbor is selected is the
+    app's: it owns the list of tabs and the value.

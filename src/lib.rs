@@ -177,10 +177,10 @@ pub use crate::{
             table_header, table_row,
         },
         tabs::{
-            Tabs, TabsContent, TabsContentElement, TabsContentProps, TabsElement, TabsEvent,
-            TabsList, TabsListElement, TabsListProps, TabsProps, TabsTrigger, TabsTriggerElement,
-            TabsTriggerEvent, TabsTriggerProps, TabsVariant, tabs, tabs_content, tabs_list,
-            tabs_trigger,
+            Tabs, TabsClose, TabsCloseElement, TabsCloseProps, TabsContent, TabsContentElement,
+            TabsContentProps, TabsElement, TabsEvent, TabsList, TabsListElement, TabsListProps,
+            TabsProps, TabsTrigger, TabsTriggerElement, TabsTriggerEvent, TabsTriggerProps,
+            TabsVariant, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger,
         },
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
@@ -304,6 +304,7 @@ fn native(registry: &mut Registry) {
         .register::<TableHeader>()
         .register::<TableRow>()
         .register::<Tabs>()
+        .register::<TabsClose>()
         .register::<TabsContent>()
         .register::<TabsList>()
         .register::<TabsTrigger>()
