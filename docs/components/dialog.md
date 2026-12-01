@@ -195,6 +195,7 @@ later `Drawer`); toasts span the width of a narrow window.
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
+| `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open dialog; `false` keeps them below it, under its overlay (a command palette whose field sits where the stack is; Decisions 11) |
 | `children` | `.child(..)` | elements | — | Usually one `DialogContent`; made on each opening (lazy) |
 
 No `class` / `style`: the root draws nothing. The trigger is the app's element and takes its own classes. A non-modal
@@ -551,3 +552,11 @@ Settled in review.
     The names are NSH's: where a thing goes is a `placement` (`Popover`'s, the `Toaster`'s), never a `position`,
     which is a point; `fullScreen` is the word NSH's dialogs and windows use for covering it all
     (`presentation="fullScreen"`, a window's `"fullScreen"` mode), as a camelCase value (N5).
+11. **`toasts` on `Dialog`, `true` by default**: a toast must not be missed, so the topmost dialog draws the stack
+    above itself ([toast.md](toast.md) "Above dialogs"). A dialog at the window's top whose field and results sit
+    where the stack is (a command palette, a search) would be covered by it, and a toast there takes the presses
+    meant for the field: with `toasts={false}` it does not draw the stack, which stays where it would be without the
+    dialog (the page, or the dialog under it), under its overlay. It is on the root, not on `DialogContent`, because
+    the stack is drawn in the root's modal, beside the content. A boolean, as whether a part shows is one
+    (api-design.md N2, U3), named after what shows. `AlertDialog` has none: a question the user must answer keeps
+    the toasts above it.

@@ -70,6 +70,9 @@ root view and a dialog is a native layer above the page's. So the stack is drawn
 - While `Dialog` / `AlertDialog` of this library are open, the topmost one draws the stack inside its modal (an
   overlay in the modal's root view), and the `Toaster`'s own draws nothing. The library keeps the open modals in a
   surface global, newest last; a modal draws the outlet while it is last.
+- A `Dialog` with `toasts={false}` (a command palette at the window's top, whose field the stack would cover) does not
+  join that list: the stack stays where it would be without it, in the dialog under it or on the page, under its
+  overlay. A test opens one over the page and over another dialog and checks where the stack is drawn.
 - Moving the stack rebuilds its toasts under the new parent; `nsh/base`'s `Toast` does not read a moved toast again
   (its test covers "a stack drawn in the topmost modal"). A toast moved during its entrance starts its entrance again.
 - The toasts read the `Toaster`'s `ThemeScope`, not the dialog's: the `Toaster` publishes its drawing of the stack

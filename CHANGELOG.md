@@ -54,6 +54,8 @@ Migration:
   `descriptionStyle`; tokens `menu-item-description-foreground`, `menu-item-description-focus-foreground` (its
   color while the row is highlighted: `menu-item-focus-foreground`, which reads on the highlight's fill) and
   `menu-item-description-font-size`.
+- `Dialog`: `toasts` (default `true`); `false` keeps the toasts below it, for a dialog whose content sits where the
+  stack is (a command palette at the window's top).
 - `ToasterOutlet` (Rust `toaster_outlet()`): placed in a modal of the app's own, the toasts show above it while it is
   open, as they do above the library's dialogs.
 - `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
