@@ -3,7 +3,8 @@
 Status: implemented (P2). Brief messages that appear at a corner of the window, stack, and go by
 themselves: "Event created", "Copied", a failed upload with "Retry".
 
-Two exports: `Toaster`, placed once, draws the toasts; `toast(..)`, called from anywhere, shows one.
+Two exports: `Toaster`, placed once, draws the toasts; `toast(..)`, called from anywhere, shows one. A modal of the
+app's own places a `ToasterOutlet`, so the toasts show above it.
 
 ## Usage
 
@@ -75,8 +76,14 @@ root view and a dialog is a native layer above the page's. So the stack is drawn
   with its scope captured, and the outlet provides that scope again. A test opens a dialog in another scope, shows a
   toast from it and checks that the toast is drawn inside the modal, once, in the `Toaster`'s scope, and that it
   moves back to the page as the dialog closes.
-- `nsh/base`'s own modals (its `Dialog`, `Sheet`, a `Select` as a sheet on a phone) are not known to the library: a
-  toast shows under them. See NSH gaps 1.
+- A modal the app draws itself (`nsh/base`'s `Dialog` or `Sheet` with the app's own content, a panel of its own
+  design) places a `ToasterOutlet` in its content and takes the stack the same way: the outlet joins the same list of
+  open modals, and while it is the newest it draws the stack (in the `Toaster`'s scope) and the `Toaster`'s own
+  draws nothing. The outlet is out of the modal's layout (absolutely placed, no size, `pointer-events: box-none`), so
+  it adds no gap and covers nothing; its overlay is in the modal's root view. A test opens `nsh/base`'s `Dialog` with
+  an outlet and checks the same as the library's dialog, and that the outlet takes no room.
+- Modals neither of the library nor with an outlet (`nsh/base`'s `Select` as a sheet on a phone, a modal the app has
+  not given an outlet) are not known to the library: a toast shows under them. See NSH gaps 1.
 
 ## API
 
@@ -87,6 +94,7 @@ root view and a dialog is a native layer above the page's. So the stack is drawn
 | `Toaster` | `<Toaster />` | `toaster()` | Draws the toasts; place it once, at the app's root |
 | `toast` | `toast(title, options?)` | `toast(title)…show()` | Shows a toast; resolves once it is gone, with the button that closed it |
 | `dismissToast` | `dismissToast(id?)` | `dismiss_toast(id)` | Closes the toast `id`, or every toast without one; its exit runs |
+| `ToasterOutlet` | `<ToasterOutlet />` | `toaster_outlet()` | Where a modal of the app's own draws the toasts while it is open; place it once in the modal's content ("Above dialogs") |
 
 ### `toast(title, options?)`
 
@@ -102,9 +110,17 @@ TSX: `toast(title: string, options?: ToastOptions): Promise<{ action: string | n
 | `cancel` | `{ id: string, label: string }` | — | A secondary button before the action (`Button` `xs`, secondary); a press closes it and resolves `{ action: id }` |
 | `closeButton` | `boolean` | `Toaster`'s `closeButton` | The small "×" at its corner |
 | `timer` | `boolean` | `Toaster`'s `timer`; left out there too, shown when the toast has an `action` or a `cancel` | The remaining-time bar along its edge; never on a toast that does not time out (`loading`, `Infinity`) |
+| `accessibilityLabel` | `string` | its title, then its description | What screen readers read as it shows, and the toast's name; the text shown is unchanged. To add words that are not shown (a shortcut, a hint), give the whole sentence: `"Message archived. Press Z to undo."` |
+| `testID` | `string` | — | The id UI tests find the toast (its `alert`) by |
+| `actionTestID` | `string` | — | The id UI tests find its action button by |
+| `cancelTestID` | `string` | — | The id UI tests find its cancel button by |
+| `closeTestID` | `string` | — | The id UI tests find its "×" by |
 
 The promise resolves with `{ action: null }` when the toast goes any other way (its time ran out, a swipe, the "×",
 `dismissToast`). Every call that showed or changed the same `id` resolves with the same answer.
+
+A toast shown again by `id` with other test ids is drawn anew (its entrance runs again): an element's test id is set
+as the element is made.
 
 Where the API differs from the common toast API (`toast.success(…)`, `onClick` callbacks), and why:
 
@@ -145,7 +161,8 @@ dismiss_toast(Some("upload"));
 ```
 
 Builder methods: `id`, `description`, `kind`, `duration(Option<Duration>)` (`None`: until dismissed), `action(id,
-label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, then `show()`. Dropping the answer does not dismiss the toast.
+label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibility_label`, `test_id`,
+`action_test_id`, `cancel_test_id`, `close_test_id`, then `show()`. Dropping the answer does not dismiss the toast.
 `ToastAnswer` is `IntoFuture`, not a `Future` itself, so a toast shown for its message alone is a plain statement
 (`toast("Copied").show();`) without an unused-future warning.
 
@@ -172,9 +189,13 @@ Each part (`toast`, `icon`, `title`, `description`, `action`, `cancel`, `close`,
 `<part>Style`. The appearance is the `ThemeScope` (or the app's), the offset and the gap are tokens; rich colors, an
 always-expanded stack, `invert`, a hotkey and a text direction are not offered (see "Decisions" and NSH gaps 3).
 
+### `ToasterOutlet` props
+
+None of its own. Host props (`testID`) reach its root, an empty view out of the modal's layout.
+
 ### Events
 
-None on `Toaster`. A toast's outcome is its promise.
+None on `Toaster` or `ToasterOutlet`. A toast's outcome is its promise.
 
 ### Parts
 
@@ -187,10 +208,15 @@ Toaster
          │  └─ timer               the remaining-time bar at the placement's edge (`timerClass`)
          ├─ icon                   the kind's icon (`iconClass`)
          ├─ content                a column: title (`titleClass`), description (`descriptionClass`)
-         ├─ cancel                 Button xs secondary (`cancelClass`)
-         ├─ action                 Button xs default (`actionClass`)
-         └─ close                  the "×", last in the row at the top-end corner (`closeClass`)
+         ├─ cancel                 Button xs secondary (`cancelClass`; `cancelTestID`)
+         ├─ action                 Button xs default (`actionClass`; `actionTestID`)
+         └─ close                  the "×", last in the row at the top-end corner (`closeClass`; `closeTestID`)
+
+ToasterOutlet                    in a modal of the app's own: absolute, no size, out of its layout
+└─ overlay …                     the stack as above, while the outlet is the newest open modal
 ```
+
+The toast's root (`nsh/base`'s `Toast`, the `alert`) takes the toast's `testID`.
 
 ## Variants and sizes
 
@@ -272,7 +298,9 @@ matches them.
 ## Accessibility
 
 - Each toast is an `alert` and is read once as it shows: title, then description (`nsh/base`'s announcement), on
-  every platform.
+  every platform. `accessibilityLabel` replaces what is read (and the alert's name), as WAI-ARIA lets a live
+  region's accessible name differ from its visible text: words that are not shown, such as a shortcut ("Press Z to
+  undo") or a description kept off screen, go in the sentence the app gives.
 - Its buttons are reachable by Tab where the stack's overlay is in the Tab order (after the page's content, or the
   dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3).
 - The "×" is a `button` named "Close" (`labels`, shared with `Dialog`).
@@ -403,8 +431,9 @@ spawn(async move {
 
 1. **No layer above every modal (accepted as a known limitation).** NSH shows an overlay in its root view, and each modal is a native layer above;
    nothing floats above all of them. Workaround: the library's dialogs draw the stack while topmost ("Above
-   dialogs"); under `nsh/base`'s own `Dialog`, `Sheet` and phone sheets toasts stay hidden. A "top layer" overlay
-   (above every modal of the surface, taking no focus) would remove the workaround and cover `nsh/base`'s modals.
+   dialogs"), and a modal of the app's own does the same with a `ToasterOutlet`; under a modal with neither (a phone
+   sheet `nsh/base` opens for a `Select`) toasts stay hidden. A "top layer" overlay (above every modal of the surface,
+   taking no focus) would remove the workaround and the outlet.
 2. **No callable namespace.** An nshm exports components, functions and modules; `toast` cannot also have
    `toast.success`. Workaround: the `kind` option. If NSH's JS face allowed a module function with sub-functions,
    the `toast.success` spelling could be added without breaking.
@@ -439,8 +468,8 @@ Settled in review.
 
 4. **The action and cancel are the library's `Button`s** (radius 8, `primary` / `secondary`).
 5. **Escape does not dismiss toasts.**
-6. **Toasts move into the topmost library dialog** while one is open; under `nsh/base`'s own `Dialog` and `Sheet`
-   they stay hidden (NSH gaps 1, accepted).
+6. **Toasts move into the topmost library dialog** while one is open, and into a modal of the app's own that places a
+   `ToasterOutlet`; under other modals they stay hidden (NSH gaps 1, accepted).
 7. **The remaining-time bar shows by default on toasts with a button** (`action` or `cancel`) that time out. On
    such a toast the time is the window to act ("Undo", "Retry"), and without the bar the user cannot tell how long
    it stays; on a plain message ("Copied") the time only clears the screen, and a moving line would draw the eye to
@@ -469,3 +498,16 @@ Settled in review.
     corner, moved out over the border by 35% of its size: it covered the border and the corner radius, stood away
     from the title it closes and, on the start side, read before the message. Last in the row, it takes its own room,
     so it never covers the text or the buttons, and it mirrors with the layout direction.
+14. **`ToasterOutlet` for the app's own modals.** Without it, a toast shown from a modal the app draws itself (a
+    settings panel on `nsh/base`'s `Dialog`) is hidden under that modal, the very case "Above dialogs" exists for. The
+    library's dialogs keep placing their outlet themselves. Named as a part of `Toaster` (X1); "outlet" is the
+    common name of a place that draws content owned elsewhere. Not Radix's `Toast.Viewport`: that is the only place
+    toasts show and carries the region's hotkey and label, while this one borrows the `Toaster`'s stack only while
+    its modal is the newest. No props of its own: where the stack sits, its look and its scope stay the `Toaster`'s,
+    so a toast does not change place or look as a modal opens.
+15. **Test ids per part** (`testID`, `actionTestID`, `cancelTestID`, `closeTestID`): the toast and its buttons are
+    made by the `Toaster`, so a UI test cannot give them ids as it gives its own views; R4's `<part>TestID`, as
+    `nsh/base`'s `inputTestID`, one per part a test presses or reads. In the options, since each toast has its own.
+16. **`accessibilityLabel` replaces the announcement.** One option covers both needs: replacing what is read and
+    adding words that are not shown, as the app writes the whole sentence. `nsh/base`'s `Toast` reads its label alone
+    as it shows, so an `accessibilityHint` would not be heard then. The name is the host prop's (R1, R3).

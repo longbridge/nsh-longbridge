@@ -187,8 +187,9 @@ pub use crate::{
         },
         toast::{
             ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastKind, ToastOptions,
-            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterProps, dismiss_toast,
-            toast, toaster,
+            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterOutlet,
+            ToasterOutletElement, ToasterOutletProps, ToasterProps, dismiss_toast, toast, toaster,
+            toaster_outlet,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{
@@ -313,6 +314,7 @@ fn native(registry: &mut Registry) {
         .register::<ToggleGroupItem>()
         .register::<Tooltip>()
         .register::<Toaster>()
+        .register::<ToasterOutlet>()
         .module::<foundation::labels::Labels>()
         .module::<components::toast::Toasts>();
 }

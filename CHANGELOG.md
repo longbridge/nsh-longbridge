@@ -49,6 +49,11 @@ Migration:
 - `DropdownMenuItem`: `role`.
 - `Button`: `hasPopup`; with it, `expanded` is announced to screen readers (a button that opens the app's own menu
   or popover), passed to `nsh/base`'s `Button`.
+- `ToasterOutlet` (Rust `toaster_outlet()`): placed in a modal of the app's own, the toasts show above it while it is
+  open, as they do above the library's dialogs.
+- `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
+  `actionTestID`, `cancelTestID`, `closeTestID`; the Rust builder's `.accessibility_label(..)`, `.test_id(..)`,
+  `.action_test_id(..)`, `.cancel_test_id(..)`, `.close_test_id(..)`.
 
 ### Fixed
 
