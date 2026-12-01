@@ -347,14 +347,18 @@ pub(crate) fn draw_with(
     // so it opens the overlay from here (`foundation::trigger`).
     let trigger = trigger::current();
     let expanded = trigger.clone();
-    // Its overlay is open: lit as under the pointer, until it closes (the
-    // slot's view has the trigger's state, not this one).
+    // Its overlay is open: lit as under the pointer, until it closes.
     // So is one the app says is expanded or selected.
-    // A popup the app shows itself is announced from here; a trigger
-    // slot's view announces its own.
-    let announced = trigger.is_none();
+    // In a trigger slot it announces the overlay's state itself (opens a
+    // popup, expanded while it is open), whatever the app's props say. The
+    // slot's view gives the same state to its target: this button when it
+    // is the slot's element (one node, one state), else the view the app
+    // wrapped it in (a badge over it), which has no role and is not read
+    // on its own, so the button is announced either way.
+    let in_slot = trigger.is_some();
+    let popup_state = expanded.clone();
     // It shows content in place: `expanded` is announced, not drawn.
-    let in_place = move || announced && props.expandable.get() && !props.has_popup.get();
+    let in_place = move || !in_slot && props.expandable.get() && !props.has_popup.get();
     // Under the pointer, for the expanded look of one that shows content
     // in place.
     let hovered = signal(false);
@@ -380,13 +384,16 @@ pub(crate) fn draw_with(
     };
     // A `Kbd` inside takes its colors from the text's (`components::kbd`).
     provide_context(InButton(computed(foreground)));
-    let says_expanded = move || announced && (props.has_popup.get() || props.expandable.get());
+    let says_expanded = move || !in_slot && (props.has_popup.get() || props.expandable.get());
     let root = base_button()
         .disabled(props.disabled)
         .busy(props.loading)
         .selected(props.selected)
-        .has_popup(move || announced && props.has_popup.get())
-        .expanded(move || says_expanded().then(|| props.expanded.get()))
+        .has_popup(move || in_slot || props.has_popup.get())
+        .expanded(move || match &popup_state {
+            Some(trigger) => Some(trigger.open()),
+            None => says_expanded().then(|| props.expanded.get()),
+        })
         .role(props.role)
         .accessibility_label(move || {
             props.accessibility_label.get().or_else(|| {
