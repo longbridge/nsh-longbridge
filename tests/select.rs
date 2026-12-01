@@ -1059,3 +1059,58 @@ fn no_focus_ring_is_drawn_while_the_list_is_open() {
     let closed = trigger(&app);
     assert!(ring(&closed).is_some_and(|alpha| alpha > 0), "{closed:?}");
 }
+
+/// A select with the field look and one in a frame something else draws.
+#[component]
+fn Bare() -> impl IntoElement {
+    let chosen = signal(None::<SharedString>);
+    view()
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            select()
+                .items(fruits())
+                .default_value(Some(SharedString::from("apple")))
+                .accessibility_label("Framed"),
+        )
+        .child(
+            select()
+                .items(fruits())
+                .variant(nsh_longbridge::InputVariant::Unstyled)
+                .default_value(Some(SharedString::from("apple")))
+                .accessibility_label("Bare")
+                .on_change(move |value: &Option<SharedString>| chosen.set(value.clone())),
+        )
+        .child(text(move || {
+            format!("chosen:{}", chosen.get().unwrap_or_default())
+        }))
+}
+
+/// Unstyled, the trigger has no frame of its own: no edge, corners or
+/// padding; it keeps the height, the role, the keys and the list.
+#[test]
+fn an_unstyled_select_draws_no_frame_and_keeps_its_behavior() {
+    let (mut app, styles) = start_styled::<Bare>(true);
+    let style = |app: &Headless, name: &str| {
+        let id = app.screen().id(&format!("role:combobox[{name}]")).unwrap();
+        styles.lock().unwrap().get(&id).cloned()
+    };
+    let framed = style(&app, "Framed").unwrap();
+    assert!(framed.border_radius.0 > 0.0);
+    assert!(framed.borders.widths.top.0 > 0.0);
+    let bare = style(&app, "Bare");
+    assert!(bare.as_ref().is_none_or(|s| s.border_radius.0 == 0.0));
+    assert!(bare.as_ref().is_none_or(|s| s.borders.widths.top.0 == 0.0));
+    // The same height; narrower by the padding and edges it lacks.
+    assert_eq!(size(&app, "role:combobox[Bare]").1, 32.0);
+    assert!(size(&app, "role:combobox[Bare]").0 + 16.0 <= size(&app, "role:combobox[Framed]").0);
+    // From the keyboard: Tab past the framed one, open, choose.
+    app.press_key("Tab").unwrap();
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:/chosen:banana/").unwrap();
+}

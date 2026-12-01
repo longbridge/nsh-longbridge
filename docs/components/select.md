@@ -136,6 +136,7 @@ those entries' `group`; `onValueChange` is `onChange`.
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `placeholder` | `placeholder` | `string` | — | What the trigger shows while nothing is chosen (a `SelectValue placeholder`) |
 | `size` | `size` | `Size` | `"md"` | The trigger's height, type, padding and icon, and the rows'; see Variants and sizes |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the trigger's frame: `"unstyled"` leaves it to what is around the select, as Input's: [Variants and sizes](#variants-and-sizes). Decided when the select is made |
 | `disabled` | `disabled` | `boolean` | `false` | It does not open, takes no focus, is dimmed |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: the field look's red edge and ring; screen readers say invalid |
 | `open` / `defaultOpen` | `open` / `default_open` | `boolean` | Uncontrolled / `false` | The list's open state |
@@ -203,7 +204,15 @@ which describes the trigger for screen readers; its `FieldLabel` focuses the tri
 
 ## Variants and sizes
 
-No variants.
+`variant` is Input's (`InputVariant`):
+
+| `variant` | The trigger |
+|---|---|
+| `default` | The field look below |
+| `unstyled` | No frame of its own: no edge, fill, shadow, corners, padding, hover fill or focus ring, and no invalid or disabled look. It keeps its height, the value and the chevron with their colors, and its behavior (the combobox, the keys, the list, the clear button) |
+
+`unstyled` is for a select whose frame something else draws: a toolbar that draws its controls' hover and focus, a
+header row with a language picker in it. As with Input, the frame's states are then the app's.
 
 ### The trigger
 
@@ -603,6 +612,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     rules: what the item is, never its state), and leaves the library the trigger itself: its field look, the
     placeholder, the chevron and the clear button, and the value screen readers hear (the title). The cost is that
     the app lays out and cuts its own content; a title that only needs a class keeps `valueClass`.
+
+17. **`variant` is Input's `InputVariant`**, not a variant of its own: the trigger is a field (conventions.md, "Fields
+    share `foundation`'s field look"), and "who draws the frame" is the same question for every field (api-design.md,
+    X4: one type for one thing). `unstyled` takes the frame's states with it, as Input's does, rather than keeping a
+    focus ring around a frame it no longer draws.
 
 ## Later
 

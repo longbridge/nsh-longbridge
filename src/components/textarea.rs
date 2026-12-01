@@ -6,7 +6,8 @@ use nsh_core::{Size as Extent, element::input as host_input, prelude::*};
 
 use super::{
     input::{
-        HostEvent, InputPasteEvent, InputVariant, font_size_token, padding_token, pass_host_events,
+        HostEvent, InputCaretEvent, InputPasteEvent, InputVariant, font_size_token, padding_token,
+        pass_host_events,
     },
     input_group,
 };
@@ -136,6 +137,11 @@ pub enum TextareaEvent {
     /// The size of the text changed.
     #[args(size)]
     ContentSizeChange(Extent<Points>),
+    /// The caret moved: with the selection, or as the text scrolled or
+    /// wrapped again. Where it is, to place what opens at it (an `@`
+    /// mention's suggestions).
+    #[args(event)]
+    CaretMove(InputCaretEvent),
 }
 
 impl From<HostEvent> for TextareaEvent {
@@ -148,6 +154,7 @@ impl From<HostEvent> for TextareaEvent {
                 Self::CompositionChange { composing, text }
             }
             HostEvent::ContentSizeChange(size) => Self::ContentSizeChange(size),
+            HostEvent::CaretMove(caret) => Self::CaretMove(caret),
         }
     }
 }

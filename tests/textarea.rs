@@ -8,7 +8,7 @@ mod common;
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{InputVariant, Size, TextareaEvent, textarea};
+use nsh_longbridge::{InputCaretEvent, InputVariant, Size, TextareaEvent, textarea};
 use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -181,6 +181,11 @@ fn Message() -> impl IntoElement {
                     if let TextareaEvent::SelectionChange { start, end } = e {
                         note(format!("select {start}-{end}"))
                     }
+                })
+                .on_caret_move(move |e: &InputCaretEvent| {
+                    let tall = e.bounds.size.height.0 > 0.0;
+                    let placed = e.page_bounds.origin.x.0 >= e.bounds.origin.x.0;
+                    note(format!("caret {tall} {placed}"))
                 }),
         )
         .child(text(move || log.get().join("|")))
@@ -192,6 +197,8 @@ fn it_passes_on_the_host_fields_events() {
     app.type_text("label:Draft", "a").unwrap();
     app.wait_for("text:/press a/").unwrap();
     app.wait_for("text:/select 1-1/").unwrap();
+    // Where the caret is: as tall as its line, and in the page too.
+    app.wait_for("text:/caret true true/").unwrap();
     app.compose("label:Draft", "ni").unwrap();
     app.wait_for("text:/compose true ni/").unwrap();
 }

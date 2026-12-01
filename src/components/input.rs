@@ -138,6 +138,29 @@ impl From<&PasteEvent> for InputPasteEvent {
     }
 }
 
+/// Where a field's caret is (`onCaretMove`): NSH's `CaretEvent`. What
+/// opens at the caret (an `@` mention's suggestions) is placed with it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct InputCaretEvent {
+    /// The caret in the field's coordinates, its scrolling applied: as wide
+    /// as the platform draws it, as tall as its line. Empty when the
+    /// platform could not place it.
+    pub bounds: Bounds<Points>,
+    /// The caret in the coordinates of the root view the field is in (the
+    /// surface, or the dialog around it).
+    pub page_bounds: Bounds<Points>,
+}
+
+impl From<&CaretEvent> for InputCaretEvent {
+    fn from(caret: &CaretEvent) -> Self {
+        Self {
+            bounds: caret.bounds,
+            page_bounds: caret.page_bounds,
+        }
+    }
+}
+
 /// What the host text field reports beyond its text, submit and focus:
 /// `Input` and `Textarea` pass each on as their own event of the same
 /// name.
@@ -147,10 +170,11 @@ pub(crate) enum HostEvent {
     SelectionChange(u32, u32),
     CompositionChange(bool, String),
     ContentSizeChange(Extent<Points>),
+    CaretMove(InputCaretEvent),
 }
 
-/// The host field's key press, paste, selection, composition and content size
-/// events, handed to `emit`, and the props that go with them. A component
+/// The host field's key press, paste, selection, composition, content size
+/// and caret events, handed to `emit`, and the props that go with them. A component
 /// cannot tell which of its events the app listens to, so all are heard.
 pub(crate) fn pass_host_events(
     el: nsh_core::element::Input,
@@ -171,6 +195,7 @@ pub(crate) fn pass_host_events(
         .on_content_size_change(move |size: &Extent<Points>| {
             emit(HostEvent::ContentSizeChange(*size))
         })
+        .on_caret_move(move |caret: &CaretEvent| emit(HostEvent::CaretMove(caret.into())))
 }
 
 /// Who draws a field's frame (`Input`'s and `Textarea`'s `variant`).
@@ -311,6 +336,10 @@ pub enum InputEvent {
     /// The size of the text changed.
     #[args(size)]
     ContentSizeChange(Extent<Points>),
+    /// The caret moved: with the selection, or as the text scrolled or
+    /// wrapped again. Where it is, to place what opens at it.
+    #[args(event)]
+    CaretMove(InputCaretEvent),
 }
 
 impl From<HostEvent> for InputEvent {
@@ -323,6 +352,7 @@ impl From<HostEvent> for InputEvent {
                 Self::CompositionChange { composing, text }
             }
             HostEvent::ContentSizeChange(size) => Self::ContentSizeChange(size),
+            HostEvent::CaretMove(caret) => Self::CaretMove(caret),
         }
     }
 }

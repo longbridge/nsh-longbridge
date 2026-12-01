@@ -57,6 +57,14 @@ Migration:
 - `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
   `actionTestID`, `cancelTestID`, `closeTestID`; the Rust builder's `.accessibility_label(..)`, `.test_id(..)`,
   `.action_test_id(..)`, `.cancel_test_id(..)`, `.close_test_id(..)`.
+- `Button`: `expandable`; with it, `expanded` is announced to screen readers without a popup (a button that shows
+  content in place: a collapsible section's trigger, a "Show more"), and the button keeps its rest look while
+  expanded.
+- `Input` and `Textarea`: `onCaretMove(e)` with `InputCaretEvent` (`{ bounds, pageBounds }`), the host field's
+  `onCaretMove`, to place what opens at the caret.
+- `Select`: `variant` (`InputVariant`), `"unstyled"` for a trigger whose frame something else draws.
+- Token `progress-animate` (1): 0 stills an indeterminate `Progress`, so a `ThemeScope` stills the bars of a part of
+  the screen nobody can see.
 
 ### Changed
 

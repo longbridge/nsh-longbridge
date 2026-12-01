@@ -21,7 +21,7 @@ use nsh_core::{
 pub use nsh_base::{SelectEntry, SelectItem, SelectValue};
 
 use crate::{
-    components::input::{self, vertical_hit_slop},
+    components::input::{self, InputVariant, vertical_hit_slop},
     foundation::{
         class::Classes,
         field::{
@@ -89,6 +89,13 @@ pub struct SelectProps {
     /// padding and chevron, as an `Input` of that size, and the rows'.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// Who draws the trigger's frame: `default`, the field look; `unstyled`,
+    /// none of its own (no edge, fill, shadow, corners, padding, hover or
+    /// focus ring, no invalid or disabled look), only the value and the
+    /// chevron, for a select in a frame something else draws (a toolbar,
+    /// a header). As `Input`'s. Decided when the select is made.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// It does not open, takes no focus, and is dimmed. Or'ed with an
     /// enclosing `Field`'s or `FieldSet`'s.
     #[prop(default)]
@@ -555,6 +562,7 @@ fn trigger(
         })
     });
     let title = computed(move || entry.with(|e| e.as_ref().map(|e| e.title.clone())));
+    let bare = props.variant.get_untracked() == InputVariant::Unstyled;
     let el = view()
         .element_ref(&trigger_ref)
         .accessibility_described_by_target(move || joined.described_by())
@@ -563,7 +571,6 @@ fn trigger(
         .justify_between()
         .gap(move || t.length(SPACING) * 2.0)
         .h(height)
-        .px(move || t.length(input::padding_token(size())))
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .whitespace_nowrap()
@@ -572,19 +579,14 @@ fn trigger(
         .accessibility_state(move || AccessibilityState {
             invalid: invalid(),
             ..AccessibilityState::default()
-        })
-        .hover(move |s| s.bg(move || t.color(SELECT_TRIGGER_HOVER)))
-        // Open, it keeps the focus edge, and its focus no ring
-        // (`popup_field_look`).
-        .expanded(move |s| {
-            s.border_color(move || {
-                if invalid() {
-                    t.color(INPUT_BORDER_INVALID)
-                } else {
-                    t.color(INPUT_BORDER_FOCUS)
-                }
-            })
         });
+    // Unstyled, the frame is drawn around it: only its words and chevron
+    // are its own.
+    let el = if bare {
+        el.text_color(move || t.color(INPUT_FOREGROUND))
+    } else {
+        framed(el, t, size, invalid, open)
+    };
     let words = move || {
         text(move || {
             title
@@ -638,11 +640,35 @@ fn trigger(
     .opacity(move || if clear_shown() { 0.0_f32 } else { 1.0 })
     .app_class(props.icon_class)
     .inline_style(move || props.icon_style.get());
-    popup_field_look(el, t, invalid, open)
-        .app_class(props.trigger_class)
+    el.app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
         .child(value)
         .child(chevron)
+}
+
+/// The trigger's field look: its padding, the hover fill, and the field's
+/// edge, fill, shadow and focus. Open, it keeps the focus edge, and its
+/// focus no ring (`popup_field_look`).
+fn framed(
+    el: View,
+    t: Theme,
+    size: impl Fn() -> Size + Copy + 'static,
+    invalid: impl Fn() -> bool + Copy + 'static,
+    open: impl Fn() -> bool + Copy + 'static,
+) -> View {
+    let el = el
+        .px(move || t.length(input::padding_token(size())))
+        .hover(move |s| s.bg(move || t.color(SELECT_TRIGGER_HOVER)))
+        .expanded(move |s| {
+            s.border_color(move || {
+                if invalid() {
+                    t.color(INPUT_BORDER_INVALID)
+                } else {
+                    t.color(INPUT_BORDER_FOCUS)
+                }
+            })
+        });
+    popup_field_look(el, t, invalid, open)
 }
 
 /// Rust: `label().html_for(country)` with `country` this select's ref.
