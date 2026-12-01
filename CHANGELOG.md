@@ -49,6 +49,9 @@ Migration:
 - `DropdownMenuItem`: `role`.
 - `Button`: `hasPopup`; with it, `expanded` is announced to screen readers (a button that opens the app's own menu
   or popover), passed to `nsh/base`'s `Button`.
+- `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioItem`, `DropdownMenuSubTrigger` (in a
+  `DropdownMenu` or a `ContextMenu`): `description`, a line under the label, with its part `descriptionClass` /
+  `descriptionStyle`; tokens `menu-item-description-foreground` and `menu-item-description-font-size`.
 - `Button`: `expandable`; with it, `expanded` is announced to screen readers without a popup (a button that shows
   content in place: a collapsible section's trigger, a "Show more"), and the button keeps its rest look while
   expanded.
@@ -57,6 +60,12 @@ Migration:
 - `Select`: `variant` (`InputVariant`), `"unstyled"` for a trigger whose frame something else draws.
 - Token `progress-animate` (1): 0 stills an indeterminate `Progress`, so a `ThemeScope` stills the bars of a part of
   the screen nobody can see.
+
+### Changed
+
+- A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
+  set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
+  take the room left and push the label to the row's end. What follows the label sits at the end, as before.
 
 ### Fixed
 
