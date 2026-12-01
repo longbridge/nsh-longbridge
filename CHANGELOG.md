@@ -85,6 +85,10 @@ Migration:
   with it as `align` says (`origin` is its centered case).
 - `TabsClose`: `hitSlop` (`number | Partial<Edges>`, 0 by default), how far outside the "×" presses still close its
   tab, as `TabsTrigger`'s: a 24-point or 44-point target without a larger look.
+- `FieldError`: `accessibilityLiveRegion` (NSH's `LiveRegion`, default `"assertive"`, the behavior until now):
+  `"polite"` announces the error once the user is idle; `"none"` leaves out the `alert` role and the live region, so
+  the error is read only with its control, for an app that announces errors itself. Its `accessibilityLabel` (a host
+  prop) is what screen readers hear in place of its text, announced and read with the control.
 
 ### Changed
 

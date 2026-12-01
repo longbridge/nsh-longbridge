@@ -2,8 +2,9 @@
 //! responsive layouts (a responsive field never shown vertical first in a
 //! wide group), a choice control centered on the text beside it, the
 //! field's state reaching its label and control, the description and the
-//! error describing the control, `FieldError`'s messages, choice cards,
-//! sets, legends and separators, and what TSX apps get.
+//! error describing the control, `FieldError`'s messages, what screen
+//! readers hear of it and when, choice cards, sets, legends and
+//! separators, and what TSX apps get.
 
 mod common;
 
@@ -14,7 +15,10 @@ use std::{
 };
 
 use common::{bounds, fill, light, size, start, start_tsx};
-use nsh_core::{Checked, Command, MountItem, NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{
+    Accessibility, AccessibilityRole, Checked, Command, LiveRegion, MountItem, NodeId,
+    Size as Viewport, platform::Os, prelude::*,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     FieldErrors, FieldLegendVariant, FieldOrientation, SelectItem, checkbox, combobox,

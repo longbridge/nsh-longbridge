@@ -485,11 +485,20 @@ pub struct FieldErrorProps {
     /// children: one as text, several as a list.
     #[prop(default)]
     pub errors: Prop<FieldErrors>,
+    /// How screen readers hear the error as it shows (NSH's
+    /// `accessibilityLiveRegion`, on its root): `assertive` at once, as
+    /// ARIA's `alert` (the default); `polite` once the user is idle;
+    /// `none` not by itself, without the `alert` role, read only with the
+    /// field's control (for an app that announces the error itself).
+    #[prop(default = LiveRegion::Assertive)]
+    pub accessibility_live_region: Prop<LiveRegion>,
 }
 
 /// The validation message of a field, in red: its children, else its
 /// `errors`; with neither it makes nothing. While it shows, screen readers
-/// hear it at once and read it with the field's control.
+/// hear it at once (`accessibilityLiveRegion`) and read it with the
+/// field's control; an `accessibilityLabel` is what they read in place of
+/// its text (the error with what only they need to hear).
 #[component]
 pub fn FieldError(props: FieldErrorProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
@@ -507,8 +516,11 @@ pub fn FieldError(props: FieldErrorProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .style_when(move || !shown(), |s| s.hidden())
         // `field-content-gap` under the control or the description.
         .app_class(move || Some(pull_class(t, in_set)))
-        .role(AccessibilityRole::Alert)
-        .accessibility_live_region(|| LiveRegion::Assertive)
+        .role(move || match props.accessibility_live_region.get() {
+            LiveRegion::None => AccessibilityRole::None,
+            _ => AccessibilityRole::Alert,
+        })
+        .accessibility_live_region(move || props.accessibility_live_region.get())
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .text_color(move || t.color(FIELD_ERROR_FOREGROUND))
