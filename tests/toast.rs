@@ -787,6 +787,8 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "testID?: string | null;",
         "actionTestID?: string | null;",
         "accessibilityLabel?: string | null;",
+        "renderIcon?: (value: ToastIcon) => JSX.Element;",
+        "export interface ToastIcon {",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
@@ -1242,4 +1244,67 @@ fn the_icon_message_and_buttons_are_spaced_on_the_scale() {
         8.0,
         "between the buttons"
     );
+}
+
+/// Two errors, then a loading toast changed in place to a success.
+fn make_iconed(n: u32) -> nsh_longbridge::ToastBuilder {
+    match n {
+        1 | 2 => toast(format!("Failed {n}"))
+            .kind(ToastKind::Error)
+            .duration(None),
+        3 => toast("Uploading").id("upload").kind(ToastKind::Loading),
+        _ => toast("Uploaded")
+            .id("upload")
+            .kind(ToastKind::Success)
+            .duration(None),
+    }
+}
+
+#[component]
+fn Iconed() -> impl IntoElement {
+    app(
+        make_iconed,
+        toaster()
+            .render_icon(|icon: &nsh_longbridge::ToastIcon| {
+                text(format!("icon:{:?}", icon.kind)).text_size(px(4.0))
+            })
+            .into_element(),
+    )
+}
+
+/// `renderIcon` draws each kind's icon in a box of the library's icon's
+/// size, for every toast of the kind at once and again when a toast
+/// changes kind in place; a loading toast keeps the spinner.
+#[test]
+fn render_icon_draws_the_apps_icon_for_each_kind() {
+    let mut app = start::<Iconed>(true);
+    show(&mut app);
+    show(&mut app);
+    let errors = app
+        .screen()
+        .texts()
+        .into_iter()
+        .filter(|t| *t == "icon:Error")
+        .count();
+    assert_eq!(errors, 2, "each error toast has its own icon");
+    show(&mut app);
+    assert!(app.shows("Uploading"));
+    assert!(!app.shows("icon:Loading"), "the spinner stays");
+    show(&mut app);
+    assert!(app.shows("Uploaded"));
+    assert!(app.shows("icon:Success"), "the new kind's icon");
+    // In the library's icon's place: the title starts where it does after
+    // the library's icon (border 1, padding 16, icon 16, gap 12).
+    let toast = bounds(&app, "role:alert[Uploaded]");
+    let title = bounds(&app, "text:Uploaded");
+    assert_eq!(f32::from(title.origin.x - toast.origin.x), 45.0);
+}
+
+/// TSX passes `renderIcon` a function of `{ kind }`.
+#[test]
+fn tsx_draws_the_apps_icon() {
+    let mut app = common::start_tsx("tests/tsx/toast_render_icon.tsx", true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Failed"));
+    assert!(app.shows("icon:error"));
 }

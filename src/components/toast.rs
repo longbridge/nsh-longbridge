@@ -137,6 +137,15 @@ impl ToastKind {
     }
 }
 
+/// The icon `Toaster`'s `renderIcon` draws: the kind of toast it is for.
+#[derive(Debug, Clone, Copy, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct ToastIcon {
+    /// The toast's kind: `"success"`, `"info"`, `"warning"` or `"error"`.
+    #[prop(default)]
+    pub kind: ToastKind,
+}
+
 /// A toast's button: what it says and what `toast()` answers when it is
 /// pressed.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
@@ -771,6 +780,10 @@ pub struct ToasterProps {
     /// The inline style of the kind's icon.
     #[prop(default)]
     pub icon_style: Prop<Style>,
+    /// A kind's icon in place of the library's, for the kinds that have
+    /// one (`success`, `info`, `warning`, `error`), sized and placed as
+    /// the library's; a loading toast keeps its spinner.
+    pub render_icon: Prop<Option<Renderer<ToastIcon>>>,
     /// Tailwind classes of the title.
     pub title_class: Prop<Option<SharedString>>,
     /// The inline style of the title.
@@ -1106,17 +1119,44 @@ fn veiled<E: Styled>(el: E, behind: Memo<bool>) -> E {
 }
 
 /// A toast's icon: the spinner's arc when `spins` (a loading toast), its
-/// kind's icon otherwise.
+/// kind's icon otherwise (the app's `renderIcon` for it when given). `id`
+/// names the toast.
 fn toast_icon(
     t: Theme,
     props: ToasterProps,
     behind: Memo<bool>,
+    id: SharedString,
     kind: impl Fn() -> ToastKind + Copy + 'static,
     spins: bool,
 ) -> AnyElement {
     let side = move || t.length(TOAST_ICON_SIZE);
     if spins {
         return veiled(spinner::arc_view(t, side), behind)
+            .app_class(props.icon_class)
+            .inline_style(move || props.icon_style.get())
+            .into_element();
+    }
+    if props.render_icon.get_untracked().is_some() {
+        // The app's icon in a box of the library's icon's size, made again
+        // when the kind changes in place (a toast shown again by `id`). The
+        // key names the toast: several toasts of a kind show at once.
+        let icon = dynamic(move || match props.render_icon.get() {
+            Some(render) => {
+                let kind = kind();
+                render
+                    .render(format!("{id}:{kind:?}"), ToastIcon { kind })
+                    .into_element()
+            }
+            None => {
+                icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side).into_element()
+            }
+        });
+        return veiled(view(), behind)
+            .flex_shrink_0()
+            .size(side)
+            .items_center()
+            .justify_center()
+            .child(icon)
             .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
             .into_element();
@@ -1149,6 +1189,7 @@ fn boxed(
     };
     let kind = move || toast().options.kind;
     let countdown = countdown(props, paused, id.clone(), item);
+    let icon_id = id.clone();
     let (close_id, cancel_id, action_id) = (id.clone(), id.clone(), id);
     let TestIds {
         action: action_test_id,
@@ -1186,13 +1227,16 @@ fn boxed(
     // the other kinds, each made when its branch comes, so a loading toast
     // changed in place shows its new icon upright, not at the angle the
     // spinner stopped at.
-    .child(when(
-        move || kind() == ToastKind::Loading,
-        move || vec![toast_icon(t, props, behind, kind, true)],
-    ))
+    .child(when(move || kind() == ToastKind::Loading, {
+        let id = icon_id.clone();
+        move || vec![toast_icon(t, props, behind, id.clone(), kind, true)]
+    }))
     .child(when(
         move || kind() != ToastKind::Loading && kind().icon().is_some(),
-        move || vec![toast_icon(t, props, behind, kind, false)],
+        {
+            let id = icon_id.clone();
+            move || vec![toast_icon(t, props, behind, id.clone(), kind, false)]
+        },
     ))
     .child(
         veiled(view(), behind)

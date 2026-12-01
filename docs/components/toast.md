@@ -148,6 +148,7 @@ Coming from the common toast API:
 | `toast.success("Saved")`, `.error`, `.warning`, `.info`, `.loading` | `toast("Saved", { kind: "success" })`, … |
 | `toast("Deleted", { action: { label: "Undo", onClick: undo } })` | `const { action } = await toast("Deleted", { action: { id: "undo", label: "Undo" } }); if (action === "undo") undo();` |
 | `toast.dismiss(id)` | `dismissToast(id)` |
+| `<Toaster icons={{ error: <CircleX /> }} />` | `<Toaster renderIcon={({ kind }) => …} />` (Decisions 17) |
 
 Rust:
 
@@ -178,6 +179,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibilit
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
 | `closeButton` | `close_button` | `boolean` | `false` | Every toast shows the "×" |
 | `timer` | `timer` | `boolean` (Rust `Option<bool>`) | left out: shown on toasts with a button | `true`: every toast that times out shows the remaining-time bar; `false`: none does. A toast's own `timer` wins |
+| `renderIcon` | `render_icon` | `(icon: ToastIcon) => element` / `Renderer<ToastIcon>` | — | A kind's icon in place of the library's, given `{ kind }`, for the kinds that have one (`success`, `info`, `warning`, `error`); the library still sizes and places it. A loading toast keeps the spinner (Decisions 17) |
 | `class` / `style` | `class` / `style` | | | The stack |
 | `toastClass` / `toastStyle` | `toast_class` / `toast_style` | | | Each toast's box |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The kind's icon |
@@ -209,7 +211,7 @@ Toaster
       └─ toast (nsh/base Toast)    a row; `toastClass` / `toastStyle`
          ├─ timer clip             absolute over the box, the box's inner corners, clipping; hidden from accessibility
          │  └─ timer               the remaining-time bar at the placement's edge (`timerClass`)
-         ├─ icon                   the kind's icon (`iconClass`)
+         ├─ icon                   the kind's icon (`iconClass`; the app's with `renderIcon`)
          ├─ content                a column: title (`titleClass`), description (`descriptionClass`)
          ├─ cancel                 Button xs secondary (`cancelClass`; `cancelTestID`)
          ├─ action                 Button xs default (`actionClass`; `actionTestID`)
@@ -233,7 +235,7 @@ A toast is a popup surface (`popover`, `popover-foreground`, `border`) with `rad
 | Part | Look |
 |---|---|
 | toast | A row centered vertically, gap `toast-gap` (12) between the icon, the content and the buttons, padding `toast-padding` (16), as wide as the stack (`toast-width`, 356); fill `toast` (`popover`), text `toast-foreground` (`popover-foreground`), 13 (`toast-font-size`); border `border-width` × `toast-border`; corners `toast-radius` (`radius-lg`, 10); shadow tier `toast-shadow` (3, `md`) |
-| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; `"loading"` draws `Spinner`'s arc instead, stretching and shrinking as it turns (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
+| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; with `renderIcon`, the app's content centered in that box (its own size and color); `"loading"` draws `Spinner`'s arc instead, stretching and shrinking as it turns (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
 | content | A column, gap `spacing` (4) between the title and the description, `flex: 1`, shrinkable (`min-w-0`) |
 | title | `font-weight-medium`, line height from foundation (13 → 18) |
 | description | Regular, line height 18, color `toast-description-foreground` (`muted-foreground`: see Decisions 3) |
@@ -518,3 +520,11 @@ Settled in review.
 16. **`accessibilityLabel` replaces the announcement.** One option covers both needs: replacing what is read and
     adding words that are not shown, as the app writes the whole sentence. `nsh/base`'s `Toast` reads its label alone
     as it shows, so an `accessibilityHint` would not be heard then. The name is the host prop's (R1, R3).
+17. **`renderIcon`, not an `icons` map of elements.** An app with an icon set of its own (another stroke, a filled
+    circle for errors) draws the kinds' icons itself, as the common toast API's `icons` lets it. A slot is one element
+    placed once, and every toast of a kind shows the icon, several at once: so a render function, given what the icon
+    is for (`{ kind }`, L2), called for each toast and again when a toast changes kind in place. The library keeps the
+    box (`toast-icon-size`, at the padding's edge), so the text lines up with or without it. The loading spinner is
+    not offered: its turning, its pause while the app is out of sight and its upright handover to the next kind are
+    the library's (see the test that a loading toast changed in place stops turning). `ToastIcon` is
+    `#[non_exhaustive]`, so it can gain a field (X5, V2).
