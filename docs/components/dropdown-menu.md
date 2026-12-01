@@ -108,7 +108,7 @@ child.
 | `DropdownMenuItem` | `<DropdownMenuItem>` | `dropdown_menu_item()` | A command |
 | `DropdownMenuCheckboxItem` | `<DropdownMenuCheckboxItem>` | `dropdown_menu_checkbox_item()` | A setting on or off, with a check |
 | `DropdownMenuRadioGroup` | `<DropdownMenuRadioGroup>` | `dropdown_menu_radio_group()` | Holds the value of the radio items inside it |
-| `DropdownMenuRadioItem` | `<DropdownMenuRadioItem>` | `dropdown_menu_radio_item()` | One choice of its group, with a dot |
+| `DropdownMenuRadioItem` | `<DropdownMenuRadioItem>` | `dropdown_menu_radio_item()` | One choice of its group, with a check |
 | `DropdownMenuLabel` | `<DropdownMenuLabel>` | `dropdown_menu_label()` | A heading over a group of items; not an item |
 | `DropdownMenuSeparator` | `<DropdownMenuSeparator>` | `dropdown_menu_separator()` | A line between groups |
 | `DropdownMenuShortcut` | `<DropdownMenuShortcut>` | `dropdown_menu_shortcut()` | The shortcut at the end of an item: text or `Kbd`s |
@@ -245,7 +245,7 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
-| `indicator` | The check or dot box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
+| `indicator` | The check box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
 
 The indicator is a view of this library's, the row's first child, not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
 gap 3) nor the content of its `indicator` slot (whose place in the row is `nsh/base`'s: NSH gaps 13).
@@ -275,7 +275,7 @@ In classes:
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
 | Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
-| Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
+| Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
@@ -334,7 +334,7 @@ The motion is [Popover](popover.md)'s, shared by every popup; the menu defines n
 | Item pressed on touch (`active:`) | As highlighted: touch moves no focus | — |
 | Destructive item | Text and icon `menu-item-destructive-foreground`; highlighted fill `menu-item-destructive-focus`, text unchanged | `text-destructive focus:bg-destructive/10 dark:…/20` |
 | Disabled item | `opacity-disabled`, no highlight; cursor stays the arrow | `data-[disabled]:opacity-50` |
-| Checked (checkbox, radio) | The check or dot shown; the row as at rest | — |
+| Checked (checkbox, radio) | The check shown; the row as at rest | — |
 | Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: the row is the item, so its own `focus:` and `expanded:` match; `DropdownMenuSub` also tracks them (its focus-within and open state) and tells the row, which shows itself hovered while lit, so its icons light with it on the row's `group-hover` (NSH gaps 11) | `data-[state=open]:bg-accent` |
 | Trigger, menu open (`expanded:`) | The library's `Button` keeps its hover fill while its popup is open ([Button](button.md)'s States; Decisions 3) | none |
 
@@ -520,7 +520,7 @@ import { Pencil, Pin } from "nsh-icon-lucide";
   </DropdownMenuRadioGroup>
 </DropdownMenu>
 
-// Icons after the dots; a wider submenu.
+// Icons after the checks; a wider submenu.
 <DropdownMenu trigger={<Button variant="outline">Speed</Button>}>
   <DropdownMenuRadioGroup value={speed()} onChange={({ value }) => speed.set(value)}>
     <DropdownMenuRadioItem icon="activity" value="fast">Fast</DropdownMenuRadioItem>
@@ -689,3 +689,6 @@ dropdown_menu()
     `accessibilityLabel` for its name when no string child gives one; it is highlighted, reached with the keyboard
     and chosen as any row. No `asChild`: the item is the row the menu moves through, and a part made of the app's
     element would leave the row's focus, roles and keys to it.
+11. **Radio items draw the check, as checkbox items do**, not shadcn/ui's `CircleIcon size-2 fill-current` dot. macOS
+    and iOS menus mark the chosen row with a check, whether the row is one of a set or an option on its own; screen
+    readers tell the two apart by the role (`menuitemradio`, `menuitemcheckbox`), not by the mark. One mark also keeps the rows of a menu that has both kinds lined up and alike.

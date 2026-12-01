@@ -1020,6 +1020,30 @@ fn a_checkable_items_label_starts_after_the_indicator_column() {
     }
 }
 
+/// A checked radio item draws the check a checkbox item draws (the icon
+/// size, 16 at `md`), not a smaller dot; an unchecked one draws nothing in
+/// its box.
+#[test]
+fn a_radio_item_is_checked_with_the_checkbox_items_check() {
+    let mut app = start::<Account>(true);
+    open(&mut app);
+    let marks = |row: &str| {
+        let screen = app.screen();
+        let row = screen.id(row).unwrap();
+        let nodes = screen.layout_nodes();
+        let mark_box = nodes.iter().find(|n| n.parent == row).unwrap().id;
+        nodes
+            .iter()
+            .filter(|n| n.parent == mark_box)
+            .map(|n| common::size(&app, &format!("view:{}", n.id)))
+            .collect::<Vec<_>>()
+    };
+    let check = marks("role:menuitemcheckbox[Status Bar]");
+    assert_eq!(check, vec![(16.0, 16.0)]);
+    assert_eq!(marks("role:menuitemradio[Bottom]"), check);
+    assert!(marks("role:menuitemradio[Top]").is_empty());
+}
+
 /// A submenu's `contentStyle` gives its popup a width of its own: the
 /// menu's popup keeps its own.
 #[test]
