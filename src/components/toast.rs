@@ -5,7 +5,8 @@
 //! The library adds the queue behind `toast()` (a surface global), the
 //! `Toaster` that draws it, the look, the motion classes and the answer.
 //! While one of the library's dialogs is open, the topmost draws the stack
-//! in its modal ([`modal_outlet`]). API: `docs/components/toast.md`.
+//! in its modal ([`modal_outlet`]); a modal of the app's own does the same
+//! with a [`ToasterOutlet`]. API: `docs/components/toast.md`.
 
 use std::{
     cell::RefCell,
@@ -175,6 +176,22 @@ pub struct ToastOptions {
     /// `timer`, and left out there too, shown when it has an `action` or a
     /// `cancel`. Never on a toast that does not time out.
     pub timer: Option<bool>,
+    /// What screen readers read as it shows, and its name; left out, its
+    /// title, then its description. To add words that are not shown (a
+    /// shortcut, a hint), give the whole sentence.
+    pub accessibility_label: Option<SharedString>,
+    /// The id UI tests find the toast by.
+    #[prop(rename = "testID")]
+    pub test_id: Option<SharedString>,
+    /// The id UI tests find its action button by.
+    #[prop(rename = "actionTestID")]
+    pub action_test_id: Option<SharedString>,
+    /// The id UI tests find its cancel button by.
+    #[prop(rename = "cancelTestID")]
+    pub cancel_test_id: Option<SharedString>,
+    /// The id UI tests find its "×" by.
+    #[prop(rename = "closeTestID")]
+    pub close_test_id: Option<SharedString>,
 }
 
 /// What `toast()` resolves with once the toast is gone.
@@ -518,6 +535,37 @@ impl ToastBuilder {
         self
     }
 
+    /// What screen readers read as it shows, and its name; left out, its
+    /// title, then its description.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.options.accessibility_label = Some(label.into());
+        self
+    }
+
+    /// The id UI tests find the toast by.
+    pub fn test_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.options.test_id = Some(id.into());
+        self
+    }
+
+    /// The id UI tests find its action button by.
+    pub fn action_test_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.options.action_test_id = Some(id.into());
+        self
+    }
+
+    /// The id UI tests find its cancel button by.
+    pub fn cancel_test_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.options.cancel_test_id = Some(id.into());
+        self
+    }
+
+    /// The id UI tests find its "×" by.
+    pub fn close_test_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.options.close_test_id = Some(id.into());
+        self
+    }
+
     /// Shows it now; its answer, to await in a task, is the `id` of the
     /// button that closed it once it is gone (`None` any other way).
     pub fn show(self) -> ToastAnswer {
@@ -566,8 +614,9 @@ struct OpenModals {
     next: u64,
 }
 
-/// Where a library modal draws the stack while it is the topmost: put it
-/// last in the modal's children.
+/// Where a modal draws the stack while it is the topmost: put it last in
+/// the modal's children. The library's dialogs place one; a modal of the
+/// app's own places a [`ToasterOutlet`].
 pub(crate) fn modal_outlet() -> impl IntoElement {
     let modals = global::<OpenModals>();
     let id = modals.with_untracked(|m| m.next);
@@ -587,6 +636,24 @@ pub(crate) fn modal_outlet() -> impl IntoElement {
         move || topmost() && draw().is_some(),
         move || draw().map(|draw| vec![draw()]).unwrap_or_default(),
     )
+}
+
+/// The props of [`ToasterOutlet`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct ToasterOutletProps {}
+
+/// Where a modal of the app's own (not one of the library's dialogs, which
+/// place their own) draws the toasts while it is open, so they show above
+/// it: place it once in the modal's content. While outlets are mounted,
+/// the newest draws the stack, in the `Toaster`'s place and theme scope,
+/// and the `Toaster` draws nothing; it takes no room in the modal's
+/// layout.
+#[component]
+pub fn ToasterOutlet(_props: ToasterOutletProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+    view()
+        .absolute()
+        .pointer_events(PointerEvents::BoxNone)
+        .child(modal_outlet())
 }
 
 // The `Toaster`.
@@ -714,7 +781,8 @@ pub struct ToasterProps {
 
 /// Draws the toasts `toast()` shows: place one at the app's root. Brief
 /// messages at a corner of the window that stack and go by themselves;
-/// while one of the library's dialogs is open, they show above it.
+/// while one of the library's dialogs is open, they show above it (a
+/// modal of the app's own places a `ToasterOutlet` for that).
 #[component]
 pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     provide_text_color();
@@ -902,14 +970,20 @@ fn stack(
                 .inline_style(move || props.style.get())
                 .child(each(
                     move || shown.get(),
-                    |(id, _, _)| id.clone(),
+                    // A toast shown again by `id` with other test ids is
+                    // drawn anew: an element's test id is set as it is made.
+                    |(id, toast, _)| (id.clone(), TestIds::of(&toast.options)),
                     move |item, _| one(t, props, state, paused, front, move || item.get()),
                 )),
         )
 }
 
-/// What screen readers read as a toast shows.
+/// What screen readers read as a toast shows: the app's words, or its
+/// title and description.
 fn announcement(toast: &Shown) -> SharedString {
+    if let Some(label) = &toast.options.accessibility_label {
+        return label.clone();
+    }
     match &toast.options.description {
         Some(description) => format!("{}. {description}", toast.title).into(),
         None => toast.title.clone(),
@@ -917,6 +991,34 @@ fn announcement(toast: &Shown) -> SharedString {
 }
 
 type Item = (SharedString, Shown, ToastTransitionStatus);
+
+/// The test ids of a toast and its buttons.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct TestIds {
+    toast: Option<SharedString>,
+    action: Option<SharedString>,
+    cancel: Option<SharedString>,
+    close: Option<SharedString>,
+}
+
+impl TestIds {
+    fn of(options: &ToastOptions) -> Self {
+        Self {
+            toast: options.test_id.clone(),
+            action: options.action_test_id.clone(),
+            cancel: options.cancel_test_id.clone(),
+            close: options.close_test_id.clone(),
+        }
+    }
+}
+
+/// `el` with the test id `id`, when there is one.
+fn with_test_id<E: ComponentBuilder>(el: E, id: &Option<SharedString>) -> E {
+    match id {
+        Some(id) => el.test_id(id),
+        None => el,
+    }
+}
 
 /// One toast: `nsh/base`'s `Toast` carrying the motion and the swipe, the
 /// library's box inside it.
@@ -944,8 +1046,19 @@ fn one(
             "opacity-0 translate-y-full"
         }
     };
+    // Changed in place by `id` (a loading toast becoming its result), its
+    // new words are read: it stays mounted, and `nsh/base`'s `Toast` reads
+    // its label only as it mounts. The same words shown again are not read.
+    let said = stored(untracked(|| announcement(&toast())));
+    effect(move || {
+        let now_said = announcement(&toast());
+        if said.replace(now_said.clone()) != now_said {
+            announce_for_accessibility(now_said.to_string());
+        }
+    });
     let dismiss_id = id.clone();
-    base_toast()
+    let test_ids = untracked(|| TestIds::of(&item().1.options));
+    let el = base_toast()
         .transition_status(move || item().2)
         .accessibility_label(move || Some(announcement(&toast())))
         .swipe_direction(move || Some(props.placement.get().swipe(!pointer())))
@@ -957,7 +1070,8 @@ fn one(
         .swiping_class(move || Some(SharedString::from("transition-none")))
         .transition_all()
         .duration(400.0)
-        .child(boxed(t, props, paused, id, behind, item))
+        .child(boxed(t, props, paused, id, behind, &test_ids, item));
+    with_test_id(el, &test_ids.toast)
 }
 
 /// `el` hidden while its toast is `behind` the front layer.
@@ -998,6 +1112,7 @@ fn boxed(
     paused: Memo<bool>,
     id: SharedString,
     behind: Memo<bool>,
+    test_ids: &TestIds,
     item: impl Fn() -> Item + Copy + 'static,
 ) -> impl IntoElement {
     let toast = move || item().1;
@@ -1011,6 +1126,12 @@ fn boxed(
     let kind = move || toast().options.kind;
     let countdown = countdown(props, paused, id.clone(), item);
     let (close_id, cancel_id, action_id) = (id.clone(), id.clone(), id);
+    let TestIds {
+        action: action_test_id,
+        cancel: cancel_test_id,
+        close: close_test_id,
+        ..
+    } = test_ids.clone();
     let el = reset_inherited(view())
         .relative()
         .flex_row()
@@ -1084,12 +1205,13 @@ fn boxed(
         },
         move || {
             let (cancel_id, action_id) = (cancel_id.clone(), action_id.clone());
+            let (cancel_test_id, action_test_id) = (cancel_test_id.clone(), action_test_id.clone());
             let cancel = when(
                 move || toast().options.cancel.is_some(),
                 move || {
                     let id = cancel_id.clone();
                     vec![
-                        veiled(button(), behind)
+                        with_test_id(veiled(button(), behind), &cancel_test_id)
                             .size(Size::Xs)
                             .variant(ButtonVariant::Secondary)
                             .on_press(move |_: &_| {
@@ -1110,7 +1232,7 @@ fn boxed(
                 move || {
                     let id = action_id.clone();
                     vec![
-                        veiled(button(), behind)
+                        with_test_id(veiled(button(), behind), &action_test_id)
                             .size(Size::Xs)
                             .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.action.map(|a| a.id);
@@ -1139,7 +1261,17 @@ fn boxed(
     ))
     // Last in the row: the "×" at the top-end corner.
     .child(when(close_shown, move || {
-        vec![close(t, props, close_id.clone(), behind, font_size).into_element()]
+        vec![
+            close(
+                t,
+                props,
+                close_id.clone(),
+                behind,
+                &close_test_id,
+                font_size,
+            )
+            .into_element(),
+        ]
     }))
 }
 
@@ -1267,10 +1399,11 @@ fn close(
     props: ToasterProps,
     id: SharedString,
     behind: Memo<bool>,
+    test_id: &Option<SharedString>,
     font_size: impl Fn() -> Points + Copy + 'static,
 ) -> impl IntoElement {
     let side = move || t.length(TOAST_CLOSE_SIZE);
-    let el = nsh_base::button()
+    let el = with_test_id(nsh_base::button(), test_id)
         .accessibility_label(move || Some(labels::text(Label::Close)))
         .flex_shrink_0()
         .self_start()

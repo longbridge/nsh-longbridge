@@ -6,7 +6,9 @@
 //! and width; it shows above an open dialog, in the `Toaster`'s theme
 //! scope; reduced motion skips the entrance; the remaining-time bar runs,
 //! stands still while the stack is expanded, starts over by `id` and runs
-//! out as the toast goes; the gaps between its icon, message and buttons.
+//! out as the toast goes; the gaps between its icon, message and buttons;
+//! test ids name a toast and its buttons; the app's words for screen
+//! readers; a `ToasterOutlet` draws the stack in a modal of the app's own.
 
 mod common;
 
@@ -19,7 +21,7 @@ use common::{bounds, start};
 use nsh_core::{MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
     ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content, dialog_title,
-    dismiss_toast, theme_scope, toast, toaster,
+    dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
 };
 use nsh_testing::Headless;
 
@@ -158,6 +160,38 @@ fn an_id_changes_a_toast_in_place() {
     show(&mut app);
     assert!(app.shows("Uploaded"));
     assert!(!app.shows("Uploading"), "one toast, changed");
+}
+
+/// The screen reader's announcements, in order.
+fn announcements(app: &Headless) -> Vec<String> {
+    app.screen()
+        .commands()
+        .iter()
+        .filter_map(|(_, command)| match command {
+            nsh_core::Command::Announce(text) => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A toast changed in place by `id` stays mounted, and its new words are
+/// read once; a toast shown again with the same words is not read again.
+#[test]
+fn a_toast_changed_in_place_reads_its_new_words() {
+    let mut app = start::<Upload>(true);
+    show(&mut app);
+    let first = announcements(&app);
+    assert!(
+        first.iter().any(|a| a.starts_with("Uploading")),
+        "read as it shows: {first:?}"
+    );
+    show(&mut app);
+    let after = announcements(&app);
+    let new: Vec<_> = after[first.len()..].to_vec();
+    assert_eq!(new, ["Uploaded"], "{after:?}");
+    show(&mut app);
+    let again = announcements(&app);
+    assert_eq!(again.len(), after.len(), "the same words: {again:?}");
 }
 
 /// A loading toast changed in place to another kind shows that kind's icon
@@ -380,6 +414,136 @@ fn toasts_show_above_an_open_dialog_in_the_toasters_scope() {
     assert_eq!(toast_fill(&app, &styles, "From the dialog"), blue);
 }
 
+/// A modal of the app's own (`nsh/base`'s `Dialog`, not the library's), with
+/// a `ToasterOutlet`; the toaster in a scope of its own.
+#[component]
+fn OverOwnModal() -> impl IntoElement {
+    let open = signal(true);
+    view()
+        .child(app(
+            saved,
+            theme_scope()
+                .tokens(ScopeTokens::new().set("toast", "#2563eb"))
+                .child(toaster())
+                .into_element(),
+        ))
+        .child(when(
+            move || open.get(),
+            move || {
+                vec![
+                    theme_scope()
+                        .tokens(ScopeTokens::new().set("toast", "#dc2626"))
+                        .child(
+                            nsh_base::dialog()
+                                .label("Settings")
+                                .on_cancel(move || open.set(false))
+                                .child(
+                                    view()
+                                        .flex_col()
+                                        .gap(px(8.0))
+                                        .child(text("Settings"))
+                                        .child(toaster_outlet())
+                                        .child(button().child("Notify").on_press(|_: &_| {
+                                            toast("From the dialog").duration(None).show();
+                                        })),
+                                ),
+                        )
+                        .into_element(),
+                ]
+            },
+        ))
+}
+
+/// A toast shown while a modal of the app's own with a `ToasterOutlet` is
+/// open is drawn in that modal, once, in the `Toaster`'s scope, and moves
+/// back to the page as the modal closes; the outlet takes no room.
+#[test]
+fn a_toaster_outlet_draws_the_stack_in_the_apps_own_modal() {
+    let mut app = start::<OverOwnModal>(true);
+    let styles = watch(&mut app);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Settings"));
+    let title = bounds(&app, "text:Settings");
+    let notify = bounds(&app, "role:button[Notify]");
+    assert_eq!(
+        notify.origin.y.0,
+        title.origin.y.0 + title.size.height.0 + 8.0,
+        "the outlet takes no room: one gap between the title and the button"
+    );
+    app.press("role:button[Notify]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("From the dialog"));
+    let copies = app
+        .screen()
+        .texts()
+        .iter()
+        .filter(|t| t.trim() == "From the dialog")
+        .count();
+    assert_eq!(copies, 1, "drawn once");
+    assert!(in_dialog(&app, "From the dialog"), "drawn in the modal");
+    let blue = nsh_core::Color::parse("#2563eb").unwrap().0;
+    assert_eq!(toast_fill(&app, &styles, "From the dialog"), blue);
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(!app.shows("Settings"));
+    assert!(app.shows("From the dialog"), "it moved back to the page");
+    assert!(!in_dialog(&app, "From the dialog"));
+}
+
+fn make_named(_: u32) -> nsh_longbridge::ToastBuilder {
+    toast("Event created")
+        .description("Sunday at 9:00")
+        .action("undo", "Undo")
+        .cancel("keep", "Keep")
+        .close_button(true)
+        .duration(None)
+        .test_id("created")
+        .action_test_id("created-undo")
+        .cancel_test_id("created-keep")
+        .close_test_id("created-close")
+        .accessibility_label("Event created. Sunday at 9:00. Press U to undo.")
+}
+
+#[component]
+fn Named() -> impl IntoElement {
+    app(make_named, toaster().into_element())
+}
+
+/// `testID` names the toast (the `alert`), `actionTestID`, `cancelTestID`
+/// and `closeTestID` its buttons; `accessibilityLabel` is what is read
+/// instead of the title and description, which still show.
+#[test]
+fn test_ids_name_a_toast_and_its_buttons_and_its_label_is_the_apps() {
+    let mut app = start::<Named>(true);
+    show(&mut app);
+    assert!(app.shows("Event created"));
+    assert!(app.shows("Sunday at 9:00"));
+    let label = "Event created. Sunday at 9:00. Press U to undo.";
+    let alert = app.screen().id(&format!("role:alert[{label}]")).unwrap();
+    assert_eq!(app.screen().id("id:created").unwrap(), alert);
+    assert!(
+        !app.screen()
+            .matches("role:alert[Event created. Sunday at 9:00]")
+            .unwrap()
+    );
+    assert_eq!(
+        app.screen().id("id:created-undo").unwrap(),
+        app.screen().id("role:button[Undo]").unwrap()
+    );
+    assert_eq!(
+        app.screen().id("id:created-keep").unwrap(),
+        app.screen().id("role:button[Keep]").unwrap()
+    );
+    assert_eq!(
+        app.screen().id("id:created-close").unwrap(),
+        app.screen().id("role:button[Close]").unwrap()
+    );
+    app.press("id:created-undo").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Event created"));
+    app.wait_for("text:log:answer:undo").unwrap();
+}
+
 /// With reduced motion a toast has no entrance: its first style is its
 /// look.
 #[test]
@@ -462,6 +626,10 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "export declare function dismissToast(id?: string | null): void;",
         "export type ToastKind = \"default\" | \"success\" | \"info\" | \"warning\" | \"error\" | \"loading\";",
         "export declare const Toaster: ((props: ToasterProps) => JSX.Element);",
+        "export declare const ToasterOutlet: ((props: ToasterOutletProps) => JSX.Element);",
+        "testID?: string | null;",
+        "actionTestID?: string | null;",
+        "accessibilityLabel?: string | null;",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
