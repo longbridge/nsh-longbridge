@@ -49,6 +49,15 @@ Migration:
 - `DropdownMenuItem`: `role`.
 - `Button`: `hasPopup`; with it, `expanded` is announced to screen readers (a button that opens the app's own menu
   or popover), passed to `nsh/base`'s `Button`.
+- `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioItem`, `DropdownMenuSubTrigger` (in a
+  `DropdownMenu` or a `ContextMenu`): `description`, a line under the label, with its part `descriptionClass` /
+  `descriptionStyle`; tokens `menu-item-description-foreground` and `menu-item-description-font-size`.
+
+### Changed
+
+- A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
+  set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
+  take the room left and push the label to the row's end. What follows the label sits at the end, as before.
 
 ### Fixed
 

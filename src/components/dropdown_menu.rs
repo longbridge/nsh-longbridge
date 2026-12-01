@@ -23,14 +23,17 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
-            MENU_ITEM_FOCUS_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING, MENU_SHEET_PADDING,
-            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight, item_row,
-            menu_as_sheet, menu_size, provide_menu_look, row_icon_color, separator, shortcut,
+            MENU_ITEM_DESCRIPTION_FONT_SIZE, MENU_ITEM_DESCRIPTION_FOREGROUND,
+            MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS_FOREGROUND,
+            MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING, MENU_SHEET_PADDING,
+            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
+            item_font_size_token, item_height_token, item_row, menu_as_sheet, menu_size,
+            provide_menu_look, row_icon_color, separator, shortcut,
         },
         popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
         size::Size,
         trigger,
-        typography::medium,
+        typography::{line_height, medium},
     },
     theme::{
         Theme,
@@ -250,7 +253,7 @@ macro_rules! row_look {
             item_row($el, t, move || size.get())
                 .text_color(move || {
                     if destructive() {
-                        t.color(crate::foundation::menu::MENU_ITEM_DESTRUCTIVE_FOREGROUND)
+                        t.color(MENU_ITEM_DESTRUCTIVE_FOREGROUND)
                     } else {
                         t.color(POPOVER_FOREGROUND)
                     }
@@ -308,35 +311,172 @@ fn blank(t: Theme, size: Memo<Size>) -> View {
     view().w(side).h(side).flex_shrink_0()
 }
 
-/// A row's children: a string in a `label` text, any other element in a
-/// view of its own, not in a text (whose line height would be the
-/// element's line). The first takes the room left (a label cut with an
-/// ellipsis), so a `DropdownMenuShortcut` after it sits at the row's end,
-/// in its lane ([`end_lane`]: on what holds a child after the first, as a
-/// margin inside a text has no effect).
+/// What a row shows besides its leading icon and its mark: the app's
+/// children and the description under its label, with their parts.
+#[derive(Clone, Copy)]
+struct RowContent {
+    children: Prop<Children>,
+    label_class: Prop<Option<SharedString>>,
+    label_style: Prop<TextPartStyle>,
+    description: Prop<Option<SharedString>>,
+    description_class: Prop<Option<SharedString>>,
+    description_style: Prop<TextPartStyle>,
+}
+
+/// Tells the string children of a row apart, so that each child, placed on
+/// its own, knows where the row's label is.
+static NEXT_TEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// A string child of a row and where it is now: one is the same as another
+/// when it is the same child.
+#[derive(Clone, Copy)]
+struct TextAt(u64, Position);
+
+impl PartialEq for TextAt {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+/// A row's children on `el`, in their order, as Radix places an item's: a
+/// string in a `label` text, any other element as it is, in a view of its
+/// own (not in a text, whose line height would be the element's line).
+///
+/// - The label (the first string child) takes the room left, cut with an
+///   ellipsis; without a string child the first child takes it. The
+///   row's `description`, if any, goes under it, the two in one column.
+/// - An element before the label is the row's leading part (an icon, a
+///   logo): as large as it is, `menu-item-gap` from the label, in the
+///   leading icon's color ([`row_icon_color`]: an `Icon` or an app's icon
+///   drawn in `currentColor` takes it), as the `icon` prop's.
+/// - What comes after the label sits at the row's end, in its lane
+///   ([`end_lane`]): a `DropdownMenuShortcut`, a `Badge`, an icon.
 fn labels_of<B: ParentElement>(
     el: B,
-    children: Prop<Children>,
-    class: Prop<Option<SharedString>>,
-    style: Prop<TextPartStyle>,
+    content: RowContent,
+    destructive: impl Fn() -> bool + Copy + 'static,
+    sub_trigger: bool,
 ) -> B {
-    let theme = theme();
-    el.children_each(children, move |child, at| {
-        if !child.is_text() {
-            return view()
-                .when(at.index() == 0, |v| v.flex_1().min_w(px(0.0)))
-                .when(at.index() > 0, |v| end_lane(v, theme))
-                .child(child)
-                .into_element();
+    let t = theme();
+    // Where the string children are now (the children may change).
+    let texts = signal(Vec::<TextAt>::new());
+    let label_at = computed(move || texts.get().iter().map(|TextAt(_, at)| at.index()).min());
+    el.children_each(content.children, move |child, at| {
+        let is_text = child.is_text();
+        if is_text {
+            let id = NEXT_TEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            texts.update(|v| v.push(TextAt(id, at)));
+            cleanup(move || texts.update(|v| v.retain(|TextAt(i, _)| *i != id)));
         }
-        text("")
-            .when(at.index() == 0, |t| t.flex_1().min_w(px(0.0)).truncate())
-            .when(at.index() > 0, |t| end_lane(t, theme))
-            .app_class(class)
-            .inline_style(move || Style::from(style.get()))
-            .child(child)
-            .into_element()
+        let main = move || match label_at.get() {
+            Some(label) => at.index() == label,
+            None => at.index() == 0,
+        };
+        let leading = move || !is_text && label_at.get().is_some_and(|label| at.index() < label);
+        let inner = if is_text {
+            text("")
+                .truncate()
+                .app_class(content.label_class)
+                .inline_style(move || Style::from(content.label_style.get()))
+                .child(child)
+                .into_element()
+        } else {
+            child.into_element()
+        };
+        let description = move || {
+            if is_terminal() || !main() {
+                return None;
+            }
+            content.description.get().map(|words| {
+                description_text(t, words)
+                    .app_class(content.description_class)
+                    .inline_style(move || Style::from(content.description_style.get()))
+            })
+        };
+        let lane = view()
+            .flex_col()
+            .style_when(main, |s| s.flex_1().min_w(px(0.0)))
+            .style_when(move || !main() && !leading(), move |s| end_lane(s, t))
+            .child(inner)
+            .child(dynamic(description));
+        if is_text {
+            return lane.into_element();
+        }
+        // An element's color: the leading icon's before the label (lit
+        // with the row), the row's text after it, as it is around them.
+        let lane = leading_color(lane, t, leading, destructive);
+        let lane = if sub_trigger {
+            lit_by_sub(lane, t)
+        } else {
+            lane
+        };
+        lane.into_element()
     })
+}
+
+/// The leading part's color on `el` while `leading` holds: the leading
+/// icon's (`menu-item-icon-foreground`, a destructive row's text color),
+/// the highlight's text color while the row is focused or pressed, as
+/// [`row_icon_color`] gives the `icon` prop's. Otherwise `el` takes the
+/// row's text color (the highlight's is the row's too).
+fn leading_color<E: Styled>(
+    el: E,
+    t: Theme,
+    leading: impl Fn() -> bool + Copy + 'static,
+    destructive: impl Fn() -> bool + Copy + 'static,
+) -> E {
+    let rest = move || {
+        if destructive() {
+            t.color(MENU_ITEM_DESTRUCTIVE_FOREGROUND)
+        } else {
+            t.color(MENU_ITEM_ICON_FOREGROUND)
+        }
+    };
+    let lit = move || {
+        if destructive() {
+            t.color(MENU_ITEM_DESTRUCTIVE_FOREGROUND)
+        } else {
+            t.color(MENU_ITEM_FOCUS_FOREGROUND)
+        }
+    };
+    el.style_when(leading, move |s| s.text_color(rest))
+        .group_focus_within_named(ROW_GROUP, move |s| s.text_color(lit))
+        .group_active_named(ROW_GROUP, move |s| s.text_color(lit))
+}
+
+/// A row's description on its own line under its label: the
+/// `menu-item-description-*` tokens, one line cut with an ellipsis. Part of
+/// the row's text, as a shortcut is: screen readers read it with the label.
+fn description_text(t: Theme, words: SharedString) -> Text {
+    let font_size = move || t.length(MENU_ITEM_DESCRIPTION_FONT_SIZE);
+    text(words)
+        .truncate()
+        .text_size(font_size)
+        .line_height(move || line_height(font_size()))
+        .text_color(move || t.color(MENU_ITEM_DESCRIPTION_FOREGROUND))
+}
+
+/// A row with a `description` on `el`: as tall as its two lines, with the
+/// space a one-line row keeps above and below its label, at least
+/// `menu-item-height-<size>`.
+fn two_lines<E: Styled>(
+    el: E,
+    t: Theme,
+    size: Memo<Size>,
+    description: Prop<Option<SharedString>>,
+) -> E {
+    if is_terminal() {
+        return el;
+    }
+    let height = move || t.length(item_height_token(size.get()));
+    let pad = move || {
+        let line = line_height(t.length(item_font_size_token(size.get())));
+        ((height() - line) / 2.0).max(px(0.0))
+    };
+    el.style_when(
+        move || description.get().is_some(),
+        move |s| s.h(auto()).min_h(height).py(pad),
+    )
 }
 
 /// The props of [`DropdownMenuItem`].
@@ -365,6 +505,14 @@ pub struct DropdownMenuItemProps {
     /// What it is for screen readers, when not a menu item (`"link"` for
     /// one that opens a page).
     pub role: Prop<Option<AccessibilityRole>>,
+    /// A line under the label that says more about it (what a choice
+    /// does), muted and smaller; screen readers read it with the label.
+    pub description: Prop<Option<SharedString>>,
+    /// Tailwind classes of the description.
+    pub description_class: Prop<Option<SharedString>>,
+    /// The inline style of the description.
+    #[prop(default)]
+    pub description_style: Prop<TextPartStyle>,
     /// Tailwind classes of the label: the part each string child sits in.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -375,7 +523,9 @@ pub struct DropdownMenuItemProps {
     /// The inline style of the icon.
     #[prop(default)]
     pub icon_style: Prop<Style>,
-    /// Its label, then a `DropdownMenuShortcut` if any.
+    /// Its content, in order: an element before the label (an icon, a
+    /// logo) at the row's start, the label, then what sits at its end (a
+    /// `DropdownMenuShortcut`, a `Badge`).
     pub children: Prop<Children>,
 }
 
@@ -404,7 +554,7 @@ pub fn DropdownMenuItem(
         .accessibility_description(props.accessibility_description)
         .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
-    let el = row(el, t, size, destructive).child(leading(
+    let el = two_lines(row(el, t, size, destructive), t, size, props.description).child(leading(
         t,
         size,
         props.icon,
@@ -414,7 +564,19 @@ pub fn DropdownMenuItem(
         destructive,
         false,
     ));
-    labels_of(el, props.children, props.label_class, props.label_style)
+    labels_of(
+        el,
+        RowContent {
+            children: props.children,
+            label_class: props.label_class,
+            label_style: props.label_style,
+            description: props.description,
+            description_class: props.description_class,
+            description_style: props.description_style,
+        },
+        destructive,
+        false,
+    )
 }
 
 /// The box holding a checkable row's mark (`icon-size-<size>` square, kept
@@ -471,12 +633,22 @@ pub struct DropdownMenuCheckboxItemProps {
     /// The inline style of the indicator.
     #[prop(default)]
     pub indicator_style: Prop<Style>,
+    /// A line under the label that says more about it (what a choice
+    /// does), muted and smaller; screen readers read it with the label.
+    pub description: Prop<Option<SharedString>>,
+    /// Tailwind classes of the description.
+    pub description_class: Prop<Option<SharedString>>,
+    /// The inline style of the description.
+    #[prop(default)]
+    pub description_style: Prop<TextPartStyle>,
     /// Tailwind classes of the label.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
     #[prop(default)]
     pub label_style: Prop<TextPartStyle>,
-    /// Its label, then a `DropdownMenuShortcut` if any.
+    /// Its content, in order: an element before the label (an icon, a
+    /// logo) at the row's start, the label, then what sits at its end (a
+    /// `DropdownMenuShortcut`, a `Badge`).
     pub children: Prop<Children>,
 }
 
@@ -530,7 +702,14 @@ pub fn DropdownMenuCheckboxItem(
         size,
         mark,
         (props.icon, props.icon_class, props.icon_style),
-        (props.children, props.label_class, props.label_style),
+        RowContent {
+            children: props.children,
+            label_class: props.label_class,
+            label_style: props.label_style,
+            description: props.description,
+            description_class: props.description_class,
+            description_style: props.description_style,
+        },
     )
 }
 
@@ -549,13 +728,9 @@ fn checkable(
         Prop<Option<SharedString>>,
         Prop<Style>,
     ),
-    (children, label_class, label_style): (
-        Prop<Children>,
-        Prop<Option<SharedString>>,
-        Prop<TextPartStyle>,
-    ),
+    content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = row(el, t, size, || false);
+    let el = two_lines(row(el, t, size, || false), t, size, content.description);
     let el = if is_terminal() { el } else { el.child(mark()) };
     let el = el.child(leading(
         t,
@@ -567,7 +742,7 @@ fn checkable(
         || false,
         false,
     ));
-    labels_of(el, children, label_class, label_style)
+    labels_of(el, content, || false, false)
 }
 
 /// What a radio group gives its items.
@@ -640,6 +815,14 @@ pub struct DropdownMenuRadioItemProps {
     /// The inline style of the indicator.
     #[prop(default)]
     pub indicator_style: Prop<Style>,
+    /// A line under the label that says more about it (what a choice
+    /// does), muted and smaller; screen readers read it with the label.
+    pub description: Prop<Option<SharedString>>,
+    /// Tailwind classes of the description.
+    pub description_class: Prop<Option<SharedString>>,
+    /// The inline style of the description.
+    #[prop(default)]
+    pub description_style: Prop<TextPartStyle>,
     /// Tailwind classes of the label.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -705,7 +888,14 @@ pub fn DropdownMenuRadioItem(
         size,
         mark,
         (props.icon, props.icon_class, props.icon_style),
-        (props.children, props.label_class, props.label_style),
+        RowContent {
+            children: props.children,
+            label_class: props.label_class,
+            label_style: props.label_style,
+            description: props.description,
+            description_class: props.description_class,
+            description_style: props.description_style,
+        },
     )
 }
 
@@ -923,7 +1113,7 @@ fn lit_by_sub<E: Styled>(el: E, t: Theme) -> E {
     el.group_hover_named(ROW_GROUP, move |s| {
         s.text_color(move || {
             if off() {
-                t.color(crate::foundation::menu::MENU_ITEM_ICON_FOREGROUND)
+                t.color(MENU_ITEM_ICON_FOREGROUND)
             } else {
                 t.color(MENU_ITEM_FOCUS_FOREGROUND)
             }
@@ -951,6 +1141,14 @@ pub struct DropdownMenuSubTriggerProps {
     /// What screen readers say and typeahead matches, when the text is not
     /// enough.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// A line under the label that says more about it (what a choice
+    /// does), muted and smaller; screen readers read it with the label.
+    pub description: Prop<Option<SharedString>>,
+    /// Tailwind classes of the description.
+    pub description_class: Prop<Option<SharedString>>,
+    /// The inline style of the description.
+    #[prop(default)]
+    pub description_style: Prop<TextPartStyle>,
     /// Tailwind classes of the label.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -998,19 +1196,30 @@ pub fn DropdownMenuSubTrigger(
             }
         })
         .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
-    let el = row_look!(el, t, size, || false)
-        .hover(move |s| highlight(s, t, || false))
-        .child(leading(
-            t,
-            size,
-            props.icon,
-            props.inset,
-            props.icon_class,
-            props.icon_style,
-            || false,
-            true,
-        ));
-    let el = labels_of(el, props.children, props.label_class, props.label_style);
+    let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
+    let el = two_lines(el, t, size, props.description).child(leading(
+        t,
+        size,
+        props.icon,
+        props.inset,
+        props.icon_class,
+        props.icon_style,
+        || false,
+        true,
+    ));
+    let el = labels_of(
+        el,
+        RowContent {
+            children: props.children,
+            label_class: props.label_class,
+            label_style: props.label_style,
+            description: props.description,
+            description_class: props.description_class,
+            description_style: props.description_style,
+        },
+        || false,
+        true,
+    );
     if is_terminal() {
         return el;
     }

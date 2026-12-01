@@ -1,5 +1,6 @@
 // The DropdownMenu page: an account menu in an app's header, a view menu of
-// checkbox and radio items, a file's overflow menu, sizes and sides.
+// checkbox and radio items, rows of free content with descriptions, a file's
+// overflow menu, sizes and sides.
 
 import { keymap, signal, Text, View } from "nsh";
 import {
@@ -19,6 +20,7 @@ import {
   type Placement,
   type Size,
 } from "nsh-longbridge";
+import { Bookmark, FileText, Glyph, Star } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";
 import { TokensSection } from "../ui/tokens";
@@ -58,6 +60,13 @@ export function DropdownMenuPage() {
         description="Radio and checkbox items take an icon after their dot or check. The submenu has a width of its own."
       >
         <SpeedMenuDemo />
+      </Section>
+
+      <Section
+        title="Free content and descriptions"
+        description="A row's children go in their order: an icon of the app's own set or a logo before the label takes the leading icon's place and color, a badge or a shortcut sits at the end. A description goes under the label."
+      >
+        <RowsDemo />
       </Section>
 
       <Section
@@ -310,6 +319,53 @@ function ViewMenuDemo() {
 }
 
 /** A choice of one, with icons after the dots; a wider submenu. */
+function RowsDemo() {
+  const plan = signal("team");
+  return (
+    <Demo row label={`Plan: ${plan()}`}>
+      <DropdownMenu
+        contentClass="w-64"
+        trigger={
+          <Button variant="outline" iconEnd="chevron-down">
+            <Text>Document</Text>
+          </Button>
+        }
+      >
+        <DropdownMenuItem>
+          <Glyph icon={FileText} />
+          <Text>Open as text</Text>
+          <DropdownMenuShortcut>
+            <Text>{keymap.label("mod+o")}</Text>
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <Glyph icon={Bookmark} />
+          <Text>Bookmark</Text>
+          <Badge variant="secondary">
+            <Text>New</Text>
+          </Badge>
+        </DropdownMenuItem>
+        <DropdownMenuItem description="Shown first on the home page">
+          <Glyph icon={Star} />
+          <Text>Feature</Text>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>
+          <Text>Plan</Text>
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={plan()} onChange={(e) => plan.set(e.value)}>
+          <DropdownMenuRadioItem value="personal" description="One person, every feature">
+            <Text>Personal</Text>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="team" description="Shared spaces and roles">
+            <Text>Team</Text>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenu>
+    </Demo>
+  );
+}
+
 function SpeedMenuDemo() {
   const speed = signal("balanced");
   const stream = signal(true);
