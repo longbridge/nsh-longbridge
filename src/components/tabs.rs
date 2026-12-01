@@ -3,7 +3,8 @@
 //! arrows, Home and End, the tablist and tab roles and their states for
 //! screen readers). `nsh/base` holds no value and no content: `Tabs` holds
 //! the value, `TabsContent` the panels, and the list an indicator that
-//! travels to the selected trigger. API: `docs/components/tabs.md`.
+//! travels to the selected trigger. A `TabsClose` in a trigger makes it
+//! closable (`onClose`). API: `docs/components/tabs.md`.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -14,14 +15,16 @@ use nsh_base::{
 use nsh_core::{
     element::{LayoutTransition, Spring, Style, TextPartStyle},
     geometry::Axis,
+    keymap::When,
     prelude::*,
 };
 
 use crate::{
-    components::button::content_gap,
+    components::button::{BUTTON_GHOST_HOVER, content_gap},
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
+        labels::{self, Label},
         motion,
         press::{PressEvent, Reports},
         shadow,
@@ -32,10 +35,10 @@ use crate::{
         TRANSPARENT, Token, kind,
         seeds::SPACING,
         semantic::{
-            ACCENT, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
+            ACCENT, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RING, RING_OPACITY,
+            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
         },
         theme,
     },
@@ -96,6 +99,16 @@ tokens! {
     /// selected tab's, so a hovered tab (`foreground`) is never darker than
     /// the selected one.
     TABS_LINE_SELECTED_FOREGROUND: Color = "tabs-line-selected-foreground" => |t| t.color(TABS_TRIGGER_SELECTED_FOREGROUND),
+    /// The selected tab's fill in an `enclosed` list, which joins it to the
+    /// panel under it: the panel's own fill.
+    TABS_ENCLOSED_SELECTED: Color = "tabs-enclosed-selected" => |t| t.color(BACKGROUND),
+    /// An `enclosed` list's line along its panel side, and the selected
+    /// tab's edge on its other sides.
+    TABS_ENCLOSED_BORDER: Color = "tabs-enclosed-border" => |t| t.color(BORDER),
+    /// A `TabsClose`'s corner radius.
+    TABS_CLOSE_RADIUS: Length = "tabs-close-radius" => |t| t.length(RADIUS_SM),
+    /// A `TabsClose`'s fill under the pointer.
+    TABS_CLOSE_HOVER: Color = "tabs-close-hover" => |t| t.color(BUTTON_GHOST_HOVER),
 }
 
 /// A tab list's look.
@@ -106,6 +119,10 @@ pub enum TabsVariant {
     Default,
     /// Tabs on no fill, the selected one underlined.
     Line,
+    /// Folder tabs: tabs on a line along the panels, the selected one
+    /// drawn in the panels' fill with an edge on its other sides, so it
+    /// joins the panel it shows.
+    Enclosed,
 }
 
 nsh_core::static_reactive!(TabsVariant: TabsVariant);
@@ -121,6 +138,8 @@ struct TabsContext {
     /// A list is a radio group (`role="radiogroup"`): the panels are no
     /// tab panels.
     radio: Signal<bool>,
+    /// A list is `enclosed`: it sits on the panels, with no gap.
+    enclosed: Signal<bool>,
     cx: Scope<TabsEvent>,
 }
 
@@ -200,25 +219,33 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
     let orientation = props.orientation.get_untracked();
     let own = signal(props.default_value.get_untracked());
     let value = computed(move || props.value.get().or_else(|| own.get()));
+    let enclosed = signal(false);
     provide_context(TabsContext {
         value,
         own,
         orientation,
         radio: signal(false),
+        enclosed,
         cx,
     });
     view()
         .when(orientation == Axis::Horizontal, |v| v.flex_col())
         .when(orientation == Axis::Vertical, |v| v.flex_row())
-        .gap(move || t.length(TABS_GAP))
+        .gap(move || {
+            if enclosed.get() {
+                px(0.0)
+            } else {
+                t.length(TABS_GAP)
+            }
+        })
         .child(props.children)
 }
 
 /// The props of [`TabsList`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct TabsListProps {
-    /// Its look: `default` (a segmented list) or `line` (underlined
-    /// tabs on no fill).
+    /// Its look: `default` (a segmented list), `line` (underlined
+    /// tabs on no fill) or `enclosed` (folder tabs joined to the panel).
     #[prop(default)]
     pub variant: Prop<TabsVariant>,
     /// Its size (`xs`, `sm`, `md`, `lg`): the list's height and the
@@ -260,6 +287,15 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         active,
     });
     let line = move || props.variant.get() == TabsVariant::Line;
+    let enclosed = move || props.variant.get() == TabsVariant::Enclosed;
+    if let Some(c) = tabs {
+        effect(move || {
+            let on = enclosed();
+            if c.enclosed.get_untracked() != on {
+                c.enclosed.set(on);
+            }
+        });
+    }
     // The look, on whichever `nsh/base` list it is.
     macro_rules! look {
         ($root:expr) => {{
@@ -285,23 +321,27 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                         .h(move || t.length(list_height_token(props.size.get())))
                 })
                 .when(!horizontal, |v| v.flex_col().items_stretch())
+                // Folder tabs start at the start of their line.
+                .style_when(enclosed, |s| s.justify_start())
                 .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
-                .p(move || t.length(TABS_LIST_PADDING))
+                .p(move || list_padding(t, props.variant.get()))
                 .rounded(move || {
-                    if line() {
+                    if line() || enclosed() {
                         px(0.0)
                     } else {
                         t.length(TABS_LIST_RADIUS)
                     }
                 })
                 .bg(move || {
-                    if line() {
+                    if line() || enclosed() {
                         AdaptiveColor::TRANSPARENT
                     } else {
                         t.color(TABS_LIST)
                     }
                 })
-                // Behind the triggers: drawn before them.
+                // Behind the triggers: drawn before them, the line under
+                // the indicator, which covers it at the selected tab.
+                .child(dynamic(move || enclosed().then(|| baseline(t, horizontal))))
                 .child(indicator(t, active, props.variant, props.size, horizontal))
                 .child(props.children)
                 .into_element()
@@ -322,9 +362,40 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     }
 }
 
+/// The space between a list's edge and its triggers: none in an
+/// `enclosed` list, whose tabs stand on its line.
+fn list_padding(t: crate::theme::Theme, variant: TabsVariant) -> Points {
+    if variant == TabsVariant::Enclosed {
+        px(0.0)
+    } else {
+        t.length(TABS_LIST_PADDING)
+    }
+}
+
+/// An `enclosed` list's line along its panel side (under a row, at the
+/// end of a column), hidden from screen readers.
+fn baseline(t: crate::theme::Theme, horizontal: bool) -> View {
+    let line = view()
+        .absolute()
+        .pointer_events(PointerEvents::None)
+        .accessibility_elements_hidden(true)
+        .bg(move || t.color(TABS_ENCLOSED_BORDER));
+    if horizontal {
+        line.left(px(0.0))
+            .right(px(0.0))
+            .bottom(px(0.0))
+            .h(move || t.length(BORDER_WIDTH))
+    } else {
+        line.top(px(0.0))
+            .bottom(px(0.0))
+            .right(px(0.0))
+            .w(move || t.length(BORDER_WIDTH))
+    }
+}
+
 /// The view that marks the selected trigger, behind the triggers: the
 /// raised segment (`default`), the underline on the list's edge (a `line`
-/// row) or the fill (a `line` column). Along the list it spans the selected
+/// row), the fill (a `line` column) or the folder tab (`enclosed`). Along the list it spans the selected
 /// trigger, natively placed after each layout, and travels to the next one
 /// with a spring (at once with reduced motion); across it, its style
 /// places it. Hidden while no trigger is selected, dimmed while the
@@ -337,14 +408,17 @@ fn indicator(
     horizontal: bool,
 ) -> View {
     let line = move || variant.get() == TabsVariant::Line;
+    let enclosed = move || variant.get() == TabsVariant::Enclosed;
     // A row's `line` list underlines; every other list has a segment
-    // (raised, or a `line` column's fill) where the trigger is.
+    // (raised, a `line` column's fill, or a folder tab) where the trigger
+    // is.
     let underline = move || line() && horizontal;
-    let raised = move || !line();
-    let padding = move || t.length(TABS_LIST_PADDING);
+    let raised = move || variant.get() == TabsVariant::Default;
+    let padding = move || list_padding(t, variant.get());
     // The trigger's height (as `TabsTrigger`'s): the segment's corners are
     // the trigger's.
     let height = move || t.length(list_height_token(size.get())) - padding() * 2.0;
+    let corner = move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0);
     let indicator = view()
         .absolute()
         .pointer_events(PointerEvents::None)
@@ -375,23 +449,28 @@ fn indicator(
         indicator.left(padding).right(padding)
     };
     let indicator = indicator
-        .rounded(move || {
-            if underline() {
-                px(0.0)
-            } else {
-                t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0)
-            }
-        })
+        .rounded(move || if underline() { px(0.0) } else { corner() })
         .border(move || {
-            if raised() {
+            if raised() || enclosed() {
                 t.length(BORDER_WIDTH)
             } else {
                 px(0.0)
             }
         })
+        // A folder tab has no corners and no edge on its panel side, where
+        // it covers the list's line.
+        .style_when(enclosed, move |s| {
+            if horizontal {
+                s.rounded_b(px(0.0)).border_b(px(0.0))
+            } else {
+                s.rounded_r(px(0.0)).border_r(px(0.0))
+            }
+        })
         .border_color(move || {
             if raised() {
                 t.color(TABS_TRIGGER_SELECTED_BORDER)
+            } else if enclosed() {
+                t.color(TABS_ENCLOSED_BORDER)
             } else {
                 AdaptiveColor::TRANSPARENT
             }
@@ -401,6 +480,8 @@ fn indicator(
                 t.color(TABS_LINE_INDICATOR)
             } else if line() {
                 t.color(TABS_LINE_SELECTED)
+            } else if enclosed() {
+                t.color(TABS_ENCLOSED_SELECTED)
             } else {
                 t.color(TABS_TRIGGER_SELECTED)
             }
@@ -438,7 +519,8 @@ pub struct TabsTriggerProps {
     /// What screen readers say, when the children have no text (an
     /// icon-only tab).
     pub accessibility_label: Prop<Option<SharedString>>,
-    /// More about the tab, read after its name.
+    /// More about the tab, read after its name. A closable tab (with a
+    /// `TabsClose`) says "Press Delete to close" when it is left out.
     pub accessibility_description: Prop<Option<SharedString>>,
     /// How far outside its bounds presses still count (none by default:
     /// the triggers of a list touch).
@@ -472,6 +554,22 @@ pub enum TabsTriggerEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
+    /// The user asked to close it: its `TabsClose` was pressed, or Delete
+    /// or Backspace while it has the keyboard focus (with a `TabsClose` in
+    /// it, and not while `disabled`). The app removes the tab, and
+    /// selects another if it was the selected one.
+    Close,
+}
+
+/// What a `TabsTrigger` gives what is inside it: a `TabsClose` registers
+/// itself, which makes the tab closable, and reports its press.
+#[derive(Clone, Copy)]
+struct TriggerContext {
+    /// The `TabsClose`s in it.
+    closers: Signal<u32>,
+    disabled: Prop<bool>,
+    size: Memo<Size>,
+    cx: Scope<TabsTriggerEvent>,
 }
 
 /// One tab of a [`TabsList`]: a press (or the arrows reaching it) selects
@@ -489,14 +587,16 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     }
     let horizontal = tabs.is_none_or(|c| c.orientation == Axis::Horizontal);
     let size = move || list.map(|l| l.size.get()).unwrap_or_default();
-    let line = move || list.is_some_and(|l| l.variant.get() == TabsVariant::Line);
+    let variant = move || list.map(|l| l.variant.get()).unwrap_or_default();
+    let line = move || variant() == TabsVariant::Line;
+    let enclosed = move || variant() == TabsVariant::Enclosed;
     let selected =
         move || tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())));
     let disabled = move || props.disabled.get();
     // The list's height inside its padding: the band around the selected
     // trigger is as wide above and below as at the ends, so its corners are
     // concentric with the list's.
-    let height = move || t.length(list_height_token(size())) - t.length(TABS_LIST_PADDING) * 2.0;
+    let height = move || t.length(list_height_token(size())) - list_padding(t, variant()) * 2.0;
     let font_size = move || t.length(font_size_token(size()));
     let icon_side = move || t.length(icon_size_token(size()));
     // A vertical `line` list marks the selected trigger with a fill (the
@@ -512,10 +612,48 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         }
     };
     provide_icon_size(size);
+    // A `TabsClose` inside makes it closable.
+    let closers = signal(0u32);
+    provide_context(TriggerContext {
+        closers,
+        disabled: props.disabled,
+        size: computed(size),
+        cx,
+    });
+    let closable = move || closers.get() > 0;
 
     // The list's indicator follows the selected trigger: this one while it
     // is selected.
     let target = element_ref();
+    // Delete and Backspace on the focused closable tab close it, as
+    // WAI-ARIA's tabs pattern says: the keyboard's way to its `TabsClose`,
+    // which is no stop of Tab.
+    let focused = signal(false);
+    target.on_focus_in(move || focused.set(true));
+    target.on_focus_out(move || focused.set(false));
+    effect(move || {
+        if !focused.get() || !closable() || props.disabled.get() {
+            return;
+        }
+        for key in ["backspace", "delete"] {
+            on_key_with(
+                key,
+                KeyOptions {
+                    when: When::NotEditing,
+                    repeat: false,
+                    for_focus: true,
+                    ..Default::default()
+                },
+                move |_| cx.emit(TabsTriggerEvent::Close),
+            );
+        }
+    });
+    let description = move || {
+        props
+            .accessibility_description
+            .get()
+            .or_else(|| closable().then(|| labels::text(Label::CloseTabHint)))
+    };
     if let Some(l) = list {
         static NEXT_ID: AtomicU64 = AtomicU64::new(0);
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -579,10 +717,22 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 // width in a list as wide as its triggers.
                 .when(horizontal, |v| v.flex_auto().justify_center())
                 .when(!horizontal, |v| v.justify_start())
+                // Folder tabs keep their own width, from the start of the
+                // line.
+                .style_when(move || enclosed() && horizontal, |s| s.flex_none())
                 .gap(move || content_gap(t, size()))
                 .h(height)
                 .px(move || t.length(TABS_TRIGGER_PADDING_X))
                 .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                // A folder tab's corners (and focus ring) are square on
+                // its panel side.
+                .style_when(enclosed, move |s| {
+                    if horizontal {
+                        s.rounded_b(px(0.0))
+                    } else {
+                        s.rounded_r(px(0.0))
+                    }
+                })
                 // An edge of no color, for the focus ring's: the selected look is
                 // the list's indicator, behind the trigger.
                 .border(move || t.length(BORDER_WIDTH))
@@ -646,11 +796,101 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .selected(selected)
                 .disabled(props.disabled)
                 .accessibility_label(props.accessibility_label)
-                .accessibility_description(props.accessibility_description)
+                .accessibility_description(description)
                 .hit_slop(props.hit_slop)
                 .on_press(select)
         )
     }
+}
+
+/// The props of [`TabsClose`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TabsCloseProps {
+    /// What screen readers call it ("Close", translatable), when the tab's
+    /// name should be in it ("Close Report.pdf").
+    pub accessibility_label: Prop<Option<SharedString>>,
+    /// Tailwind classes of the icon.
+    pub icon_class: Prop<Option<SharedString>>,
+    /// The inline style of the icon.
+    #[prop(default)]
+    pub icon_style: Prop<Style>,
+}
+
+/// The "×" of a closable tab, in its `TabsTrigger`: being there makes the
+/// tab closable (Delete and Backspace close it too), and a press on it
+/// reports the trigger's `onClose` without selecting the tab. No stop of
+/// Tab (the keys close the focused tab); a button for screen readers.
+#[component]
+pub fn TabsClose(props: TabsCloseProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+    let t = theme();
+    let trigger = use_context::<TriggerContext>();
+    if trigger.is_none() {
+        #[cfg(debug_assertions)]
+        log::warn!("a `TabsClose` is outside a `TabsTrigger`: it closes nothing");
+    }
+    if let Some(tr) = trigger {
+        tr.closers.update(|n| *n += 1);
+        cleanup(move || {
+            if let Some(n) = untracked(|| tr.closers.try_get()) {
+                tr.closers.try_set(n.saturating_sub(1));
+            }
+        });
+    }
+    let size = move || trigger.map_or(Size::Md, |tr| tr.size.get());
+    let disabled = move || trigger.is_some_and(|tr| tr.disabled.get());
+    // As tall as the trigger's icon, its "×" a size smaller.
+    let side = move || t.length(icon_size_token(size()));
+    let glyph = move || {
+        t.length(icon_size_token(size().pick(
+            Size::Xs,
+            Size::Xs,
+            Size::Sm,
+            Size::Sm,
+        )))
+    };
+    let el = view()
+        .role(AccessibilityRole::Button)
+        .optional_label(move || {
+            Some(
+                props
+                    .accessibility_label
+                    .get()
+                    .unwrap_or_else(|| labels::text(Label::Close)),
+            )
+        })
+        .accessibility_state(move || AccessibilityState {
+            disabled: disabled(),
+            ..AccessibilityState::default()
+        })
+        .focusable(false)
+        .on_press(move || {
+            if let Some(tr) = trigger
+                && !tr.disabled.get_untracked()
+            {
+                tr.cx.emit(TabsTriggerEvent::Close);
+            }
+        })
+        .flex_shrink_0()
+        .items_center()
+        .justify_center()
+        .size(side)
+        .rounded(move || t.length(TABS_CLOSE_RADIUS))
+        .hover(move |s| {
+            s.bg(move || {
+                if disabled() {
+                    AdaptiveColor::TRANSPARENT
+                } else {
+                    t.color(TABS_CLOSE_HOVER)
+                }
+            })
+        })
+        .cursor(Cursor::Default)
+        .child(
+            icon_view(t, || IconName::X, glyph)
+                .app_class(props.icon_class)
+                .inline_style(move || props.icon_style.get()),
+        );
+    motion::transition_all(el, t)
 }
 
 /// The props of [`TabsContent`].
