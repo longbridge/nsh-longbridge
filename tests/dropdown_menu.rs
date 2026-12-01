@@ -148,6 +148,50 @@ fn the_trigger_opens_it_and_an_item_closes_it() {
     assert!(!app.shows("Profile"));
 }
 
+/// A menu whose item signs out, removing the menu with the signed-in page.
+#[component]
+fn SignOut() -> impl IntoElement {
+    let signed_in = signal(true);
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        when(
+            move || signed_in.get(),
+            move || {
+                dropdown_menu()
+                    .trigger(button().child("Open"))
+                    .child(
+                        dropdown_menu_item()
+                            .on_select(move || signed_in.set(false))
+                            .child("Sign out"),
+                    )
+                    .child(dropdown_menu_item().child("Rename"))
+            },
+        )
+        .otherwise(|| text("signed out")),
+    )
+}
+
+#[test]
+fn an_item_that_removes_its_menu_leaves_no_panic() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // The engine catches a component's panic and carries on, so only the
+    // panic hook can see one.
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("after its owner was disposed") {
+            DISPOSED.fetch_add(1, Ordering::SeqCst);
+        }
+        previous(info);
+    }));
+    let mut app = start::<SignOut>(true);
+    open(&mut app);
+    app.press("role:menuitem[Sign out]").unwrap();
+    app.wait_for("signed out").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("signed out"));
+    assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
+}
+
 /// A menu with an item that opens a page.
 #[component]
 fn Links() -> impl IntoElement {

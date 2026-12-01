@@ -366,7 +366,14 @@ fn labels_of<B: ParentElement>(
         if is_text {
             let id = NEXT_TEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             texts.update(|v| v.push(TextAt(id, at)));
-            cleanup(move || texts.update(|v| v.retain(|TextAt(i, _)| *i != id)));
+            // The row's owner may outlive the list's (an item that removes
+            // its own menu): the list is gone then, nothing to take out.
+            cleanup(move || {
+                if let Some(mut v) = texts.try_get() {
+                    v.retain(|TextAt(i, _)| *i != id);
+                    texts.try_set(v);
+                }
+            });
         }
         let main = move || match label_at.get() {
             Some(label) => at.index() == label,

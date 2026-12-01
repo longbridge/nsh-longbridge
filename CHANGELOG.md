@@ -71,6 +71,8 @@ Migration:
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
   chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
   one, so an app could not act on the current value chosen again.
+- `DropdownMenu` and `ContextMenu`: an item whose `onSelect` removes the menu (signing out from an account menu) no
+  longer panics as its rows are taken down.
 
 ### Removed before any release
 
