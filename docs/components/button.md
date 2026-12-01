@@ -30,8 +30,9 @@ The root is `nsh/base`'s `Button` (`nsh_base::button()`); the library does not r
 - The `button` role (or the `role` given), `selected` for screen readers, `accessibilityLabel` and
   `accessibilityHint`.
 - `expanded` and `hasPopup` for screen readers. `hasPopup` is taken as is. `expanded` is `boolean | null` there (left
-  out: it opens nothing) and a `boolean` here, which was first the look alone; it is announced while `hasPopup` is set,
-  so a button that opens nothing is not announced as collapsed.
+  out: it opens nothing) and a `boolean` here, which was first the look alone; it is announced while `hasPopup` or
+  `expandable` is set, so a button that opens nothing is not announced as collapsed. `expandable` stands for
+  `nsh/base`'s `expanded` given without `hasPopup` (a disclosure that shows its content in place).
 - `hitSlop`: a larger press area without changing layout or look.
 - A Tab stop; `focus-visible:` holds only for keyboard focus.
 
@@ -59,6 +60,7 @@ G4).
 | `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer, announced as selected. The app owns the value |
 | `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes; with `hasPopup`, announced as expanded or collapsed. Not needed in a `trigger` slot, whose popup lights its button and announces it |
 | `hasPopup` | `has_popup` | `boolean` | `false` | It opens a popup the app shows itself (a menu, a popover): announced as opening one, with `expanded` as whether it is open (`nsh/base`'s `hasPopup`). Not needed in a `trigger` slot, whose popup says both |
+| `expandable` | `expandable` | `boolean` | `false` | It shows and hides content in place (a collapsible section's trigger, a "Show more"): announced as expanded or collapsed by `expanded`, without a popup (Radix's `CollapsibleTrigger`). Drawn as at rest either way: its content (a chevron, its words) shows the state |
 | `role` | `role` | `AccessibilityRole` | `"button"` | What it is for screen readers when not a button: `"link"` for one that opens a page, `"menuitem"`, `"tab"` |
 | `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` \| `null` (`Option<EdgeInsets>`) | `null`: automatic (Pointer and touch) | How far outside its bounds presses count. Given: used as is |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `StyleProp<TextStyle>` | — | The `label` part; see Parts |
@@ -157,7 +159,7 @@ States).
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
-| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`) |
+| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
@@ -183,8 +185,9 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 - Role `button` (from `nsh/base`), or the `role` given (`"link"` for a button that opens a page: `nsh/base`'s
   `Link` is still the component for a URL); the name is the content's text, or `accessibilityLabel`.
 - `selected` is announced as selected. A popup announces its trigger's `expanded` itself. A button whose popup the
-  app shows itself gives `hasPopup` and `expanded`: announced as opening a popup, expanded or collapsed. `expanded`
-  without `hasPopup` is the look alone, since `false` would announce every button as collapsed.
+  app shows itself gives `hasPopup` and `expanded`: announced as opening a popup, expanded or collapsed. A button that
+  shows content in place gives `expandable` and `expanded`: announced as expanded or collapsed, with no popup.
+  `expanded` without either is the look alone, since `false` would announce every button as collapsed.
 - `loading` sets the busy state; an icon-only button that is loading and has no `accessibilityLabel` is named
   "Loading" (`labels`: `setTranslator` in TSX, `labels::set_translator` in Rust).
 - `disabled` is announced as dimmed and leaves the Tab order; `loading` keeps the button focusable.
@@ -351,3 +354,9 @@ button()
 - **`hasPopup` keeps its `has…` prefix**, which N2 keeps for read-only payload fields: it is `nsh/base`'s `Button`
   name for the same thing (ARIA's `aria-haspopup`), taken as it is (api-design.md, A1), as `DataTable`'s `hasMore`.
   `tests/api.rs` lists it, and `AlertDialogAction`'s, under `NAMES`.
+- **`expandable`, not `expanded: boolean | null`.** `nsh/base` says "it shows content in place" by giving `expanded`
+  without `hasPopup`. Here `expanded` is a `boolean` that already means the look alone without `hasPopup`; making it
+  nullable would retype a released prop (api-design.md, V1). `expandable` names the state the button has, as
+  `resizable` and `selectable` do (N2). A disclosure is not lit while expanded, unlike a popup's trigger: Radix's
+  `CollapsibleTrigger` has no open look, and a held hover fill on a "Show more" reads as stuck. Its hover look comes
+  from the pointer (`aria-expanded:` is ranked after `hover:`, so the expanded look draws it).

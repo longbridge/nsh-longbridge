@@ -479,3 +479,59 @@ fn has_popup_announces_expanded_and_a_trigger_slot_announces_its_own() {
     app.run_for(std::time::Duration::from_millis(300)).unwrap();
     assert_eq!(menu(&app).expanded, Some(true));
 }
+
+/// A ghost button that shows a section in place, flipping it on each
+/// press, and a ghost button at rest to compare.
+#[component]
+fn Disclosure() -> impl IntoElement {
+    let open = signal(false);
+    view()
+        .items_start()
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .expandable(true)
+                .expanded(move || open.get())
+                .on_press(move |_: &PressEvent| open.update(|o| *o = !*o))
+                .child("Details"),
+        )
+        .child(button().variant(ButtonVariant::Ghost).child("Rest"))
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .expanded(true)
+                .child("Lit"),
+        )
+        .child(view().test_id("away").size(px(40.0)))
+}
+
+#[test]
+fn an_expandable_button_announces_expanded_without_a_popup_and_stays_unlit() {
+    let mut app = common::start::<Disclosure>(true);
+    let state = |app: &Headless| {
+        app.screen()
+            .accessibility_state("role:button[Details]")
+            .unwrap()
+    };
+    // Collapsed is announced too, and it opens no popup.
+    assert_eq!(state(&app).expanded, Some(false));
+    assert!(!state(&app).has_popup);
+    app.press("role:button[Details]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(state(&app).expanded, Some(true));
+    // Expanded, it keeps its rest look: the content it shows says so.
+    app.hover("id:away").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(
+        fill(&app, "role:button[Details]"),
+        fill(&app, "role:button[Rest]")
+    );
+    let lit = fill(&app, "role:button[Lit]");
+    assert!(lit.is_some());
+    // Under the pointer, it lights as any button does.
+    app.hover("role:button[Details]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:button[Details]"), lit);
+    app.press("role:button[Details]").unwrap();
+    assert_eq!(state(&app).expanded, Some(false));
+}

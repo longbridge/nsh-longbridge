@@ -1183,6 +1183,7 @@ impl DialogCloseProps {
             selected: Default::default(),
             expanded: Default::default(),
             has_popup: Default::default(),
+            expandable: Default::default(),
             role: Default::default(),
             hit_slop: Default::default(),
             label_class: self.label_class,
