@@ -36,6 +36,9 @@ tokens! {
     /// How long the moving segment takes to cross the track, in
     /// milliseconds.
     PROGRESS_INDETERMINATE_DURATION: Number = "progress-indeterminate-duration" => |t| t.number(DURATION) * 10.0,
+    /// Whether the indeterminate segment moves (1) or stays still (0): a
+    /// `ThemeScope` stills the bars of a part of the screen nobody can see.
+    PROGRESS_ANIMATE: Number = "progress-animate" => |t| t.value(1.0),
 }
 
 /// The pause between two passes of the moving segment, in which it goes
@@ -80,9 +83,12 @@ pub fn Progress(props: ProgressProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     table::register_cell_block();
     let indeterminate = props.indeterminate;
-    // Still with reduced motion, and while nobody can see it: the loop is
-    // a timer, which fires in a hidden window too.
-    let still = computed(move || reduce_motion() || motion::loops_paused());
+    // Still with reduced motion, while nobody can see it (the loop is a
+    // timer, which fires in a hidden window too), and while
+    // `progress-animate` is 0.
+    let still = computed(move || {
+        reduce_motion() || motion::loops_paused() || t.number(PROGRESS_ANIMATE) == 0.0
+    });
     // The moving segment: `running` while it crosses the track with a
     // transition, not while it goes back to the start.
     let running = signal(false);

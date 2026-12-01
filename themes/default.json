@@ -246,6 +246,7 @@
       "progress-gap": "calc(var(--spacing) * 2)",
       "progress-indeterminate-width": "0.4",
       "progress-indeterminate-duration": "calc(var(--duration) * 10)",
+      "progress-animate": "1",
       "pagination-gap": "calc(var(--spacing))",
       "toggle-radius": "calc(var(--radius-md))",
       "toggle-height-xs": "calc(var(--control-height-xs))",

@@ -60,7 +60,9 @@ move, not a width, so it can transition), and the indeterminate form's moving se
   with a transition, then puts it back at the start without one; it runs only while indeterminate and shown. While
   the app is out of sight (`lifecycle()` is `background`) or pauses the library's loops
   (`foundation::motion::set_loops_paused`, [Skeleton](skeleton.md)'s "Pausing"), the timer stops and the bar takes
-  its still look, and the passes start again after.
+  its still look, and the passes start again after. So it does while `progress-animate` is 0: a `ThemeScope` stills
+  the bars of a part of the screen nobody can see (a collapsed sidebar, a pane behind another), which the app's
+  pause would still for the whole app.
 - `children` go under the track (`nsh/base` places them after it): the root is a column with `progress-gap` (8)
   between the track and them when there are any.
 
@@ -108,7 +110,7 @@ state, and its terminal form moves a segment along the bar; this library does th
 |---|---|
 | Segment | `progress-indeterminate-width` (40%) of the track, fill `progress-indicator` |
 | Motion | From fully before the track's start to fully past its end, `progress-indeterminate-duration` (1500 ms) a pass, ease in-out, repeating |
-| Reduced motion, or the loops paused | No motion, no timer: the whole track at `progress-indicator`, 50% opacity |
+| Reduced motion, the loops paused, or `progress-animate` 0 | No motion, no timer: the whole track at `progress-indicator`, 50% opacity |
 
 ## States
 
@@ -147,12 +149,15 @@ Values are those of `nsh/base`'s default theme.
 | `progress-gap` | length | `spacing × 2` | 8 |
 | `progress-indeterminate-width` | number | `0.4` | 0.4 |
 | `progress-indeterminate-duration` | number | `duration × 10` | 1500 |
+| `progress-animate` | number | `1` | 1 |
 <!-- /tokens -->
 
 - `progress` is the track (the control itself has the bare name, tokens.md); it is `primary` at 20%, not
   `progress-indicator` at 20%: an app that recolors the indicator recolors the track too (`trackClass`).
 - `progress-radius` is drawn at most half the track's height, so a `trackClass="h-1"` keeps round ends.
 - `progress-indeterminate-duration` is a pass in milliseconds; `progress-indeterminate-width` a share of the track.
+- `progress-animate` (1) is the loop's switch, as `spinner-animate` and `skeleton-animate` are (conventions.md,
+  "Drawing"): 0 stills the indeterminate segment.
 - Other tokens it reads: `duration`, `spacing`.
 
 ## Examples

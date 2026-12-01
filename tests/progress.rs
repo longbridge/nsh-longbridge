@@ -184,3 +184,43 @@ fn the_indeterminate_bar_is_still_while_the_app_is_out_of_sight() {
     let (_, segment) = parts(&app, "Connecting");
     assert_eq!(width_height(&app, segment), (160.0, 8.0));
 }
+
+/// An indeterminate bar in a scope whose `progress-animate` a press turns
+/// off and on, and one outside it.
+#[component]
+fn Stilled() -> impl IntoElement {
+    let hidden = signal(true);
+    view()
+        .w(px(400.0))
+        .child(
+            theme_scope()
+                .tokens(move || {
+                    ScopeTokens::new().set("progress-animate", if hidden.get() { 0 } else { 1 })
+                })
+                .child(progress().indeterminate(true).accessibility_label("Behind")),
+        )
+        .child(progress().indeterminate(true).accessibility_label("Shown"))
+        .child(
+            view()
+                .test_id("show")
+                .w(px(40.0))
+                .h(px(40.0))
+                .on_press(move || hidden.update(|h| *h = !*h)),
+        )
+}
+
+/// `progress-animate` 0 stills the bars of a scope (a pane nobody can
+/// see) and leaves the others moving; 1 moves them again.
+#[test]
+fn a_scope_stills_its_indeterminate_bars() {
+    let mut app = start::<Stilled>(true);
+    let segment = |app: &Headless, label: &str| width_height(app, parts(app, label).1);
+    assert_eq!(segment(&app, "Behind"), (400.0, 8.0));
+    assert_eq!(segment(&app, "Shown"), (160.0, 8.0));
+    app.press("id:show").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(segment(&app, "Behind"), (160.0, 8.0));
+    app.press("id:show").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(segment(&app, "Behind"), (400.0, 8.0));
+}
