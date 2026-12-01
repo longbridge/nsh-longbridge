@@ -274,7 +274,8 @@ pub(crate) struct Extras {
     /// action).
     pub(crate) words: Option<Rc<dyn Fn() -> SharedString>>,
     /// A hint layer (a `Tooltip`) anchored to the button itself, as an
-    /// element's `tooltip` is: a component's element takes none in Rust.
+    /// element's `tooltip` is, for a button drawn as part of another
+    /// component's view (no element of its own to give it one).
     pub(crate) hint: Option<AnyElement>,
     /// Hears the keyboard focus coming (`true`) and going (`onFocus`,
     /// `onBlur`).
