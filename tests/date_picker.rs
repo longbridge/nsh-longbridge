@@ -807,13 +807,21 @@ fn confirm_a_single_date_and_time_waits_for_apply() {
     open(&mut app, "Due");
     assert_eq!(field_text(&app, "Date"), "");
     assert!(!apply_enabled(&app));
-    app.press(&day("2026-11-27")).unwrap();
+    // "Due" has no value, so it opens on today's month.
+    let due = nsh_longbridge::chrono::Datelike::with_day(
+        &nsh_longbridge::chrono::Local::now().date_naive(),
+        27,
+    )
+    .unwrap();
+    app.press(&day(&due.format("%Y-%m-%d").to_string()))
+        .unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
-    assert_eq!(field_text(&app, "Date"), "Nov 27, 2026");
+    let shown = due.format("%b %-d, %Y").to_string();
+    assert_eq!(field_text(&app, "Date"), shown);
     assert!(apply_enabled(&app));
     app.press("role:button[Apply]").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
-    assert!(app.shows("Nov 27, 2026"));
+    assert!(app.shows(&shown));
 
     open(&mut app, "Meeting");
     assert!(app.screen().matches("label:Time").unwrap());
