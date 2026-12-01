@@ -51,6 +51,8 @@ nsh-testing = { version = "0.7", default-features = false, features = ["bundle"]
 # their `label` part. A patch applies only where this is the workspace,
 # never in an app that installs this crate, which keeps building against
 # its CLI's crates as above: such an app needs a CLI with `Child::is_text`.
+# The gallery's Pages build takes its CLI from the commit given here
+# (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 # Drop the patch and raise the minimum when that release is out.
 [patch.crates-io]
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "bcb84f1549230af30e47270ccb745f35e81ef408" }
