@@ -149,7 +149,7 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
         .close_on_press_outside(props.close_on_press_outside)
         .popup_style(move |s| {
             let s = popup::transitions(s, t);
-            s.style_with(move |s| popup::origin(s, side.get()))
+            s.style_with(move |s| popup::aligned_origin(s, side.get(), props.align.get()))
         })
         .popup_starting_class(move || popup::starting_class(side.get(), animate()))
         .popup_ending_class(move || popup::ending_class(animate()))

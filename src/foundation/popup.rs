@@ -6,7 +6,7 @@
 //! lists them); each popup adds its own padding and width.
 
 use nsh_core::{
-    element::{Style, StyleRefinement, global},
+    element::{Style, StyleRefinement, global, layout_rtl},
     prelude::*,
 };
 
@@ -100,14 +100,43 @@ pub fn ending_class(animate: bool) -> Option<SharedString> {
     animate.then(|| SharedString::from("opacity-0 scale-95"))
 }
 
-/// The scale origin of a popup on `side` of its trigger: the trigger's
-/// side, so it zooms out of the trigger (`origin-top` below it).
+/// The scale origin of a popup centered on `side` of its trigger: the
+/// middle of its edge facing the trigger, so it zooms out of the trigger
+/// (`origin-top` below it). [`aligned_origin`] with `Align::Center`.
 pub fn origin(s: StyleRefinement, side: Placement) -> StyleRefinement {
-    match side {
-        Placement::Bottom => s.origin_top(),
-        Placement::Top => s.origin_bottom(),
-        Placement::Right => s.origin_left(),
-        Placement::Left => s.origin_right(),
+    aligned_origin(s, side, Align::Center)
+}
+
+/// The scale origin of a popup on `side` of its trigger, lined up with it
+/// as `align` says: on its edge facing the trigger, where the trigger's
+/// aligned edge is, so it zooms out of the trigger. Below the trigger and
+/// aligned to its start, the popup zooms from its top start corner
+/// (`origin-top-left`; top right in a right-to-left layout); centered,
+/// from the middle of its top edge; aligned to its end, from its top end
+/// corner. On the left and right, `start` is the top and `end` the bottom
+/// whatever the direction, as the core places them.
+pub fn aligned_origin(s: StyleRefinement, side: Placement, align: Align) -> StyleRefinement {
+    // `None`: the middle of that edge; `Some(false)`: its left end (its
+    // top on the left and right); `Some(true)`: its right end (bottom).
+    let mirrored = !side.is_horizontal() && layout_rtl();
+    let toward = match align {
+        Align::Center => None,
+        Align::Start => Some(mirrored),
+        Align::End => Some(!mirrored),
+    };
+    match (side, toward) {
+        (Placement::Bottom, None) => s.origin_top(),
+        (Placement::Bottom, Some(false)) => s.origin_top_left(),
+        (Placement::Bottom, Some(true)) => s.origin_top_right(),
+        (Placement::Top, None) => s.origin_bottom(),
+        (Placement::Top, Some(false)) => s.origin_bottom_left(),
+        (Placement::Top, Some(true)) => s.origin_bottom_right(),
+        (Placement::Right, None) => s.origin_left(),
+        (Placement::Right, Some(false)) => s.origin_top_left(),
+        (Placement::Right, Some(true)) => s.origin_bottom_left(),
+        (Placement::Left, None) => s.origin_right(),
+        (Placement::Left, Some(false)) => s.origin_top_right(),
+        (Placement::Left, Some(true)) => s.origin_bottom_right(),
     }
 }
 

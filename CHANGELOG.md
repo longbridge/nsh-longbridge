@@ -81,6 +81,8 @@ Migration:
 - `TabsClose` (Rust `tabs_close()`), the "×" of a closable tab, and `TabsTrigger`'s `onClose` (`TabsTriggerEvent::Close`):
   a tab with a `TabsClose` closes from it, and from Delete or Backspace while focused, and says so to screen readers;
   label `close-tab-hint` ("Press Delete to close"); tokens `tabs-close-radius` and `tabs-close-hover`.
+- `foundation::popup::aligned_origin(s, side, align)`: the scale origin of a popup on `side` of its trigger, lined up
+  with it as `align` says (`origin` is its centered case).
 
 ### Changed
 
@@ -94,6 +96,12 @@ Migration:
 - A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
   set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
   take the room left and push the label to the row's end. What follows the label sits at the end, as before.
+- `DropdownMenu` and `Popover` zoom in from where they line up with their trigger (`align`), as Radix's do: from the
+  start or end corner of the edge facing the trigger when aligned to the trigger's start or end (mirrored in a
+  right-to-left layout), from the middle of that edge when centered. They zoomed from the middle of that edge
+  whatever their alignment, so a wide menu aligned to a small button seemed to grow from beside it. A
+  `DropdownMenu` is aligned to its trigger's start by default; a `Popover` is centered by default and looks as
+  before.
 
 ### Fixed
 

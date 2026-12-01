@@ -4,8 +4,9 @@
 //! rows, disabled items and labels are passed over, the popup surface and its
 //! shadow reach the popup, a scope around the menu reaches it, row sizes
 //! with a pointer and on touch screens (a sheet), the highlight, the rows'
-//! corners concentric in the popup's, and submenus (their trigger lit while
-//! focused and while open).
+//! corners concentric in the popup's, submenus (their trigger lit while
+//! focused and while open), and the popup's zoom from where it lines up with
+//! its trigger.
 
 mod common;
 
@@ -793,6 +794,98 @@ fn popup_of_item(app: &Headless, selector: &str) -> NodeId {
         }
         at = parent;
     }
+}
+
+/// Three 300-wide menus above their triggers along the window's bottom,
+/// aligned to the start, the center and the end of their trigger.
+#[component]
+fn AlignedAbove() -> impl IntoElement {
+    let menu = |align: Align, name: &'static str| {
+        view().self_start().child(
+            dropdown_menu()
+                .placement(Placement::Top)
+                .align(align)
+                .content_style(|s| s.w(px(300.0)))
+                .trigger(button().child(name))
+                .child(dropdown_menu_item().child(format!("{name} row"))),
+        )
+    };
+    view()
+        .pt(px(540.0))
+        .px(px(40.0))
+        .flex_row()
+        .justify_between()
+        .child(menu(Align::Start, "Start"))
+        .child(menu(Align::Center, "Center"))
+        .child(menu(Align::End, "End"))
+}
+
+/// Where `popup`'s scale origin is, as fractions of its width and height,
+/// in the style the host last got for it.
+fn scale_origin(styles: &common::Styles, popup: NodeId) -> (f32, f32) {
+    let origin = styles.lock().unwrap()[&popup].transform_origin;
+    let fraction = |l: DefiniteLength| match l {
+        DefiniteLength::Fraction(f) => f.0,
+        DefiniteLength::Absolute(a) => panic!("{a:?}, not a fraction"),
+    };
+    (fraction(origin.x), fraction(origin.y))
+}
+
+/// A popup zooms out of its trigger: from the point of its edge facing the
+/// trigger where it lines up with the trigger, a corner when it is aligned
+/// to the trigger's start or end, as Radix's
+/// `--radix-dropdown-menu-content-transform-origin`.
+#[test]
+fn an_aligned_menu_zooms_from_where_it_meets_its_trigger() {
+    for (name, expected) in [
+        ("Start", (0.0, 1.0)),
+        ("Center", (0.5, 1.0)),
+        ("End", (1.0, 1.0)),
+    ] {
+        let mut app = start::<AlignedAbove>(true);
+        let styles = watch_styles(&mut app);
+        app.press(&format!("role:button[{name}]")).unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        let popup = popup_of_item(&app, &format!("role:menuitem[{name} row]"));
+        let b = common::bounds(&app, &format!("view:{popup}"));
+        let trigger = common::bounds(&app, &format!("role:button[{name}]"));
+        assert!(b.origin.y < trigger.origin.y, "{name}: above, {b:?}");
+        match name {
+            "Start" => assert_eq!(b.origin.x, trigger.origin.x, "{name}"),
+            "End" => assert_eq!(end(b), end(trigger), "{name}"),
+            _ => {}
+        }
+        assert_eq!(scale_origin(&styles, popup), expected, "{name}");
+    }
+}
+
+/// A menu below its trigger, aligned to its start (the default).
+#[component]
+fn AlignedBelow() -> impl IntoElement {
+    view().pt(px(100.0)).px(px(100.0)).child(
+        view().self_start().child(
+            dropdown_menu()
+                .content_style(|s| s.w(px(300.0)))
+                .trigger(button().child("Open"))
+                .child(dropdown_menu_item().child("Profile")),
+        ),
+    )
+}
+
+/// In a right-to-left layout a menu aligned to its trigger's start lines
+/// up with the trigger's right edge, and zooms from its top right corner.
+#[test]
+fn in_a_right_to_left_layout_the_start_corner_is_the_right_one() {
+    let mut app = common::start_rtl::<AlignedBelow>();
+    let styles = watch_styles(&mut app);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let popup = popup_of(&app);
+    let b = common::bounds(&app, &format!("view:{popup}"));
+    let trigger = common::bounds(&app, "role:button[Open]");
+    assert!(b.origin.y > trigger.origin.y, "below: {b:?}");
+    assert_eq!(end(b), end(trigger), "lined up on the right");
+    assert_eq!(scale_origin(&styles, popup), (1.0, 0.0));
 }
 
 /// A trigger with a tooltip, opened from the keyboard.
