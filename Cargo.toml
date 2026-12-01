@@ -42,9 +42,11 @@ nsh-engine = { version = "0.7", default-features = false }
 nsh-testing = { version = "0.7", default-features = false, features = ["bundle"] }
 
 # Until the next 0.7.x release: this repository builds and tests against nsh
-# at a commit that has a fix this crate's tests check (Rust slot content
-# reads the context where it is placed) and `Child::is_text`, which the
-# controls use to put only string children in their `label` part. A patch
+# at a commit that has fixes this crate's tests check (Rust slot content
+# reads the context where it is placed; a scroll view counts its trailing
+# padding once, so a list whose rows fit does not scroll) and
+# `Child::is_text`, which the controls use to put only string children in
+# their `label` part. A patch
 # applies only where this is the workspace, never in an app that installs
 # this crate, which keeps building against its CLI's crates as above: such
 # an app needs a CLI with `Child::is_text`. Drop the patch and raise the
