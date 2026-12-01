@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, fill, light, size, start, start_tsx};
+use common::{bounds, fill, hit_slop, light, size, start, start_tsx, start_with_hit_slops};
 use nsh_core::{Checked, Command, MountItem, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -700,4 +700,42 @@ fn tsx_gets_the_field_parts() {
         "{error}"
     );
     assert!(props("FieldLabel").contains("htmlFor?:"));
+}
+
+/// A field whose label presses count 4 above and below it, and one
+/// whose label keeps its box.
+#[component]
+fn Slops() -> impl IntoElement {
+    let around = EdgeInsets {
+        top: px(4.0),
+        bottom: px(4.0),
+        ..EdgeInsets::default()
+    };
+    field_group()
+        .child(
+            field()
+                .child(
+                    field_label()
+                        .test_id("wide")
+                        .hit_slop(around)
+                        .child(text("Name")),
+                )
+                .child(input().accessibility_label("Name box")),
+        )
+        .child(
+            field()
+                .child(field_label().test_id("plain").child(text("Email")))
+                .child(input().accessibility_label("Email box")),
+        )
+}
+
+#[test]
+fn a_labels_hit_slop_reaches_its_pressed_view_and_none_by_default() {
+    for desktop in [true, false] {
+        let (app, slops) = start_with_hit_slops::<Slops>(desktop);
+        let wide = hit_slop(&app, &slops, "id:wide");
+        assert_eq!((wide.top, wide.bottom), (px(4.0), px(4.0)));
+        assert_eq!((wide.left, wide.right), (px(0.0), px(0.0)));
+        assert_eq!(hit_slop(&app, &slops, "id:plain"), EdgeInsets::default());
+    }
 }

@@ -40,6 +40,8 @@ Migration:
 
 ### Added
 
+- `Label` and `FieldLabel`: `hitSlop` (0 by default, the box as before), how far outside the label presses still
+  count, as a view's: a label is a press target, and NSH passes no `hitSlop` to a component's host.
 - `Input`: `submitBehavior` (`"blurAndSubmit"`, the default and the behavior until now, or `"submit"`): whether Return
   keeps the focus in the field after `onSubmit`, as `Textarea`'s and `nsh/base`'s.
 - `PressEvent` and `PointerType` (`"mouse" | "pen" | "touch"`), at the crate root.

@@ -47,6 +47,39 @@ pub fn start_rtl<C: Component<Props = ()>>() -> Headless {
     app
 }
 
+/// Every view's hit slop as the host last got it, by node.
+pub type HitSlops = Arc<Mutex<HashMap<NodeId, EdgeInsets>>>;
+
+/// `C` as [`start`] makes it, with the hit slop of every view it sends
+/// kept from the first frame.
+pub fn start_with_hit_slops<C: Component<Props = ()>>(desktop: bool) -> (Headless, HitSlops) {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = if desktop { Os::MacOs } else { Os::Ios };
+    let mut app = Headless::start(config).unwrap();
+    let slops = HitSlops::default();
+    let seen = slops.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewProps { id, props } = item {
+                seen.lock().unwrap().insert(*id, props.hit_slop);
+            }
+        }
+    });
+    app.first_render().unwrap();
+    (app, slops)
+}
+
+/// How far outside `selector` the host counts presses (none when it got
+/// no props for it).
+pub fn hit_slop(app: &Headless, slops: &HitSlops, selector: &str) -> EdgeInsets {
+    let id = app.screen().id(selector).unwrap();
+    slops.lock().unwrap().get(&id).copied().unwrap_or_default()
+}
+
 /// The TSX app at `entry` (from the crate's root), with `nsh/base` and
 /// the library as its UI sets, as [`start`] makes it.
 pub fn start_tsx(entry: &str, desktop: bool) -> Headless {

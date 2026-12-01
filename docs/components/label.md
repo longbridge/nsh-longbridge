@@ -38,6 +38,7 @@ double click selects no text:
 | `children` | `.child(..)` / `.children(..)` | elements / text | — | The label: text, possibly with an icon or a Badge (spaced by `gap`) |
 | `htmlFor` | `html_for` | TSX: `InputRef \| TextareaRef \| SelectRef \| CheckboxRef \| SwitchRef`; Rust: `FieldRef`, from a `ComponentRef` of one of those | — | What a press focuses or presses. Named as React's `htmlFor`. A Label before its control gets the ref through a signal (below). Inside a [Field](field.md), `FieldLabel` names the field's control without it |
 | `disabled` | `disabled` | `boolean` | `false` | Dimmed (`opacity-disabled`), presses do nothing. Following the field would need CSS's `peer-disabled` / `group-data-[disabled]`; NSH has no `peer-*`, so the app passes it (G3) |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its box presses still count, as a view's `hitSlop` ([Pointer and touch](#pointer-and-touch)). Declared so it reaches the pressed view: a component's host takes no `hitSlop` |
 | `class` | `class` | `string` | — | The root's classes, merged last |
 | `style` | `style` | `StyleProp<ViewStyle>` / `Style` | — | The root's style; a text `color` or `fontSize` here reaches the text inside |
 
@@ -98,6 +99,7 @@ use that function: the one exception to "components set no line heights of their
 |---|---|---|
 | Text | 14 | 14 (not the fields' 16 on touch: a label is `text-sm` on narrow screens too; 16 only keeps a browser from zooming into a field) |
 | Hit area | The label's box | The label's box, **not padded to 44**: it is no control of its own, its field already meets the target, and padding would take presses from the fields above and below |
+| `hitSlop` given | Used as is: where nothing pressable is directly above or below, a label stands alone and its line (14 tall) is a thin strip to aim a mouse at | Used as is |
 | Press | A full click (on release) focuses the field, as a browser's `<label>` click | The same (on a tap's release), showing the software keyboard; a scrolling drag does not trigger it |
 
 ## Accessibility
@@ -210,3 +212,14 @@ Settled in the 2026-11-26 review:
   for a field that still has a name when the app forgets `accessibilityLabel`.
 - `label-font-size` follows `font-size-md`, changing with the density seed.
 - The choice controls' label parts read `label-foreground` and `label-font-weight` ([Tokens](#tokens)).
+
+Added later:
+
+- **`hitSlop`, 0 by default.** A Label is a press target (it focuses or presses its field), and the library's other
+  press targets (`Button`, `Checkbox`, `Switch`, `RadioGroupItem`, `TabsTrigger`) take `hitSlop`; NSH passes no
+  `hitSlop` to a component's host, so without the prop an app had no way to widen a label's hit area. The default
+  keeps the box as the hit area on both pointer and touch, for the reason in [Pointer and touch](#pointer-and-touch):
+  the library cannot see what is above and below a label, the app can. "Not given" means none, so the type is
+  `TabsTrigger`'s `EdgeInsets`, 0 by default, not `Button`'s `EdgeInsets | null`, whose `null` is an automatic area
+  (api-design.md, D4). React Aria's `useLabel` and Radix's `Label` are a DOM `<label>` sized by its text, which apps
+  enlarge with padding; here padding would move the label, a slop does not.
