@@ -40,6 +40,8 @@ Migration:
 
 ### Added
 
+- `Input`: `submitBehavior` (`"blurAndSubmit"`, the default and the behavior until now, or `"submit"`): whether Return
+  keeps the focus in the field after `onSubmit`, as `Textarea`'s and `nsh/base`'s.
 - `PressEvent` and `PointerType` (`"mouse" | "pen" | "touch"`), at the crate root.
 - `Toggle`: `onPress(e)`, after each `onChange({ pressed })`; `onFocus`, `onBlur`.
 - `TabsTrigger`: `onPress(e)` (also for the selected tab; not when the arrows reach it), `onFocus`, `onBlur`,

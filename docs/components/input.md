@@ -58,6 +58,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `masked` | `masked` | `boolean` | `false` | A password field (HTML's `type="password"`) |
 | `keyboardType` | `keyboard_type` | NSH's `KeyboardType` | `"default"` | The software keyboard (`email-address`, `url`, `phone-pad`, ...), passed through |
 | `returnKeyType` | `return_key_type` | NSH's `ReturnKeyType` | the platform's (`"default"`) | Passed through |
+| `submitBehavior` | `submit_behavior` | NSH's `SubmitBehavior`: `"blurAndSubmit"` \| `"submit"` | `"blurAndSubmit"` | What Return does, passed through: `onSubmit` and the field gives up the focus, or `"submit"`: `onSubmit` and it keeps the focus (a field that takes one entry after another: tags, a chat line). Named and typed as `nsh/base`'s and [Textarea](textarea.md)'s (`"newline"` is for a field of several lines: a single line submits) |
 | `autoCapitalize` | `auto_capitalize` | NSH's `AutoCapitalize` (Rust: `Option<AutoCapitalize>`) | the platform's | Passed through; set only when given when the field is made |
 | `autoCorrect` | `auto_correct` | `boolean` (Rust: `Option<bool>`) | the platform's | Passed through; set only when given when the field is made |
 | `autoComplete` | `auto_complete` | NSH's `AutoComplete` names (Rust: `AutoComplete`, wrapping NSH's `AutoFill`; `.auto_complete(AutoFill::Email)`) | the platform's | What autofill offers (a user name, a password, an email, ...), passed through as the host's `auto_fill` |
@@ -106,7 +107,8 @@ A listener cannot stop a key in NSH: the platform decides what a key does before
 text field owns its keys (a view's `captureKeys` and `onKeyDown` do not reach it, so the field has neither).
 
 - `onKeyPress` tells the app what was typed, after the fact: enough to note a key, not to replace what it does.
-- What Return does is declared: `onSubmit` here, `submitBehavior` on a [Textarea](textarea.md).
+- What Return does is declared: `submitBehavior` (whether the field keeps the focus after `onSubmit`), as on a
+  [Textarea](textarea.md).
 - A key the app takes over while the field has the focus (Escape emptying a search field, the arrows moving
   through a list of suggestions) is a binding of `nsh/keymap` (`keymap.bind`, Rust `on_key`) set to fire while a
   text field has the focus (its `when` option). The platforms ask the app's bindings before the field, so it runs
