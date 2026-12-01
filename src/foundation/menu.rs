@@ -93,6 +93,11 @@ tokens! {
     /// A destructive row's fill while highlighted: `destructive` at 10 %,
     /// 20 % in the dark.
     MENU_ITEM_DESTRUCTIVE_FOCUS: Color = "menu-item-destructive-focus" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.1), t.color(DESTRUCTIVE).opacity(0.2)),
+    /// A row's description: the line under its label.
+    MENU_ITEM_DESCRIPTION_FOREGROUND: Color = "menu-item-description-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// A row's description text size: Tailwind's `text-xs`, explanatory
+    /// text; 14 on touch screens, whose rows take larger text.
+    MENU_ITEM_DESCRIPTION_FONT_SIZE: Length = "menu-item-description-font-size" => |t| t.pointer_touch(t.px(12.0), t.px(14.0)),
     /// The line between groups of rows.
     MENU_SEPARATOR: Color = "menu-separator" => |t| t.color(BORDER),
     /// A shortcut's text at a row's end.
