@@ -2,7 +2,8 @@
 //! the pointer is with no item focused, a press does not, an item reports
 //! and closes it, the app opens it below its trigger on its first item, a
 //! disabled one stays shut, the menu's surface, rows and size reach it, a
-//! scope around it too, and a held finger opens a sheet on a phone.
+//! scope around it too, a checkbox item's check sits at the row's end,
+//! and a held finger opens a sheet on a phone.
 
 mod common;
 
@@ -182,6 +183,50 @@ fn the_menus_surface_and_rows_reach_it() {
         common::fill(&app, "role:menuitem[Rename]"),
         light(MENU_ITEM_FOCUS)
     );
+}
+
+/// Its checkbox item is `DropdownMenu`'s: the label at a plain row's
+/// start, the check's box at the row's end (kept while unchecked), the
+/// check drawn in it once checked.
+#[test]
+fn a_checkbox_items_check_sits_at_the_rows_end() {
+    let mut app = start::<File>(true);
+    right_click(&mut app, "id:file");
+    let row = "role:menuitemcheckbox[Pinned]";
+    let end = |b: nsh_core::geometry::Bounds<Points>| (b.origin.x + b.size.width).0;
+    let mark_box = |app: &Headless| {
+        let screen = app.screen();
+        let row = screen.id(row).unwrap();
+        screen
+            .layout_nodes()
+            .into_iter()
+            .rfind(|n| n.parent == row)
+            .unwrap()
+            .id
+    };
+    let checks = |app: &Headless| {
+        let id = mark_box(app);
+        app.screen()
+            .layout_nodes()
+            .iter()
+            .filter(|n| n.parent == id)
+            .count()
+    };
+    let b = common::bounds(&app, row);
+    let label = common::bounds(&app, &format!("{row} >> text:Pinned"));
+    let rename = common::bounds(&app, "role:menuitem[Rename] >> text:Rename");
+    let mark = common::bounds(&app, &format!("view:{}", mark_box(&app)));
+    assert_eq!(label.origin.x, rename.origin.x, "as a plain row's label");
+    assert_eq!((mark.size.width.0, mark.size.height.0), (16.0, 16.0));
+    assert_eq!(end(mark), end(b) - 8.0, "at the row's end");
+    assert_eq!(mark.origin.x.0 - end(label), 8.0);
+    assert_eq!(checks(&app), 0, "unchecked: an empty box");
+    app.press(row).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    right_click(&mut app, "id:file");
+    assert_eq!(checks(&app), 1, "checked");
+    let mark = common::bounds(&app, &format!("view:{}", mark_box(&app)));
+    assert_eq!(end(mark), end(common::bounds(&app, row)) - 8.0, "in place");
 }
 
 #[test]

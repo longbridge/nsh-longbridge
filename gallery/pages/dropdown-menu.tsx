@@ -57,7 +57,7 @@ export function DropdownMenuPage() {
 
       <Section
         title="Icons on checkable items"
-        description="Radio and checkbox items take an icon after their check. The submenu has a width of its own."
+        description="Radio and checkbox items take an icon at their start, as any item; the check sits at their end. The submenu has a width of its own."
       >
         <SpeedMenuDemo />
       </Section>
@@ -318,7 +318,7 @@ function ViewMenuDemo() {
   );
 }
 
-/** A choice of one, with icons after the checks; a wider submenu. */
+/** Rows of free content: an app's icons before the labels, a shortcut and a badge at the end; radio items with descriptions. */
 function RowsDemo() {
   const plan = signal("team");
   return (
@@ -366,6 +366,7 @@ function RowsDemo() {
   );
 }
 
+/** A choice of one, with icons at the rows' start and the checks at their end; a wider submenu. */
 function SpeedMenuDemo() {
   const speed = signal("balanced");
   const stream = signal(true);
