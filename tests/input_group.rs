@@ -19,7 +19,7 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    IconName, InputGroupAlign, PressEvent, ScopeTokens, Size,
+    IconName, InputGroupAlign, InputVariant, PressEvent, ScopeTokens, Size,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID},
         labels::{Label, set_translator},
@@ -507,4 +507,85 @@ fn a_buttons_icon_child_sits_beside_its_label_not_in_it() {
     common::assert_strut_fits_words(&app, "Copy");
     // An icon-only button shows no children, elements included.
     assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+}
+
+/// A search field in a frame drawn around it: an unstyled group with a
+/// leading icon and a trailing clear button.
+#[component]
+fn Bare() -> impl IntoElement {
+    let focuses = signal(0u32);
+    let clears = signal(0u32);
+    view()
+        .w(px(400.0))
+        .child(
+            input_group()
+                .variant(InputVariant::Unstyled)
+                .test_id("bare")
+                .child(
+                    input_group_addon()
+                        .test_id("glass-addon")
+                        .child(icon().test_id("glass").name(IconName::Search)),
+                )
+                .child(
+                    input()
+                        .on_focus(move || focuses.update(|n| *n += 1))
+                        .accessibility_label("Find"),
+                )
+                .child(
+                    input_group_addon().align(InputGroupAlign::InlineEnd).child(
+                        input_group_button()
+                            .test_id("bare-clear")
+                            .icon_only(true)
+                            .icon(IconName::X)
+                            .on_press(move |_: &_| clears.update(|n| *n += 1))
+                            .accessibility_label("Clear"),
+                    ),
+                ),
+        )
+        .child(text(move || {
+            format!("focus:{} clear:{}", focuses.get(), clears.get())
+        }))
+}
+
+#[test]
+fn an_unstyled_group_draws_no_frame_and_no_padding_at_its_edges_and_keeps_its_behavior() {
+    let (mut app, seen) = start_watched::<Bare>();
+    let frame = app.screen().id("id:bare").unwrap();
+    let rest = style_of(&seen, frame);
+    assert_eq!(rest.borders.widths.top.0, 0.0, "no edge");
+    assert_eq!(rest.background_color.0 >> 24, 0, "no fill");
+    assert_eq!(rest.opacity, 1.0);
+    // The height stays the size's; the field fills it (no edges to leave).
+    let group = bounds(&app, "id:bare");
+    assert_eq!(group.size.height.0, 32.0);
+    assert_eq!(size(&app, "label:Find").1, 32.0);
+    // No padding at the edges: the icon starts the row and the button ends
+    // it, the button still 4 under the top; the field takes the room
+    // between the addons.
+    let glass = bounds(&app, "id:glass");
+    let addon = bounds(&app, "id:glass-addon");
+    let clear = bounds(&app, "id:bare-clear");
+    let field = bounds(&app, "label:Find");
+    assert_eq!(glass.origin.x, group.origin.x);
+    assert_eq!(
+        clear.origin.x + clear.size.width,
+        group.origin.x + group.size.width
+    );
+    assert_eq!((clear.origin.y - group.origin.y).0, 4.0);
+    assert_eq!(field.origin.x, addon.origin.x + addon.size.width);
+    assert_eq!(field.origin.x + field.size.width, clear.origin.x);
+    // A press on the icon focuses the field; the frame shows no focus of
+    // its own (what is around draws it).
+    app.press("id:glass").unwrap();
+    app.wait_for("text:focus:1 clear:0").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(style_of(&seen, frame).borders.widths.top.0, 0.0);
+    // The keyboard: Tab reaches the clear button after the field, and
+    // Return presses it; screen readers get the field and the button.
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:focus:1 clear:1").unwrap();
+    let screen = app.screen();
+    assert!(screen.matches("role:button[Clear]").unwrap());
+    assert!(screen.matches("label:Find").unwrap());
 }

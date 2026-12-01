@@ -20,7 +20,7 @@ use super::{
         BUTTON_BORDER_FOCUS, BUTTON_GHOST_HOVER_FOREGROUND, BUTTON_OUTLINE_BORDER, ButtonVariant,
         content_part, hover_fill, hover_foreground, rest_fill, rest_foreground, ring,
     },
-    input::{font_size_token, height_token, padding_token, vertical_hit_slop},
+    input::{InputVariant, font_size_token, height_token, padding_token, vertical_hit_slop},
 };
 use crate::{
     foundation::{
@@ -80,6 +80,9 @@ nsh_core::static_reactive!(InputGroupAlign: InputGroupAlign);
 #[derive(Clone, Copy)]
 pub(crate) struct Group {
     size: Memo<Size>,
+    /// `variant="unstyled"`: no frame and no padding at its edges; what
+    /// is around the group draws them.
+    bare: bool,
     blocks: Signal<u32>,
     control: Signal<Option<ElementRef>>,
     focused: Signal<bool>,
@@ -92,6 +95,11 @@ impl Group {
     /// The group's size, which its field, addons and buttons take.
     pub(crate) fn size(&self) -> Size {
         self.size.get()
+    }
+
+    /// It draws no frame (`variant="unstyled"`).
+    pub(crate) fn bare(&self) -> bool {
+        self.bare
     }
 
     /// A block addon is in it: a column (header, field, footer).
@@ -183,6 +191,13 @@ pub struct InputGroupProps {
     /// field's own `size` is not read inside a group.
     #[prop(default)]
     pub size: Prop<Size>,
+    /// `unstyled` leaves the frame to what is around the group (a search
+    /// bar, a floating panel), which then shows the focus too: no edge,
+    /// fill, shadow, corners or ring, no invalid or disabled look, and no
+    /// padding at its edges. The addons, their buttons and the behavior
+    /// stay. As `Input`'s; read when the group is made.
+    #[prop(default)]
+    pub variant: Prop<InputVariant>,
     /// The field (the library's `Input` or `Textarea`) and its addons, in
     /// the order they show.
     pub children: Prop<Children>,
@@ -191,12 +206,15 @@ pub struct InputGroupProps {
 /// A text field with addons: the field look (edge, fill, shadow, the
 /// focus ring while the field has the focus, invalid and disabled from
 /// the field) around this library's `Input` or `Textarea` and the
-/// `InputGroupAddon`s beside, over or under it.
+/// `InputGroupAddon`s beside, over or under it; with `unstyled`, the
+/// layout alone, in a frame drawn around it.
 #[component]
 pub fn InputGroup(props: InputGroupProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
+    let bare = props.variant.get_untracked() == InputVariant::Unstyled;
     let group = Group {
         size: computed(move || props.size.get()),
+        bare,
         blocks: signal(0),
         control: signal(None),
         focused: signal(false),
@@ -223,14 +241,18 @@ pub fn InputGroup(props: InputGroupProps, _cx: Scope<NoEvent>) -> impl IntoEleme
             |s| s.flex_1(),
         )
         .min_h(move || t.length(height_token(group.size())))
-        .cursor(Cursor::Default)
-        .opacity(move || {
-            if group.disabled.get() {
-                t.number(OPACITY_DISABLED)
-            } else {
-                1.0
-            }
-        });
+        .cursor(Cursor::Default);
+    if bare {
+        // The frame, its focus and its states are drawn around it.
+        return el.child(props.children);
+    }
+    let el = el.opacity(move || {
+        if group.disabled.get() {
+            t.number(OPACITY_DISABLED)
+        } else {
+            1.0
+        }
+    });
     let el = field_rest(el, t, invalid).style_when(focused, move |s| field_focus(s, t, invalid));
     motion::transition_all(el, t).child(props.children)
 }
@@ -274,7 +296,10 @@ pub fn InputGroupAddon(props: InputGroupAddonProps, _cx: Scope<NoEvent>) -> impl
     let pad = move || t.length(padding_token(size()));
     let gap = move || gap(t, size());
     let font_size = move || t.length(font_size_token(size()));
+    // Its outer side's padding: none in an unstyled group, whose frame
+    // (and padding) is drawn around it.
     let (start, end) = match align {
+        _ if group.is_some_and(|g| g.bare()) => (false, false),
         InputGroupAlign::InlineStart => (true, false),
         InputGroupAlign::InlineEnd => (false, true),
         InputGroupAlign::BlockStart | InputGroupAlign::BlockEnd => (true, true),
@@ -324,8 +349,13 @@ fn gap(t: Theme, size: Size) -> Points {
 /// the button inset from the frame (`field_button_inset`, as above and
 /// below it), so a button at the edge is concentric with the frame. Only
 /// the addon's first child (at the start) or last (at the end) moves, by
-/// NSH's `first:` / `last:` variants; a block addon's at both ends.
-fn edge_class(t: Theme, size: Size, addon: Option<InAddon>) -> SharedString {
+/// NSH's `first:` / `last:` variants; a block addon's at both ends. None
+/// in an unstyled group: its addons have no padding at the edge to move
+/// into.
+fn edge_class(t: Theme, size: Size, addon: Option<InAddon>, group: Option<Group>) -> SharedString {
+    if group.is_some_and(|g| g.bare()) {
+        return SharedString::default();
+    }
     let pad = t.length(padding_token(size));
     let pull = px(0.0) - (pad - field_button_inner_inset(t)).max(px(0.0));
     let c = Classes::new();
@@ -527,7 +557,7 @@ pub fn InputGroupButton(
         .accessibility_label(props.accessibility_label)
         .accessibility_hint(props.accessibility_hint)
         .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size.get())))
-        .app_class(move || Some(edge_class(t, size.get(), addon)));
+        .app_class(move || Some(edge_class(t, size.get(), addon, group)));
     // Presses are heard on the root, with their data (`foundation::press`).
     let el = Reports::press(move |e| cx.emit(InputGroupButtonEvent::Press(e))).listen(el, || false);
     let icon_side = move || t.length(icon_size_token(size.get()));
@@ -639,7 +669,7 @@ pub fn InputGroupPasswordToggle(
         })
         .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size.get())))
         .on_change(move |next: &bool| on_change(*next))
-        .app_class(move || Some(edge_class(t, size.get(), addon)));
+        .app_class(move || Some(edge_class(t, size.get(), addon, group)));
     button_look(el, look).child(
         icon_view(
             t,
@@ -661,10 +691,15 @@ pub fn InputGroupPasswordToggle(
 /// height less the edges), and its text `input-group-gap` from an addon
 /// beside it, the field's padding from the frame's edge (by NSH's
 /// `first:` / `last:`, so the group counts nothing); in a column, the
-/// field's padding at both sides.
+/// field's padding at both sides. An unstyled group's field has no
+/// padding toward the edge (its frame is drawn around the group).
 pub(crate) fn field_class(t: Theme, group: Group) -> SharedString {
     let size = group.size();
-    let pad = t.length(padding_token(size));
+    let pad = if group.bare() {
+        px(0.0)
+    } else {
+        t.length(padding_token(size))
+    };
     if group.column() {
         return Classes::new().length("", "px", pad).build();
     }
@@ -677,8 +712,12 @@ pub(crate) fn field_class(t: Theme, group: Group) -> SharedString {
         .build()
 }
 
-/// The field's height inside a group of `size`: the frame's less its
-/// edges.
-pub(crate) fn field_height(t: Theme, size: Size) -> Points {
-    t.length(height_token(size)) - t.length(INPUT_BORDER_WIDTH) * 2.0
+/// The field's height inside `group`: the frame's less its edges (an
+/// unstyled group has none).
+pub(crate) fn field_height(t: Theme, group: Group) -> Points {
+    let height = t.length(height_token(group.size()));
+    if group.bare() {
+        return height;
+    }
+    height - t.length(INPUT_BORDER_WIDTH) * 2.0
 }

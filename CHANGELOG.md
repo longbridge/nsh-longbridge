@@ -65,9 +65,15 @@ Migration:
 - `Select`: `variant` (`InputVariant`), `"unstyled"` for a trigger whose frame something else draws.
 - Token `progress-animate` (1): 0 stills an indeterminate `Progress`, so a `ThemeScope` stills the bars of a part of
   the screen nobody can see.
+- `InputGroup`: `variant` (`InputVariant`), `"unstyled"` for a group whose frame something else draws (a floating
+  search bar): no frame and no padding at its edges; the addons, their buttons and the behavior stay.
+- Token `kbd-button-opacity` (0.15): how much of a `Button`'s text color a `Kbd` inside it takes as its fill.
 
 ### Changed
 
+- A `Kbd` inside a `Button` takes the button's colors, as one in a `Tooltip` takes the tooltip's: the button's text
+  color (following its hover and press), and that color at `kbd-button-opacity` as its fill. It kept the muted cap,
+  which read as a disabled hint on a filled button.
 - A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
   set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
   take the room left and push the label to the row's end. What follows the label sits at the end, as before.
