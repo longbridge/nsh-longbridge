@@ -279,7 +279,7 @@ In classes:
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
-| Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis, not lit with the row. The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
+| Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis; lit with the row as its leading icon is (`menu-item-description-focus-foreground` while it is highlighted, a submenu's trigger while it is lit). The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
 | Leading element | An element child before the label: its own size, `menu-item-gap` from the label, in `menu-item-icon-foreground` (lit with the row) as the `icon` part |
 | Sub trigger | An item, with `chevron-right` at its end (`icon-size-<size>`, `menu-item-icon-foreground`) |
 
@@ -403,6 +403,7 @@ a test keeps it current.
 | `menu-item-destructive-foreground` | color | `destructive` |  |
 | `menu-item-destructive-focus` | color | `light_dark(destructive × 10%, destructive × 20%)` |  |
 | `menu-item-description-foreground` | color | `muted-foreground` |  |
+| `menu-item-description-focus-foreground` | color | `menu-item-focus-foreground` |  |
 | `menu-item-description-font-size` | length | `pointer_touch(12, 14)` | 12 (touch 14) |
 | `menu-separator` | color | `border` |  |
 | `menu-shortcut-foreground` | color | `muted-foreground` |  |
@@ -420,7 +421,10 @@ a test keeps it current.
   a negative radius.
 - `menu-shortcut-font-size` is Tailwind's fixed 12, as `tooltip-font-size`: explanatory text, not a control.
 - `menu-item-description-font-size` is that 12 too (`text-xs`, under a `text-sm` label); 14 on touch screens, whose
-  labels are 16 there. `menu-item-description-foreground` is `muted-foreground`, as the shortcut's.
+  labels are 16 there. `menu-item-description-foreground` is `muted-foreground`, as the shortcut's. While the row is
+  highlighted it takes `menu-item-description-focus-foreground`, the highlight's text color by default: small muted text
+  on the highlight's fill falls short of 4.5 : 1 (`muted-foreground` on `accent` is about 4.4 : 1 in the default light
+  theme), and a description says what a choice does, so it has to read where the choice is about to be made.
 - `menu-sub-offset` is negative because a submenu should sit against its trigger item, which sits inside the
   surface's padding and edge, while `nsh/base` measures the gap from the menu's edge.
 - An app that changes a touch value alone writes `<name>-touch` (tokens.md).
