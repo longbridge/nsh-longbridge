@@ -89,10 +89,15 @@ fn a_press_picks_a_day() {
 
 #[test]
 fn a_range_takes_two_presses_and_reports_once() {
+    // The range calendar has no value, so it shows today's month.
+    let month = nsh_longbridge::chrono::Local::now()
+        .date_naive()
+        .format("%Y-%m")
+        .to_string();
     let mut app = start::<Picks>(true);
-    app.press(&day("2026-11-10")).unwrap();
-    app.press(&day("2026-11-12")).unwrap();
-    app.wait_for("text:log:range:Some(2026-11-10)-Some(2026-11-12)")
+    app.press(&day(&format!("{month}-10"))).unwrap();
+    app.press(&day(&format!("{month}-12"))).unwrap();
+    app.wait_for(&format!("text:log:range:Some({month}-10)-Some({month}-12)"))
         .unwrap();
 }
 
