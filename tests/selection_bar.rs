@@ -125,6 +125,16 @@ fn bar_of(app: &Headless, from: &str, fill_color: Option<u32>) -> NodeId {
 }
 
 #[test]
+fn the_clear_button_shows_its_words_as_its_own_tooltip() {
+    let mut app = start::<Window>(true);
+    select(&mut app, 1);
+    assert!(!app.shows("Clear selection"));
+    app.hover("role:button[Clear selection]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Clear selection"));
+}
+
+#[test]
 fn it_shows_while_items_are_selected_and_goes_after_its_exit() {
     let mut app = start::<Window>(true);
     assert!(!app.screen().matches("role:toolbar").unwrap());

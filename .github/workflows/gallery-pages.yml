@@ -27,13 +27,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Until the next 0.7.x release, the library builds against nsh at a commit
-  # after v0.7.2 (`[patch.crates-io]` in Cargo.toml), which an app built by
-  # v0.7.2 doesn't have. A nightly CLI patches the app's workspace to its own
-  # commit, which has it. Go back to that release here when it's out.
-  NSH_VERSION: nightly
+  # The release installed when Cargo.toml has no `[patch.crates-io]` for nsh
+  # (see "Find the nsh to build with" below).
+  NSH_VERSION: latest
   # The cached target directory holds no incremental state.
   CARGO_INCREMENTAL: "0"
+  # The toolchain installed below, also in nsh's checkout, whose own
+  # toolchain file asks for the phones' targets.
+  RUSTUP_TOOLCHAIN: stable
 
 jobs:
   build:
@@ -51,9 +52,78 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
-      # Its `--version` names the commit a nightly is built from, which the
-      # cache key below follows.
+      # The gallery is built with the nsh the library builds against. A
+      # release or nightly CLI builds an app with nsh's crates at its own
+      # version or commit, whatever this repository's Cargo.toml patches in.
+      # So while `[patch.crates-io]` takes nsh's crates from a commit of
+      # nsh's repository, the gallery is built by that commit's CLI, built in
+      # a checkout of it, which builds an app with the checkout's crates.
+      # Without the patch, by the latest release, which `nsh-core = "0.7"`
+      # resolves to.
       - id: nsh
+        name: Find the nsh to build with
+        run: |
+          patch=$(sed -n '/^\[patch\.crates-io\]/,/^\[/p' Cargo.toml | grep '^nsh-core *=' || true)
+          [ -n "$patch" ] || exit 0
+          url=$(printf '%s\n' "$patch" | sed -n 's/.*git *= *"\([^"]*\)".*/\1/p')
+          rev=$(printf '%s\n' "$patch" | sed -n 's/.*rev *= *"\([0-9a-f]\{40\}\)".*/\1/p')
+          if [ -z "$url" ] || [ -z "$rev" ]; then
+            echo "::error file=Cargo.toml::the gallery builds with a patched nsh only from a Git repository at a full \`rev\`: $patch"
+            exit 1
+          fi
+          echo "Building with nsh at $rev ($url)"
+          {
+            echo "url=$url"
+            echo "rev=$rev"
+            echo "version=source-$rev"
+          } >> "$GITHUB_OUTPUT"
+
+      # Its files take the commit's time: Cargo rebuilds a crate it takes by
+      # path when a source file is newer than the build, and the gallery's
+      # cached build below is newer than the commit.
+      - name: Check out nsh
+        if: steps.nsh.outputs.rev
+        env:
+          URL: ${{ steps.nsh.outputs.url }}
+          REV: ${{ steps.nsh.outputs.rev }}
+          DIR: ${{ runner.temp }}/nsh
+        run: |
+          git init -q "$DIR"
+          git -C "$DIR" fetch -q --depth 1 "$URL" "$REV"
+          git -C "$DIR" checkout -q FETCH_HEAD
+          time=$(git -C "$DIR" log -1 --format=%ct)
+          find "$DIR" -path "$DIR/.git" -prune -o -exec touch -h -d "@$time" {} +
+
+      # The CLI alone, once per commit: `.cargo-lock` marks its directory as
+      # a profile directory of the checkout's build, which is what makes it
+      # build apps with the checkout's crates.
+      - id: nsh-cache
+        if: steps.nsh.outputs.rev
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/nsh/target/release/nsh
+            ${{ runner.temp }}/nsh/target/release/.cargo-lock
+          key: nsh-cli-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.rev }}
+
+      # As nsh's website workflow builds it: a tool, which link-time
+      # optimization only makes slower to build.
+      - name: Build nsh
+        if: steps.nsh.outputs.rev && steps.nsh-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}/nsh
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo build --release --locked -p nsh-cli
+
+      - name: Use the checkout's nsh
+        if: steps.nsh.outputs.rev
+        run: echo "$RUNNER_TEMP/nsh/target/release" >> "$GITHUB_PATH"
+
+      # Its `--version` names the release, which the cache key below follows.
+      - id: release
+        if: ${{ !steps.nsh.outputs.rev }}
         name: Install nsh
         run: |
           curl -fsSL https://nsh.dev/install.sh | sh
@@ -65,9 +135,9 @@ jobs:
       # compiled dependencies. This caches gallery/target whole (the native
       # build and the wasm32 web runtime), plus the registry and the nshm
       # packages, which keep their timestamps and so aren't rebuilt. The key
-      # changes, and the cache is saved again, when the toolchain, nsh (a new
-      # nightly) or a lockfile does; it then starts from the last cache, so
-      # only the crates that changed rebuild.
+      # changes, and the cache is saved again, when the toolchain, nsh (the
+      # patched commit or the release) or a lockfile does; it then starts
+      # from the last cache, so only the crates that changed rebuild.
       - uses: actions/cache@v4
         with:
           path: |
@@ -76,7 +146,7 @@ jobs:
             ~/.cargo/git/db
             ~/.nsh/nshms
             gallery/target
-          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.version }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
+          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.version || steps.release.outputs.version }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
           restore-keys: |
             gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-
 

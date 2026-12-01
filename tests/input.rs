@@ -92,6 +92,42 @@ fn a_controlled_input_reports_edits_and_submits() {
         .unwrap();
 }
 
+/// An input whose Return adds an entry and keeps the focus for the next.
+#[component]
+fn Entries() -> impl IntoElement {
+    let draft = signal(String::new());
+    let entries = signal(Vec::<String>::new());
+    let blurs = signal(0u32);
+    view()
+        .child(
+            input()
+                .value(move || Some(draft.get().into()))
+                .on_change(move |value: &String| draft.set(value.clone()))
+                .submit_behavior(SubmitBehavior::Submit)
+                .on_submit(move |value: &String| {
+                    entries.update(|e| e.push(value.clone()));
+                    draft.set(String::new());
+                })
+                .on_blur(move || blurs.update(|n| *n += 1))
+                .accessibility_label("Tag"),
+        )
+        .child(text(move || {
+            format!("entries:{} blur:{}", entries.get().join(","), blurs.get())
+        }))
+}
+
+#[test]
+fn submit_keeps_the_focus_when_asked() {
+    let mut app = start::<Entries>(true);
+    app.type_text("label:Tag", "red").unwrap();
+    app.submit("label:Tag").unwrap();
+    app.wait_for("text:entries:red blur:0").unwrap();
+    // Still focused: the next entry is typed straight in.
+    app.type_text("label:Tag", "blue").unwrap();
+    app.submit("label:Tag").unwrap();
+    app.wait_for("text:entries:red,blue blur:0").unwrap();
+}
+
 #[test]
 fn an_uncontrolled_input_keeps_its_own_text() {
     let mut app = start::<Fields>(true);

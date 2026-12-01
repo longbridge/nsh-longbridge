@@ -7,8 +7,10 @@
 //! press stops at it, and the slot's view never gets it. So the overlay
 //! provides its toggle and its open state to the slot's content
 //! ([`provide`]); a `Button` there runs the toggle after its own press and
-//! is lit while the overlay is open. The slot's view keeps the trigger's
-//! state for screen readers (expanded, has a popup).
+//! is lit while the overlay is open. The `Button` also announces the
+//! trigger's state (has a popup, expanded while open), as the slot's view
+//! does on its element: the same node when the `Button` is that element,
+//! and still the `Button` when the app wraps it in a view.
 //!
 //! The slot's view can hear the same press as the `Button` in it (seen
 //! once an alert dialog has closed), so the overlay lets one of them

@@ -108,7 +108,7 @@ child.
 | `DropdownMenuItem` | `<DropdownMenuItem>` | `dropdown_menu_item()` | A command |
 | `DropdownMenuCheckboxItem` | `<DropdownMenuCheckboxItem>` | `dropdown_menu_checkbox_item()` | A setting on or off, with a check |
 | `DropdownMenuRadioGroup` | `<DropdownMenuRadioGroup>` | `dropdown_menu_radio_group()` | Holds the value of the radio items inside it |
-| `DropdownMenuRadioItem` | `<DropdownMenuRadioItem>` | `dropdown_menu_radio_item()` | One choice of its group, with a dot |
+| `DropdownMenuRadioItem` | `<DropdownMenuRadioItem>` | `dropdown_menu_radio_item()` | One choice of its group, with a check |
 | `DropdownMenuLabel` | `<DropdownMenuLabel>` | `dropdown_menu_label()` | A heading over a group of items; not an item |
 | `DropdownMenuSeparator` | `<DropdownMenuSeparator>` | `dropdown_menu_separator()` | A line between groups |
 | `DropdownMenuShortcut` | `<DropdownMenuShortcut>` | `dropdown_menu_shortcut()` | The shortcut at the end of an item: text or `Kbd`s |
@@ -152,7 +152,7 @@ are added under these names when a need comes.
 | `children` | `.child(..)` | text, elements | — | Its content, in order (see [A row's content](#a-rows-content)): an element before the label (an icon, a logo) at the row's start, the label (a string, in a `label` part), then what sits at its end (a `DropdownMenuShortcut`, a `Badge`) |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
 | `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant) |
-| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's or a check's label would, lining up with such items |
+| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too) |
 | `description` | `description` | `string` / `Prop<Option<SharedString>>` | — | A line under the label that says more about it (what a choice does): muted, smaller, one line cut with an ellipsis. The row grows to its two lines; screen readers read it with the label |
 | `disabled` | `disabled` | `boolean` | `false` | Not chosen, skipped by the keys, dimmed |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
@@ -186,8 +186,8 @@ As `DropdownMenuItem` without `variant` and `inset`, plus:
 |---|---|---|---|---|
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
 | `description` | `description` | `string` | — | A line under the label, as an item's |
-| `icon` | `icon` | `IconName` | — | An icon before the label, after the check |
-| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the start that holds the check |
+| `icon` | `icon` | `IconName` | — | An icon before the label, at the row's start (as an item's) |
+| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check |
 
 Event: `onChange({ checked })` (`DropdownMenuCheckboxItemEvent::Change(bool)`, `#[args(checked)]`), the value it asks
 for (the opposite of `checked`), as the library's `Checkbox`. `nsh/base` reports `onSelect`; the library turns it into
@@ -245,9 +245,9 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
-| `indicator` | The check or dot box of a checkbox or radio item | `indicatorClass` / `indicatorStyle` |
+| `indicator` | The check box of a checkbox or radio item, at the row's end | `indicatorClass` / `indicatorStyle` |
 
-The indicator is a view of this library's, the row's first child, not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
+The indicator is a view of this library's, the row's last child, not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
 gap 3) nor the content of its `indicator` slot (whose place in the row is `nsh/base`'s: NSH gaps 13).
 
 ## Variants and sizes
@@ -261,8 +261,9 @@ In classes:
 - Item: `flex items-center gap-2 rounded-sm px-2 py-1 text-sm focus:bg-accent focus:text-accent-foreground
   data-[disabled]:opacity-50 data-[inset]:pl-8`, icons `size-4 text-muted-foreground`; destructive
   `text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/20`, its icons `text-destructive`.
-- Checkbox and radio items: `pl-8`, the indicator `absolute left-2 size-3.5`, a `CheckIcon size-4` or a
-  `CircleIcon size-2 fill-current`.
+- Checkbox and radio items: `pr-8 pl-2`, `data-inset:pl-8`, the indicator `absolute right-2 flex items-center
+  justify-center`, a `CheckIcon` (`size-4`) for both (the current styles; the earlier `new-york-v4` put it at the
+  start, `pl-8` with the indicator `absolute left-2`, and drew a radio item's `CircleIcon size-2 fill-current`).
 - An item's own content is its children (`[&_svg:not([class*='text-'])]:text-muted-foreground` colors their icons);
   a two-line item is the app's markup there (`<div class="flex flex-col"><span /><span class="text-xs
   text-muted-foreground" /></div>`).
@@ -273,9 +274,10 @@ In classes:
 | Part | This library |
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
-| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
+| Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
-| Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
+| Indicator column | At the row's end: checkbox and radio items end their label (and what sits at its end, a shortcut) at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-end-gap` from the row's end (32 at `md`, shadcn/ui's `pr-8`); the indicator is a box `icon-size-<size>` square, `menu-item-padding-x` from the row's end, kept while unchecked so the rows line up, centered on the row; the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color. Their start is a plain row's: the icon or leading element, else the label at `menu-item-padding-x` |
+| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
@@ -292,18 +294,20 @@ Decisions on the look:
   `rounded-sm` (6): the highlight sits inside the surface's edge and padding, 5 from its outer silhouette, and follows
   its corner (conventions, gpui-kit's concentric radii: inner = outer − gap). Leaving out the edge (4) drew the
   highlight's corner a point rounder than the surface's.
-- **Indicator in the row, not absolutely placed**: the label starts at the same 32 at `md` and lines up with other
-  sizes too (the column grows with `icon-size-<size>`).
+- **Indicator in the row, not absolutely placed**: shadcn/ui's `right-2` box over a `pr-8` row is, here, the row's last
+  child in its end lane; the label ends at the same 32 at `md` and lines up with other sizes too (the column grows
+  with `icon-size-<size>`), and what sits at the label's end (a shortcut) comes before the check, as in shadcn/ui's
+  padded row.
 - **The trigger shows that its menu is open**: see [States](#states) (Decisions 3).
 
 ### Sizes
 
-| `size` | Item height (pointer / touch) | Text (pointer / touch) | Icon | Label start, checkbox / radio / inset |
+| `size` | Item height (pointer / touch) | Text (pointer / touch) | Icon | Label start (inset, icon rows); label end (checkbox, radio), from the row's end |
 |---|---|---|---|---|
-| `xs` | 20 / 44 | 12 / 14 | 12 | 8 + 12 + 8 = 28 |
-| `sm` | 24 / 44 | 13 / 14 | 14 | 30 |
-| `md` | 28 / 44 | 14 / 16 | 16 | 32 |
-| `lg` | 32 / 48 | 14 / 16 | 16 | 32 |
+| `xs` | 20 / 44 | 12 / 14 | 12 | 8 + 12 + 4 = 24; 8 + 12 + 8 = 28 |
+| `sm` | 24 / 44 | 13 / 14 | 14 | 26; 30 |
+| `md` | 28 / 44 | 14 / 16 | 16 | 28; 32 |
+| `lg` | 32 / 48 | 14 / 16 | 16 | 28; 32 |
 
 Pointer heights are `control-height-<size> − 4`; touch heights are `touch-target` (44), `lg` `control-height-touch-lg`
 (48): rows of a sheet touch each other, so a hit slop cannot make them reachable, the rows themselves are. Touch text
@@ -334,7 +338,7 @@ The motion is [Popover](popover.md)'s, shared by every popup; the menu defines n
 | Item pressed on touch (`active:`) | As highlighted: touch moves no focus | — |
 | Destructive item | Text and icon `menu-item-destructive-foreground`; highlighted fill `menu-item-destructive-focus`, text unchanged | `text-destructive focus:bg-destructive/10 dark:…/20` |
 | Disabled item | `opacity-disabled`, no highlight; cursor stays the arrow | `data-[disabled]:opacity-50` |
-| Checked (checkbox, radio) | The check or dot shown; the row as at rest | — |
+| Checked (checkbox, radio) | The check shown in the box at the row's end; the row as at rest | — |
 | Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: the row is the item, so its own `focus:` and `expanded:` match; `DropdownMenuSub` also tracks them (its focus-within and open state) and tells the row, which shows itself hovered while lit, so its icons light with it on the row's `group-hover` (NSH gaps 11) | `data-[state=open]:bg-accent` |
 | Trigger, menu open (`expanded:`) | The library's `Button` keeps its hover fill while its popup is open ([Button](button.md)'s States; Decisions 3) | none |
 
@@ -520,7 +524,7 @@ import { Pencil, Pin } from "nsh-icon-lucide";
   </DropdownMenuRadioGroup>
 </DropdownMenu>
 
-// Icons after the dots; a wider submenu.
+// Icons at the rows' start, the checks at their end; a wider submenu.
 <DropdownMenu trigger={<Button variant="outline">Speed</Button>}>
   <DropdownMenuRadioGroup value={speed()} onChange={({ value }) => speed.set(value)}>
     <DropdownMenuRadioItem icon="activity" value="fast">Fast</DropdownMenuRadioItem>
@@ -644,8 +648,9 @@ dropdown_menu()
 
 13. **The `indicator` slot's place in the row is `nsh/base`'s.** `MenuItem` lays its `indicator` slot's content out
     in a view of its own beside the children; with the nsh this repository tests against that view came after the
-    children, so a check meant for the row's start was drawn at its end. The library places the indicator box itself,
-    as the row's first child; a headless test checks that the label starts after it.
+    children, but where it goes, and what spacing it has, is `nsh/base`'s to change. The library places the indicator
+    box itself, as the row's last child in its end lane, after a shortcut; headless tests check that it ends the row
+    and that the label starts as a plain row's.
 
 ## Decisions
 
@@ -689,3 +694,14 @@ dropdown_menu()
     `accessibilityLabel` for its name when no string child gives one; it is highlighted, reached with the keyboard
     and chosen as any row. No `asChild`: the item is the row the menu moves through, and a part made of the app's
     element would leave the row's focus, roles and keys to it.
+11. **Radio items draw the check, as checkbox items do**, as shadcn/ui's current styles do, not the earlier
+    `new-york-v4`'s `CircleIcon size-2 fill-current` dot. macOS and iOS menus mark the chosen row with a check, whether
+    the row is one of a set or an option on its own; screen readers tell the two apart by the role (`menuitemradio`,
+    `menuitemcheckbox`), not by the mark. One mark also keeps the rows of a menu that has both kinds lined up and
+    alike.
+12. **The check sits at the row's end**, as shadcn/ui's current styles place it (`pr-8`, the indicator `absolute
+    right-2`), not at its start as `new-york-v4` did (`pl-8`, `absolute left-2`). A checkable row starts as any row
+    (its icon or leading element, else its label), so a menu that mixes commands and settings keeps one start for
+    its labels, and a checkable row can lead with an icon without a column of checks before it. `inset` follows: it
+    lines a label up with the rows that have an icon, no longer with a check column. A look change (V4): the props
+    and parts are the same, `indicatorClass` / `indicatorStyle` style the same box.

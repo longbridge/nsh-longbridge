@@ -78,6 +78,9 @@ export function InputPage() {
               </Button>
             </View>
           </Demo>
+          <Demo label="Return adds and keeps the focus">
+            <EntryField />
+          </Demo>
         </Demos>
       </Section>
 
@@ -106,6 +109,28 @@ export function InputPage() {
         exclude={["input-group"]}
       />
     </Page>
+  );
+}
+
+/** `submitBehavior="submit"`: Return adds what was typed and the field keeps the focus for the next one. */
+function EntryField() {
+  const draft = signal("");
+  const entries = signal<string[]>([]);
+  return (
+    <View class="w-full max-w-72 gap-2">
+      <Input
+        value={draft()}
+        onChange={({ value }) => draft.set(value)}
+        submitBehavior="submit"
+        onSubmit={({ value }) => {
+          if (value.trim() !== "") entries.set([...entries(), value.trim()]);
+          draft.set("");
+        }}
+        placeholder="Add a label, then Return"
+        accessibilityLabel="Add a label"
+      />
+      <Text class="text-xs text-muted-foreground">{entries().length === 0 ? "No labels yet" : entries().join(", ")}</Text>
+    </View>
   );
 }
 

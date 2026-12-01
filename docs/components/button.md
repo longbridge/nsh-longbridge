@@ -184,7 +184,10 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 
 - Role `button` (from `nsh/base`), or the `role` given (`"link"` for a button that opens a page: `nsh/base`'s
   `Link` is still the component for a URL); the name is the content's text, or `accessibilityLabel`.
-- `selected` is announced as selected. A popup announces its trigger's `expanded` itself. A button whose popup the
+- `selected` is announced as selected. In an overlay's `trigger` slot (`DropdownMenu`, `Popover`, `Dialog`,
+  `DatePicker`) the button is announced as opening a popup, expanded while it is open, with no props: the slot gives
+  its element the same state, so a button that is the slot's element is one node saying it, and one the app wraps in a
+  view (a badge over it) still says it, while the wrapping view has no role and is not read. A button whose popup the
   app shows itself gives `hasPopup` and `expanded`: announced as opening a popup, expanded or collapsed. A button that
   shows content in place gives `expandable` and `expanded`: announced as expanded or collapsed, with no popup.
   `expanded` without either is the look alone, since `false` would announce every button as collapsed.

@@ -1,6 +1,7 @@
 //! `DropdownMenu` in a headless engine: its trigger opens it, items report
-//! and close it, checkbox and radio items report the values they ask for,
-//! disabled items and labels are passed over, the popup surface and its
+//! and close it, checkbox and radio items report the values they ask for
+//! and draw their check at the row's end, `inset` rows line up with icon
+//! rows, disabled items and labels are passed over, the popup surface and its
 //! shadow reach the popup, a scope around the menu reaches it, row sizes
 //! with a pointer and on touch screens (a sheet), the highlight, the rows'
 //! corners concentric in the popup's, and submenus (their trigger lit while
@@ -973,9 +974,29 @@ fn parts(app: &Headless, selector: &str) -> Vec<nsh_core::geometry::Bounds<Point
         .collect()
 }
 
-/// A checkable item's icon follows its mark.
+/// The right edge of `b`.
+fn end(b: nsh_core::geometry::Bounds<Points>) -> f32 {
+    (b.origin.x + b.size.width).0
+}
+
+/// The box holding the check of the checkable row `selector` names: the
+/// row's last part.
+fn indicator(app: &Headless, selector: &str) -> NodeId {
+    let screen = app.screen();
+    let row = screen.id(selector).unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .rfind(|n| n.parent == row)
+        .unwrap()
+        .id
+}
+
+/// A checkable item's start is a plain row's: its icon at the row's
+/// start, its label 4 after it; the box of its check is the row's last
+/// part, at its end, after what sits there (a shortcut) and 8 from it.
 #[test]
-fn an_icon_follows_the_indicator_at_the_rows_start() {
+fn a_checkable_items_icon_leads_the_row_and_its_check_ends_it() {
     #[component]
     fn Leading() -> impl IntoElement {
         view().child(
@@ -983,41 +1004,147 @@ fn an_icon_follows_the_indicator_at_the_rows_start() {
                 dropdown_menu_checkbox_item()
                     .icon(IconName::Activity)
                     .checked(true)
-                    .child("Fast"),
+                    .child("Fast")
+                    .child(dropdown_menu_shortcut().child("⌘F")),
             ),
         )
     }
     let mut app = start::<Leading>(true);
     open(&mut app);
-    let row = "role:menuitemcheckbox[Fast]";
+    let row = "role:menuitemcheckbox[Fast ⌘F]";
     let b = common::bounds(&app, row);
     let label = common::bounds(&app, &format!("{row} >> text:Fast"));
-    // The row's padding, the mark, the icon, each 16 with a gap of 4.
-    assert_eq!(
-        (label.origin.x - b.origin.x).0,
-        8.0 + 16.0 + 4.0 + 16.0 + 4.0
-    );
-    // The mark's box is the row's first part, the icon after it.
+    let keys = common::bounds(&app, &format!("{row} >> text:⌘F"));
+    // The row's padding, the icon (16), the gap of 4.
     let boxes = parts(&app, row);
-    assert_eq!((boxes[0].origin.x - b.origin.x).0, 8.0);
-    assert_eq!((boxes[1].origin.x - b.origin.x).0, 28.0);
+    assert_eq!((boxes[0].origin.x - b.origin.x).0, 8.0, "the icon first");
+    assert_eq!((label.origin.x - b.origin.x).0, 8.0 + 16.0 + 4.0);
+    // The check's box: 16 square, the row's padding of 8 after it, the end
+    // lane's 8 before it.
+    let mark = common::bounds(&app, &format!("view:{}", indicator(&app, row)));
+    assert_eq!(*boxes.last().unwrap(), mark);
+    assert_eq!((mark.size.width.0, mark.size.height.0), (16.0, 16.0));
+    assert_eq!(end(mark), end(b) - 8.0, "at the row's end");
+    assert_eq!(mark.origin.x.0 - end(keys), 8.0, "after the shortcut");
+    assert_eq!(keys.origin.x.0 - end(label), 8.0);
 }
 
-/// Without an icon a checkable item's label starts after the mark's
-/// column (8 + 16 + 4 inside the row at `md`), where an `inset` item's
-/// does.
+/// Without an icon a checkable item's label starts where a plain row's
+/// does (the row's padding of 8): the check sits at the row's end, its
+/// box kept while unchecked, so the label of every row ends 32 from the
+/// row's end at `md` (shadcn/ui's `pr-8`), checked or not.
 #[test]
-fn a_checkable_items_label_starts_after_the_indicator_column() {
+fn a_checkable_items_label_starts_as_a_plain_rows_and_its_check_sits_at_the_end() {
     let mut app = start::<Account>(true);
     open(&mut app);
     for (row, label) in [
         ("role:menuitemcheckbox[Status Bar]", "Status Bar"),
         ("role:menuitemradio[Top]", "Top"),
+        ("role:menuitemradio[Bottom]", "Bottom"),
     ] {
         let b = common::bounds(&app, row);
         let l = common::bounds(&app, &format!("{row} >> text:{label}"));
-        assert_eq!((l.origin.x - b.origin.x).0, 28.0, "{row}");
+        let mark = common::bounds(&app, &format!("view:{}", indicator(&app, row)));
+        assert_eq!((l.origin.x - b.origin.x).0, 8.0, "{row}: the label's start");
+        assert_eq!(
+            (mark.size.width.0, mark.size.height.0),
+            (16.0, 16.0),
+            "{row}"
+        );
+        assert_eq!(end(mark), end(b) - 8.0, "{row}: the check's box at the end");
+        assert_eq!(end(b) - end(l), 32.0, "{row}: the label's end");
+        let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+        assert!((middle(mark) - middle(b)).abs() <= 0.5, "{row}: centered");
     }
+    let plain = common::bounds(&app, "role:menuitem[Settings] >> text:Settings");
+    let profile = common::bounds(&app, "role:menuitem[Profile ⇧⌘P] >> text:Profile");
+    let status = common::bounds(&app, "role:menuitemcheckbox[Status Bar] >> text:Status Bar");
+    assert_eq!(status.origin.x, profile.origin.x, "as a plain row's label");
+    assert!(
+        status.origin.x < plain.origin.x,
+        "before an icon row's label"
+    );
+}
+
+/// A checked radio item draws the check a checkbox item draws (the icon
+/// size, 16 at `md`), not a smaller dot; an unchecked one draws nothing in
+/// its box.
+#[test]
+fn a_radio_item_is_checked_with_the_checkbox_items_check() {
+    let mut app = start::<Account>(true);
+    open(&mut app);
+    let marks = |row: &str| {
+        let mark_box = indicator(&app, row);
+        app.screen()
+            .layout_nodes()
+            .iter()
+            .filter(|n| n.parent == mark_box)
+            .map(|n| common::size(&app, &format!("view:{}", n.id)))
+            .collect::<Vec<_>>()
+    };
+    let check = marks("role:menuitemcheckbox[Status Bar]");
+    assert_eq!(check, vec![(16.0, 16.0)]);
+    assert_eq!(marks("role:menuitemradio[Bottom]"), check);
+    assert!(marks("role:menuitemradio[Top]").is_empty());
+}
+
+/// Rows of every kind, `inset` ones among them.
+#[component]
+fn Inset() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dropdown_menu()
+            .trigger(button().child("Open"))
+            .child(dropdown_menu_label().inset(true).child("Heading"))
+            .child(dropdown_menu_item().icon(IconName::Settings).child("Icon"))
+            .child(dropdown_menu_item().inset(true).child("Inset"))
+            .child(
+                dropdown_menu_checkbox_item()
+                    .icon(IconName::Activity)
+                    .checked(true)
+                    .child("Checked icon"),
+            )
+            .child(dropdown_menu_checkbox_item().child("Checked plain"))
+            .child(
+                dropdown_menu_sub()
+                    .trigger(
+                        dropdown_menu_sub_trigger()
+                            .test_id("inset-sub")
+                            .inset(true)
+                            .child("Inset sub"),
+                    )
+                    .child(dropdown_menu_item().child("Email")),
+            ),
+    )
+}
+
+/// `inset` lines a row's label up with the rows that have an icon at
+/// their start (8 + 16 + 4 at `md`), checkable ones too, rather than with
+/// a check: a checkable item without an icon starts its label as a plain
+/// row does.
+#[test]
+fn an_inset_rows_label_lines_up_with_an_icon_rows() {
+    let mut app = start::<Inset>(true);
+    open(&mut app);
+    let start_of = |row: &str, words: &str| {
+        let b = common::bounds(&app, row);
+        let l = common::bounds(&app, &format!("{row} >> text:{words}"));
+        (l.origin.x - b.origin.x).0
+    };
+    for (row, words) in [
+        ("role:menuitem[Icon]", "Icon"),
+        ("role:menuitem[Inset]", "Inset"),
+        ("role:menuitemcheckbox[Checked icon]", "Checked icon"),
+        ("id:inset-sub", "Inset sub"),
+    ] {
+        assert_eq!(start_of(row, words), 28.0, "{row}");
+    }
+    let icon_row = common::bounds(&app, "role:menuitem[Icon] >> text:Icon");
+    let heading = common::bounds(&app, "text:Heading");
+    assert_eq!(heading.origin.x, icon_row.origin.x, "an inset label");
+    assert_eq!(
+        start_of("role:menuitemcheckbox[Checked plain]", "Checked plain"),
+        8.0
+    );
 }
 
 /// A submenu's `contentStyle` gives its popup a width of its own: the
@@ -1332,14 +1459,18 @@ fn a_description_goes_under_the_label() {
     assert_eq!(words.origin.x, label.origin.x, "under the label");
     assert_eq!(words.origin.y, label.origin.y + label.size.height);
     assert_eq!(words.size.height.0, 16.0);
-    // After the radio's indicator column.
-    assert_eq!((label.origin.x - row.origin.x).0, 28.0);
+    // At a plain row's start: the radio's check is at the row's end.
+    assert_eq!((label.origin.x - row.origin.x).0, 8.0);
     let keys = common::bounds(&app, "id:fast-row >> text:⌘1");
+    let mark = common::bounds(&app, &format!("view:{}", indicator(&app, "id:fast-row")));
     let middle = |b: nsh_core::geometry::Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
     assert!(
         (middle(keys) - middle(row)).abs() <= 0.5,
         "the end stays centered"
     );
+    assert!((middle(mark) - middle(row)).abs() <= 0.5, "the check too");
+    assert_eq!(mark.origin.x.0 - end(keys), 8.0, "after the shortcut");
+    assert_eq!(end(mark), end(row) - 8.0, "at the row's end");
     // An icon row's description starts under its label, past the icon.
     let label = common::bounds(&app, "id:described-row >> text:Settings");
     let words = common::bounds(&app, "id:described-row >> text:Open the settings");

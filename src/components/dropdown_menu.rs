@@ -14,7 +14,7 @@ use nsh_base::{
 };
 use nsh_core::{
     PointerEvents,
-    element::{ImageSrc, Slot, Style, StyleRefinement, TextPartStyle, safe_area},
+    element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
 
@@ -41,9 +41,6 @@ use crate::{
         theme,
     },
 };
-
-/// A radio item's dot: a filled circle in the text's color.
-const DOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>"#;
 
 /// The props of [`DropdownMenu`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -279,7 +276,8 @@ fn row<B: ComponentBuilder + Styled>(
 
 /// A row's leading part: its icon (`menu-item-icon-foreground`, the
 /// highlight's text color while a `sub_trigger` row is lit), else a blank
-/// of the icon's side for an `inset` row, else nothing.
+/// of the icon's side for an `inset` row (its label lines up with an icon
+/// row's), else nothing.
 #[allow(clippy::too_many_arguments)]
 fn leading(
     t: Theme,
@@ -304,8 +302,8 @@ fn leading(
     })
 }
 
-/// A blank the side of a row's icon: the indicator column of an `inset`
-/// row.
+/// A blank the side of a row's icon: an `inset` row's leading part, so
+/// its label starts where an icon row's does.
 fn blank(t: Theme, size: Memo<Size>) -> View {
     let side = move || t.length(icon_size_token(size.get()));
     view().w(side).h(side).flex_shrink_0()
@@ -511,7 +509,8 @@ pub struct DropdownMenuItemProps {
     pub variant: Prop<MenuItemVariant>,
     /// An icon before the label.
     pub icon: Prop<Option<IconName>>,
-    /// The label starts where an icon's or a check's label would.
+    /// The label starts where an icon's label would, lining up with the
+    /// rows that have one.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// Not chosen, skipped by the keys, at half opacity.
@@ -602,17 +601,19 @@ pub fn DropdownMenuItem(
     )
 }
 
-/// The box holding a checkable row's mark (`icon-size-<size>` square, kept
-/// while unchecked so the rows line up), with the app's `indicatorClass` /
-/// `indicatorStyle`.
-fn indicator_box(
+/// The box holding a checkable row's check at the row's end
+/// (`icon-size-<size>` square, kept while unchecked so the labels and what
+/// sits at the end line up), with the app's `indicatorClass` /
+/// `indicatorStyle`. Checkbox and radio items draw the same check.
+fn check_box(
     t: Theme,
     size: Memo<Size>,
     class: Prop<Option<SharedString>>,
     style: Prop<Style>,
-    mark: impl Fn() -> Option<AnyElement> + 'static,
+    checked: impl Fn() -> bool + 'static,
 ) -> View {
     let side = move || t.length(icon_size_token(size.get()));
+    let mark = move || checked().then(|| icon_view(t, || IconName::Check, side).into_element());
     view()
         .w(side)
         .h(side)
@@ -643,14 +644,14 @@ pub struct DropdownMenuCheckboxItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, after the check or dot.
+    /// An icon before the label, at the row's start.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
     /// The inline style of the icon.
     #[prop(default)]
     pub icon_style: Prop<Style>,
-    /// Tailwind classes of the indicator: the box at its start holding the
+    /// Tailwind classes of the indicator: the box at its end holding the
     /// check.
     pub indicator_class: Prop<Option<SharedString>>,
     /// The inline style of the indicator.
@@ -683,8 +684,8 @@ pub enum DropdownMenuCheckboxItemEvent {
     Change(bool),
 }
 
-/// A setting on or off in a [`DropdownMenu`], a check before its label
-/// while on.
+/// A setting on or off in a [`DropdownMenu`], a check at its end while
+/// on.
 #[component]
 pub fn DropdownMenuCheckboxItem(
     props: DropdownMenuCheckboxItemProps,
@@ -694,7 +695,6 @@ pub fn DropdownMenuCheckboxItem(
     let size = menu_size();
     provide_icon_size(move || size.get());
     let checked = props.checked;
-    let side = move || t.length(icon_size_token(size.get()));
     let el = base_item()
         .checked(move || Some(checked.get()))
         .disabled(props.disabled)
@@ -707,16 +707,12 @@ pub fn DropdownMenuCheckboxItem(
             ))
         });
     let mark = move || {
-        indicator_box(
+        check_box(
             t,
             size,
             props.indicator_class,
             props.indicator_style,
-            move || {
-                checked
-                    .get()
-                    .then(|| icon_view(t, || IconName::Check, side).into_element())
-            },
+            move || checked.get(),
         )
     };
     checkable(
@@ -736,10 +732,13 @@ pub fn DropdownMenuCheckboxItem(
     )
 }
 
-/// A checkable row on `el` (`nsh/base`'s `MenuItem`): its `mark` box
-/// first, its icon, then its children in their labels. The box is a child
-/// of the row, not the content of `nsh/base`'s `indicator` slot, whose
-/// place in the row is `nsh/base`'s. In a terminal no mark is made:
+/// A checkable row on `el` (`nsh/base`'s `MenuItem`): its icon, its
+/// children in their labels, then its `mark` box last, in the end lane
+/// ([`end_lane`]) after what sits at the end (a shortcut), as shadcn/ui's
+/// indicator at `right-2` with the row's `pr-8`. The row's start is a
+/// plain row's: its icon or leading element, else its label. The box is a
+/// child of the row, not the content of `nsh/base`'s `indicator` slot,
+/// whose place in the row is `nsh/base`'s. In a terminal no mark is made:
 /// `nsh/base` draws its own.
 fn checkable(
     el: nsh_base::MenuItemElement,
@@ -753,9 +752,7 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = grows(row(el, t, size, || false), t, size);
-    let el = if is_terminal() { el } else { el.child(mark()) };
-    let el = el.child(leading(
+    let el = grows(row(el, t, size, || false), t, size).child(leading(
         t,
         size,
         icon,
@@ -765,7 +762,12 @@ fn checkable(
         || false,
         false,
     ));
-    labels_of(el, content, || false, false)
+    let el = labels_of(el, content, || false, false);
+    if is_terminal() {
+        el
+    } else {
+        el.child(end_lane(mark(), t))
+    }
 }
 
 /// What a radio group gives its items.
@@ -825,15 +827,15 @@ pub struct DropdownMenuRadioItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, after the check or dot.
+    /// An icon before the label, at the row's start.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
     /// The inline style of the icon.
     #[prop(default)]
     pub icon_style: Prop<Style>,
-    /// Tailwind classes of the indicator: the box at its start holding the
-    /// dot.
+    /// Tailwind classes of the indicator: the box at its end holding the
+    /// check.
     pub indicator_class: Prop<Option<SharedString>>,
     /// The inline style of the indicator.
     #[prop(default)]
@@ -855,8 +857,9 @@ pub struct DropdownMenuRadioItemProps {
     pub children: Prop<Children>,
 }
 
-/// One choice of a [`DropdownMenuRadioGroup`], a dot before its label
-/// while it is the group's value. Outside a group it is never checked.
+/// One choice of a [`DropdownMenuRadioGroup`], a check at its end while
+/// it is the group's value (as a checkbox item's: the role tells the
+/// two apart). Outside a group it is never checked.
 #[component]
 pub fn DropdownMenuRadioItem(
     props: DropdownMenuRadioItemProps,
@@ -888,21 +891,13 @@ pub fn DropdownMenuRadioItem(
                 ));
             }
         });
-    let dot = move || t.length(icon_size_token(size.get())) / 2.0;
     let mark = move || {
-        indicator_box(
+        check_box(
             t,
             size,
             props.indicator_class,
             props.indicator_style,
-            move || {
-                checked().then(|| {
-                    svg(|| ImageSrc::svg_markup(DOT))
-                        .w(dot)
-                        .h(dot)
-                        .into_element()
-                })
-            },
+            checked,
         )
     };
     checkable(
@@ -925,7 +920,8 @@ pub fn DropdownMenuRadioItem(
 /// The props of [`DropdownMenuLabel`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DropdownMenuLabelProps {
-    /// It starts where an icon's or a check's label would.
+    /// It starts where an icon's label would, lining up with the rows
+    /// that have one.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// Its text.
@@ -1158,7 +1154,8 @@ struct SubTriggerState {
 pub struct DropdownMenuSubTriggerProps {
     /// An icon before the label.
     pub icon: Prop<Option<IconName>>,
-    /// The label starts where an icon's or a check's label would.
+    /// The label starts where an icon's label would, lining up with the
+    /// rows that have one.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// What screen readers say and typeahead matches, when the text is not

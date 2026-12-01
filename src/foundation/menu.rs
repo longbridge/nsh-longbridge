@@ -1,7 +1,7 @@
 //! The menu look: what every menu-like list shares (`DropdownMenu`,
 //! `ContextMenu`, `Select`'s and `Combobox`'s lists, later `Command`):
 //! its rows (height, padding, corners, text, the highlight), their icons
-//! and indicator column, separators, shortcuts, group headings, and the
+//! and checks, separators, shortcuts, group headings, and the
 //! sheet a touch screen shows the list in, from the `menu-*` tokens. A
 //! list of values (`Select`'s, `Combobox`'s) is drawn by one piece of code
 //! ([`list_look!`]). The popup
@@ -71,11 +71,12 @@ tokens! {
     MENU_ITEM_FONT_SIZE_LG: Length = "menu-item-font-size-lg" => |t| t.pointer_touch(t.length(FONT_SIZE_LG), t.px(16.0)),
     /// A row's horizontal padding (`px-2`).
     MENU_ITEM_PADDING_X: Length = "menu-item-padding-x" => |t| t.length(SPACING) * 2.0,
-    /// The space between a row's icon or indicator and its label: parts of
-    /// one control (the Design Guides' 4).
+    /// The space between a row's icon and its label: parts of one control
+    /// (the Design Guides' 4).
     MENU_ITEM_GAP: Length = "menu-item-gap" => |t| t.length(SPACING),
     /// The least space between a row's label and what sits at its end (a
-    /// shortcut, a submenu's chevron, a list's check): another lane.
+    /// shortcut, a submenu's chevron, a checkable item's or a list's
+    /// check): another lane.
     MENU_ITEM_END_GAP: Length = "menu-item-end-gap" => |t| t.length(SPACING) * 2.0,
     /// A row's corner radius: concentric with the surface's, whose edge
     /// and padding lie between the two (8 − 1 − 4 = 3 by default, between
@@ -279,10 +280,10 @@ pub fn separator<E: Styled>(el: E, t: Theme) -> E {
         .bg(move || t.color(MENU_SEPARATOR))
 }
 
-/// What sits at a row's end (a shortcut, a submenu's chevron) on `el`:
-/// `menu-item-end-gap` from the label, the row's `menu-item-gap` and a
-/// start margin of the rest. The row's label before it takes the room
-/// left, which puts it at the end.
+/// What sits at a row's end (a shortcut, a submenu's chevron, a checkable
+/// item's check) on `el`: `menu-item-end-gap` from the label, the row's
+/// `menu-item-gap` and a start margin of the rest. The row's label before
+/// it takes the room left, which puts it at the end.
 pub fn end_lane<E: Styled>(el: E, t: Theme) -> E {
     el.ml(move || (t.length(MENU_ITEM_END_GAP) - t.length(MENU_ITEM_GAP)).max(px(0.0)))
 }

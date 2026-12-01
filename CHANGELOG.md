@@ -40,6 +40,8 @@ Migration:
 
 ### Added
 
+- `Input`: `submitBehavior` (`"blurAndSubmit"`, the default and the behavior until now, or `"submit"`): whether Return
+  keeps the focus in the field after `onSubmit`, as `Textarea`'s and `nsh/base`'s.
 - `PressEvent` and `PointerType` (`"mouse" | "pen" | "touch"`), at the crate root.
 - `Toggle`: `onPress(e)`, after each `onChange({ pressed })`; `onFocus`, `onBlur`.
 - `TabsTrigger`: `onPress(e)` (also for the selected tab; not when the arrows reach it), `onFocus`, `onBlur`,
@@ -95,6 +97,9 @@ Migration:
 
 ### Fixed
 
+- `Button` in an overlay's `trigger` slot (`DropdownMenu`, `Popover`, `Dialog`, `DatePicker`) wrapped in a view of the
+  app's (a badge over it): screen readers announce the button as opening a popup, expanded while it is open. The
+  state was given only to the slot's element, the wrapping view, which has no role, so the button said neither.
 - `toast()`: a toast changed in place by `id` (a loading toast becoming its result) is read by screen readers with
   its new words. It stayed mounted, and its new title and description were never announced.
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
