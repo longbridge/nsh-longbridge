@@ -36,6 +36,16 @@ use crate::{
     tokens,
 };
 
+/// What a `Button` gives what is inside it: its text color at rest (lit
+/// while expanded or selected), which a `Kbd` there takes.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct InButton(pub(crate) Memo<AdaptiveColor>);
+
+/// The text color of the `Button` the current component is inside, if any.
+pub(crate) fn button_foreground() -> Option<Memo<AdaptiveColor>> {
+    use_context::<InButton>().map(|InButton(color)| color)
+}
+
 tokens! {
     /// The corner radius.
     BUTTON_RADIUS: Length = "button-radius" => |t| t.length(RADIUS_MD),
@@ -368,6 +378,8 @@ pub(crate) fn draw_with(
             rest_foreground(t, variant())
         }
     };
+    // A `Kbd` inside takes its colors from the text's (`components::kbd`).
+    provide_context(InButton(computed(foreground)));
     let says_expanded = move || announced && (props.has_popup.get() || props.expandable.get());
     let root = base_button()
         .disabled(props.disabled)

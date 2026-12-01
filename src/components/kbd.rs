@@ -4,7 +4,10 @@
 use nsh_core::prelude::*;
 
 use crate::{
-    components::tooltip::{TOOLTIP_FOREGROUND, TOOLTIP_PADDING_Y, TOOLTIP_RADIUS, in_tooltip},
+    components::{
+        button::button_foreground,
+        tooltip::{TOOLTIP_FOREGROUND, TOOLTIP_PADDING_Y, TOOLTIP_RADIUS, in_tooltip},
+    },
     foundation::{
         icon::{provide_icon_size, provide_text_color},
         size::Size,
@@ -28,6 +31,9 @@ tokens! {
     KBD_TOOLTIP: Color = "kbd-tooltip" => |t| t.light_dark(t.color(TOOLTIP_FOREGROUND).opacity(0.2), t.color(TOOLTIP_FOREGROUND).opacity(0.1)),
     /// The cap's text inside a tooltip.
     KBD_TOOLTIP_FOREGROUND: Color = "kbd-tooltip-foreground" => |t| t.color(TOOLTIP_FOREGROUND),
+    /// The cap's fill inside a `Button`: the button's text color at this
+    /// opacity (its text is the button's text color).
+    KBD_BUTTON_OPACITY: Number = "kbd-button-opacity" => |t| t.value(0.15),
     /// The cap's corner radius.
     KBD_RADIUS: Length = "kbd-radius" => |t| t.length(RADIUS_SM),
     /// The cap's corner radius inside a tooltip: concentric with the
@@ -56,12 +62,15 @@ pub struct KbdProps {
 /// A key cap: a key's name as a small muted cap, for
 /// shortcuts in buttons, menus and tooltips. It does not parse key names:
 /// give it the platform's form (`keymap.label("mod+k")`). Inside a
-/// `Tooltip` it takes the tooltip's colors.
+/// `Tooltip` it takes the tooltip's colors; inside a `Button`, the
+/// button's text color, and that color faint as its fill.
 #[component]
 pub fn Kbd(props: KbdProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     provide_text_color();
     let t = theme();
     let tooltip = in_tooltip();
+    // In a button (not in a tooltip inside one): its text color.
+    let button = if tooltip { None } else { button_foreground() };
     let font_size = move || t.length(KBD_FONT_SIZE);
     provide_icon_size(|| Size::Xs);
     view()
@@ -80,19 +89,21 @@ pub fn Kbd(props: KbdProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 t.length(KBD_RADIUS)
             }
         })
-        .bg(move || {
-            if tooltip {
-                t.color(KBD_TOOLTIP)
-            } else {
-                t.color(KBD)
-            }
+        .bg(move || match button {
+            Some(color) => color.get().opacity(t.number(KBD_BUTTON_OPACITY)),
+            None if tooltip => t.color(KBD_TOOLTIP),
+            None => t.color(KBD),
         })
-        .text_color(move || {
-            if tooltip {
-                t.color(KBD_TOOLTIP_FOREGROUND)
-            } else {
-                t.color(KBD_FOREGROUND)
-            }
+        // In a button its text is the button's, set nowhere here: it
+        // follows the button's hover and pressed colors too.
+        .when(button.is_none(), |v| {
+            v.text_color(move || {
+                if tooltip {
+                    t.color(KBD_TOOLTIP_FOREGROUND)
+                } else {
+                    t.color(KBD_FOREGROUND)
+                }
+            })
         })
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
