@@ -526,4 +526,5 @@ Settled in review.
     is for (`{ kind }`, L2), called for each toast and again when a toast changes kind in place. The library keeps the
     box (`toast-icon-size`, at the padding's edge), so the text lines up with or without it. The loading spinner is
     not offered: its turning, its pause while the app is out of sight and its upright handover to the next kind are
-    the library's (see the test that a loading toast changed in place stops turning).
+    the library's (see the test that a loading toast changed in place stops turning). `ToastIcon` is
+    `#[non_exhaustive]`, so it can gain a field (X5, V2).

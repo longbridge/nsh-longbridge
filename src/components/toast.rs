@@ -139,6 +139,7 @@ impl ToastKind {
 
 /// The icon `Toaster`'s `renderIcon` draws: the kind of toast it is for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, JsObject)]
+#[non_exhaustive]
 pub struct ToastIcon {
     /// The toast's kind: `"success"`, `"info"`, `"warning"` or `"error"`.
     #[prop(default)]
