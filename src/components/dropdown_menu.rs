@@ -14,7 +14,7 @@ use nsh_base::{
 };
 use nsh_core::{
     PointerEvents,
-    element::{ImageSrc, Slot, Style, StyleRefinement, TextPartStyle, safe_area},
+    element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
 
@@ -41,9 +41,6 @@ use crate::{
         theme,
     },
 };
-
-/// A radio item's dot: a filled circle in the text's color.
-const DOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>"#;
 
 /// The props of [`DropdownMenu`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -602,17 +599,19 @@ pub fn DropdownMenuItem(
     )
 }
 
-/// The box holding a checkable row's mark (`icon-size-<size>` square, kept
-/// while unchecked so the rows line up), with the app's `indicatorClass` /
-/// `indicatorStyle`.
-fn indicator_box(
+/// The box holding a checkable row's check (`icon-size-<size>` square,
+/// kept while unchecked so the rows line up), with the app's
+/// `indicatorClass` / `indicatorStyle`. Checkbox and radio items draw the
+/// same check.
+fn check_box(
     t: Theme,
     size: Memo<Size>,
     class: Prop<Option<SharedString>>,
     style: Prop<Style>,
-    mark: impl Fn() -> Option<AnyElement> + 'static,
+    checked: impl Fn() -> bool + 'static,
 ) -> View {
     let side = move || t.length(icon_size_token(size.get()));
+    let mark = move || checked().then(|| icon_view(t, || IconName::Check, side).into_element());
     view()
         .w(side)
         .h(side)
@@ -643,7 +642,7 @@ pub struct DropdownMenuCheckboxItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, after the check or dot.
+    /// An icon before the label, after the check.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
@@ -694,7 +693,6 @@ pub fn DropdownMenuCheckboxItem(
     let size = menu_size();
     provide_icon_size(move || size.get());
     let checked = props.checked;
-    let side = move || t.length(icon_size_token(size.get()));
     let el = base_item()
         .checked(move || Some(checked.get()))
         .disabled(props.disabled)
@@ -707,16 +705,12 @@ pub fn DropdownMenuCheckboxItem(
             ))
         });
     let mark = move || {
-        indicator_box(
+        check_box(
             t,
             size,
             props.indicator_class,
             props.indicator_style,
-            move || {
-                checked
-                    .get()
-                    .then(|| icon_view(t, || IconName::Check, side).into_element())
-            },
+            move || checked.get(),
         )
     };
     checkable(
@@ -825,7 +819,7 @@ pub struct DropdownMenuRadioItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, after the check or dot.
+    /// An icon before the label, after the check.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
@@ -833,7 +827,7 @@ pub struct DropdownMenuRadioItemProps {
     #[prop(default)]
     pub icon_style: Prop<Style>,
     /// Tailwind classes of the indicator: the box at its start holding the
-    /// dot.
+    /// check.
     pub indicator_class: Prop<Option<SharedString>>,
     /// The inline style of the indicator.
     #[prop(default)]
@@ -855,8 +849,9 @@ pub struct DropdownMenuRadioItemProps {
     pub children: Prop<Children>,
 }
 
-/// One choice of a [`DropdownMenuRadioGroup`], a dot before its label
-/// while it is the group's value. Outside a group it is never checked.
+/// One choice of a [`DropdownMenuRadioGroup`], a check before its label
+/// while it is the group's value (as a checkbox item's: the role tells the
+/// two apart). Outside a group it is never checked.
 #[component]
 pub fn DropdownMenuRadioItem(
     props: DropdownMenuRadioItemProps,
@@ -888,21 +883,13 @@ pub fn DropdownMenuRadioItem(
                 ));
             }
         });
-    let dot = move || t.length(icon_size_token(size.get())) / 2.0;
     let mark = move || {
-        indicator_box(
+        check_box(
             t,
             size,
             props.indicator_class,
             props.indicator_style,
-            move || {
-                checked().then(|| {
-                    svg(|| ImageSrc::svg_markup(DOT))
-                        .w(dot)
-                        .h(dot)
-                        .into_element()
-                })
-            },
+            checked,
         )
     };
     checkable(

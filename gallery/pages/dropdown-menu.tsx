@@ -57,7 +57,7 @@ export function DropdownMenuPage() {
 
       <Section
         title="Icons on checkable items"
-        description="Radio and checkbox items take an icon after their dot or check. The submenu has a width of its own."
+        description="Radio and checkbox items take an icon after their check. The submenu has a width of its own."
       >
         <SpeedMenuDemo />
       </Section>
@@ -318,7 +318,7 @@ function ViewMenuDemo() {
   );
 }
 
-/** A choice of one, with icons after the dots; a wider submenu. */
+/** A choice of one, with icons after the checks; a wider submenu. */
 function RowsDemo() {
   const plan = signal("team");
   return (
