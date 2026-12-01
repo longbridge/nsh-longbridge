@@ -23,10 +23,10 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
-            MENU_ITEM_DESCRIPTION_FONT_SIZE, MENU_ITEM_DESCRIPTION_FOREGROUND,
-            MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS_FOREGROUND,
-            MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING, MENU_SHEET_PADDING,
-            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
+            MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND, MENU_ITEM_DESCRIPTION_FONT_SIZE,
+            MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND,
+            MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING,
+            MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
             item_font_size_token, item_height_token, item_row, menu_as_sheet, menu_size,
             provide_menu_look, row_icon_color, separator, shortcut,
         },
@@ -395,7 +395,7 @@ fn labels_of<B: ParentElement>(
                 return None;
             }
             content.description.get().map(|words| {
-                description_text(t, words)
+                description_text(t, words, sub_trigger)
                     .app_class(content.description_class)
                     .inline_style(move || Style::from(content.description_style.get()))
             })
@@ -454,24 +454,43 @@ fn leading_color<E: Styled>(
 /// A row's description on its own line under its label: the
 /// `menu-item-description-*` tokens, one line cut with an ellipsis. Part of
 /// the row's text, as a shortcut is: screen readers read it with the label.
-fn description_text(t: Theme, words: SharedString) -> Text {
+/// Lit with the row, as its leading icon (`menu-item-description-focus-
+/// foreground` while the row is focused or pressed; a submenu's trigger
+/// while it is lit, [`lit_by_sub`]): the muted color at rest may not read
+/// on the highlight's fill.
+fn description_text(t: Theme, words: SharedString, sub_trigger: bool) -> Text {
     let font_size = move || t.length(MENU_ITEM_DESCRIPTION_FONT_SIZE);
-    text(words)
+    let lit = move || t.color(MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND);
+    let el = text(words)
         .truncate()
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .text_color(move || t.color(MENU_ITEM_DESCRIPTION_FOREGROUND))
+        .group_focus_within_named(ROW_GROUP, move |s| s.text_color(lit))
+        .group_active_named(ROW_GROUP, move |s| s.text_color(lit));
+    if !sub_trigger {
+        return el;
+    }
+    let sub = use_context::<SubTriggerState>();
+    let off = move || sub.is_some_and(|s| s.disabled.get());
+    el.group_hover_named(ROW_GROUP, move |s| {
+        s.text_color(move || {
+            if off() {
+                t.color(MENU_ITEM_DESCRIPTION_FOREGROUND)
+            } else {
+                lit()
+            }
+        })
+    })
 }
 
-/// A row with a `description` on `el`: as tall as its two lines, with the
-/// space a one-line row keeps above and below its label, at least
-/// `menu-item-height-<size>`.
-fn two_lines<E: Styled>(
-    el: E,
-    t: Theme,
-    size: Memo<Size>,
-    description: Prop<Option<SharedString>>,
-) -> E {
+/// A row on `el` at least `menu-item-height-<size>` tall, growing with
+/// what is taller than its label's line (a `description` under the label,
+/// an app's element: an avatar, a card): the space a one-line row keeps
+/// above and below its label stays as its padding, as shadcn/ui sizes an
+/// item by its padding (`py-1.5`). A one-line row is
+/// `menu-item-height-<size>` as before.
+fn grows<E: Styled>(el: E, t: Theme, size: Memo<Size>) -> E {
     if is_terminal() {
         return el;
     }
@@ -480,10 +499,7 @@ fn two_lines<E: Styled>(
         let line = line_height(t.length(item_font_size_token(size.get())));
         ((height() - line) / 2.0).max(px(0.0))
     };
-    el.style_when(
-        move || description.get().is_some(),
-        move |s| s.h(auto()).min_h(height).py(pad),
-    )
+    el.style_with(move |s| s.h(auto()).min_h(height).py(pad))
 }
 
 /// The props of [`DropdownMenuItem`].
@@ -561,7 +577,7 @@ pub fn DropdownMenuItem(
         .accessibility_description(props.accessibility_description)
         .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
-    let el = two_lines(row(el, t, size, destructive), t, size, props.description).child(leading(
+    let el = grows(row(el, t, size, destructive), t, size).child(leading(
         t,
         size,
         props.icon,
@@ -737,7 +753,7 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = two_lines(row(el, t, size, || false), t, size, content.description);
+    let el = grows(row(el, t, size, || false), t, size);
     let el = if is_terminal() { el } else { el.child(mark()) };
     let el = el.child(leading(
         t,
@@ -1204,7 +1220,7 @@ pub fn DropdownMenuSubTrigger(
         })
         .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
     let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
-    let el = two_lines(el, t, size, props.description).child(leading(
+    let el = grows(el, t, size).child(leading(
         t,
         size,
         props.icon,

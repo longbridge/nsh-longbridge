@@ -273,13 +273,13 @@ In classes:
 | Part | This library |
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
-| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; height `menu-item-height-<size>`, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
+| Item | A row, items centered: the icon or indicator `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
 | Indicator column | Checkbox and radio items, and `inset`, start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`): the indicator is a box `icon-size-<size>` square before the label, the check `icon-size-<size>`, the dot `icon-size-<size>` / 2 (8) round, in the item's text color |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
-| Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis, not lit with the row. The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
+| Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis; lit with the row as its leading icon is (`menu-item-description-focus-foreground` while it is highlighted, a submenu's trigger while it is lit). The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
 | Leading element | An element child before the label: its own size, `menu-item-gap` from the label, in `menu-item-icon-foreground` (lit with the row) as the `icon` part |
 | Sub trigger | An item, with `chevron-right` at its end (`icon-size-<size>`, `menu-item-icon-foreground`) |
 
@@ -403,6 +403,7 @@ a test keeps it current.
 | `menu-item-destructive-foreground` | color | `destructive` |  |
 | `menu-item-destructive-focus` | color | `light_dark(destructive × 10%, destructive × 20%)` |  |
 | `menu-item-description-foreground` | color | `muted-foreground` |  |
+| `menu-item-description-focus-foreground` | color | `menu-item-focus-foreground` |  |
 | `menu-item-description-font-size` | length | `pointer_touch(12, 14)` | 12 (touch 14) |
 | `menu-separator` | color | `border` |  |
 | `menu-shortcut-foreground` | color | `muted-foreground` |  |
@@ -420,7 +421,10 @@ a test keeps it current.
   a negative radius.
 - `menu-shortcut-font-size` is Tailwind's fixed 12, as `tooltip-font-size`: explanatory text, not a control.
 - `menu-item-description-font-size` is that 12 too (`text-xs`, under a `text-sm` label); 14 on touch screens, whose
-  labels are 16 there. `menu-item-description-foreground` is `muted-foreground`, as the shortcut's.
+  labels are 16 there. `menu-item-description-foreground` is `muted-foreground`, as the shortcut's. While the row is
+  highlighted it takes `menu-item-description-focus-foreground`, the highlight's text color by default: small muted text
+  on the highlight's fill falls short of 4.5 : 1 (`muted-foreground` on `accent` is about 4.4 : 1 in the default light
+  theme), and a description says what a choice does, so it has to read where the choice is about to be made.
 - `menu-sub-offset` is negative because a submenu should sit against its trigger item, which sits inside the
   surface's padding and edge, while `nsh/base` measures the gap from the menu's edge.
 - An app that changes a touch value alone writes `<name>-touch` (tokens.md).
@@ -678,3 +682,10 @@ dropdown_menu()
    text; the name is shadcn/ui's (`CardDescription`, `DialogDescription`, A3). Content richer than a line of text is
    the app's own element, as the row's child. It is read with the label rather than as an accessibility description:
    a row's name is the text in it (with its shortcut), so a separate description would be read twice.
+10. **A row is as tall as its content, at least the size's height**, as Radix's `DropdownMenu.Item` (shadcn/ui's
+    `min-h`-less `py-1.5`: the row's padding, not a fixed height). A fixed height cut what was taller than a line: a
+    32 avatar, a block of several lines. A block that is the whole row (an account card, a note with a link) is a
+    child of the item with the item's padding taken off by the app, as shadcn/ui's `className="p-0"`, and an
+    `accessibilityLabel` for its name when no string child gives one; it is highlighted, reached with the keyboard
+    and chosen as any row. No `asChild`: the item is the row the menu moves through, and a part made of the app's
+    element would leave the row's focus, roles and keys to it.

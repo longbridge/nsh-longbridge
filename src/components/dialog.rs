@@ -376,6 +376,8 @@ pub(crate) struct RootProps {
     /// `None`: an alert's overlay never closes it.
     pub(crate) close_on_backdrop_press: Option<Prop<bool>>,
     pub(crate) accessibility_label: Prop<Option<SharedString>>,
+    /// Toasts show above it while it is the topmost (`Dialog`'s `toasts`).
+    pub(crate) toasts: Prop<bool>,
     pub(crate) children: Prop<Children>,
 }
 
@@ -501,6 +503,7 @@ pub(crate) fn root(
     let escape_emit = emit;
     let label = p.accessibility_label;
     let close_on_escape = p.close_on_escape;
+    let toasts = p.toasts;
     let children = p.children;
     view()
         // Pointers going down on the trigger or inside it (a `Button` there
@@ -541,8 +544,12 @@ pub(crate) fn root(
                     }
                 })
                 .child(children)
-                // Toasts show above the topmost dialog.
-                .child(crate::components::toast::modal_outlet());
+                // Toasts show above the topmost dialog, unless it keeps them
+                // below it.
+                .child(when(
+                    move || toasts.get(),
+                    crate::components::toast::modal_outlet,
+                ));
             let modal = if alert {
                 modal.role(AccessibilityRole::AlertDialog)
             } else {
@@ -575,6 +582,13 @@ pub struct DialogProps {
     /// Its name for screen readers, when it has no `DialogTitle` or the
     /// title should not be its name; else the title's text.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// Toasts show above it while it is the topmost open dialog (default
+    /// true). False for a dialog toasts must not cover, such as a command
+    /// palette at the window's top whose field and results sit where the
+    /// stack is: the toasts stay where they would be without it, under its
+    /// overlay.
+    #[prop(default = true)]
+    pub toasts: Prop<bool>,
     /// Its content: usually one `DialogContent`, made on each opening.
     #[prop(lazy)]
     pub children: Prop<Children>,
@@ -625,6 +639,7 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
             close_on_escape: props.close_on_escape,
             close_on_backdrop_press: Some(props.close_on_backdrop_press),
             accessibility_label: props.accessibility_label,
+            toasts: props.toasts,
             children: props.children,
         },
         false,

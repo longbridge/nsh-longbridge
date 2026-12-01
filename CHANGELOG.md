@@ -51,7 +51,11 @@ Migration:
   or popover), passed to `nsh/base`'s `Button`.
 - `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioItem`, `DropdownMenuSubTrigger` (in a
   `DropdownMenu` or a `ContextMenu`): `description`, a line under the label, with its part `descriptionClass` /
-  `descriptionStyle`; tokens `menu-item-description-foreground` and `menu-item-description-font-size`.
+  `descriptionStyle`; tokens `menu-item-description-foreground`, `menu-item-description-focus-foreground` (its
+  color while the row is highlighted: `menu-item-focus-foreground`, which reads on the highlight's fill) and
+  `menu-item-description-font-size`.
+- `Dialog`: `toasts` (default `true`); `false` keeps the toasts below it, for a dialog whose content sits where the
+  stack is (a command palette at the window's top).
 - `ToasterOutlet` (Rust `toaster_outlet()`): placed in a modal of the app's own, the toasts show above it while it is
   open, as they do above the library's dialogs.
 - `toast()` options: `accessibilityLabel` (what screen readers read instead of the title and description), `testID`,
@@ -74,6 +78,10 @@ Migration:
 - A `Kbd` inside a `Button` takes the button's colors, as one in a `Tooltip` takes the tooltip's: the button's text
   color (following its hover and press), and that color at `kbd-button-opacity` as its fill. It kept the muted cap,
   which read as a disabled hint on a filled button.
+- A menu row (`DropdownMenuItem`, its checkbox and radio items, `DropdownMenuSubTrigger`; `ContextMenu`'s too) is
+  as tall as its content, at least `menu-item-height-<size>`, as Radix's: what is taller than a line (an avatar, a
+  block of several lines) makes the row taller, with the same space above and below. It used to be cut to the
+  size's height. A row taking a whole block (an account card) sets its own padding to 0.
 - A menu row's children are placed in their order, as Radix's: an element before the label (an icon of the app's own
   set, a logo) is the row's leading part, as large as it is and in the leading icon's color, as `icon`'s. It used to
   take the room left and push the label to the row's end. What follows the label sits at the end, as before.
