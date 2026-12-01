@@ -1046,6 +1046,16 @@ fn one(
             "opacity-0 translate-y-full"
         }
     };
+    // Changed in place by `id` (a loading toast becoming its result), its
+    // new words are read: it stays mounted, and `nsh/base`'s `Toast` reads
+    // its label only as it mounts. The same words shown again are not read.
+    let said = stored(untracked(|| announcement(&toast())));
+    effect(move || {
+        let now_said = announcement(&toast());
+        if said.replace(now_said.clone()) != now_said {
+            announce_for_accessibility(now_said.to_string());
+        }
+    });
     let dismiss_id = id.clone();
     let test_ids = untracked(|| TestIds::of(&item().1.options));
     let el = base_toast()

@@ -162,6 +162,38 @@ fn an_id_changes_a_toast_in_place() {
     assert!(!app.shows("Uploading"), "one toast, changed");
 }
 
+/// The screen reader's announcements, in order.
+fn announcements(app: &Headless) -> Vec<String> {
+    app.screen()
+        .commands()
+        .iter()
+        .filter_map(|(_, command)| match command {
+            nsh_core::Command::Announce(text) => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A toast changed in place by `id` stays mounted, and its new words are
+/// read once; a toast shown again with the same words is not read again.
+#[test]
+fn a_toast_changed_in_place_reads_its_new_words() {
+    let mut app = start::<Upload>(true);
+    show(&mut app);
+    let first = announcements(&app);
+    assert!(
+        first.iter().any(|a| a.starts_with("Uploading")),
+        "read as it shows: {first:?}"
+    );
+    show(&mut app);
+    let after = announcements(&app);
+    let new: Vec<_> = after[first.len()..].to_vec();
+    assert_eq!(new, ["Uploaded"], "{after:?}");
+    show(&mut app);
+    let again = announcements(&app);
+    assert_eq!(again.len(), after.len(), "the same words: {again:?}");
+}
+
 /// A loading toast changed in place to another kind shows that kind's icon
 /// upright: the spinner's turn goes with the spinner, rather than leaving
 /// the new icon at the angle it stopped at.

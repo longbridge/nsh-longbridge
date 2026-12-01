@@ -57,6 +57,9 @@ Migration:
 
 ### Fixed
 
+- `toast()`: a toast changed in place by `id` (a loading toast becoming its result) is read by screen readers with
+  its new words. It stayed mounted, and its new title and description were never announced.
+
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
   chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
   one, so an app could not act on the current value chosen again.

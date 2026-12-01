@@ -301,6 +301,10 @@ matches them.
   every platform. `accessibilityLabel` replaces what is read (and the alert's name), as WAI-ARIA lets a live
   region's accessible name differ from its visible text: words that are not shown, such as a shortcut ("Press Z to
   undo") or a description kept off screen, go in the sentence the app gives.
+- A toast changed in place by `id` (a loading toast becoming its result) stays mounted, so `nsh/base`'s `Toast`
+  does not read it again; the library reads its new words once, as a live region reads its changed text. Shown
+  again with the same words, it is not read again (nothing changed on screen); moved into or out of a dialog, it is
+  not read again either.
 - Its buttons are reachable by Tab where the stack's overlay is in the Tab order (after the page's content, or the
   dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3).
 - The "×" is a `button` named "Close" (`labels`, shared with `Dialog`).
