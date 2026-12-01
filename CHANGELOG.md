@@ -65,6 +65,11 @@ Migration:
 - `Select`: `variant` (`InputVariant`), `"unstyled"` for a trigger whose frame something else draws.
 - Token `progress-animate` (1): 0 stills an indeterminate `Progress`, so a `ThemeScope` stills the bars of a part of
   the screen nobody can see.
+- `TabsList`: `variant="enclosed"`, folder tabs on a line along the panels, the selected one joined to its panel;
+  tokens `tabs-enclosed-selected` and `tabs-enclosed-border`.
+- `TabsClose` (Rust `tabs_close()`), the "×" of a closable tab, and `TabsTrigger`'s `onClose` (`TabsTriggerEvent::Close`):
+  a tab with a `TabsClose` closes from it, and from Delete or Backspace while focused, and says so to screen readers;
+  label `close-tab-hint` ("Press Delete to close"); tokens `tabs-close-radius` and `tabs-close-hover`.
 
 ### Changed
 
