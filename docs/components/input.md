@@ -89,15 +89,16 @@ No `type` prop: what HTML tells apart with `type` is separate props in NSH (`mas
 | `onSelectionChange` | `SelectionChange { start, end }` / `.on_selection_change(..)` | `{ start, end }` | The selection or the caret moved (UTF-16 units; a caret when equal) |
 | `onCompositionChange` | `CompositionChange { composing, text }` / `.on_composition_change(..)` | `{ composing, text }` | An input method's composition started, changed or ended: `text` is what is being composed, empty once it ends. The committed text reaches `onChange` first |
 | `onContentSizeChange` | `ContentSizeChange(Size<Points>)` / `.on_content_size_change(..)` | `{ size }` | The size of the text changed (`{ width, height }`) |
+| `onCaretMove` | `CaretMove(InputCaretEvent)` / `.on_caret_move(move \|e: &InputCaretEvent\| ..)` | `{ bounds, pageBounds }` | The caret moved, with the selection or as the text scrolled or wrapped again: where it is, in the field (`bounds`) and in the root view it is in (`pageBounds`), to place what opens at it (an `@` mention's suggestions). NSH's `CaretEvent` |
 
 These are the host element's events under its names and with its payloads, passed through as they come: a chat
 field sends on Return unless a composition is going on, a search field empties on Escape, a field takes a pasted
 image. In Rust a variant with named fields hands the listener the event (`InputEvent::SelectionChange { start, end }`).
 `onSelectionChange`'s payload is the host field's exactly, `{ start: number; end: number }` (a test compares the
 declarations), so a controlled selection added later can pair with it without changing its shape. `InputPasteEvent`,
-`InputPastedFile` and `InputUnreadFile` are `#[non_exhaustive]` (api-design.md X5): read their fields in Rust, do not
-build them, so a field NSH's `PasteEvent` gains can be added.
-Not passed through yet: `onCaretMove` and the controlled `selectedRange` (the ref's `setSelection` sets one).
+`InputPastedFile`, `InputUnreadFile` and `InputCaretEvent` are `#[non_exhaustive]` (api-design.md X5): read their
+fields in Rust, do not build them, so a field NSH's `PasteEvent` or `CaretEvent` gains can be added.
+Not passed through yet: the controlled `selectedRange` (the ref's `setSelection` sets one).
 
 ### Keys
 
