@@ -49,6 +49,12 @@ Migration:
   in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
   the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a
   trigger the choice disabled. An item that removes its menu (a deleted row) gives the focus in its `onSelect`.
+- `Tooltip`: tokens for the bubble's edge and shadow, `tooltip-border` (`border`), `tooltip-border-width` (0) and
+  `tooltip-shadow` (0, a shadow tier as `popover-shadow`'s). The defaults keep the inverted bubble as it was. A theme
+  drawing tooltips light (in the `popover` colors) sets them, so every bubble gets an edge, those the library shows
+  itself (in a `SelectionBar`) too; a `class="border"` on each tooltip did not reach those. A `Slider`'s value bubble,
+  drawn in the tooltip's colors, follows them through `slider-bubble-border`, `slider-bubble-border-width` and
+  `slider-bubble-shadow`; `kbd-tooltip-radius` takes the edge off, to stay concentric.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
@@ -156,6 +162,11 @@ Migration:
 
 ### Fixed
 
+- `dismissToast()` from TSX closes the toast, from an event handler, an effect or a timer. It threw ("no reactive
+  runtime: signals are used on the engine thread, while components run") wherever it was called, and the toast
+  stayed: it ran in the JS call, where the toasts' state cannot be reached. It now runs with the UI's next update, in
+  order with what the app did before it (a `toast()` called just before it in the same handler shows first, so it is
+  closed too); its signature is unchanged (`void`).
 - `Button` in an overlay's `trigger` slot (`DropdownMenu`, `Popover`, `Dialog`, `DatePicker`) wrapped in a view of the
   app's (a badge over it): screen readers announce the button as opening a popup, expanded while it is open. The
   state was given only to the slot's element, the wrapping view, which has no role, so the button said neither.

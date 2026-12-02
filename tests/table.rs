@@ -3,22 +3,29 @@
 //! body's last row without its edge (an edge taking no room), a control
 //! of the table's size fitting its row on whole points, a cell holding a
 //! `Checkbox` without its end padding, a `Skeleton` and a `Progress` as wide as their cells, a
-//! label that wraps, figures of one width, and a scope's tokens reaching
-//! the look.
+//! label that wraps, figures of one width, a scope's tokens reaching
+//! the look, a cut value whole for screen readers and in a tooltip, and a
+//! table in a selectable view selecting across its cells.
 
 mod common;
 
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use common::{Styles, bounds, fill, light, start, start_styled, style};
-use nsh_core::{FontVariant, prelude::*};
+use nsh_core::{
+    EllipsizeMode, FontVariant, MountItem, NodeId, element::TextSelectionEvent, prelude::*,
+};
 use nsh_longbridge::{
     ButtonVariant, ScopeTokens, Size, button, checkbox,
     components::table::{TABLE_ROW_HOVER, TABLE_ROW_SELECTED, TABLE_STICKY_HEADER},
     dropdown_menu, dropdown_menu_item, progress, skeleton, table, table_body, table_caption,
-    table_cell, table_footer, table_head, table_header, table_row, theme_scope,
+    table_cell, table_footer, table_head, table_header, table_row, theme_scope, tooltip,
 };
-use nsh_testing::Headless;
+use nsh_testing::{DragOptions, Headless};
 
 /// An invoice table: a header, three rows (the second selected, a box in
 /// the first, a menu in the third), a footer and a caption; a button adds
@@ -486,6 +493,21 @@ fn from_tsx_a_row_holding_an_open_menu_stays_lit() {
     assert_eq!(end(amount) - end(text), 8.0);
 }
 
+/// From TSX, `tooltip` is a host prop of `TableCell`: a cut value's cell
+/// shows it whole under the pointer.
+#[test]
+fn from_tsx_a_cells_tooltip_shows_its_whole_value() {
+    let mut app = common::start_tsx("tests/tsx/table.tsx", true);
+    assert_eq!(app.screen().count("id:tip").unwrap(), 0);
+    app.hover("id:note").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(
+        app.screen().count("id:tip").unwrap(),
+        1,
+        "the tooltip shows"
+    );
+}
+
 /// Numbers line up in their column: every cell's figures are one width
 /// (tabular), set once on the table and inherited.
 #[test]
@@ -499,4 +521,150 @@ fn numbers_take_tabular_figures() {
             "{cell}: {style:?}"
         );
     }
+}
+
+const LONG: &str = "Refund for a duplicate charge on the March invoice";
+
+/// A long value in a narrow column: the cell, wrapped in a view that takes
+/// the column's share and the tooltip (a Rust component takes none).
+#[component]
+fn Truncated() -> impl IntoElement {
+    view().w(px(240.0)).pt(px(80.0)).child(
+        table().child(
+            table_body().child(
+                table_row().child(table_cell().child("INV001")).child(
+                    view()
+                        .test_id("tipped")
+                        .flex_row()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .tooltip(tooltip().test_id("tip").delay(0.0).child(LONG))
+                        .child(table_cell().test_id("long").child(LONG)),
+                ),
+            ),
+        ),
+    )
+}
+
+/// A cut value keeps its whole text (what screen readers read), and the
+/// tooltip around its cell shows it in full under the pointer.
+#[test]
+fn a_cut_value_keeps_its_text_and_shows_it_in_a_tooltip() {
+    let mut app = start::<Truncated>(true);
+    let cell = bounds(&app, "id:long");
+    let label = bounds(&app, &format!("id:long >> text:{LONG}"));
+    assert_eq!(cell, bounds(&app, "id:tipped"), "the cell fills its view");
+    assert!(
+        label.size.width.0 <= cell.size.width.0 - 16.0,
+        "one line inside the cell's padding: {label:?}"
+    );
+    assert_eq!(height(&app, "id:long"), 32.0, "one line");
+    assert_eq!(app.screen().count("id:tip").unwrap(), 0);
+    app.hover("id:tipped").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(
+        app.screen().count("id:tip").unwrap(),
+        1,
+        "the tooltip shows"
+    );
+    assert_eq!(
+        app.screen()
+            .count(&format!("id:tip >> text:{LONG}"))
+            .unwrap(),
+        1,
+        "with the whole value"
+    );
+}
+
+/// A table in a selectable view: a drag selects across its cells, as a
+/// browser page's table does.
+#[component]
+fn Copyable() -> impl IntoElement {
+    let picked = signal(String::new());
+    view()
+        .w(px(400.0))
+        .child(
+            view()
+                .selectable(true)
+                .on_text_selection_change(move |e: &TextSelectionEvent| picked.set(e.text.clone()))
+                .child(
+                    table().child(
+                        table_body().child(
+                            table_row()
+                                .child(table_cell().child("INV002"))
+                                .child(table_cell().child("$150.00")),
+                        ),
+                    ),
+                ),
+        )
+        .child(text(move || format!("Picked: {}", picked.get())).test_id("picked"))
+}
+
+/// Cell text is not selectable by default on native platforms; in a
+/// selectable view a drag from one cell to the next selects both values.
+#[test]
+fn a_table_in_a_selectable_view_selects_across_its_cells() {
+    let mut app = start::<Copyable>(true);
+    assert!(app.screen().in_selectable_view("text:INV002").unwrap());
+    app.drag(
+        "text:INV002",
+        point(px(220.0), px(0.0)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let screen = app.screen();
+    let picked = screen
+        .texts()
+        .into_iter()
+        .find(|t| t.starts_with("Picked:"))
+        .unwrap_or_default()
+        .to_owned();
+    assert!(picked.contains("002\t$150"), "{picked}");
+}
+
+/// How each text the host got is cut: its line clamp and ellipsis.
+type Cuts = Arc<Mutex<HashMap<NodeId, (u32, EllipsizeMode)>>>;
+
+/// `C` on a desktop, recording how its texts are cut.
+fn start_cut<C: Component<Props = ()>>() -> (Headless, Cuts) {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = nsh_core::platform::Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let cuts = Cuts::default();
+    let seen = cuts.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::Text { id, text, .. } = item {
+                seen.lock()
+                    .unwrap()
+                    .insert(*id, (text.max_lines, text.ellipsize));
+            }
+        }
+    });
+    app.first_render().unwrap();
+    (app, cuts)
+}
+
+/// A cell's one line ends in an ellipsis: NSH draws one only on a clamped
+/// text, so the label is clamped to a line; a label that wraps
+/// (`labelClass="whitespace-normal"`) is not clamped.
+#[test]
+fn a_cut_value_ends_in_an_ellipsis() {
+    let (app, cuts) = start_cut::<Narrow>();
+    let cut = |selector: &str| {
+        let id = app.screen().id(selector).unwrap();
+        cuts.lock().unwrap().get(&id).copied().unwrap()
+    };
+    let long = "text:A long description that does not fit on one line of a narrow cell";
+    assert_eq!(
+        cut(&format!("id:cut >> {long}")),
+        (1, EllipsizeMode::Tail),
+        "one line, an ellipsis at its end"
+    );
+    assert_eq!(cut(&format!("id:wraps >> {long}")).0, 0, "wraps, unclamped");
 }

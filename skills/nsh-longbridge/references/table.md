@@ -78,7 +78,7 @@ a cell.
 | `TableRow` | A row: min height, bottom edge, hover and selected fills | `class` / `style` |
 | `TableHead`, `TableCell` | A cell: padding, vertically centered, one line | `class` / `style` |
 | `TableCaption` | Muted text under the table | `class` / `style` |
-| `label` | In `TableHead`, `TableCell` and `TableCaption`: a text around each child, one line cut with an ellipsis in cells (`whitespace-nowrap overflow-hidden text-ellipsis`), wrapping in the caption; none in a cell holding a library control (Implementation) | `labelClass` / `labelStyle` |
+| `label` | In `TableHead`, `TableCell` and `TableCaption`: a text around each child, one line cut with an ellipsis in cells (`whitespace-nowrap overflow-hidden text-ellipsis line-clamp-1`; a `labelClass` setting `whitespace-*` lifts the clamp), wrapping in the caption; none in a cell holding a library control (Implementation) | `labelClass` / `labelStyle` |
 
 Column widths are the cells' (NSH gaps 1): by default every `TableHead` and `TableCell` takes an equal share of the
 row (`flex: 1 1 0`, `min-width: 0`); a column of its own width gives each of its cells the same classes:
@@ -144,6 +144,28 @@ horizontal `Scroll`; its fixed columns keep their widths, its shares divide the 
 A table that scrolls both ways (a long and wide one) nests the horizontal `Scroll` inside the page's vertical one,
 with `<TableHeader sticky>` keeping its titles; past a few hundred rows, or with columns that must stay at a side,
 it is a [DataTable](data-table.md).
+
+#### Long values
+
+A value longer than its cell is cut with an ellipsis (Decisions 6). Its whole text stays in the cell: screen readers
+read all of it, and a copy (below) takes all of it. Sighted users get it from the app, in one of three ways:
+
+- **A tooltip** on the cell, for a pointer: TSX's `tooltip` host prop works on `TableCell`
+  (`<TableCell tooltip={<Tooltip>{note}</Tooltip>}>{note}</TableCell>`). A Rust component takes no `tooltip`
+  ([Tooltip](tooltip.md) Decisions 6): the cell goes in a `view()` with the tooltip, `flex-row` and the column's
+  classes, and the cell inside takes `flex-1`. The cell's padding counts in a share's basis and the view's does not,
+  so a share column wrapped this way is a little narrower than its neighbors: wrap the column's header cell too, or
+  give the column a fixed width. A tooltip does not reach touch screens.
+- **Wrapping** the column: `labelClass="whitespace-normal"` on its cells; the row grows.
+- **A wider table** in a horizontal `Scroll` ("Wide tables"), or the full value in a detail view the row opens.
+
+#### Copying cell text
+
+Cell text selects as a browser page's does in desktop browsers (NSH's default for text there). On macOS, Windows,
+Linux, iOS and Android it does not select by default, as a native list's labels do not. A table whose values the user
+copies (IDs, amounts, addresses) goes in a selectable view: `<View selectable>` around the `Table` lets a drag select
+across cells and rows, and a copy separates cells with tabs, so it pastes into a spreadsheet as cells.
+`class="select-text"` on one `TableCell` makes its text selectable on its own instead.
 
 ## Examples
 

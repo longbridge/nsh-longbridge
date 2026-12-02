@@ -1,5 +1,6 @@
 // `Table` from TSX: a `DropdownMenu` in a cell lights its row while open;
-// a column's width classes and `items-end` win over the cell's own.
+// a column's width classes and `items-end` win over the cell's own; a cut
+// value's cell takes a `tooltip`.
 import { mount, Text, View } from "nsh";
 import {
   Button,
@@ -9,6 +10,7 @@ import {
   TableBody,
   TableCell,
   TableRow,
+  Tooltip,
 } from "nsh-longbridge";
 
 function App() {
@@ -29,6 +31,18 @@ function App() {
                   <Text>Copy</Text>
                 </DropdownMenuItem>
               </DropdownMenu>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell
+              testID="note"
+              tooltip={
+                <Tooltip testID="tip" delay={0}>
+                  <Text>Duplicate charge on the March invoice, refunded to the card</Text>
+                </Tooltip>
+              }
+            >
+              <Text>Duplicate charge on the March invoice, refunded to the card</Text>
             </TableCell>
           </TableRow>
         </TableBody>

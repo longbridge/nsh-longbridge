@@ -110,7 +110,7 @@ Values are those of `nsh/base`'s default theme.
 | `kbd-tooltip-foreground` | color | `tooltip-foreground` |  |
 | `kbd-button-opacity` | number | `0.15` | 0.15 |
 | `kbd-radius` | length | `radius-sm` | 6 |
-| `kbd-tooltip-radius` | length | `max(tooltip-radius − tooltip-padding-y, radius-xs)` | 2 |
+| `kbd-tooltip-radius` | length | `max(tooltip-radius − tooltip-border-width − tooltip-padding-y, radius-xs)` | 2 |
 | `kbd-height` | length | `spacing × 5` | 20 |
 | `kbd-padding-x` | length | `spacing` | 4 |
 | `kbd-font-size` | length | `font-size-xs` | 12 |

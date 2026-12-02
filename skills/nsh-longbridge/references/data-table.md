@@ -61,11 +61,14 @@ The checkbox column's boxes are controlled: the app owns `checkedRows`.
 
 | TSX | Rust (`DataTableEvent`) | Payload | When |
 |---|---|---|---|
-| `onCheckedChange` | `CheckedChange(u32, bool)` | `{ row, checked }` | A row's box was pressed: `row` is the data row (`onRowPress`'s number) |
+| `onCheckedChange` | `CheckedChange(u32, bool)` | `{ row, checked }` | A row's box was pressed: `row` is the data row (`onRowPress`'s number). A press with Shift held also reports each row between the box pressed before it and this one, one event per row (Implementation) |
 | `onCheckedAllChange` | `CheckedAllChange(bool)` | `{ checked }` | The title's box was pressed: `true` to check every row of `data`, `false` to uncheck them |
 
-The title's box is checked while every row of `data` is, and indeterminate while some are (with rows served page by
-page, the rows the app holds).
+The title's box is checked while every row of `data` is, and indeterminate while some are. With rows outside `data`
+(`rowCount` past it, or `dataStart` above 0: rows served page by page), it is never checked: every row of `data`
+checked leaves it indeterminate, as the rows not loaded are not known to be checked, and a press on it then reports
+`false` (unchecks), where a press on an indeterminate box otherwise asks for `true`. An app that checks every row of
+the whole table (not only those loaded) keeps that itself and says so beside the table ("All 1,000 rows selected").
 
 ### Parts
 

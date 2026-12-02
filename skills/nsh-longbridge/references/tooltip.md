@@ -78,7 +78,7 @@ All are `nsh/base` `Tooltip`'s events, passed through.
 
 | Part | Props | What it is |
 |---|---|---|
-| Bubble | `class` / `style` | The root: fill, corners, padding |
+| Bubble | `class` / `style` | The root: fill, edge, shadow, corners, padding |
 | Label | `labelClass` / `labelStyle` | The `text` each child is wrapped in (as `Button`'s, its NSH gap G1): a string child's text takes these; an element child sits in it unchanged |
 
 No arrow part (decided in review; see "Decisions" 1).
@@ -141,7 +141,7 @@ view().tooltip(
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tooltip`, `tooltip-foreground`, `tooltip-radius`, `tooltip-padding-x`, `tooltip-padding-y`, `tooltip-font-size`, `tooltip-max-width`, `tooltip-offset`, `tooltip-delay`, `tooltip-animate`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tooltip`, `tooltip-foreground`, `tooltip-border`, `tooltip-border-width`, `tooltip-shadow`, `tooltip-radius`, `tooltip-padding-x`, `tooltip-padding-y`, `tooltip-font-size`, `tooltip-max-width`, `tooltip-offset`, `tooltip-delay`, `tooltip-animate`.
 
 ## Full spec
 
