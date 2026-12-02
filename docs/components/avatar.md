@@ -251,7 +251,7 @@ import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Button, DropdownMen
 
 // Online: the badge is drawn; the label says it.
 <Avatar src={photo} name="Ada Lovelace" accessibilityLabel="Ada Lovelace, online">
-  <AvatarBadge class="bg-green-600" />
+  <AvatarBadge class="bg-success" />
 </Avatar>
 
 // Beside the name it shows: decorative.
