@@ -213,7 +213,7 @@ unchecked and logs a warning in development builds.
 
 | Component | Props | Description |
 |---|---|---|
-| `DropdownMenuLabel` | `children`, `inset` | A text, not an item: not focusable, passed over by the keys and typeahead |
+| `DropdownMenuLabel` | `children`, `inset` | A heading (`header` for screen readers, named by its text), not an item: not focusable, passed over by the keys and typeahead |
 | `DropdownMenuSeparator` | — | `nsh/base`'s `MenuSeparator`, styled: shown with its level's items |
 | `DropdownMenuShortcut` | `children` | A text at the end of its item; its children may be `Kbd`s instead (see Examples) |
 | `DropdownMenuGroup` | `children` | A view in a column, no look, no role |
@@ -372,7 +372,10 @@ All of it is `nsh/base`'s:
   description, then the shortcut. An app that wants the description apart gives the item its `accessibilityLabel`
   and `accessibilityDescription`. Icons and indicators are hidden from them; an app's element before the label is
   read as it is (a logo with its own label).
-- A label is plain text; a separator is not focusable.
+- The library makes a label a `header` named by its text, so screen readers move from group to group by it, as by
+  `Select`'s group headers. Radix's `DropdownMenu.Label` has no role (a plain element the arrow keys skip): the label
+  is kept out of the keys' way as Radix's is, and the role only lets a reader find the groups. A separator is not
+  focusable.
 
 ## Tokens
 

@@ -929,8 +929,9 @@ pub struct DropdownMenuLabelProps {
     pub children: Prop<Children>,
 }
 
-/// A heading over a group of items: plain text, not an item (the keys and
-/// typeahead pass it over).
+/// A heading over a group of items: a `header` for screen readers, named by
+/// its text, so they can move from group to group; not an item (the keys
+/// and typeahead pass it over).
 #[component]
 pub fn DropdownMenuLabel(props: DropdownMenuLabelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
@@ -942,7 +943,8 @@ pub fn DropdownMenuLabel(props: DropdownMenuLabelProps, _cx: Scope<NoEvent>) -> 
             .text_color(move || t.color(POPOVER_FOREGROUND))
             .font_weight(medium(t))
     };
-    el.child(dynamic(move || props.inset.get().then(|| blank(t, size))))
+    el.role(AccessibilityRole::Header)
+        .child(dynamic(move || props.inset.get().then(|| blank(t, size))))
         .children_each(props.children, |child, _| {
             text("").flex_1().min_w(px(0.0)).truncate().child(child)
         })
