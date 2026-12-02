@@ -17,7 +17,7 @@ use crate::{
     foundation::{
         choice::{choice_hit_slop, choice_label, choice_offset},
         field::{self, Joined, Kind},
-        field_ref::FieldRef,
+        field_ref::{FieldRef, focus_as_pressed},
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         motion,
@@ -181,13 +181,15 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     let on = move || checked.get() || indeterminate.get();
     // A label's press asks for what the box's own press does: checked from
     // unchecked and from indeterminate.
+    let root = element_ref();
     let joined = field::join(
         cx.__host(),
         Kind::activate(
             move || {
                 cx.emit(CheckboxEvent::Change(
                     indeterminate.get_untracked() || !checked.get_untracked(),
-                ))
+                ));
+                focus_as_pressed(root);
             },
             on,
         ),
@@ -195,7 +197,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     );
     let disabled = move || props.disabled.get() || joined.disabled();
     let invalid = move || props.invalid.get() || joined.invalid();
-    let root = element_ref();
     cx.methods(CheckboxApi {
         root,
         disabled: props.disabled,
