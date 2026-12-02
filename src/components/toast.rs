@@ -814,6 +814,21 @@ impl ToastPlacement {
     }
 }
 
+/// `Toaster`'s `offset`: the stack's distance from each edge of the
+/// window, in points, inside the safe area. A side left out keeps
+/// `toast-offset`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, JsObject)]
+pub struct ToastOffset {
+    /// From the top edge.
+    pub top: Option<f64>,
+    /// From the right edge.
+    pub right: Option<f64>,
+    /// From the bottom edge.
+    pub bottom: Option<f64>,
+    /// From the left edge.
+    pub left: Option<f64>,
+}
+
 /// The props of [`Toaster`].
 #[derive(Debug, Clone, Copy, PartialEq, Props)]
 pub struct ToasterProps {
@@ -821,6 +836,11 @@ pub struct ToasterProps {
     /// windows narrower than 600 it spans the window at that edge.
     #[prop(default)]
     pub placement: Prop<ToastPlacement>,
+    /// The stack's distance from each edge of the window, in points,
+    /// inside the safe area; a side left out keeps `toast-offset` (default:
+    /// every side). Reactive: a change moves the stack.
+    #[prop(default)]
+    pub offset: Prop<ToastOffset>,
     /// How many toasts are mounted at once (default 3); older ones wait.
     #[prop(default = 3)]
     pub visible_toasts: Prop<u32>,
@@ -1049,7 +1069,12 @@ fn stack(
     });
     let placement = move || props.placement.get();
     let spans = move || !pointer() || window().width < px(NARROW);
-    let offset = move || t.length(TOAST_OFFSET);
+    // Each side: the app's `offset` for it, else `toast-offset`; inside the
+    // safe area.
+    let token = move || t.length(TOAST_OFFSET);
+    let side = move |pick: fn(&ToastOffset) -> Option<f64>| {
+        pick(&props.offset.get()).map_or_else(token, |v| px(v as f32))
+    };
     let inset = move || safe_area();
     overlay()
         .element_ref(&within)
@@ -1057,10 +1082,10 @@ fn stack(
         .focusable(false)
         .pointer_events(PointerEvents::BoxNone)
         .flex_col()
-        .pt(move || offset() + inset().top)
-        .pb(move || offset() + inset().bottom)
-        .pl(move || offset() + inset().left)
-        .pr(move || offset() + inset().right)
+        .pt(move || side(|o| o.top) + inset().top)
+        .pb(move || side(|o| o.bottom) + inset().bottom)
+        .pl(move || side(|o| o.left) + inset().left)
+        .pr(move || side(|o| o.right) + inset().right)
         .style_with(move |s| {
             let p = placement();
             let s = if p.top() {

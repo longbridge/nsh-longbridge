@@ -280,6 +280,48 @@ fn on_a_phone_the_stack_spans_the_window() {
     assert_eq!(alert.origin.y.0, 16.0);
 }
 
+/// Top right, 72 from the top (under a 48-high bar of the app's, plus 24);
+/// "Taller" moves it to 120 from the top and 64 from the right.
+#[component]
+fn Offset() -> impl IntoElement {
+    let offset = signal(nsh_longbridge::ToastOffset {
+        top: Some(72.0),
+        ..Default::default()
+    });
+    let inner = app(
+        saved,
+        toaster()
+            .placement(ToastPlacement::TopRight)
+            .offset(move || offset.get())
+            .into_element(),
+    );
+    view()
+        .child(inner)
+        .child(button().child("Taller").on_press(move |_: &_| {
+            offset.set(nsh_longbridge::ToastOffset {
+                top: Some(120.0),
+                right: Some(64.0),
+                ..Default::default()
+            });
+        }))
+}
+
+/// `offset` replaces `toast-offset` (24) on the sides it gives; the others
+/// keep the token. Changed while a toast shows, the stack moves.
+#[test]
+fn offset_sets_the_stacks_distance_from_the_sides_it_gives() {
+    let mut app = start::<Offset>(true);
+    show(&mut app);
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0, 72.0, "{alert:?}");
+    assert_eq!(alert.origin.x.0 + alert.size.width.0, 800.0 - 24.0);
+    app.press("role:button[Taller]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0, 120.0, "{alert:?}");
+    assert_eq!(alert.origin.x.0 + alert.size.width.0, 800.0 - 64.0);
+}
+
 /// `closeButton`: the "×" at the top-end corner, inside the toast, closes
 /// it, answering nothing.
 #[test]
@@ -859,6 +901,8 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "onDismiss?: (event: ToastDismiss) => void;",
         "export interface ToastAutoClose {",
         "onAutoClose?: (event: ToastAutoClose) => void;",
+        "offset?: ToastOffset;",
+        "export interface ToastOffset {",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
