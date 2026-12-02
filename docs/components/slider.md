@@ -114,6 +114,11 @@ JS turn late, and would line up only while the app keeps the two equally wide (D
 | `histogram` | `histogram` | `number[]` / `Vec<f64>` | `[]` (none) | How many results fall in each of equal stretches of the track, from `min` to `max`: bars above the track, those between the thumbs (from `min` to a single thumb) in the range's color. Horizontal sliders only. Counts that come later: give zeros of the right length at first (Decisions 6) |
 | `marks` | `marks` | `SliderMark[]` (`number \| { value, label? }`) / `Vec<SliderMark>` | `[]` (none) | Ticks below the track at these values, each with an optional label under it. Horizontal sliders only |
 | `bubble` | `bubble` | `"none"` \| `"auto"` \| `"always"` (`SliderBubble`) | `"none"` | When the value shows in a bubble above its thumb: never; while the user is on a thumb (under the pointer, dragged, with the keyboard focus); or always. Horizontal sliders only |
+
+Whether a slider has a histogram, marks or a bubble at all is read when made: a slider made with none of them is
+`nsh/base`'s slider itself (Implementation), and shows none given later (debug builds warn). One made with any of them
+follows every change of the three, `[]` and `"none"` included. Counts that come later start as zeros of the right
+length.
 | `formatValue` | `format_value` | `(value: number) => string` / `Option<SliderFormat>` | The value with the step's decimals | The bubble's text for a value (`v => "$" + v`, `v => v + "%"`) |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the thumb (a range's end thumb). Set it even beside a label (Input's G1) |
 | `startAccessibilityLabel` | `start_accessibility_label` | `string` | `accessibilityLabel` | A range's start thumb ("Minimum price") |
@@ -260,7 +265,7 @@ Decisions in the look:
 |---|---|
 | Pointer over a thumb | That thumb's, until the pointer leaves it |
 | Pointer or finger dragging | The dragged thumb's, from the press (a single thumb; a range's once the drag has moved it: NSH gaps 4) until the release |
-| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it. A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
+| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it, nor when the last input was a pointer's (a phone's browser moves the focus once a tap has ended, after the press). A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
 
 The ring transitions over `duration` (the thumb's shadows only), none with reduced motion. The thumb and the range
 follow the value with no transition (pointer-driven motion, and the keys move them at once). The cursor is the arrow

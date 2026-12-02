@@ -60,7 +60,9 @@ No events: the control reports its own.
 | `htmlFor` | `html_for` | The field's control | What a press focuses (`focus` controls) or presses (`activate` controls: a checkbox toggles, as a browser's `<label>`). A ref given wins |
 | `disabled` | `disabled` | The field's `disabled` | Or'ed with the field's |
 
-A `FieldLabel` around a `Field` is a **choice card** (see Variants): a press anywhere on it presses that field's control.
+A `FieldLabel` around a `Field` is a **choice card** (see Variants): a press anywhere on it presses that field's control,
+and focuses it where a press focuses what it lands on (Windows, Linux, the web, Android; not macOS and iOS, where a
+press moves no focus), so a radio group's arrows go on from the radio it checked. The pointer's focus draws no ring.
 
 ### `FieldDescription`, `FieldError`, `FieldContent`, `FieldTitle`
 

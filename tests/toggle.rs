@@ -322,3 +322,41 @@ fn an_icon_child_sits_beside_the_label_not_in_it() {
     common::assert_beside_words(&app, "id:glyph", "Bold");
     common::assert_strut_fits_words(&app, "Bold");
 }
+
+/// An off toggle in a disabled `nsh/base` `Toolbar`, and one in an enabled
+/// one: the toolbar disables its items, whatever their own `disabled`.
+#[component]
+fn InToolbars() -> impl IntoElement {
+    view()
+        .p(px(20.0))
+        .child(
+            nsh_base::toolbar()
+                .accessibility_label("Edit")
+                .child(toggle().accessibility_label("Wrap").child(text("W"))),
+        )
+        .child(
+            nsh_base::toolbar()
+                .disabled(true)
+                .accessibility_label("Format")
+                .child(toggle().accessibility_label("Underline").child(text("U"))),
+        )
+}
+
+/// Disabled by its toolbar, a toggle shows no hover fill, as one disabled
+/// by its own prop (NSH matches no `hover:` style on a disabled view).
+#[test]
+fn a_toggle_disabled_by_its_toolbar_shows_no_hover() {
+    let mut app = start::<InToolbars>(true);
+    app.hover("role:button[Wrap]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:button[Wrap]"), light(TOGGLE_HOVER));
+    assert!(
+        app.screen()
+            .accessibility_state("role:button[Underline]")
+            .unwrap()
+            .disabled
+    );
+    app.hover("role:button[Underline]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:button[Underline]"), None);
+}
