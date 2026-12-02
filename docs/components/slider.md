@@ -91,7 +91,8 @@ JS turn late, and would line up only while the app keeps the two equally wide (D
 - Where a value sits along the track (from 0 at `min` to 1 at `max`, linear or logarithmic) and its default text are
   `nsh/base`'s rules, repeated in the library (NSH gaps 6).
 - It joins an enclosing [Field](field.md) (`field::join`, as an inert control): `disabled` from the field (and a
-  `FieldSet`); there is nothing for a label's press to do (NSH gaps 3). Beside a `FieldContent` in a horizontal field,
+  `FieldSet`), and the field's `FieldError` while it shows, else its `FieldDescription`, as `nsh/base`'s
+  `accessibilityDescribedBy`, read after each thumb's name; there is nothing for a label's press to do (NSH gaps 3). Beside a `FieldContent` in a horizontal field,
   a plain track (no histogram, marks or bubbles) is centered on the content's first line, as a choice control is
   (Field's Decisions 5).
 - The root: as wide as its parent (`w-full`; vertical: as tall, at least `slider-vertical-min-height`),
@@ -113,6 +114,11 @@ JS turn late, and would line up only while the app keeps the two equally wide (D
 | `histogram` | `histogram` | `number[]` / `Vec<f64>` | `[]` (none) | How many results fall in each of equal stretches of the track, from `min` to `max`: bars above the track, those between the thumbs (from `min` to a single thumb) in the range's color. Horizontal sliders only. Counts that come later: give zeros of the right length at first (Decisions 6) |
 | `marks` | `marks` | `SliderMark[]` (`number \| { value, label? }`) / `Vec<SliderMark>` | `[]` (none) | Ticks below the track at these values, each with an optional label under it. Horizontal sliders only |
 | `bubble` | `bubble` | `"none"` \| `"auto"` \| `"always"` (`SliderBubble`) | `"none"` | When the value shows in a bubble above its thumb: never; while the user is on a thumb (under the pointer, dragged, with the keyboard focus); or always. Horizontal sliders only |
+
+Whether a slider has a histogram, marks or a bubble at all is read when made: a slider made with none of them is
+`nsh/base`'s slider itself (Implementation), and shows none given later (debug builds warn). One made with any of them
+follows every change of the three, `[]` and `"none"` included. Counts that come later start as zeros of the right
+length.
 | `formatValue` | `format_value` | `(value: number) => string` / `Option<SliderFormat>` | The value with the step's decimals | The bubble's text for a value (`v => "$" + v`, `v => v + "%"`) |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the thumb (a range's end thumb). Set it even beside a label (Input's G1) |
 | `startAccessibilityLabel` | `start_accessibility_label` | `string` | `accessibilityLabel` | A range's start thumb ("Minimum price") |
@@ -259,7 +265,7 @@ Decisions in the look:
 |---|---|
 | Pointer over a thumb | That thumb's, until the pointer leaves it |
 | Pointer or finger dragging | The dragged thumb's, from the press (a single thumb; a range's once the drag has moved it: NSH gaps 4) until the release |
-| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it. A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
+| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it, nor when the last input was a pointer's (a phone's browser moves the focus once a tap has ended, after the press). A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
 
 The ring transitions over `duration` (the thumb's shadows only), none with reduced motion. The thumb and the range
 follow the value with no transition (pointer-driven motion, and the keys move them at once). The cursor is the arrow
@@ -286,7 +292,8 @@ thin rail.
 TalkBack's volume keys); disabled reads as dimmed. While no screen reader runs, a drag sends the thumbs' value to the
 accessibility tree once, at its end (`nsh/base`'s, to spare a props update per frame). Each thumb is a keyboard
 stop. In a [Field](field.md) the slider
-joins it for `disabled`; screen readers do not read the field's description with the thumb (Field's NSH gaps 5).
+joins it for `disabled`, and screen readers read the field's error, else its description, after each thumb's name
+(Field's NSH gaps 5).
 
 The library's parts are hidden from screen readers (`accessible(false)`, `accessibility_elements_hidden`):
 
@@ -469,9 +476,9 @@ which this library wraps later; it stays local until then.
    binding would make this the public way.
 2. **No hit slop on `nsh/base`'s parts**: the press area takes layout on touch screens (44 across) rather than a slop
    around a thinner slider. A `hitSlop` on `nsh/base`'s track would let the touch slider stay 20 tall.
-3. **No focus method on a thumb and no described-by**: a `FieldLabel`'s press cannot focus the slider, and a field's
-   description is not read with it (Field's NSH gaps 5). A `focus()` on `nsh/base`'s `Slider` ref and an
-   `accessibilityDescribedBy` passed to the thumbs would close both.
+3. **No focus method on a thumb**: a `FieldLabel`'s press cannot focus the slider. A `focus()` on `nsh/base`'s
+   `Slider` ref would close it. A field's description and error reach the thumbs through `nsh/base`'s
+   `accessibilityDescribedBy` (Field's NSH gaps 5).
 4. **No thumb state reported**: `nsh/base`'s `Slider` keeps which thumb is under the pointer, pressed, dragged or
    focused to itself (its `hover:`, `active:`, `focus-visible:` styles). The library reads the pointer's place over
    the slider (to tell a hovered thumb), its presses and the keyboard focus coming into and leaving the slider, and

@@ -6,6 +6,15 @@
 
 A switch: a setting that takes effect at once (notifications, dark mode, auto-renew).
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A switch given no `checked` stays off, and a
+press only reports what it asks for (Decisions):
+
+```tsx
+const notify = signal(true);
+
+<Switch checked={notify()} onChange={({ checked }) => notify.set(checked)}>Notifications</Switch>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -34,8 +43,8 @@ A switch: a setting that takes effect at once (notifications, dark mode, auto-re
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The view around `children`; not made without `children` |
 
 Controlled only: no `defaultChecked`. No `invalid` (decided in review): a switch takes effect at once, so there is
-nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has neither `invalid`
-nor `accessibilityDescribedBy`. An option that needs validating is a `Checkbox`.
+nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has no `invalid`. An option that
+needs validating is a `Checkbox`.
 
 ### Events
 
@@ -52,9 +61,10 @@ while `disabled`). A [Label](label.md)'s `htmlFor` takes it: a press on the labe
 
 ### Inside a `Field`
 
-A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. Its
-description is not read with it: `nsh/base`'s `Switch` takes no `accessibilityDescribedBy` ([Field's NSH
-gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/field.md#nsh-gaps)). Outside a `Field` nothing changes.
+A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. The field's
+`FieldError` while it shows, else its `FieldDescription`, describes it: it goes to `nsh/base`'s `Switch` as its
+`accessibilityDescribedBy`, which screen readers read after the switch's name ([Field's NSH
+gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/field.md#nsh-gaps), 5). Outside a `Field` nothing changes.
 
 ### Parts
 

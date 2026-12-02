@@ -26,7 +26,11 @@ double click selects no text:
 
 - With `htmlFor` naming a control, pressing the Label focuses a text control (an `Input`, a `Textarea`, a `Select`'s
   trigger: as its ref's `focus()`) and presses a checkbox-like one (a `Checkbox` or a `Switch` toggles and reports
-  `onChange`, as a browser's `<label>` does); not while the Label or the control is disabled.
+  `onChange`, as a browser's `<label>` does); not while the Label or the control is disabled. A checkbox-like control
+  is also focused as a press on it would focus it: where a press focuses what it lands on (Windows, Linux, the web,
+  Android), not on macOS and iOS; the pointer's focus draws no ring. A text control's text is never selected by it
+  (only `selectTextOnFocus` does that): the caret goes to the end on macOS and stays where it was elsewhere, and a
+  field that has the focus already is left as it is.
 - Its text is not selectable (`select-none`), so a double click selects nothing.
 
 ## API

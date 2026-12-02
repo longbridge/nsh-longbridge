@@ -17,6 +17,7 @@ use nsh_core::{
         TsTypes, layout_rtl,
     },
     geometry::Axis,
+    platform::InputModality,
     prelude::*,
 };
 
@@ -27,6 +28,7 @@ use crate::{
     },
     foundation::{
         class::Classes,
+        debug,
         field::{self, Kind},
         labels, motion, shadow,
         size::pointer,
@@ -600,12 +602,20 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
     // The parts beside `nsh/base`'s slider ask for the column around it;
     // without them the root is `nsh/base`'s slider itself, as it always
     // was. Decided when the slider is made (its root cannot change kind).
-    let wrapped = !vertical
-        && untracked(|| {
-            !props.histogram.with(Vec::is_empty)
-                || !props.marks.with(Vec::is_empty)
-                || props.bubble.get() != SliderBubble::None
-        });
+    let parts_given = move || {
+        !props.histogram.with(Vec::is_empty)
+            || !props.marks.with(Vec::is_empty)
+            || props.bubble.get() != SliderBubble::None
+    };
+    let wrapped = !vertical && untracked(parts_given);
+    if !wrapped && !vertical {
+        debug::warn_once_when(
+            parts_given,
+            "a `Slider` made without a histogram, marks or a bubble was given one later: whether it has \
+             them is read when it is made, so it shows none. Give them from the start (zeros of the \
+             right length for counts that come later, `bubble` set)",
+        );
+    }
 
     // A plain horizontal track: its middle is its line (the track, taller
     // than a label on touch screens), for a label beside it.
@@ -704,6 +714,9 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
         .start_accessibility_label(props.start_accessibility_label)
+        // A `Field`'s error while it shows, else its description: read
+        // after each thumb's name.
+        .accessibility_described_by(move || joined.described_by())
         .indicator_class(props.track_class)
         .range_class(props.range_class)
         .thumb_class(thumb_class)
@@ -825,8 +838,12 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
     let root_ref = element_ref();
     root_ref.on_focus_in(move || {
         focused.set(true);
-        // Focused by the keyboard, not by a pointer's press.
-        if !pressed.get_untracked() && hovered.get_untracked().is_none() {
+        // Focused by the keyboard, not by a pointer's press: not while one
+        // is held or over a thumb, nor after the last input was a pointer's
+        // (a host that moves the focus once a tap has ended, as a phone's
+        // browser does).
+        let pointer = untracked(input_modality) == Some(InputModality::Pointer);
+        if !pressed.get_untracked() && hovered.get_untracked().is_none() && !pointer {
             keyboard.set(true);
         }
     });

@@ -332,6 +332,9 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         .cleanable(props.cleanable)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
+        // A `Field`'s error while it shows, else its description: read
+        // after the input's name.
+        .accessibility_described_by(move || joined.described_by())
         .input_test_id(props.input_test_id)
         .placement(props.placement)
         .align(props.align)
