@@ -1,6 +1,7 @@
 // Every page of the gallery, in the sidebar's groups and order.
 
 import type { JSX } from "nsh";
+import { AlertPage } from "./pages/alert";
 import { AlertDialogPage } from "./pages/alert-dialog";
 import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
@@ -68,6 +69,7 @@ export const catalog: PageGroup[] = [
   {
     title: "Components",
     pages: [
+      { id: "alert", label: "Alert", page: AlertPage },
       { id: "alert-dialog", label: "Alert Dialog", page: AlertDialogPage },
       { id: "avatar", label: "Avatar", page: AvatarPage },
       { id: "badge", label: "Badge", page: BadgePage },
