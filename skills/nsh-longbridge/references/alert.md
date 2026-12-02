@@ -39,8 +39,9 @@
 | `children` | `.child(..)` | `AlertTitle`, `AlertDescription`, `AlertAction` | | Its parts, in any order |
 | `class` / `style` | `class` / `style` | | | The root |
 
-No events, no controlled values, no ref. Every part is optional. The parts are the alert's children; anything else
-(the app's own text, a list) goes inside `AlertDescription`. With NSH 0.7.0, write a string child inside `<Text>`
+No events, no controlled values, no ref. Every part is optional, `AlertTitle` at most once. The parts are the alert's
+children; anything else (the app's own text, a list) goes inside `AlertDescription`; placed beside the parts, it goes
+in the text's column, under them, in the alert's text styles but without the description's color. With NSH 0.7.0, write a string child inside `<Text>`
 (`Button`'s G0).
 
 ### Parts
@@ -76,8 +77,14 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } 
   <AlertTitle>This project is read-only</AlertTitle>
 </Alert>
 
-// A warning look for one alert: scoped tokens, not a variant.
-<ThemeScope tokens={{ "alert-foreground": "#b45309", "alert-border": "#fcd34d" }}>
+// A warning look for one alert: scoped tokens, not a variant. A value applies in both appearances unless it is
+// given per appearance: amber-700 is 5:1 on white but too dark on the dark `card`, so dark takes amber-400.
+<ThemeScope
+  tokens={{
+    "alert-foreground": { light: "#b45309", dark: "#fbbf24" },
+    "alert-border": { light: "#fcd34d", dark: "#92400e" },
+  }}
+>
   <Alert icon="triangle-alert">
     <AlertTitle>Your trial ends in 3 days</AlertTitle>
   </Alert>

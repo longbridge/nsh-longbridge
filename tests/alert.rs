@@ -1,7 +1,8 @@
 //! `Alert` in a headless engine: its padding, the columns for an icon and
-//! an action (only with one), the action spanning the text's rows, the
-//! colors of each variant, its role and live region, a scope's tokens
-//! reaching it, and its TSX face.
+//! an action (only with one), the action spanning the text's rows, a
+//! child that is not a part, parts added and removed at run time, the
+//! colors of each variant, its role, live region and hidden icon, a
+//! scope's tokens reaching it, and its TSX face.
 
 mod common;
 
@@ -12,7 +13,7 @@ use std::{
 
 use common::{bounds, css, fill, light, start, start_tsx};
 use nsh_core::{
-    Accessibility, AccessibilityRole, LiveRegion, MountItem, NodeId, Size as Viewport,
+    Accessibility, AccessibilityRole, LiveRegion, MountItem, NodeId, Size as Viewport, ViewKind,
     platform::Os, prelude::*,
 };
 use nsh_engine::EngineConfig;
@@ -109,6 +110,42 @@ fn Alerts() -> impl IntoElement {
         )
 }
 
+/// An alert with a child that is not a part, one with an action taller
+/// than its text, each 400 wide, and a title outside an alert.
+#[component]
+fn Odd() -> impl IntoElement {
+    view()
+        .items_start()
+        .w(px(400.0))
+        .gap(px(16.0))
+        .child(
+            alert()
+                .test_id("stray")
+                .icon(Some(IconName::Info))
+                .child(alert_title().test_id("stray-title").child("Stray title"))
+                .child(
+                    text("A stray body text written directly in the alert").test_id("stray-text"),
+                ),
+        )
+        .child(
+            alert()
+                .test_id("tall")
+                .icon(Some(IconName::Info))
+                .child(alert_title().test_id("tall-title").child("Tall action"))
+                .child(
+                    alert_description()
+                        .test_id("tall-description")
+                        .child("One line"),
+                )
+                .child(
+                    alert_action()
+                        .test_id("tall-action")
+                        .child(view().w(px(40.0)).h(px(80.0))),
+                ),
+        )
+        .child(alert_title().test_id("lone-title").child("Lone title"))
+}
+
 #[test]
 fn the_icon_has_a_column_and_the_text_starts_after_it() {
     let app = start::<Alerts>(true);
@@ -181,6 +218,44 @@ fn an_action_beside_a_title_alone_adds_no_row() {
 }
 
 #[test]
+fn a_child_that_is_not_a_part_goes_in_the_text_column() {
+    let app = start::<Odd>(true);
+    let alert = bounds(&app, "id:stray");
+    let title = bounds(&app, "id:stray-title");
+    let stray = bounds(&app, "id:stray-text");
+    // The title keeps its place and width beside the icon.
+    assert!(app.shows("Stray title"));
+    assert_eq!(title.origin.x.0 - alert.origin.x.0, 45.0);
+    assert_eq!(title.size.width.0, 400.0 - 45.0 - 17.0);
+    // The stray text goes under it, in the text's column, not the icon's.
+    assert_eq!(stray.origin.x.0, title.origin.x.0);
+    assert_eq!(stray.size.width.0, title.size.width.0);
+    assert_eq!(
+        stray.origin.y.0,
+        title.origin.y.0 + title.size.height.0 + 2.0
+    );
+}
+
+#[test]
+fn a_tall_action_opens_no_gap_under_the_title() {
+    let app = start::<Odd>(true);
+    let alert = bounds(&app, "id:tall");
+    let title = bounds(&app, "id:tall-title");
+    let description = bounds(&app, "id:tall-description");
+    let action = bounds(&app, "id:tall-action");
+    // `alert-title-gap` (2) between the title and the description, as
+    // with no action.
+    assert_eq!(
+        description.origin.y.0 - (title.origin.y.0 + title.size.height.0),
+        2.0
+    );
+    // The action (80) is the alert's height; its extra is under the text.
+    assert_eq!(action.size.height.0, 80.0);
+    assert_eq!(action.origin.y.0, title.origin.y.0);
+    assert_eq!(alert.size.height.0, 80.0 + 26.0);
+}
+
+#[test]
 fn each_variant_colors_its_title_and_description() {
     let app = start::<Alerts>(true);
     let color = |words: &str| {
@@ -211,6 +286,96 @@ fn each_variant_colors_its_title_and_description() {
         light(ALERT_DESTRUCTIVE_FOREGROUND),
         light(ALERT_DESTRUCTIVE_DESCRIPTION_FOREGROUND)
     );
+    // A title outside an alert takes the alert's text color, not NSH's
+    // default black.
+    let odd = start::<Odd>(true);
+    let lone = odd.screen().span_style("text:Lone title").unwrap().color.0;
+    assert_eq!(Some(lone), light(ALERT_FOREGROUND));
+}
+
+/// An alert whose icon, description and action come and go.
+#[component]
+fn Changing() -> impl IntoElement {
+    let icon = signal(false);
+    let description = signal(false);
+    let action = signal(false);
+    let toggle = |label: &'static str, on: Signal<bool>| {
+        view()
+            .on_press(move || on.update(|on| *on = !*on))
+            .child(text(label))
+    };
+    view()
+        .items_start()
+        .w(px(400.0))
+        .child(
+            alert()
+                .test_id("changing")
+                .icon(move || icon.get().then_some(IconName::Info))
+                .child(alert_title().test_id("changing-title").child("Changing"))
+                .child(dynamic(move || {
+                    description.get().then(|| {
+                        alert_description()
+                            .test_id("changing-description")
+                            .child("Added later")
+                    })
+                }))
+                .child(dynamic(move || {
+                    action.get().then(|| {
+                        alert_action()
+                            .test_id("changing-action")
+                            .child(button().child("Retry"))
+                    })
+                })),
+        )
+        .child(toggle("Toggle icon", icon))
+        .child(toggle("Toggle description", description))
+        .child(toggle("Toggle action", action))
+}
+
+#[test]
+fn parts_added_and_removed_at_run_time_change_the_grid() {
+    let mut app = start::<Changing>(true);
+    let toggle = |app: &mut Headless, what: &str| {
+        app.press(&format!("text:Toggle {what}")).unwrap();
+        app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    };
+    let title = |app: &Headless| {
+        let alert = bounds(app, "id:changing");
+        let title = bounds(app, "id:changing-title");
+        (title.origin.x.0 - alert.origin.x.0, title.size.width.0)
+    };
+    assert_eq!(title(&app), (17.0, 400.0 - 34.0));
+    // The icon makes its room, and gives it back.
+    toggle(&mut app, "icon");
+    assert_eq!(title(&app), (45.0, 400.0 - 45.0 - 17.0));
+    toggle(&mut app, "icon");
+    assert_eq!(title(&app), (17.0, 400.0 - 34.0));
+    // An action makes its column: the title ends `alert-gap` before it.
+    toggle(&mut app, "action");
+    let action = bounds(&app, "id:changing-action");
+    let (x, width) = title(&app);
+    let alert = bounds(&app, "id:changing");
+    assert_eq!(alert.origin.x.0 + x + width, action.origin.x.0 - 12.0);
+    // The `md` button (32) is the one row.
+    assert_eq!(alert.size.height.0, 32.0 + 26.0);
+    // A description added later: the action spans it too, so the two rows
+    // (42) are the height, not the button's row and the description's.
+    toggle(&mut app, "description");
+    let alert = bounds(&app, "id:changing");
+    let title_bounds = bounds(&app, "id:changing-title");
+    let description = bounds(&app, "id:changing-description");
+    assert_eq!(
+        description.origin.y.0 - (title_bounds.origin.y.0 + title_bounds.size.height.0),
+        2.0
+    );
+    assert_eq!(alert.size.height.0, 42.0 + 26.0);
+    // The action removed: its column goes, the text fills the alert.
+    toggle(&mut app, "action");
+    assert!(app.screen().id("id:changing-action").is_err());
+    assert_eq!(title(&app), (17.0, 400.0 - 34.0));
+    // The description removed: one row again.
+    toggle(&mut app, "description");
+    assert_eq!(bounds(&app, "id:changing").size.height.0, 20.0 + 26.0);
 }
 
 #[test]
@@ -304,10 +469,27 @@ fn an_alert_is_heard_at_once_when_idle_or_not_by_itself() {
         live(&app, "quiet"),
         (AccessibilityRole::None, LiveRegion::None)
     );
-    // The alert reads its title and description; the icon is not read.
+    // The alert reads its title and description; the icon is not read:
+    // its `svg` is hidden, and the box around it is no element.
     assert!(app.screen().matches("role:alert").unwrap());
     assert!(app.shows("Offline"));
     assert!(app.shows("Changes are saved when you reconnect."));
+    let nodes = app.screen().layout_nodes();
+    let alert = app.screen().id("id:assertive").unwrap();
+    let svg = nodes
+        .iter()
+        .find(|n| {
+            n.kind == ViewKind::Canvas
+                && nodes.iter().any(|b| b.id == n.parent && b.parent == alert)
+        })
+        .expect("the icon's svg, in its box in the alert");
+    {
+        let props = props.lock().unwrap();
+        assert!(props[&svg.id].hidden);
+        // A view sent no accessibility props has the defaults.
+        let icon_box = props.get(&svg.parent).cloned().unwrap_or_default();
+        assert_eq!(icon_box, Accessibility::default());
+    }
     app.press("text:Urgent").unwrap();
     app.run_for(std::time::Duration::from_millis(50)).unwrap();
     assert_eq!(

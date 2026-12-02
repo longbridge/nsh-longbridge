@@ -29,8 +29,8 @@ slots to compare (S3); the names come from the look's vocabulary (A3): `Alert`, 
 own icon.
 
 ```
-Alert                 icon (`icon`, optional) │ AlertTitle       │ AlertAction (optional)
-                                              │ AlertDescription │
+Alert                 icon (`icon`, optional) │ grid: AlertTitle       │ AlertAction (optional)
+                                              │       AlertDescription │
 ```
 
 No behavior: not focusable, no presses; the controls inside (an `AlertAction`'s button, a link in the description)
@@ -38,24 +38,32 @@ work as usual.
 
 ### Implementation
 
-- **A grid of up to three columns**: the icon's, the text's (`minmax(0, 1fr)`) and the action's (`auto`). A column
-  is there only while something is in it: CSS's `has-[>svg]:grid-cols-[…]` and `has-[>svg]:gap-x-3` are `:has()`
-  selectors NSH does not have, so the alert knows its icon from its own `icon` prop and its action from context:
-  `AlertAction` registers with its `Alert` on mount and clears on cleanup, as `CardAction` does with `CardHeader`.
-  Without an icon or an action there is no empty column and no gap for it.
+- **A row of the icon and a grid.** The icon, when there is one, sits at the start, `alert-gap` before a grid that
+  holds the children. The grid has the text's column (`minmax(0, 1fr)`) and, while there is an action, the action's
+  (`auto`). CSS's `has-[>svg]:grid-cols-[…]` and `has-[>svg]:gap-x-3` are `:has()` selectors NSH does not have, so
+  the alert knows its icon from its own `icon` prop and its action from context: `AlertAction` registers with its
+  `Alert` on mount and clears on cleanup, as `CardAction` does with `CardHeader`. Without an icon or an action there
+  is no empty column and no gap for it.
 - **The icon is a prop** (`icon`, the library's `IconName`, as `Button`'s and `DropdownMenuItem`'s), not an `svg`
   child as in shadcn/ui: NSH cannot tell an icon child from a part child (Decisions 1). The alert draws it in a box
   as tall as the title's line and centers it there (shadcn/ui's `translate-y-0.5`, which a 16 icon on a 20 line
-  is), in the column at its start.
+  is). It is outside the grid, so a child that is not a part, which the grid places in the first free cell, lands
+  in the text's column under the title, never in a column of the icon's.
 - **Rows**: `AlertTitle` is placed in the first row, `AlertDescription` in the rows after it, in their order; the
   action spans every row the title and description take (they register too), so it adds no row of its own. Its span
   and its start row are set in one binding, span first: in NSH a span sets the start line too, so a span bound on
-  its own would undo the start each time it changes.
+  its own would undo the start each time it changes. The text's rows are `auto` but the last, `1fr`: an action
+  taller than the text grows that row alone, so the extra room is under the text and the gap between the title and
+  the description stays `alert-title-gap` (with `auto` rows only, the grid would share it among every row the action
+  spans).
 - `AlertTitle` is a `text` (one line, cut with an ellipsis: shadcn/ui's `line-clamp-1`). `AlertDescription` is a
   column of its children, `alert-description-gap` apart and as wide as their content (`justify-items-start`): a string
   child is wrapped in a `text`, which takes the description's text styles; an element child (a list, a link, a
   `Button`) is placed as it is.
-- An `AlertAction` outside an `Alert` (no context to read) renders as usual and logs a warning in development builds.
+- An `AlertTitle`, `AlertDescription` or `AlertAction` outside an `Alert` (no context to read) renders as usual and
+  logs a warning in development builds; a title there takes `alert-foreground` itself, as no alert passes its text
+  color down. A second `AlertTitle` in one alert logs a warning too: the grid has one title row, so it overlaps the
+  first.
 
 ## API
 
@@ -77,8 +85,9 @@ work as usual.
 | `children` | `.child(..)` | `AlertTitle`, `AlertDescription`, `AlertAction` | | Its parts, in any order |
 | `class` / `style` | `class` / `style` | | | The root |
 
-No events, no controlled values, no ref. Every part is optional. The parts are the alert's children; anything else
-(the app's own text, a list) goes inside `AlertDescription`. With NSH 0.7.0, write a string child inside `<Text>`
+No events, no controlled values, no ref. Every part is optional, `AlertTitle` at most once. The parts are the alert's
+children; anything else (the app's own text, a list) goes inside `AlertDescription`; placed beside the parts, it goes
+in the text's column, under them, in the alert's text styles but without the description's color. With NSH 0.7.0, write a string child inside `<Text>`
 (`Button`'s G0).
 
 ### Parts
@@ -110,8 +119,8 @@ No events, no controlled values, no ref. Every part is optional. The parts are t
 
 | Part | Classes | Layout |
 |---|---|---|
-| `Alert` | `grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm`, `has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3` | A grid, `items-start`, as wide as its parent (`w-full`, a class: the app's `class` goes over it); columns as "Implementation" says, `alert-gap` (12) between them, `alert-title-gap` (2) between rows; padding `alert-padding-x` (16) and `alert-padding-y` (12); corners `alert-radius`; edge `border-width` × `alert-border`; fill `alert`; text `alert-description-font-size` (14) on its line height (20), colored by the variant, inherited by the app's text inside |
-| `icon` | `[&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current` | `icon-size-md` (16) square, centered in a box as wide as it and as tall as the title's line (20), in the first row; the alert's text color |
+| `Alert` | `grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm`, `has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3` | A row of the icon and a grid, `items-start`, as wide as its parent (`w-full`, a class: the app's `class` goes over it); columns and rows as "Implementation" says, `alert-gap` (12) after the icon and between the columns, `alert-title-gap` (2) between rows; padding `alert-padding-x` (16) and `alert-padding-y` (12); corners `alert-radius`; edge `border-width` × `alert-border`; fill `alert`; text `alert-description-font-size` (14) on its line height (20), colored by the variant, inherited by the app's text inside |
+| `icon` | `[&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current` | `icon-size-md` (16) square, centered in a box as wide as it and as tall as the title's line (20), at the start, level with the first row; the alert's text color |
 | `AlertTitle` | `col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight` | The text column, first row; `alert-title-font-size` (14) on its line height (20), `font-weight-medium`; one line, cut with an ellipsis |
 | `AlertDescription` | `col-start-2 grid justify-items-start gap-1 text-sm text-muted-foreground` | The text column, after the title; a column of its children, `alert-description-gap` (4) apart, each as wide as its content; `alert-description-font-size` (14) on its line height (20), `alert-description-foreground` (by variant) |
 | `AlertAction` | (`absolute top-2.5 right-3` in shadcn/ui, Decisions 3) | The last column, from the first row across the title's and description's rows, at their top |
@@ -125,8 +134,8 @@ No hover / active / focus / disabled: the alert is not interactive. The controls
 
 ## Pointer and touch
 
-Same look. On touch screens a `Button` in `AlertAction` grows to `control-height-touch-*` by itself (the row grows
-with it); the alert does nothing extra.
+Same look. On touch screens a `Button` in `AlertAction` grows to `control-height-touch-*` by itself (the last text
+row grows with it, under the text: "Rows"); the alert does nothing extra.
 
 ## Accessibility
 
@@ -159,8 +168,8 @@ Values are those of `nsh/base`'s default theme.
 | `alert-gap` | length | `spacing × 3` | 12 |
 | `alert-title-gap` | length | `spacing × 0.5` | 2 |
 | `alert-description-gap` | length | `spacing` | 4 |
-| `alert-title-font-size` | length | `14` | 14 |
-| `alert-description-font-size` | length | `14` | 14 |
+| `alert-title-font-size` | length | `text-sm` | 14 |
+| `alert-description-font-size` | length | `text-sm` | 14 |
 <!-- /tokens -->
 
 - `alert` and `alert-foreground` are the alert's fill and text, `card` and `card-foreground` by default: an alert is a
@@ -194,8 +203,14 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } 
   <AlertTitle>This project is read-only</AlertTitle>
 </Alert>
 
-// A warning look for one alert: scoped tokens, not a variant.
-<ThemeScope tokens={{ "alert-foreground": "#b45309", "alert-border": "#fcd34d" }}>
+// A warning look for one alert: scoped tokens, not a variant. A value applies in both appearances unless it is
+// given per appearance: amber-700 is 5:1 on white but too dark on the dark `card`, so dark takes amber-400.
+<ThemeScope
+  tokens={{
+    "alert-foreground": { light: "#b45309", dark: "#fbbf24" },
+    "alert-border": { light: "#fcd34d", dark: "#92400e" },
+  }}
+>
   <Alert icon="triangle-alert">
     <AlertTitle>Your trial ends in 3 days</AlertTitle>
   </Alert>

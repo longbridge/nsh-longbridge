@@ -6,7 +6,6 @@ use nsh_core::{LiveRegion, element::Style, prelude::*};
 
 use crate::{
     foundation::{
-        class::Classes,
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         size::Size,
         typography::{label_or_as_is, line_height, medium},
@@ -16,6 +15,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER, BORDER_WIDTH, CARD, CARD_FOREGROUND, DESTRUCTIVE, MUTED_FOREGROUND, RADIUS_LG,
+            TEXT_SM,
         },
         theme,
     },
@@ -48,10 +48,10 @@ tokens! {
     /// The gap between the description's paragraphs (`gap-1`).
     ALERT_DESCRIPTION_GAP: Length = "alert-description-gap" => |t| t.length(SPACING),
     /// The title's text size: Tailwind's `text-sm`.
-    ALERT_TITLE_FONT_SIZE: Length = "alert-title-font-size" => |t| t.px(14.0),
+    ALERT_TITLE_FONT_SIZE: Length = "alert-title-font-size" => |t| t.length(TEXT_SM),
     /// The description's text size, and the alert's for the app's own
     /// text in it: Tailwind's `text-sm`.
-    ALERT_DESCRIPTION_FONT_SIZE: Length = "alert-description-font-size" => |t| t.px(14.0),
+    ALERT_DESCRIPTION_FONT_SIZE: Length = "alert-description-font-size" => |t| t.length(TEXT_SM),
 }
 
 /// An alert's colors.
@@ -72,16 +72,23 @@ nsh_core::static_reactive!(AlertVariant: AlertVariant);
 #[derive(Debug, Clone, Copy)]
 struct AlertContext {
     variant: Memo<AlertVariant>,
-    icon: Memo<bool>,
     titles: Signal<u32>,
     descriptions: Signal<u32>,
     actions: Signal<u32>,
 }
 
 impl AlertContext {
-    /// The column of the title and the descriptions.
-    fn text_column(self) -> i16 {
-        if self.icon.get() { 2 } else { 1 }
+    /// The rows of the title and the descriptions (one at least, for an
+    /// action alone).
+    fn text_rows(self) -> u32 {
+        (self.titles.get().min(1) + self.descriptions.get()).max(1)
+    }
+}
+
+/// Logs, in development builds, that `part` is not inside an `Alert`.
+fn outside(part: &str) {
+    if cfg!(debug_assertions) {
+        log::warn!("{part}: not inside an Alert, so not placed in its grid");
     }
 }
 
@@ -125,7 +132,6 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     let cx = AlertContext {
         variant: computed(move || props.variant.get()),
-        icon: computed(move || props.icon.get().is_some()),
         titles: signal(0),
         descriptions: signal(0),
         actions: signal(0),
@@ -134,12 +140,13 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let font_size = move || t.length(ALERT_DESCRIPTION_FONT_SIZE);
     let role = move || props.role.get().unwrap_or(AccessibilityRole::Alert);
     let icon_side = move || t.length(icon_size_token(Size::Md));
-    // The icon centered on the title's line, in the first column.
+    // The icon centered on the title's line, at the start, beside the grid
+    // rather than in it: so a child that is not a part, which the grid
+    // places where it finds room, lands in the text's column.
     let icon = move || {
         props.icon.get().map(|name| {
             view()
-                .col_start(1i16)
-                .row_start(1i16)
+                .flex_shrink_0()
                 .h(move || line_height(t.length(ALERT_TITLE_FONT_SIZE)))
                 .items_center()
                 .justify_center()
@@ -150,22 +157,37 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 )
         })
     };
-    view()
+    // The text's column, and the action's while there is one. The text's
+    // rows are `auto` but the last, `1fr`: an action taller than the text
+    // grows that row alone, under the text, rather than every row it spans
+    // (which would open gaps between the title and the descriptions).
+    let grid = view()
+        .flex_1()
+        .min_w(px(0.0))
         .grid()
         .grid_template_columns(move || {
-            SharedString::from(match (cx.icon.get(), cx.actions.get() > 0) {
-                (true, true) => "auto minmax(0, 1fr) auto",
-                (true, false) => "auto minmax(0, 1fr)",
-                (false, true) => "minmax(0, 1fr) auto",
-                (false, false) => "minmax(0, 1fr)",
+            SharedString::from(if cx.actions.get() > 0 {
+                "minmax(0, 1fr) auto"
+            } else {
+                "minmax(0, 1fr)"
             })
         })
+        .grid_template_rows(move || {
+            let mut rows = "auto ".repeat(cx.text_rows() as usize - 1);
+            rows.push_str("1fr");
+            SharedString::from(rows)
+        })
+        .items_start()
+        .gap_x(move || t.length(ALERT_GAP))
+        .gap_y(move || t.length(ALERT_TITLE_GAP))
+        .child(props.children);
+    view()
+        .flex_row()
         .items_start()
         // `w-full`: as wide as its parent, also in a row. A class, so the
         // app's class goes over it.
-        .app_class(Some(Classes::new().push("w-full").build()))
-        .gap_x(move || t.length(ALERT_GAP))
-        .gap_y(move || t.length(ALERT_TITLE_GAP))
+        .app_class(Some(SharedString::from("w-full")))
+        .gap(move || t.length(ALERT_GAP))
         .px(move || t.length(ALERT_PADDING_X))
         .py(move || t.length(ALERT_PADDING_Y))
         .rounded(move || t.length(ALERT_RADIUS))
@@ -184,7 +206,7 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             _ => LiveRegion::None,
         })
         .child(dynamic(icon))
-        .child(props.children)
+        .child(grid)
 }
 
 fn foreground(t: Theme, variant: AlertVariant) -> AdaptiveColor {
@@ -214,8 +236,16 @@ pub struct AlertTitleProps {
 pub fn AlertTitle(props: AlertTitleProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     let cx = use_context::<AlertContext>();
-    if let Some(cx) = cx {
-        register(cx.titles);
+    match cx {
+        Some(cx) => {
+            register(cx.titles);
+            // The grid has one title row: a second title would be drawn
+            // over the first.
+            if cfg!(debug_assertions) && cx.titles.get_untracked() > 1 {
+                log::warn!("AlertTitle: an Alert has one title; this one overlaps the first");
+            }
+        }
+        None => outside("AlertTitle"),
     }
     let font_size = move || t.length(ALERT_TITLE_FONT_SIZE);
     let title = text("")
@@ -225,8 +255,10 @@ pub fn AlertTitle(props: AlertTitleProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .font_weight(medium(t))
         .child(props.children);
     match cx {
-        Some(cx) => title.col_start(move || cx.text_column()).row_start(1i16),
-        None => title,
+        Some(_) => title.col_start(1i16).row_start(1i16),
+        // Outside an alert no text color is passed down, so it takes the
+        // alert's own (NSH's default is black in either appearance).
+        None => title.text_color(move || t.color(ALERT_FOREGROUND)),
     }
 }
 
@@ -244,8 +276,9 @@ pub struct AlertDescriptionProps {
 pub fn AlertDescription(props: AlertDescriptionProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     let cx = use_context::<AlertContext>();
-    if let Some(cx) = cx {
-        register(cx.descriptions);
+    match cx {
+        Some(cx) => register(cx.descriptions),
+        None => outside("AlertDescription"),
     }
     let variant = move || cx.map(|cx| cx.variant.get()).unwrap_or_default();
     let font_size = move || t.length(ALERT_DESCRIPTION_FONT_SIZE);
@@ -260,7 +293,7 @@ pub fn AlertDescription(props: AlertDescriptionProps, _cx: Scope<NoEvent>) -> im
             label_or_as_is(child, || text(""))
         });
     match cx {
-        Some(cx) => description.col_start(move || cx.text_column()),
+        Some(_) => description.col_start(1i16),
         None => description,
     }
 }
@@ -279,11 +312,7 @@ pub fn AlertAction(props: AlertActionProps, _cx: Scope<NoEvent>) -> impl IntoEle
     let cx = use_context::<AlertContext>();
     match cx {
         Some(cx) => register(cx.actions),
-        None => {
-            if cfg!(debug_assertions) {
-                log::warn!("AlertAction: not inside an Alert, so not placed at its end");
-            }
-        }
+        None => outside("AlertAction"),
     }
     let action = view().self_start().child(props.children);
     match cx {
@@ -291,10 +320,9 @@ pub fn AlertAction(props: AlertActionProps, _cx: Scope<NoEvent>) -> impl IntoEle
         // then replaces. Both in one binding, so a change of the span
         // sets the start again after it.
         Some(cx) => action.style_with(move |s| {
-            let rows = cx.titles.get().min(1) + cx.descriptions.get();
-            s.row_span(rows.clamp(1, u32::from(u16::MAX)) as u16)
+            s.row_span(cx.text_rows().min(u32::from(u16::MAX)) as u16)
                 .row_start(1)
-                .col_start(if cx.icon.get() { 3 } else { 2 })
+                .col_start(2)
         }),
         None => action,
     }
