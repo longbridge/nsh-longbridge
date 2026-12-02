@@ -1798,6 +1798,7 @@ impl PresetKeys {
 /// A preset of the confirmed picker: a button that fills the pending
 /// value; on desktops its dates under its label (the field's format,
 /// muted), lit while its value is the pending one.
+#[allow(clippy::too_many_arguments)]
 fn confirm_preset(
     props: PresetLooks,
     t: Theme,
