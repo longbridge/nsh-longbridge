@@ -151,7 +151,7 @@ unchecked and logs a warning in development builds.
 
 | Component | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|---|
-| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger` |
+| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger`. It follows the app while the menu is open: a TSX trigger that changes shows the new one, and one given or taken away makes the submenu again, in its place among the rows |
 | Sub | `children` | `.child(..)` | items | — | Its items, made as it opens |
 | Sub | `open` | `open` | `boolean` | Uncontrolled | Controlled, as `nsh/base`'s `Submenu` |
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |

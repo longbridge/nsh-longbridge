@@ -12,6 +12,15 @@ in all three.
 A checkbox: accepting terms in a form, an item of a multiple selection, a "select all" row (indeterminate). The value
 takes effect when the form is submitted or confirmed.
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A checkbox given no `checked` stays unchecked,
+and a press only reports what it asks for (Decisions):
+
+```tsx
+const agreed = signal(false);
+
+<Checkbox checked={agreed()} onChange={({ checked }) => agreed.set(checked)}>Accept terms</Checkbox>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -152,10 +161,11 @@ The border's precedence with a pointer (the order of the classes in Tailwind 4):
 > focus-visible > rest. On touch there is no ring, so the focus border wins over the checked one and yields only to
 invalid.
 
-Transitions: only the ring transitions (`transition-shadow`, over `duration`); fill, border and mark change
-with the value at once (the indicator is `transition-none`). The press's sink changes at once too: NSH takes one
-set of transitioned properties per view (the last `transition-*` wins), and shadow and transform together come only
-with colors (`transition`).
+Transitions: the ring (`transition-shadow`) and the press's sink (`transition-transform`) ease over `duration`;
+fill, border and mark change with the value at once. NSH takes one set of transitioned properties per view (the
+last `transition-*` wins), and shadow and transform together come only with colors (`transition`), so the sink is
+on a layer of its own around the box: `indicatorClass` and `indicatorStyle` still style the box, and a
+`transition-*` in them changes the box's set, not the sink's.
 
 Cursor: always the default arrow, disabled too.
 
@@ -318,3 +328,15 @@ view()
    gaps 6). The keys are `nsh/base`'s; nothing is worked around here. A checkbox and a radio leaving Return to what
    is around them, in `nsh/base`, would close it. That Space acts as it goes down is every pressable's
    ([Button](button.md)'s G9).
+
+## Decisions
+
+- **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Checkbox` keeps no value of its own, so
+  neither does this one. The type would not allow it either: `checked` is a `boolean`, `false` when left out, so a
+  checkbox cannot tell "not given" from `false`; an uncontrolled mode would need `checked` to become `boolean | null`
+  (a breaking change, V1) or a `defaultChecked` that silently turns `checked` off. Usage shows the controlled pair
+  first.
+- **The checked border wins over the invalid one** (States), the opposite of a radio's
+  ([RadioGroup](radio-group.md)'s Decisions): a checked box is filled, its edge the fill's color, and a red edge
+  around a filled box would read as another control. An invalid checkbox is nearly always an unchecked one (terms
+  not accepted), which shows the invalid edge.

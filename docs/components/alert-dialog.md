@@ -159,7 +159,7 @@ No `variant`; the action's look is the `Button`'s `variant`. `size` on `AlertDia
 
 ### Look
 
-Panel, overlay and motion: `Dialog`'s (dialog.md "Look" and "Motion"), except:
+Panel, overlay and motion: `Dialog`'s (dialog.md "Look", "Long content" and "Motion"), except:
 
 | Part | Classes | Layout |
 |---|---|---|

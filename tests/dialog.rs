@@ -5,7 +5,8 @@
 //! panel's width and its layout on narrow and wide windows; a controlled
 //! dialog waits for its app; `dialog-animate: 0`; pressed open (from Rust
 //! and TSX), the panel grows out of the point pressed; on its way out its
-//! buttons take no keys and Escape is not another cancel.
+//! buttons take no keys and Escape is not another cancel; a long panel
+//! stays in the window's room and its body scrolls.
 
 mod common;
 
@@ -16,6 +17,7 @@ use std::{
 };
 
 use common::{bounds, light, start};
+use nsh_core::element::scroll;
 use nsh_core::{
     MountItem, NodeId, TransformKind, ViewStyle,
     animation::{AnimationOp, AnimationProp, Output},
@@ -644,6 +646,140 @@ fn full_screen_the_panel_fills_the_window() {
     );
     assert!(g.transform(id, TransformKind::TranslateX).is_empty());
     assert_eq!(g.transform(id, TransformKind::Scale), [vec![1.0, 1.0]]);
+}
+
+/// A dialog at `placement` whose body (20 buttons, 36 apart: 720 high) is
+/// longer than the window, in a `Scroll` with `flex-auto`.
+fn long_dialog(placement: DialogPlacement) -> impl IntoElement {
+    dialog().default_open(true).child(
+        dialog_content()
+            .placement(placement)
+            .child(
+                dialog_header()
+                    .test_id("header")
+                    .child(dialog_title().child("Shipping address"))
+                    .child(dialog_description().child("Make changes to your profile here.")),
+            )
+            .child(
+                scroll()
+                    .test_id("body")
+                    .flex_auto()
+                    .child(view().flex_col().children((0..20).map(|i| {
+                        view()
+                            .h(px(36.0))
+                            .child(button().child(format!("Field {i}")))
+                            .into_element()
+                    }))),
+            )
+            .child(
+                dialog_footer()
+                    .test_id("footer")
+                    .child(dialog_close().child("Cancel")),
+            ),
+    )
+}
+
+#[component]
+fn Long() -> impl IntoElement {
+    long_dialog(DialogPlacement::Center)
+}
+
+#[component]
+fn LongAtTop() -> impl IntoElement {
+    long_dialog(DialogPlacement::Top)
+}
+
+fn bottom_of(b: nsh_core::geometry::Bounds<Points>) -> f32 {
+    b.origin.y.0 + b.size.height.0
+}
+
+/// The header, the "×" and the footer inside the panel, which runs from
+/// `top` to `bottom`; the body between them, shorter than its content.
+fn assert_fits(app: &Headless, top: f32, bottom: f32) {
+    let panel = panel(app);
+    assert_eq!(
+        (panel.origin.y.0, bottom_of(panel)),
+        (top, bottom),
+        "{panel:?}"
+    );
+    let header = bounds(app, "id:header");
+    let close = bounds(app, "role:button[Close]");
+    let body = bounds(app, "id:body");
+    let footer = bounds(app, "id:footer");
+    assert!(close.origin.y.0 >= top, "{close:?}");
+    assert!(
+        body.size.height.0 > 0.0 && body.size.height.0 < 720.0,
+        "{body:?}"
+    );
+    assert!(bottom_of(header) <= body.origin.y.0);
+    assert!(bottom_of(body) <= footer.origin.y.0);
+    // The panel's padding (24) and edge (1) under the footer.
+    assert_eq!(bottom_of(footer), bottom - 25.0, "{footer:?}");
+}
+
+/// A panel taller than the window keeps `dialog-margin` (16) from its top
+/// and bottom: the header and the footer stay on the screen, the body
+/// scrolls between them, and Tab brings a field it cuts into view.
+#[test]
+fn a_long_panel_stays_in_the_window_and_its_body_scrolls() {
+    let mut app = start::<Long>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 16.0, 584.0);
+    let clipped = |app: &Headless, field: &str| {
+        app.screen()
+            .layout(&format!("role:button[{field}]"))
+            .unwrap()
+            .unwrap()
+            .clipped
+    };
+    assert!(clipped(&app, "Field 19"), "past the body's end at first");
+    // The first field has the focus as it opens (NSH's); Tab walks on.
+    for _ in 0..19 {
+        app.press_key("Tab").unwrap();
+    }
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(!clipped(&app, "Field 19"), "Tab brought it into view");
+    assert_fits(&app, 16.0, 584.0);
+}
+
+/// At the top the panel starts `dialog-top-offset` (96) down and ends
+/// `dialog-margin` (16) above the window's bottom.
+#[test]
+fn a_long_panel_at_the_top_ends_above_the_windows_bottom() {
+    let mut app = start::<LongAtTop>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 96.0, 584.0);
+}
+
+/// `C` on an iPhone: 390 × 844, its status bar 47 and home indicator 34.
+fn phone<C: Component<Props = ()>>() -> Headless {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(390.0), px(844.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = nsh_core::platform::Os::Ios;
+    config.environment.safe_area.top = px(47.0);
+    config.environment.safe_area.bottom = px(34.0);
+    let mut app = Headless::start(config).unwrap();
+    app.first_render().unwrap();
+    app
+}
+
+/// On a phone the panel keeps `dialog-margin` beyond the status bar at
+/// its top and beyond the home indicator at its bottom, centered as it is
+/// (in the window's middle: twice the shorter half, 359 above it); with a
+/// software keyboard up, beyond the keyboard, centered above it.
+#[test]
+fn a_long_panel_keeps_clear_of_the_safe_area_and_the_keyboard() {
+    let mut app = phone::<Long>();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 63.0, 781.0);
+    app.set_environment("keyboard", |e| e.keyboard_height = px(336.0))
+        .unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    // Centered in the 508 above it (at 254): 191 each way.
+    assert_fits(&app, 63.0, 445.0);
 }
 
 /// A dialog with no control focused as it opens, logging the focus its
