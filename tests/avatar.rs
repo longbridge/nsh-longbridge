@@ -6,10 +6,10 @@
 
 mod common;
 
-use common::{bounds, light, start};
-use nsh_core::prelude::*;
+use common::{bounds, css, dark, light, start, start_dark};
+use nsh_core::{platform::ColorScheme, prelude::*};
 use nsh_longbridge::{
-    ScopeTokens, Size, avatar, avatar_badge, avatar_group, avatar_group_count,
+    ScopeTokens, Size, ThemeAppearance, avatar, avatar_badge, avatar_group, avatar_group_count,
     components::avatar::AVATAR_FALLBACK, theme_scope,
 };
 use nsh_testing::Headless;
@@ -207,6 +207,66 @@ fn a_scope_and_the_apps_class_reach_the_fallback() {
     assert_eq!(parent_fill(&app, "text:OS"), light(AVATAR_FALLBACK));
     assert_eq!(parent_fill(&app, "text:IS"), common::css("#2563eb"));
     assert_eq!(parent_fill(&app, "text:CW"), common::css("#16a34a"));
+}
+
+/// A fallback whose `fallbackClass` sets its fill and its text, beside one
+/// in the library's colors, and the same in a scope forced to dark.
+#[component]
+fn ClassColors() -> impl IntoElement {
+    let colored = |name: &'static str| {
+        avatar()
+            .name(name)
+            .fallback_class(Some("bg-[#16a34a] text-[#2563eb]".into()))
+    };
+    view()
+        .child(colored("Class Colors"))
+        .child(avatar().name("Own Colors"))
+        .child(
+            theme_scope()
+                .appearance(ThemeAppearance::Dark)
+                .child(colored("Forced Colors")),
+        )
+}
+
+/// The app's `fallbackClass` goes over the fallback's fill and text in the
+/// dark appearance too (a forced one included), and as the appearance
+/// changes; the library's own colors follow it.
+#[test]
+fn the_apps_class_goes_over_the_fallbacks_colors_in_both_appearances() {
+    let check = |app: &Headless, appearance: &str| {
+        let text = |words: &str| {
+            let color = app
+                .screen()
+                .span_style(&format!("text:{words}"))
+                .unwrap()
+                .color;
+            Some(color.0)
+        };
+        for words in ["CC", "FC"] {
+            assert_eq!(
+                parent_fill(app, &format!("text:{words}")),
+                css("#16a34a"),
+                "{words}, {appearance}"
+            );
+            assert_eq!(text(words), css("#2563eb"), "{words}, {appearance}");
+        }
+        let own = if appearance.starts_with("dark") {
+            Some(dark(AVATAR_FALLBACK).0)
+        } else {
+            light(AVATAR_FALLBACK)
+        };
+        assert_eq!(parent_fill(app, "text:OC"), own, "{appearance}");
+    };
+    let mut app = start::<ClassColors>(true);
+    check(&app, "light");
+    app.set_environment("dark", |e| e.color_scheme = ColorScheme::Dark)
+        .unwrap();
+    check(&app, "dark, switched");
+    app.set_environment("light", |e| e.color_scheme = ColorScheme::Light)
+        .unwrap();
+    check(&app, "light, switched back");
+    let (app, _) = start_dark::<ClassColors>();
+    check(&app, "dark, from the start");
 }
 
 /// Two wide letters at each size, and a group of each size with a count.

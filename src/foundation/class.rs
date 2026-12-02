@@ -6,7 +6,7 @@
 //! classes instead, built here from the tokens and placed before the app's;
 //! so does a part of an `nsh/base` component whose Rust style is built once
 //! (conventions, "Drawing"). Built in a binding, the classes follow the
-//! tokens, a `ThemeScope` and a forced appearance.
+//! tokens, a `ThemeScope`, the appearance and a forced one.
 
 use nsh_core::{geometry::Points, prelude::*};
 
@@ -37,20 +37,23 @@ impl Classes {
     }
 
     /// `utility` in `color` under `variant` (`""` for none, `"hover"`, a
-    /// chain as `"group-selected/x:group-hover/x"`):
-    /// `hover:bg-[#light] dark:hover:bg-[#dark]`. The dark rule is written
-    /// even where it equals the light one: NSH orders the `dark:` rules
-    /// among themselves as the light ones, so a state's rule left out in
-    /// the dark would let a lower-ranked state's `dark:` rule win there.
+    /// chain as `"group-selected/x:group-hover/x"`): `hover:bg-[#hex]`,
+    /// in the value of the appearance shown (read here, so a binding
+    /// building the list runs again when it changes; a forced appearance
+    /// comes in the color's two values). One class, not a light one and a
+    /// `dark:` one: NSH ranks a `dark:` rule after every rule without it,
+    /// so the app's plain `bg-…` after the list would lose to it in the
+    /// dark appearance. With no `dark:` rules, the states keep their ranks
+    /// in both appearances (a `dark:` rule of a lower state could win over
+    /// a higher state's rule written without one).
     pub fn color(self, variant: &str, utility: &str, color: AdaptiveColor) -> Self {
-        let (light, dark) = (color.light.to_hex(), color.dark.to_hex());
+        let shown = if dark() { color.dark } else { color.light };
         let prefix = if variant.is_empty() {
             String::new()
         } else {
             format!("{variant}:")
         };
-        self.push(&format!("{prefix}{utility}-[{light}]"))
-            .push(&format!("dark:{prefix}{utility}-[{dark}]"))
+        self.push(&format!("{prefix}{utility}-[{}]", shown.to_hex()))
     }
 
     /// `utility` of `length` points under `variant`: `h-[32px]`.
