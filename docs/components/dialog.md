@@ -357,8 +357,8 @@ The buttons in the footer take `control-height-touch-*` on touch screens by them
 - A dialog without a title and without `accessibilityLabel` logs a warning in development builds: screen readers would
   have nothing to announce.
 - The "×" button is a `button` named "Close" (`labels`: a new `Label::Close`, `"close"`).
-- The focus is trapped and returned by NSH (see "Built on"); it is not moved in as the dialog opens (see NSH gaps
-  2): the first Tab reaches the first stop inside.
+- The focus is trapped and returned by NSH (see "Built on"). On the desktops and the web NSH also moves it in as the
+  dialog opens, to the first enabled control inside in tree order (see NSH gaps 2).
 - The overlay is hidden from screen readers (`accessible(false)`): it is decoration, not content.
 
 ## Tokens
@@ -497,12 +497,13 @@ dialog()
    open keeps the name it had as it opened (NSH has no change notice for a view's text; a dialog whose title changes
    sets `accessibilityLabel`). The description uses
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
-2. **No "focus the first stop inside" (accepted).** Web dialogs move the focus to the first focusable element inside
-   the content as they open; this library's `Dialog` does not: NSH's modal leaves the focus on its container, and
-   NSH has no call to focus a subtree's first stop. So with a keyboard the first Tab enters the dialog, and a screen
-   reader starts at the dialog itself. The app focuses a ref in `onOpen`, or gives an `Input` `autoFocus`;
-   `AlertDialog` focuses its `AlertDialogCancel` through context (alert-dialog.md). A core call
-   (`ElementRef::focus_first()`) would let `Dialog` do the same; revisit then (Decisions 3).
+2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
+   inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
+   (nsh's main at `bfaa90d03`, which this repository builds against; the next 0.8.x release) it counts the overlay
+   this library draws the panel in, so `Dialog` needs no code of its own: its first enabled control takes the focus.
+   With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab enters the dialog. The app still
+   picks another control with a ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its
+   `AlertDialogCancel` through context (alert-dialog.md).
 3. **`nsh/base`'s popup machinery is private.** `OpenState`, `lifecycle`, `PopupPresence`, `keyboard_lift` and
    `focus_back` (hidden) live in `nsh-base`'s private `popup` module. The library re-implements a small open state
    (controlled or not, `request` with the reason), the presence (mounted while open or exiting) and its lifecycle
@@ -529,7 +530,7 @@ Settled in review.
    between them per device is the app's (a "responsive dialog").
 2. **A `trigger` slot instead of `DialogTrigger`**, and **`DialogClose` as a `Button`**: NSH has no `asChild`
    (see "Why the trigger is a slot").
-3. **No initial focus move** in `Dialog` until NSH can focus a subtree's first stop (gap 2); to revisit then.
+3. **No initial focus move of its own** in `Dialog`: NSH focuses the first control (gap 2).
 4. **The panel's base text is 14 (`text-sm`)**: its parts are `text-sm`; NSH's inherited text would be the trigger's
    surroundings, so the panel sets one size. The app's content may set its own.
 5. **`radius-xs` for the close button** (2): a new semantic token `radius-xs` = `max(radius − 8, 0)` (tokens.md), for
