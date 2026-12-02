@@ -35,7 +35,7 @@ trigger and every part on its behavior, which is not rewritten:
 |---|---|
 | Presentation | `Select`'s popup (`popup::dropdown`): desktops, a popup at the trigger, at least the trigger's width, growing with the calendar; touch screens, a sheet at the bottom over a backdrop |
 | Opening and closing | A press on the trigger or Return opens and closes it; a press outside, the backdrop, Escape and back close it (`onCancel`) |
-| Picking | A complete date (a day, a range's end) is the value and closes it. With `timePrecision` (a single date): on desktops the popup stays open for the time, every change is reported, a press on the selected day again closes it; on touch screens a tap on a day picks it at its time and closes the sheet |
+| Picking | A complete date (a day, a range's end) is the value and closes it. With `timePrecision` (a single date): on desktops the popup stays open for the time, every change is reported, a press on the selected day again closes it (and the library's Done, in `nsh/base`'s `footer`); on touch screens a tap on a day picks it at its time and closes the sheet |
 | Presets | `presets` (`{ label, value }`): buttons beside the calendar; a press sets the value and closes it; not Tab stops |
 | Clearing | Delete and Backspace on the closed trigger clear the value (`onChange(null)`) |
 | Value | `value` (controlled) / `defaultValue`, `onChange({ value })`: ISO dates, `[start, end]`, with `timePrecision` dates and times; `defaultTime` for a date picked before any time |
@@ -111,7 +111,7 @@ allows, and keeps every behavior it can from them:
 | Touch screens | A sheet at the bottom over the `overlay` backdrop | `nsh/base`'s `Sheet` at the bottom, the same look (`menu-sheet-radius`, a top edge, the safe area) and backdrop; the footer is the sheet's `footer` |
 | Motion | Fade and zoom from the middle (no `onPosition`), `popover-animate` | The same classes (no slide) on desktops; the sheet's own motion |
 | Opening | A press on the field or Return on it | The same: a press (`Popover`'s trigger, or the field on touch screens), Return bound on the focused field as `nsh/base` binds it |
-| Closing | A complete pick, a preset, Escape, back, a press outside, the backdrop, the field again | Apply; Cancel, Escape, back, a press outside, the backdrop, the field again (all dropping the pending value). A pick or a preset does not close it |
+| Closing | A complete pick, a preset, Escape, back, a press outside, the backdrop, the field again; with a time on desktops, Done (or the selected day again) | Apply; Cancel, Escape, back, a press outside, the backdrop, the field again (all dropping the pending value). A pick or a preset does not close it |
 | Clearing | Delete / Backspace on the closed field (`onChange(null)`) | The same, bound the same way |
 | Focus | Opened on a desktop: into the calendar's stop day; closing gives it back to the field, except after a press outside; opened by a pointer on macOS and iOS: back where it was | Opened on a desktop: the first typed field (no API moves it into `nsh/base`'s calendar, NSH gaps 13); the rest as `Popover`'s, which follows the same rules |
 | The field's accessibility | `combobox`, `expanded`, `hasPopup`, its value in `dateFormat`, `invalid` | The same, set by the library (the `combobox` role and value) and `Popover` (`expanded`, `hasPopup`) |
@@ -172,7 +172,7 @@ parsing, the presets' column (buttons with their dates) and the footer. It does 
 | `presetClass` / `presetStyle` | `preset_class` / `preset_style` | | | Each preset button |
 | `presetDescriptionClass` / `presetDescriptionStyle` | `preset_description_class` / `preset_description_style` | | | `confirm`, desktops: each preset's dates line (`hidden` hides it) |
 | `fieldsClass` / `fieldsStyle` | `fields_class` / `fields_style` | | | `confirm`, desktops: the row of typed fields above the calendar |
-| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | `confirm`: the footer with Cancel and Apply (and, in the sheet, the pending value) |
+| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | The footer: with `confirm`, Cancel and Apply (and, in the sheet, the pending value); without it, Done under a time on desktops |
 | `timeClass` / `timeStyle` | `time_class` / `time_style` | | | The time row: its label and the time field |
 | `timeFieldClass` / `timeFieldStyle` | `time_field_class` / `time_field_style` | | | The time field (the field look around the segments) |
 | `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment of the time (hours, minutes, seconds, AM / PM) |
@@ -225,7 +225,7 @@ TSX: `ref={due}` gives a `DatePickerRef`, into a variable or a signal (`const du
 | time, time field, segment | The time row, its field, each segment | `timeClass` / `timeStyle`, `timeFieldClass` / `timeFieldStyle`, `segmentClass` / `segmentStyle` |
 | preset description | `confirm`, desktops: the dates under a preset's label | `presetDescriptionClass` / `presetDescriptionStyle` |
 | fields | `confirm`, desktops: the typed fields' row, each a label over an [Input](input.md) | `fieldsClass` / `fieldsStyle` |
-| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them | `footerClass` / `footerStyle` |
+| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them; without `confirm`, with `timePrecision` on desktops: Done (a [Button](button.md)) | `footerClass` / `footerStyle` |
 
 ## Variants and sizes
 
@@ -262,6 +262,7 @@ and the open state:
 | Calendar | The calendar look at the picker's `size`, transparent, padding `calendar-padding` (12); each month as tall as six weeks, whatever its own count (Decisions 20) |
 | Presets (desktops) | A column before the calendar, a menu's list: padding `menu-padding` (4), the presets touching, at least `menu-min-width` (128) wide, an edge of `border-width` in `border` between it and the calendar; each preset a row `button-height-sm` tall with a menu row's corners (`menu-item-radius`, so the first one is concentric with the popup's corner) and padding (`menu-item-padding-x`, 8), text 13 start-aligned in `popover-foreground`, hover a menu row's highlight (`menu-item-focus`, `menu-item-focus-foreground`), so it matches Select's and DropdownMenu's rows in both appearances. Beside the calendar is `nsh/base`'s place (a desktop range picker's habit) |
 | Time row | Under the calendar: an edge of `border-width` in `border` above, padding `calendar-padding`, a row with "Time" at the start (`text-sm` / 20, `font-weight-medium`, as `Label`) and the time field at the end, gap 8 |
+| Done (a time, desktops) | Without `confirm`, with `timePrecision`: under the time row, `nsh/base`'s `footer`, the same edge and padding as `confirm`'s footer (an edge of `border-width` in `border` above, padding `calendar-padding`), Done (`default`, `sm`) at the end |
 | Time field | The field look (as Input) at the picker's `size`, as wide as its segments plus `input-padding-x-<size>`; its edge color is a generated class (`focus-within:` changes it, which an inline color would override), the focus edge and (with a pointer) ring on `focus-within:` while the native field inside has the focus |
 | Segments | Padding 2 at the sides, corners `radius-xs`, text `input-font-size-<size>` with tabular figures; the edited one (`focus:`) `date-picker-segment-focus` / `-foreground`; `:` between them in `input-placeholder-foreground` |
 
@@ -280,14 +281,14 @@ Typing goes into the field as it is: it is never cleared or rewritten while the 
 
 | Rule | |
 |---|---|
-| Shown | The pending start and end in the date part of the field's format (`dateFormat`, default `%b %-d, %Y`: `Oct 28, 2026`); empty while unset. A pick, a preset or Cancel rewrites them; the placeholder is today in that format, as an example |
+| Shown | The pending start and end in the date part of the field's format (`dateFormat`, default `%b %-d, %Y`: `Oct 28, 2026`); empty while unset. A pick, a preset or Cancel rewrites them; the placeholder is today in that format, as an example: today where the app runs (the local time zone, as the calendar's today; on the web still UTC, NSH gaps 17) |
 | Read | `chrono`'s parsing with that format (month names in any case, short or long, as `chrono` reads `%b` / `%B`; spaces trimmed), else an ISO date (`2026-10-28`), which every format accepts. A format's words are English (NSH gaps 1), so a numeric `dateFormat` is the way to typed dates in another language |
-| A date read | Becomes that end of the pending value at once (the calendar turns to the range's start, NSH gaps 14): the start before a later end; the start after the end drops the end (the range starts again there, as a pick there would); an end before the start is refused (invalid) |
+| A date read | Becomes that end of the pending value at once (the calendar turns to the range's start, NSH gaps 14): the start before a later end; an end before the start is refused (invalid). A start after the end waits while it is typed (the field does not agree with the pending start, so Apply dims; the end stays): a date read on the way (`Oct 2` toward `Oct 25`, or `Oct 25` on the way back to `Oct 5`) never drops the end. Leaving the field or Return takes it and drops the end (the range starts again there, as a pick there would) |
 | Refused | A date that does not read, an end before the start, a day `disabledMatcher` disables: the pending value keeps that end as it was; Apply is dimmed while a field shows invalid, and while a field's text does not read as its end of the pending value (half typed, or refused but not left yet), so Apply never commits a date other than the one shown |
 | Invalid shown | When the field loses the focus or Return is pressed in it with refused text: the field look's invalid edge (and ring while focused), `invalid` for screen readers. Typing again clears it once the text reads |
 | Empty | Unsets that end (Apply waits for it) |
 | Leaving the field | A date read is rewritten in the format (`2026-10-28` → `Oct 28, 2026`); refused text stays as typed, invalid |
-| Return | Reads the field as leaving it does, then applies when the pending value is complete and no field is invalid |
+| Return | Reads the field as leaving it does, then applies when the pending value is complete and no field is invalid. In a range's Start that reads while there is no end (none yet, or the one it dropped), the focus moves on to End instead: the next thing to type |
 
 ### Motion
 
@@ -307,6 +308,7 @@ The field takes the field look's states (Input's table): rest, focus-visible (`i
 | Open (`expanded:`) | Edge `input-border-focus`, no ring, even while focus-visible (Select's Decisions 2) |
 | A half range | The calendar shows its start and the preview (Calendar's states); closing drops it, the value unchanged |
 | Preset hover / press | A menu row's highlight, `menu-item-focus` (outline hover in the sheet); touch: the press as hover |
+| Preset focus-visible (`confirm`) | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
 | Segment edited | `date-picker-segment-focus` fill and its foreground |
 | Pending (`confirm`) | The calendar, the fields and the lit preset show the pending value; the field still shows the committed one |
 | Nothing to apply (`confirm`) | Apply disabled (`opacity-disabled`): no date, a range without its end, or a field shown invalid |
@@ -337,12 +339,16 @@ and Android's date pickers come up from the bottom or as a dialog, not anchored 
 range's ends joined by `nsh/base`'s ` - `, not the field's ` – `: NSH gaps 15); the calendar's (Calendar's Accessibility); the time field's native field with its segments. The library adds
 `invalid` to the field's accessibility state and hides the icon from screen readers. `accessibilityLabel` names the
 picker (Input's G1: no labelledby between elements); `timeAccessibilityLabel` the time field. Inside a `Field`, its
-description and error describe the trigger ([Field](field.md)).
+description and error describe the trigger ([Field](field.md)). With a time on desktops, Done is a button named "Done"
+(`labels`' `done`), the last Tab stop of the popup.
 
 With `confirm`: the typed fields are text fields named "Start date" and "End date" ("Date"), `invalid` while refused;
 each preset is a button named by its label, its dates its hint, `selected` while its value is the pending one; Cancel
 and Apply are buttons, Apply `disabled` while there is nothing to apply. Tab goes from the fields to the calendar's stop
-day and its arrows, then Cancel and Apply (the presets are not Tab stops, as `nsh/base`'s). In the sheet, the pending
+day and its arrows, then Cancel and Apply. The presets are one stop of Tab before the fields (the lit preset, else
+the first): Up and Down (Left and Right, mirrored right to left) move the focus to the one before or after, Home and
+End to the first or last, Return and Space press it; leaving and coming back returns to the lit preset (without
+`confirm` the presets are `nsh/base`'s, not Tab stops). In the sheet, the pending
 value line is read before the buttons. The field's combobox is the library's there, so its value is the range as the
 field shows it (`value-range`).
 
@@ -519,12 +525,12 @@ date_picker()
    with the field look and the segments' look of this spec comes later, not in P3.
 8. **The sheet's condition is `nsh/base`'s** (`!is_desktop()`, private); the library computes the same
    (`foundation::menu::list_as_sheet`), as Select (DropdownMenu's gap 2).
-9. **No parts of the app's or the library's in `nsh/base`'s popup.** Its content is fixed: the presets, the calendar,
-   the time row (a single date with a time). A footer (Cancel / Apply) or typed fields need a `header` and a `footer`
-   slot (or a `renderContent`) on `nsh/base`'s `DatePicker`, and a way to keep it open after a complete pick (a
-   `closeOnSelect: false`, its picks reported as the pending value). Workaround: `confirm` composes the popup from
-   `Popover`, `Sheet`, `Calendar` and `TimeField` (Built on). With those in `nsh/base`, `confirm` would go back to
-   `nsh/base`'s `DatePicker` without an API change.
+9. **Parts in `nsh/base`'s popup: now there.** `nsh/base`'s `DatePicker` has a `header` and a `footer` slot (around
+   the presets, the calendar and the time row, its keyboard stops before and after the calendar's), and an app that
+   controls `open` keeps it open after a complete pick and closes it from its footer. The library puts Done in the
+   `footer` (Decisions 25). `confirm` was built before them and still composes the popup from `Popover`, `Sheet`,
+   `Calendar` and `TimeField` (Built on); it could go back to `nsh/base`'s `DatePicker` (the typed fields in the
+   `header`, Cancel and Apply in the `footer`) without an API change.
 10. **A preset is a label only.** `nsh/base`'s preset button draws its `label` as one text, so the default path cannot
     show the dates under it in a muted line. Needs a `description` on `DateRangePreset` (drawn as a second part with
     `presetDescriptionClass` / `-Style`), or a `renderPreset` slot. Until then the dates show only with `confirm`, where
@@ -532,10 +538,11 @@ date_picker()
 11. **No date field of segments.** `nsh/base` has a `TimeField` but no `DateField` (React Aria's), so the typed
     fields are text [Input](input.md)s parsed by the library (Typed fields), not segments with Up / Down per part and
     a locale's order. A `DateField` (and its range pair) in `nsh/base` would replace them.
-12. **A half range is not reported.** `nsh/base`'s `Calendar` reports a complete value only (`onChange`); while a
-    range is half picked its start lives inside the grid. With `confirm`, the typed fields and Apply follow the
-    calendar once the range is complete: after a first press the fields still show the previous range and Apply would
-    apply it. Needs the half value reported (`onChange` with `[start, null]`, or an `onPendingChange`).
+12. **A half range: reported now, not taken yet.** `nsh/base`'s `Calendar` and `DatePicker` report a range's start
+    while its end is still to pick (`onChangeStart`, `[start, null]`). The library does not take it yet: with
+    `confirm`, the typed fields and Apply follow the calendar once the range is complete, so after a first press the
+    fields still show the previous range and Apply would apply it. Taking `onChangeStart` as the pending value would
+    close it, without an API change.
 13. **No focus method on `Calendar`.** `nsh/base`'s `DatePicker` moves the focus into its grid as it opens
     (`focus_days`, private); a `Calendar` has no ref method for it. With `confirm` the focus goes to the first typed
     field instead (a good start for typing; Tab reaches the days).
@@ -557,6 +564,11 @@ date_picker()
     path would mean wrapping the app's trigger, which changes its press and its combobox role. `nsh/base` gating
     them (with `cleanable`, or not binding them on an app's `trigger`) would close it; the library would then take
     the same gate on both paths.
+17. **No local today on the web.** The typed fields' example is today in the local time zone, which natively is
+    `chrono`'s `Local`. On the web the offset is a call to the host that `nsh/base`'s calendar makes itself
+    (`calendar::today`, private), and a component library cannot make it (the library builds without `unsafe`). So
+    on the web the example stays today in UTC, a day off near midnight away from UTC. Needs `nsh/base`'s today (or
+    the local offset) public: `nsh_base::calendar::today()`, or a local time in `nsh_core::time`.
 
 ## Decisions
 
@@ -625,3 +637,33 @@ Settled in the interaction review:
     is the app's, and the calendar cannot tell it is in one (its `in_popup()` context does not reach content the app
     writes, conventions.md's slot content), so six weeks there would need a prop; none is added until an app needs
     it.
+
+Settled in the interaction review (typed fields):
+
+21. **A start typed past the end waits for the field to be left.** Every keystroke that read used to become the
+    pending start, so typing `Oct 25` over `Oct 5` with an end of `Oct 20` dropped the end at `Oct 25`, and typing back
+    to `Oct 5` did not bring it back. Typing now only previews a start after the end (the field disagrees, Apply dims);
+    leaving the field or Return is the decision that starts the range again there. A start before the end still
+    becomes the pending start at once, as an end does.
+22. **Return in Start goes on to End while the range has no end**, rather than doing nothing (an Apply that waits):
+    the keyboard's path through the fields is Start, Return, End, Return. With an end, Return applies as before.
+23. **The fields' example is the local today.** It was today in UTC, a day off near midnight in most of the world,
+    while the calendar under it marks the local today. It is found as `nsh/base`'s calendar finds today (the engine's
+    clock in the local time zone), on every platform but the web (NSH gaps 17).
+
+Settled in the interaction review (the presets from the keyboard):
+
+24. **With `confirm`, the presets are one stop of Tab with arrow keys**, a list of choices' habit (a toolbar's, a radio
+    group's): reaching the fields, the calendar and the footer does not take a Tab per preset, and the presets are not
+    out of the keyboard's reach. The stop is the lit preset, so coming back lands on the pending value's preset. The
+    default path's presets are `nsh/base`'s and stay out of Tab's order.
+
+Settled in the interaction review (finishing a date and time):
+
+25. **Done closes a date and time picker on desktops** (without `confirm`). `nsh/base` keeps the popup open after a
+    pick for the time, and only the selected day pressed again closed it, which nothing shows; Escape and a press
+    outside close it as a dismissal (`onCancel`) although every change was already reported. Done, in `nsh/base`'s
+    `footer`, closes it as a choice (`onOpenChange` with `"select"`, no `onCancel`), under the time it finishes. It
+    is "Done", not "Apply": there is nothing pending, the value is already made. Not in the sheet, where a tap on a day
+    closes it (`nsh/base`). An app that wants the value made only when the user confirms it sets `confirm` (Cancel
+    and Apply, a pending value).

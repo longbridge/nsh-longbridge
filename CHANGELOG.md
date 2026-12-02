@@ -45,6 +45,8 @@ Migration:
 
 ### Added
 
+- `DatePicker`: label `done` ("Done"), the button under the time that closes a date and time picker on desktops
+  (without `confirm`); `footerClass` / `footerStyle` reach its footer too.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.

@@ -70,7 +70,7 @@
 | `presetClass` / `presetStyle` | `preset_class` / `preset_style` | | | Each preset button |
 | `presetDescriptionClass` / `presetDescriptionStyle` | `preset_description_class` / `preset_description_style` | | | `confirm`, desktops: each preset's dates line (`hidden` hides it) |
 | `fieldsClass` / `fieldsStyle` | `fields_class` / `fields_style` | | | `confirm`, desktops: the row of typed fields above the calendar |
-| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | `confirm`: the footer with Cancel and Apply (and, in the sheet, the pending value) |
+| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | The footer: with `confirm`, Cancel and Apply (and, in the sheet, the pending value); without it, Done under a time on desktops |
 | `timeClass` / `timeStyle` | `time_class` / `time_style` | | | The time row: its label and the time field |
 | `timeFieldClass` / `timeFieldStyle` | `time_field_class` / `time_field_style` | | | The time field (the field look around the segments) |
 | `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment of the time (hours, minutes, seconds, AM / PM) |
@@ -123,7 +123,7 @@ TSX: `ref={due}` gives a `DatePickerRef`, into a variable or a signal (`const du
 | time, time field, segment | The time row, its field, each segment | `timeClass` / `timeStyle`, `timeFieldClass` / `timeFieldStyle`, `segmentClass` / `segmentStyle` |
 | preset description | `confirm`, desktops: the dates under a preset's label | `presetDescriptionClass` / `presetDescriptionStyle` |
 | fields | `confirm`, desktops: the typed fields' row, each a label over an [Input](input.md) | `fieldsClass` / `fieldsStyle` |
-| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them | `footerClass` / `footerStyle` |
+| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them; without `confirm`, with `timePrecision` on desktops: Done (a [Button](button.md)) | `footerClass` / `footerStyle` |
 
 ## Examples
 
