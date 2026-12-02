@@ -336,6 +336,28 @@ fn a_triggers_tooltip_stays_out_of_its_open_popover() {
     assert!(!panel_after_escape, "the first Escape closes the popover");
 }
 
+/// Escape closes the popover and the focus is back on its trigger as the
+/// popover starts to go: the trigger's tooltip stays hidden for the exit
+/// (it would show over the popover going away) and shows once the popover
+/// is gone, the keyboard's focus being on the trigger. On Windows, whose
+/// keyboard focus shows a tooltip.
+#[test]
+fn a_triggers_tooltip_shows_again_once_its_popover_is_gone() {
+    let mut app = start_on::<TippedTrigger>(Os::Windows);
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Hint"), "the keyboard's focus shows it");
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Panel"));
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(20)).unwrap();
+    assert!(!app.shows("Hint"), "hidden while the popover goes");
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Panel"));
+    assert!(app.shows("Hint"), "shown again once it is gone");
+}
+
 /// A `Button` trigger keeps its hover fill while its popover is open.
 #[test]
 fn an_open_popovers_button_trigger_is_lit() {
