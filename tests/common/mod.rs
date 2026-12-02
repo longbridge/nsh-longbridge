@@ -326,6 +326,28 @@ pub fn parent_of(app: &Headless, selector: &str) -> NodeId {
         .parent
 }
 
+/// Whether the view `over` is drawn over the view `under`: the branch
+/// holding `over` comes after the one holding `under` where the two meet
+/// (a later child is drawn over the ones before it, and a popup opened in
+/// a dialog is a later layer of the dialog's modal).
+pub fn drawn_over(app: &Headless, over: &str, under: &str) -> bool {
+    let nodes = app.screen().layout_nodes();
+    let chain = |selector: &str| {
+        let mut id = app.screen().id(selector).unwrap();
+        let mut chain = vec![id];
+        while let Some(node) = nodes.iter().find(|n| n.id == id) {
+            id = node.parent;
+            chain.push(id);
+        }
+        chain.reverse();
+        chain
+    };
+    let (a, b) = (chain(over), chain(under));
+    let shared = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let place = |id: NodeId| nodes.iter().position(|n| n.id == id).unwrap();
+    place(a[shared]) > place(b[shared])
+}
+
 /// Tabs to the first control on the screen and then to the second, and
 /// checks the focus ring each draws while focused, on the node `frame`
 /// finds for it (the control, or the frame that draws its look): the
