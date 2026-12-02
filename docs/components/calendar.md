@@ -266,6 +266,10 @@ The band fills the cell behind the square; the square is the ghost button. Later
 - A range of one day (start = end) has no band: both `data-range-start` and `-end` are set, the band halves cancel.
 - In a right-to-left layout the band's halves and corners mirror (`nsh/base` lays the weeks from the right).
 - No transitions on the days: a move of the keyboard across the grid should not trail.
+- **Six weeks' height in a date picker.** A month shows four to six weeks; `DatePicker`'s calendar (its popup and
+  sheet) keeps each month as tall as six weeks (the weekdays' row and six rows of cells, the rows `calendar-row-gap`
+  apart, as the month part's least height), so the popup's far edge stays put as the months turn
+  ([DatePicker](date-picker.md)'s Decisions 20). A `Calendar` keeps its month's height.
 
 ### Several months
 
