@@ -100,6 +100,8 @@ Migration:
 - `Toaster`: `onDismiss` (`ToasterEvent::Dismiss`, payload `ToastDismiss { id, action }`: a button, the "×", a swipe
   or `dismissToast`) and `onAutoClose` (`ToasterEvent::AutoClose`, payload `ToastAutoClose { id }`: the time ran out),
   emitted when a toast's exit starts, before `toast()` resolves; Sonner's names.
+- `Dialog`: `autoFocus` (default `true`, the behavior until now), `nsh/base`'s: `false` opens it with no control
+  focused until Tab moves the focus in, for a confirmation that content the user does not control can open.
 
 ### Changed
 

@@ -375,6 +375,9 @@ pub(crate) struct RootProps {
     pub(crate) close_on_escape: Prop<bool>,
     /// `None`: an alert's overlay never closes it.
     pub(crate) close_on_backdrop_press: Option<Prop<bool>>,
+    /// Opening it gives the keyboard focus to its first control (NSH's,
+    /// on the desktops and the web).
+    pub(crate) auto_focus: Prop<bool>,
     pub(crate) accessibility_label: Prop<Option<SharedString>>,
     /// Toasts show above it while it is the topmost (`Dialog`'s `toasts`).
     pub(crate) toasts: Prop<bool>,
@@ -503,6 +506,7 @@ pub(crate) fn root(
     let escape_emit = emit;
     let label = p.accessibility_label;
     let close_on_escape = p.close_on_escape;
+    let auto_focus = p.auto_focus;
     let toasts = p.toasts;
     let children = p.children;
     view()
@@ -537,6 +541,7 @@ pub(crate) fn root(
                 .animation(ModalAnimation::None)
                 .close_on_escape(false)
                 .close_on_swipe(false)
+                .auto_focus(auto_focus)
                 .on_cancel(move || {
                     emit(RootEvent::Cancel);
                     if close_on_escape.get_untracked() {
@@ -579,6 +584,14 @@ pub struct DialogProps {
     /// `onCancel` hears it.
     #[prop(default = true)]
     pub close_on_backdrop_press: Prop<bool>,
+    /// Opening it gives the keyboard focus to its first control, on the
+    /// desktops and the web (default true). False opens it with no control
+    /// focused, until Tab moves the focus in: for a confirmation that
+    /// content the user does not control can open (a web page asking to
+    /// open a link), so a Return or Space the user was pressing confirms
+    /// nothing. Closing still gives the focus back.
+    #[prop(default = true)]
+    pub auto_focus: Prop<bool>,
     /// Its name for screen readers, when it has no `DialogTitle` or the
     /// title should not be its name; else the title's text.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -638,6 +651,7 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
             trigger: props.trigger,
             close_on_escape: props.close_on_escape,
             close_on_backdrop_press: Some(props.close_on_backdrop_press),
+            auto_focus: props.auto_focus,
             accessibility_label: props.accessibility_label,
             toasts: props.toasts,
             children: props.children,
