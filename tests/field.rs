@@ -21,10 +21,13 @@ use nsh_core::{
 };
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    FieldErrors, FieldLegendVariant, FieldOrientation, SelectItem, checkbox, combobox,
+    FieldErrors, FieldLegendVariant, FieldOrientation, InputGroupAlign, SelectItem, Size, button,
+    checkbox, combobox,
     components::field::{FIELD_CHOICE_CARD_CHECKED, FIELD_LABEL_FOREGROUND_INVALID},
-    field, field_content, field_description, field_error, field_group, field_label, field_legend,
-    field_separator, field_set, field_title, input, radio_group, radio_group_item, select, switch,
+    dialog, dialog_content, dialog_title, field, field_content, field_description, field_error,
+    field_group, field_label, field_legend, field_separator, field_set, field_title,
+    foundation::field::INPUT_HEIGHT_MD,
+    input, input_group, input_group_addon, popover, radio_group, radio_group_item, select, switch,
 };
 use nsh_testing::Headless;
 
@@ -866,5 +869,146 @@ fn a_field_error_is_heard_at_once_when_idle_or_only_with_its_control() {
     assert_eq!(
         live(&app, "polite"),
         (AccessibilityRole::Alert, LiveRegion::Assertive)
+    );
+}
+
+/// A dialog opened from a disabled set.
+#[component]
+fn DialogInSet() -> impl IntoElement {
+    view().p(px(20.0)).child(
+        field_set()
+            .disabled(true)
+            .accessibility_label("Locked set")
+            .child(
+                field()
+                    .child(field_label().child(text("Card")))
+                    .child(input().accessibility_label("Card box")),
+            )
+            .child(
+                dialog().trigger(button().child("Edit")).child(
+                    dialog_content()
+                        .child(dialog_title().child("Change the card"))
+                        .child(input().accessibility_label("Dialog box"))
+                        .child(checkbox().accessibility_label("Dialog check")),
+                ),
+            ),
+    )
+}
+
+#[test]
+fn a_dialog_opened_from_a_disabled_set_is_not_disabled() {
+    let mut app = start::<DialogInSet>(true);
+    assert!(!app.screen().enabled("label:Card box").unwrap());
+    app.press("role:button[Edit]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Change the card"));
+    assert!(app.screen().enabled("label:Dialog box").unwrap());
+    assert!(app.screen().enabled("role:checkbox[Dialog check]").unwrap());
+}
+
+/// A popover in an invalid field that has no control of its own.
+#[component]
+fn PopoverInField() -> impl IntoElement {
+    view().p(px(20.0)).w(px(400.0)).child(
+        field()
+            .invalid(true)
+            .child(field_label().child(text("Amount")))
+            .child(
+                view().self_start().child(
+                    popover()
+                        .trigger(button().child("Pick"))
+                        .child(input().accessibility_label("Popover box")),
+                ),
+            )
+            .child(field_description().child(text("In dollars."))),
+    )
+}
+
+#[test]
+fn a_popovers_input_in_a_field_is_not_its_control() {
+    let mut app = start::<PopoverInField>(true);
+    app.press("role:button[Pick]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let boxed = app.screen().id("label:Popover box").unwrap();
+    // Neither the field's `invalid` nor its description reaches it.
+    assert!(
+        !app.screen()
+            .accessibility_state("label:Popover box")
+            .unwrap()
+            .invalid
+    );
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:Popover box")
+            .unwrap(),
+        None
+    );
+    // The field's label does not focus it.
+    app.press("text:Amount").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(
+        !app.screen()
+            .commands()
+            .iter()
+            .any(|(id, c)| *id == boxed && matches!(c, Command::Focus))
+    );
+}
+
+/// A small input group whose addon opens a popover with an input.
+#[component]
+fn PopoverInGroup() -> impl IntoElement {
+    view().p(px(20.0)).w(px(400.0)).child(
+        input_group()
+            .size(Size::Sm)
+            .child(input().accessibility_label("Price"))
+            .child(
+                input_group_addon().align(InputGroupAlign::InlineEnd).child(
+                    popover()
+                        .trigger(button().child("Unit"))
+                        .child(input().accessibility_label("Unit box")),
+                ),
+            ),
+    )
+}
+
+#[test]
+fn a_popovers_input_opened_from_a_group_draws_its_own_frame() {
+    let mut app = start::<PopoverInGroup>(true);
+    app.press("role:button[Unit]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    // Its own size (`md`, framed), not the group's (`sm`, inside the
+    // group's frame).
+    assert_eq!(
+        bounds(&app, "label:Unit box").size.height.0,
+        common::length(INPUT_HEIGHT_MD)
+    );
+}
+
+/// From TSX, as from Rust: a dialog opened from a disabled set is not
+/// disabled, and a popover's input in an invalid field is not its control.
+#[test]
+fn from_tsx_an_overlays_content_is_not_part_of_the_field_around_it() {
+    let mut app = start_tsx("tests/tsx/field_overlays.tsx", true);
+    assert!(!app.screen().enabled("label:Card box").unwrap());
+    app.press("role:button[Edit]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Change the card"));
+    assert!(app.screen().enabled("label:Dialog box").unwrap());
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Change the card"));
+
+    app.press("role:button[Pick]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let state = app
+        .screen()
+        .accessibility_state("label:Popover box")
+        .unwrap();
+    assert!(!state.invalid);
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:Popover box")
+            .unwrap(),
+        None
     );
 }

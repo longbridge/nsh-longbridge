@@ -179,6 +179,18 @@ pub(crate) fn current() -> Option<Group> {
     use_context::<Option<Group>>().flatten()
 }
 
+/// Ends the group and its addon for what is made below: an overlay's
+/// content opened from an addon is not part of the group (`field::clear`).
+pub(crate) fn clear() {
+    provide_context(None::<Group>);
+    provide_context(None::<InAddon>);
+}
+
+/// The addon the caller is made in, if any.
+fn addon() -> Option<InAddon> {
+    use_context::<Option<InAddon>>().flatten()
+}
+
 /// The addon a button is made in: its edge.
 #[derive(Clone, Copy)]
 struct InAddon(InputGroupAlign);
@@ -292,7 +304,7 @@ pub fn InputGroupAddon(props: InputGroupAddonProps, _cx: Scope<NoEvent>) -> impl
     }
     provide_icon_size(size);
     provide_text_color();
-    provide_context(InAddon(align));
+    provide_context(Some(InAddon(align)));
     let pad = move || t.length(padding_token(size()));
     let gap = move || gap(t, size());
     let font_size = move || t.length(font_size_token(size()));
@@ -537,7 +549,7 @@ pub fn InputGroupButton(
 ) -> impl IntoElement {
     let t = theme();
     let group = current();
-    let addon = use_context::<InAddon>();
+    let addon = addon();
     let size = computed(move || group.map_or(Size::Md, |g| g.size()));
     let disabled = move || props.disabled.get() || group.is_some_and(|g| g.disabled());
     provide_icon_size(move || size.get());
@@ -615,7 +627,7 @@ pub fn InputGroupPasswordToggle(
 ) -> impl IntoElement {
     let t = theme();
     let group = current();
-    let addon = use_context::<InAddon>();
+    let addon = addon();
     let size = computed(move || group.map_or(Size::Md, |g| g.size()));
     let disabled = move || props.disabled.get() || group.is_some_and(|g| g.disabled());
     let controlled = props.shown.get_untracked().is_some();

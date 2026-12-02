@@ -72,8 +72,12 @@ components (DatePicker) take it before the Field parts exist.
   `FieldState`: its `invalid` and `disabled` (its own, or an enclosing `FieldSet`'s `disabled`), and three registers
   filled while their parts are mounted: its control (the host node, as `foundation::field_ref` keys it), its
   description's element and its error's element (`register_description`, `register_error`). Parts read it with
-  `field::current()` (`None` outside a `Field`). `FieldSet` provides its `disabled` (`field::provide_set`); an overlay's
-  content placed in a field ends it (`field::clear`). The component layer adds the `orientation` (responsive resolved
+  `field::current()` (`None` outside a `Field`). `FieldSet` provides its `disabled` (`field::provide_set`). An
+  overlay's content is not part of the field, set or `InputGroup` it was opened from: each overlay of this library
+  (`Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `ContextMenu`, `DatePicker`'s confirmed panel) ends all three
+  at the root of its content, where it ends its trigger (`field::clear`), so a control in a dialog opened from a
+  disabled set is enabled, and an input in a popover inside an invalid field is neither invalid nor the field's
+  control. The component layer adds the `orientation` (responsive resolved
   to vertical or horizontal), `FieldGroup`'s measured width and the choice card, which reads its field's control's
   checked state through `FieldRef`.
 - **Layout the control reads.** `Field` tells its `FieldState` two facts of its layout, which a control reads from its
