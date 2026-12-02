@@ -90,6 +90,9 @@ Migration:
   once the user is idle; `"none"` not by itself, read only with its control, for an app that announces errors itself.
   Its `accessibilityLabel` (a host prop) is what screen readers hear in place of its text, announced and read with the
   control.
+- `Toaster`: `onDismiss` (Rust `on_dismiss`, `ToasterEvent::Dismiss`) with `ToastDismiss` (`{ id, action }`): a toast
+  starting to go, the moment its exit starts, with the `id` of the button that closed it; before `toast()` resolves,
+  which waits for the exit to end.
 
 ### Changed
 

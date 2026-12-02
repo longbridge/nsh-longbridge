@@ -9,7 +9,8 @@
 //! out as the toast goes; the gaps between its icon, message and buttons;
 //! test ids name a toast and its buttons; the app's words for screen
 //! readers; a `ToasterOutlet` draws the stack in a modal of the app's own; a
-//! dialog with `toasts={false}` leaves it below.
+//! dialog with `toasts={false}` leaves it below; `onDismiss` reports a
+//! toast as its exit starts.
 
 mod common;
 
@@ -789,6 +790,8 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "accessibilityLabel?: string | null;",
         "renderIcon?: (value: ToastIcon) => JSX.Element;",
         "export interface ToastIcon {",
+        "export interface ToastDismiss {",
+        "onDismiss?: (event: ToastDismiss) => void;",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
@@ -1307,4 +1310,115 @@ fn tsx_draws_the_apps_icon() {
     app.run_for(Duration::from_millis(500)).unwrap();
     assert!(app.shows("Failed"));
     assert!(app.shows("icon:error"));
+}
+
+/// Writes `Toaster`'s `onDismiss` and the answers in the order they come.
+/// "Show" shows an "Undo" toast that stays, "Brief" one that goes after a
+/// second, "Dismiss" dismisses every toast.
+#[component]
+fn Dismissing() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let write = move |entry: String| log.update(|l| l.push(entry));
+    let shown = move |builder: nsh_longbridge::ToastBuilder| {
+        let answer = builder.show();
+        spawn(async move {
+            let result = answer.await;
+            write(format!(
+                "answer:{}",
+                result.action.as_deref().unwrap_or("none")
+            ));
+        });
+    };
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(button().child("Show").on_press(move |_: &_| {
+            shown(
+                toast("Archived")
+                    .id("archived")
+                    .action("undo", "Undo")
+                    .duration(None),
+            );
+        }))
+        .child(button().child("Brief").on_press(move |_: &_| {
+            shown(
+                toast("Copied")
+                    .id("copied")
+                    .duration(Some(Duration::from_millis(1000))),
+            );
+        }))
+        .child(
+            button()
+                .child("Dismiss")
+                .on_press(|_: &_| dismiss_toast(None)),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+        .child(
+            toaster()
+                .on_dismiss(move |e: &nsh_longbridge::ToastDismiss| {
+                    write(format!(
+                        "dismiss:{}:{}",
+                        e.id,
+                        e.action.as_deref().unwrap_or("none")
+                    ));
+                })
+                .into_element(),
+        )
+}
+
+/// A button's press is reported the moment it is pressed, with the
+/// button's `id`, while the toast is still on its way out; the answer
+/// comes once it is gone.
+#[test]
+fn on_dismiss_reports_the_pressed_button_as_the_exit_starts() {
+    let mut app = start::<Dismissing>(true);
+    show(&mut app);
+    app.press("role:button[Undo]").unwrap();
+    assert!(
+        app.shows("log:dismiss:archived:undo"),
+        "{:?}",
+        app.screen().texts()
+    );
+    assert!(app.shows("Archived"), "still on its way out");
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Archived"));
+    app.wait_for("text:log:dismiss:archived:undo,answer:undo")
+        .unwrap();
+}
+
+/// A toast whose time runs out, and every toast `dismissToast` closes, is
+/// reported once, without a button.
+#[test]
+fn on_dismiss_reports_a_timeout_and_dismiss_toast() {
+    let mut app = start::<Dismissing>(true);
+    app.press("role:button[Brief]").unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    app.wait_for("text:log:dismiss:copied:none,answer:none")
+        .unwrap();
+    show(&mut app);
+    app.press("role:button[Brief]").unwrap();
+    app.press("role:button[Dismiss]").unwrap();
+    // Pressed again while going, nothing more is reported.
+    app.press("role:button[Dismiss]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let log = app
+        .screen()
+        .texts()
+        .into_iter()
+        .find(|t| t.starts_with("log:"))
+        .unwrap();
+    let dismissals = log.matches("dismiss:").count();
+    assert_eq!(dismissals, 3, "{log}");
+    assert!(log.contains("dismiss:archived:none"), "{log}");
+}
+
+/// TSX gets `onDismiss({ id, action })`.
+#[test]
+fn tsx_hears_on_dismiss() {
+    let mut app = common::start_tsx("tests/tsx/toast_on_dismiss.tsx", true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    app.press("role:button[Undo]").unwrap();
+    app.wait_for("text:log:archived:undo").unwrap();
 }
