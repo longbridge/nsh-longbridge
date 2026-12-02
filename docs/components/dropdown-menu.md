@@ -402,7 +402,8 @@ listener, or one that moves nothing, the focus goes to the trigger as before.
   the focus is in the menu.
 - **A press outside**: not heard; the focus stays where the press put it. A controlled menu that refuses it (stays
   open) forgets it: the app's own close later is heard.
-- **A sheet** (phones, other tablets): not heard; `nsh/base` gives no focus back from a sheet.
+- **A sheet** (wherever the menu shows as one: phones, other tablets, an iPad in a compact width): not heard;
+  `nsh/base` gives no focus back from a sheet.
 - **The target is gone**: a ref no rendered element carries, or a view that takes no focus, stays unfocused; the
   focus goes nowhere.
 - **The choice removes the menu** (the trigger's row deleted): the menu's events stop with it, so nothing is heard.
