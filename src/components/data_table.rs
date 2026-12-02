@@ -11,15 +11,16 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{Renderer, component_ref},
+    platform::InputModality,
     prelude::*,
 };
 
 pub use nsh_base::{
-    DataTableAlign, DataTableCell, DataTableCellClass, DataTableClasses, DataTableColumn,
-    DataTableColumnGroup, DataTableColumnMove, DataTableColumnPress, DataTableContextMenu,
-    DataTableDump, DataTableHeaderCell, DataTablePress, DataTableRange, DataTableRows,
-    DataTableSelection, DataTableSort, DataTableSortDirection, DataTableStyles, DataTableTarget,
-    data_table::ColumnFixed,
+    DataTableAlign, DataTableCell, DataTableCellClass, DataTableCellPosition, DataTableCellRange,
+    DataTableClasses, DataTableColumn, DataTableColumnGroup, DataTableColumnMove,
+    DataTableColumnPress, DataTableContextMenu, DataTableDump, DataTableHeaderCell, DataTablePress,
+    DataTableRange, DataTableRows, DataTableSelection, DataTableSort, DataTableSortDirection,
+    DataTableStyles, DataTableTarget, data_table::ColumnFixed,
 };
 
 use crate::{
@@ -42,7 +43,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER, BORDER_WIDTH, FOREGROUND, MUTED, MUTED_FOREGROUND, RADIUS_MD, RADIUS_SM, RING,
-            TEXT_SM, TEXT_XS,
+            RING_OPACITY, RING_WIDTH, TEXT_SM, TEXT_XS,
         },
         theme,
     },
@@ -71,6 +72,9 @@ tokens! {
     /// each side.
     DATA_TABLE_CHECKBOX_WIDTH: Length = "data-table-checkbox-width" => |t| t.length(checkbox::CHECKBOX_SIZE_MD) + t.length(TABLE_CELL_PADDING_X) * 2.0,
 }
+
+/// The opacity of a range of cells' fill over `data-table-selection-outline`.
+const SELECTION_FILL_OPACITY: f32 = 0.1;
 
 /// The key of the checkbox column.
 pub const CHECKBOX_COLUMN: &str = "nlb-select";
@@ -120,6 +124,10 @@ pub struct DataTableProps {
     /// Whether cells select (default false).
     #[prop(default)]
     pub cell_selectable: Prop<bool>,
+    /// With `cellSelectable`, whether a drag or a Shift press selects a
+    /// rectangle of cells (default false).
+    #[prop(default)]
+    pub cell_range_selectable: Prop<bool>,
     /// Whether a press with Shift or the secondary modifier selects
     /// (default true).
     #[prop(default = true)]
@@ -397,12 +405,30 @@ fn to_base(column: u32, shift: bool) -> u32 {
 
 fn from_base_selection(mut s: DataTableSelection, shift: bool) -> DataTableSelection {
     s.column = s.column.and_then(|c| from_base(c, shift));
+    // A range's cells never lie in the checkbox column, which does not
+    // select.
+    s.range = s
+        .range
+        .map(|r| map_range(r, |c| c.saturating_sub(u32::from(shift))));
     s
 }
 
 fn to_base_selection(mut s: DataTableSelection, shift: bool) -> DataTableSelection {
     s.column = s.column.map(|c| to_base(c, shift));
+    s.range = s.range.map(|r| map_range(r, |c| to_base(c, shift)));
     s
+}
+
+/// `range` with `column` applied to the column of each of its cells.
+fn map_range(mut range: DataTableCellRange, column: impl Fn(u32) -> u32) -> DataTableCellRange {
+    let cell = |mut p: DataTableCellPosition| {
+        p.column = column(p.column);
+        p
+    };
+    range.start = cell(range.start);
+    range.end = cell(range.end);
+    range.active = range.active.map(cell);
+    range
 }
 
 fn from_base_target(mut t: DataTableTarget, shift: bool) -> DataTableTarget {
@@ -490,7 +516,7 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
             })
             .collect::<Vec<_>>()
     });
-    let classes = computed(move || part_classes(t, props.classes.get()));
+    let classes = computed(move || part_classes(t, props.classes.get(), shift.get()));
     let selection = move || {
         let shift = shift.get();
         props.selection.get().map(|s| to_base_selection(s, shift))
@@ -526,6 +552,7 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
         .row_selectable(props.row_selectable)
         .column_selectable(props.column_selectable)
         .cell_selectable(props.cell_selectable)
+        .cell_range_selectable(props.cell_range_selectable)
         .select_on_modifier_press(props.select_on_modifier_press)
         .selection(selection)
         .loop_selection(props.loop_selection)
@@ -552,7 +579,12 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
         .loading_view(props.loading_view.place(|content| content))
         .classes(move || classes.get())
         .styles(props.styles)
-        .app_class(move || Some(root_class(t)))
+        .app_class(move || {
+            Some(root_class(
+                t,
+                input_modality() != Some(InputModality::Pointer),
+            ))
+        })
         .on_selection_change(move |s: &Option<DataTableSelection>| {
             let shift = shift.get_untracked();
             cx.emit(DataTableEvent::SelectionChange(
@@ -635,19 +667,41 @@ fn checkbox_width(t: Theme, size: Size) -> Points {
 }
 
 /// The box around the table: its edge and corners, clipping the rows; the
-/// table's text color.
-fn root_class(t: Theme) -> SharedString {
-    Classes::new()
+/// table's text color; while `keyboard` is the input, the focus look on the
+/// keyboard's focus inside it.
+///
+/// The focus is on a view inside `nsh/base`'s table, not on its root, so
+/// the root shows it with `focus-within:`, and only while the keyboard is
+/// the input (`focus-visible:` follows the same): a press that focuses the
+/// table draws no ring.
+fn root_class(t: Theme, keyboard: bool) -> SharedString {
+    let class = Classes::new()
         .push("overflow-hidden tabular-nums")
         .length("", "border", t.length(BORDER_WIDTH))
         .color("", "border", t.color(DATA_TABLE_BORDER))
         .length("", "rounded", t.length(DATA_TABLE_RADIUS))
-        .color("", "text", t.color(FOREGROUND))
-        .build()
+        .color("", "text", t.color(FOREGROUND));
+    if !keyboard {
+        return class.build();
+    }
+    let class = class.color("focus-within", "border", t.color(RING));
+    if pointer() {
+        class
+            .length("focus-within", "ring", t.length(RING_WIDTH))
+            .color(
+                "focus-within",
+                "ring",
+                t.color(RING).opacity(t.number(RING_OPACITY)),
+            )
+            .build()
+    } else {
+        class.build()
+    }
 }
 
 /// Every part's look from the tokens, the app's classes after each.
-fn part_classes(t: Theme, app: DataTableClasses) -> DataTableClasses {
+/// `checkboxes`: the checkbox column is on, its checked rows filled.
+fn part_classes(t: Theme, app: DataTableClasses, checkboxes: bool) -> DataTableClasses {
     let x = t.length(TABLE_CELL_PADDING_X);
     let edge = t.length(BORDER_WIDTH);
     let border = t.color(TABLE_BORDER);
@@ -734,19 +788,33 @@ fn part_classes(t: Theme, app: DataTableClasses) -> DataTableClasses {
         },
         &app.row_hover,
     );
-    c.row_selected = merge(Classes::new().color("", "bg", selected), &app.row_selected);
+    let outline = t.color(DATA_TABLE_SELECTION_OUTLINE);
+    // With the checkbox column the fill means checked: the table's
+    // selection (the keyboard's cursor) is an inset edge instead, so a
+    // checked row and the selected one are told apart.
+    c.row_selected = merge(
+        if checkboxes {
+            Classes::new()
+                .length("", "inset-ring", edge)
+                .color("", "inset-ring", outline)
+        } else {
+            Classes::new().color("", "bg", selected)
+        },
+        &app.row_selected,
+    );
     c.row_active = merge(Classes::new().color("", "bg", hover), &app.row_active);
     c.cell = merge(Classes::new().length("", "px", x), &app.cell);
     c.cell_selected = merge(
         Classes::new()
             .color("", "bg", selected)
             .length("", "border", edge)
-            .color("", "border", t.color(DATA_TABLE_SELECTION_OUTLINE)),
+            .color("", "border", outline),
         &app.cell_selected,
     );
     c.cell_active = merge(Classes::new().color("", "bg", hover), &app.cell_active);
+    // As its title (`headerCellSelected`).
     c.cell_column_selected = merge(
-        Classes::new().color("", "bg", hover),
+        Classes::new().color("", "bg", selected),
         &app.cell_column_selected,
     );
     let xs = t.length(TEXT_XS);
@@ -759,6 +827,12 @@ fn part_classes(t: Theme, app: DataTableClasses) -> DataTableClasses {
             .color("", "border", border),
         &app.row_header,
     );
+    c.row_header_highlighted = merge(
+        Classes::new()
+            .color("", "bg", selected)
+            .color("", "text", t.color(TABLE_HEAD_FOREGROUND)),
+        &app.row_header_highlighted,
+    );
     c.row_header_corner = merge(
         Classes::new()
             .length("", "border-r", edge)
@@ -769,6 +843,18 @@ fn part_classes(t: Theme, app: DataTableClasses) -> DataTableClasses {
     c.fixed_edge = merge(
         Classes::new().color("", "bg", t.color(DATA_TABLE_FIXED_EDGE)),
         &app.fixed_edge,
+    );
+    // A range of cells (`cellRangeSelectable`): the fill lies over the
+    // cells' text, so it is a light tint of the outline's color.
+    c.selection_fill = merge(
+        Classes::new().color("", "bg", outline.opacity(SELECTION_FILL_OPACITY)),
+        &app.selection_fill,
+    );
+    c.selection_outline = merge(
+        Classes::new()
+            .length("", "border", edge)
+            .color("", "border", outline),
+        &app.selection_outline,
     );
     c.empty = merge(
         Classes::new()
