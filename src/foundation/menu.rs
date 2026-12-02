@@ -1,5 +1,5 @@
 //! The menu look: what every menu-like list shares (`DropdownMenu`,
-//! `ContextMenu`, `Select`'s and `Combobox`'s lists, later `Command`):
+//! `ContextMenu`, `Select`'s and `Combobox`'s lists, `Command`):
 //! its rows (height, padding, corners, text, the highlight), their icons
 //! and checks, separators, shortcuts, group headings, and the
 //! sheet a touch screen shows the list in, from the `menu-*` tokens. A
@@ -113,7 +113,7 @@ tokens! {
     MENU_SHEET_RADIUS: Length = "menu-sheet-radius" => |t| t.length(RADIUS_LG),
     /// The space between the sheet's edge and its rows.
     MENU_SHEET_PADDING: Length = "menu-sheet-padding" => |t| t.length(SPACING) * 2.0,
-    /// A list's group heading text (`Select`'s, `Combobox`'s).
+    /// A list's group heading text (`Select`'s, `Combobox`'s, `Command`'s).
     MENU_LABEL_FOREGROUND: Color = "menu-label-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// A list's group heading text size: Tailwind's `text-xs`.
     MENU_LABEL_FONT_SIZE: Length = "menu-label-font-size" => |t| t.px(12.0),
@@ -518,9 +518,16 @@ pub(crate) fn list_item_style(
 /// text; the app's `style` last.
 pub(crate) fn list_heading_style(t: Theme, size: Prop<Size>, app: Prop<Style>) -> Prop<Style> {
     Prop::from(IntoReactive::<Style>::into_reactive(move || {
-        let size = size.get();
-        let font_size = t.length(MENU_LABEL_FONT_SIZE);
-        let look = StyleRefinement::default()
+        heading_look(t, size.get()).then(&app.get())
+    }))
+}
+
+/// A group heading's look of `size`, before the app's style: Select's,
+/// Combobox's and Command's headings (the last a `TextPartStyle`).
+pub(crate) fn heading_look(t: Theme, size: Size) -> Style {
+    let font_size = t.length(MENU_LABEL_FONT_SIZE);
+    Style::from(
+        StyleRefinement::default()
             .flex_row()
             .items_center()
             .flex_shrink_0()
@@ -531,9 +538,8 @@ pub(crate) fn list_heading_style(t: Theme, size: Prop<Size>, app: Prop<Style>) -
             .font_weight(FontWeight::NORMAL)
             .whitespace_nowrap()
             .text_color(t.color(MENU_LABEL_FOREGROUND))
-            .cursor(Cursor::Default);
-        Style::from(look).then(&app.get())
-    }))
+            .cursor(Cursor::Default),
+    )
 }
 
 /// A list row's classes: the highlight (`focus:`, and `active:` for a
@@ -619,31 +625,34 @@ pub(crate) fn matched_title(
     t: Theme,
     query: Memo<SharedString>,
 ) -> impl Fn(&SelectEntry) -> AnyElement + Clone + 'static {
-    move |entry: &SelectEntry| {
-        let title = entry.title.clone();
-        // The runs as `(start, end, matched)`, compared as the query
-        // changes: a row whose match did not move is not drawn again.
-        let runs =
-            computed(move || query.with(|q| text_match::runs(&title, q, Occurrences::First)));
-        let title = entry.title.clone();
-        dynamic(move || {
-            let runs = runs.get();
-            if !runs.iter().any(|(_, matched)| *matched) {
-                return title_text(text(title.clone()));
-            }
-            let weight = font_weight(t, MENU_ITEM_MATCH_FONT_WEIGHT);
-            let line = runs.into_iter().fold(text(""), |line, (range, matched)| {
-                let run = text(SharedString::from(title[range].to_owned()));
-                line.child(if matched {
-                    run.font_weight(weight)
-                } else {
-                    run
-                })
-            });
-            title_text(line)
-        })
-        .into_element()
-    }
+    move |entry: &SelectEntry| matched_text(t, query, entry.title.clone())
+}
+
+/// `title` with the part `query` first matches in
+/// `menu-item-match-font-weight` ([`matched_title`] of any row: a
+/// command's label too), one line, cut with an ellipsis.
+pub(crate) fn matched_text(t: Theme, query: Memo<SharedString>, title: SharedString) -> AnyElement {
+    let folded = title.clone();
+    // The runs as `(start, end, matched)`, compared as the query
+    // changes: a row whose match did not move is not drawn again.
+    let runs = computed(move || query.with(|q| text_match::runs(&folded, q, Occurrences::First)));
+    dynamic(move || {
+        let runs = runs.get();
+        if !runs.iter().any(|(_, matched)| *matched) {
+            return title_text(text(title.clone()));
+        }
+        let weight = font_weight(t, MENU_ITEM_MATCH_FONT_WEIGHT);
+        let line = runs.into_iter().fold(text(""), |line, (range, matched)| {
+            let run = text(SharedString::from(title[range].to_owned()));
+            line.child(if matched {
+                run.font_weight(weight)
+            } else {
+                run
+            })
+        });
+        title_text(line)
+    })
+    .into_element()
 }
 
 /// A row's title on `el`: the room the check leaves, one line, an

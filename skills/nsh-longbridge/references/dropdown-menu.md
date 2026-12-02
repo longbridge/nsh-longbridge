@@ -14,7 +14,7 @@
 | Need | Use instead |
 |---|---|
 | Choosing a value a form submits, shown in the trigger | [Select](select.md) (its trigger shows the value; the menu's does not) |
-| Searching many commands | Command (later) or `Combobox` |
+| Searching many commands | [Command](command.md) |
 | A menu opened by the secondary button or a held finger | [ContextMenu](context-menu.md), with these items |
 | Content that is not a list of commands (a form, a preview) | `Popover` |
 | The system's own menu (native look, drawn by the OS) | `nsh/base`'s `MenuButton` (iOS and Android draw the system menu; desktops the platform's context menu) |
