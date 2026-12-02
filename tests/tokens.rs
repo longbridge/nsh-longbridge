@@ -195,6 +195,15 @@ fn the_input_group_token_table_is_current() {
 }
 
 #[test]
+fn the_shimmer_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/shimmer.md"),
+        "shimmer",
+        &token_table(nsh_longbridge::components::shimmer::TOKENS),
+    );
+}
+
+#[test]
 fn the_skeleton_token_table_is_current() {
     check_block(
         &root().join("docs/components/skeleton.md"),

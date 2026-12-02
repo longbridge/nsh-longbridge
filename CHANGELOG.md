@@ -45,6 +45,9 @@ Migration:
 
 ### Added
 
+- `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
+  across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
+  `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
 - `DataTable`: `cellRangeSelectable` (`nsh/base`'s, passed through): with `cellSelectable`, a drag or a Shift press
   selects a rectangle of cells, reported and set as `selection.range` in the app's columns; the library draws it
   (`selectionFill`, `selectionOutline`, `rowHeaderHighlighted`). `DataTableCellRange` and `DataTableCellPosition`

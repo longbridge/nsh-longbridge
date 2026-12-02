@@ -166,6 +166,7 @@ pub use crate::{
             selection_bar_action, selection_bar_separator,
         },
         separator::{Separator, SeparatorElement, SeparatorProps, separator},
+        shimmer::{Shimmer, ShimmerElement, ShimmerProps, shimmer},
         skeleton::{Skeleton, SkeletonElement, SkeletonProps, skeleton},
         slider::{
             Slider, SliderBubble, SliderElement, SliderEvent, SliderFormat, SliderMark,
@@ -299,6 +300,7 @@ fn native(registry: &mut Registry) {
         .register::<SelectionBarAction>()
         .register::<SelectionBarSeparator>()
         .register::<Separator>()
+        .register::<Shimmer>()
         .register::<Skeleton>()
         .register::<Slider>()
         .register::<Spinner>()
