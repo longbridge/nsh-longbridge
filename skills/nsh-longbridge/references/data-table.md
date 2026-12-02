@@ -29,7 +29,7 @@ Coming from a headless table library: its `columns` and `data` are `columns` and
 
 `nsh/base`'s props, passed through unchanged: `columns`, `data`, `rowCount`, `dataStart`, `rowClasses`,
 `cellClasses`, `rowHeight`, `headerHeight`, `groups`, `sort`, `rowSelectable`, `columnSelectable`, `cellSelectable`,
-`selectOnModifierPress`, `selection`, `loopSelection`, `rowHeader`, `accessibilityLabel`,
+`cellRangeSelectable`, `selectOnModifierPress`, `selection`, `loopSelection`, `rowHeader`, `accessibilityLabel`,
 `stripe`, `resizableColumns`, `movableColumns`, `loading`, `hasMore`, `loadMoreThreshold`, `fontFamily`, `fontSize`,
 `scrollbar`, `verticalScrollbar`, `horizontalScrollbar`, `bounces`, `renderCell`, `renderHeaderCell`, `empty`,
 `loadingView`, `classes`, `styles`. Their types and defaults are `nsh/base`'s, except:
@@ -73,7 +73,7 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 
 | Part | The library's look | In classes |
 |---|---|---|
-| `root` | Edge `border-width` × `data-table-border`, corners `data-table-radius`, clipped; no fill; tabular figures (`tabular-nums`) | The guide's `overflow-hidden rounded-md border` |
+| `root` | Edge `border-width` × `data-table-border`, corners `data-table-radius`, clipped; no fill; tabular figures (`tabular-nums`); the keyboard's focus (States) | The guide's `overflow-hidden rounded-md border` |
 | `header` | Bottom edge `border-width` × `table-border` | `[&_tr]:border-b` |
 | `headerCell` | Padding `table-cell-padding-x` at the start; text `table-head-foreground`, `font-weight-medium` | `TableHead`: `px-2 font-medium text-foreground` |
 | `headerContent` | Gap `spacing` between the title and the sort button | The guide's `ArrowUpDown` button after the title |
@@ -88,15 +88,18 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 | `row` | Bottom edge `border-width` × `table-border`; no transition (reused rows must not fade while scrolling) | `TableRow`: `border-b` |
 | `rowOdd` (`stripe`) | Fill `data-table-row-odd` | — |
 | `rowHover` | Fill `table-row-hover` | `hover:bg-muted/50` |
-| `rowSelected` | Fill `table-row-selected` | `data-[state=selected]:bg-muted` |
+| `rowSelected` | Fill `table-row-selected`; with `checkboxColumn`, no fill but an inset edge `border-width` × `data-table-selection-outline` (the fill means checked there) | `data-[state=selected]:bg-muted` |
 | `rowActive` (a context menu's row) | Fill `table-row-hover` | `has-aria-expanded:bg-muted/50` |
 | `cell` | Padding `table-cell-padding-x` at the sides; text the table's (`foreground`) | `TableCell`: `p-2` |
 | `cellSelected` | Fill `table-row-selected`; inset edge `border-width` × `data-table-selection-outline` | — |
 | `cellActive` | Fill `table-row-hover` | — |
-| `cellColumnSelected` | Fill `table-row-hover` | — |
+| `cellColumnSelected` | Fill `table-row-selected`, as its title | — |
 | `rowHeader` | Text `muted-foreground` at `font-size-xs` (12), centered; end edge `table-border` | — |
+| `rowHeaderHighlighted` (the rows of a range of cells) | Fill `table-row-selected`, text `table-head-foreground` | — |
 | `rowHeaderCorner` | End and bottom edges `table-border` | — |
 | `fixedEdge` | Fill `data-table-fixed-edge` (a line of `border-width`) | — |
+| `selectionFill` (a range of cells, but its active cell) | Fill `data-table-selection-outline` at 10%: it lies over the cells' text, so a tint | — |
+| `selectionOutline` (a range of cells' edge) | Edge `border-width` × `data-table-selection-outline`, as `cellSelected`'s | — |
 | `empty` | Centered in the body (the room under the titles), at least `spacing × 24` (96) tall, text `table-caption-foreground` at `text-sm` | The guide's `h-24 text-center` "No results." cell |
 
 The empty slot's content is the app's ("No results."), as `nsh/base`'s; `loadingView` too (a `Spinner`, rows of
@@ -193,8 +196,8 @@ data_table()
     })
 ```
 
-`DataTableColumn`, `DataTableRows`, `DataTableSort` and the other value types are `nsh/base`'s, re-exported by this
-library, whose TypeScript declarations declare them too (as `Select`'s `SelectItem`).
+`DataTableColumn`, `DataTableRows`, `DataTableSort`, `DataTableCellRange`, `DataTableCellPosition` and the other value
+types are `nsh/base`'s, re-exported by this library, whose TypeScript declarations declare them too (as `Select`'s `SelectItem`).
 
 ## Tokens
 

@@ -15,8 +15,8 @@ icon button, loading button.
 | Need | Use instead |
 |---|---|
 | Open a URL or an external page | `nsh/base`'s `Link` (the system's link handling; screen readers say "link"). Not a `variant="link"` button |
-| Turn a state on or off (bold, mute) | `Toggle` (later) or `Switch` |
-| Pick one of a set | `ToggleGroup` (later) or `RadioGroup` |
+| Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
+| Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
 
 ## Built on
@@ -159,7 +159,7 @@ States).
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
-| expanded (P2) | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
+| expanded | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
@@ -264,7 +264,7 @@ import { Button } from "nsh-longbridge";
   onPress={(e) => openMenu({ focusFirst: e.pointerType === null })}>Sort</Button>
 
 // Parts: a semibold label, a blue icon.
-<Button variant="outline" labelClass="font-semibold" iconClass="text-blue-600" icon="arrow-right">Next</Button>
+<Button variant="outline" labelClass="font-semibold" iconClass="text-primary" icon="arrow-right">Next</Button>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see G0).
