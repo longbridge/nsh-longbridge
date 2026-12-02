@@ -96,16 +96,12 @@ pub fn Shimmer(props: ShimmerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     });
     view()
         // As wide as the words where a column stretches its children; the
-        // resting color as a class, so the app's `text-…` goes over it:
-        // one class for the appearance shown, as a `dark:` one would go
-        // over the app's plain class in the dark appearance.
+        // resting color as a class, so the app's `text-…` goes over it.
         .app_class(move || {
-            let color = t.color(SHIMMER_FOREGROUND);
-            let shown = if dark() { color.dark } else { color.light };
             Some(
                 Classes::new()
                     .push("w-fit")
-                    .push(&format!("text-[{}]", shown.to_hex()))
+                    .color("", "text", t.color(SHIMMER_FOREGROUND))
                     .build(),
             )
         })

@@ -115,7 +115,8 @@ Building them:
   the app's `style` is merged last. So a token change or a `ThemeScope` reaches it, and the app still overrides it.
 - Any look the app must be able to override with a class is such a generated class, never a typed style: a typed
   style beats every class, the app's included. `foundation::class::Classes` builds them from the resolved tokens (a
-  color with its `dark:` value, a state as a variant: `hover:`, `selected:`), the app's class appended last.
+  color in the appearance shown, rebuilt when it changes, never with a `dark:` value: NSH ranks a `dark:` rule after
+  the app's plain class; a state as a variant: `hover:`, `selected:`), the app's class appended last.
 - A rule about a child's place uses NSH's `first:` / `last:` variants on the child (`last:border-b-0`, `first:ml-0`),
   not a count the parent keeps of its children: the variants follow children as they are added and removed.
 - Slot content (`trigger`, `overflow`, `fallback`) is made where the app writes it; a Rust app's sees the context a
