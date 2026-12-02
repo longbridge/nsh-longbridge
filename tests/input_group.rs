@@ -91,14 +91,17 @@ fn Groups() -> impl IntoElement {
                 .test_id("locked")
                 .child(input().disabled(true).accessibility_label("Locked"))
                 .child(
-                    input_group_addon().align(InputGroupAlign::InlineEnd).child(
-                        input_group_button()
-                            .test_id("locked-clear")
-                            .icon_only(true)
-                            .icon(IconName::X)
-                            .on_press(move |_: &_| clears.update(|n| *n += 1))
-                            .accessibility_label("Clear locked"),
-                    ),
+                    input_group_addon()
+                        .test_id("locked-addon")
+                        .align(InputGroupAlign::InlineEnd)
+                        .child(
+                            input_group_button()
+                                .test_id("locked-clear")
+                                .icon_only(true)
+                                .icon(IconName::X)
+                                .on_press(move |_: &_| clears.update(|n| *n += 1))
+                                .accessibility_label("Clear locked"),
+                        ),
                 ),
         )
         .child(
@@ -310,6 +313,16 @@ fn a_disabled_field_disables_the_group() {
     app.wait_for("text:/clear:0 /").unwrap();
     // Nor does a press on it focus the field.
     let _ = app.press("text:https://");
+}
+
+/// Over an addon, the I-beam of the field it edits; the arrow while the
+/// field is disabled, as over the field itself.
+#[test]
+fn an_addon_shows_the_fields_cursor() {
+    let (app, seen) = start_watched::<Groups>();
+    let cursor = |selector: &str| style_of(&seen, app.screen().id(selector).unwrap()).cursor;
+    assert_eq!(cursor("id:scheme"), Cursor::Text);
+    assert_eq!(cursor("id:locked-addon"), Cursor::Default);
 }
 
 /// A group of each size, each with a button.

@@ -187,7 +187,7 @@ No hover on the frame (fields have none). Transitions take `duration`, none with
 | Field hit area | The field's box | Field: vertical hit slop to `touch-target` (44); buttons: the same, above and below only (the field is beside them) |
 | A press on an addon | Focuses the field | Focuses the field (as a label's tap) |
 | A press on a button | Leaves the focus in the field (NSH: a press on a view that is not `focusable` keeps an editing field's focus), so the caret stays | iOS and Android keep the field's focus; on the mobile web a tap blurs it as the browser does |
-| Cursor | The I-beam over addons (a press there edits), the arrow over buttons | — |
+| Cursor | The I-beam over addons (a press there edits), the arrow over buttons; the arrow over addons too while the field is disabled, as over the field | — |
 
 ## Accessibility
 
