@@ -34,12 +34,14 @@ and back, screen readers; see dialog.md "Built on"). What differs from `Dialog`:
 | Press on the overlay | Closes (`closeOnBackdropPress`) | Never closes; still reported to `onCancel`. Not a prop |
 | Escape and back | Close (`closeOnEscape`) | Close (`closeOnEscape`, default true), reported as `"cancel"` |
 | Close button "×" | `showCloseButton` (default true) | None |
-| Focus as it opens | Not moved (dialog.md, NSH gaps 2) | On the `AlertDialogCancel`, else on the first `AlertDialogAction` |
+| Focus as it opens | Not moved (dialog.md, NSH gaps 2) | On the `AlertDialogCancel`, else on the first `AlertDialogAction`; on none with `autoFocus={false}` |
 | Buttons | `DialogClose` | `AlertDialogCancel` (outline) and `AlertDialogAction` (default), both `Button`s that close it |
 
 Focusing Cancel uses context: `AlertDialogCancel` and `AlertDialogAction` register their element refs with the
 nearest `AlertDialog`, which calls `focus()` on Cancel (else the first action) in its `onOpen` step, before the
-app's `onOpen` (a test checks that Return right after opening presses Cancel, else the action). On touch screens the focus moves too (screen readers start there), with no visible ring (the
+app's `onOpen` (a test checks that Return right after opening presses Cancel, else the action). With
+`autoFocus={false}` it skips that step and the modal does not focus its first control either: no control has the
+focus until Tab moves it in (a test checks that Return then answers nothing). On touch screens the focus moves too (screen readers start there), with no visible ring (the
 conventions' touch rule).
 
 ### Structure
@@ -67,6 +69,7 @@ content). Coming from a part-based API:
 | `<AlertDialogAction variant="destructive" onClick={…}>` | `<AlertDialogAction variant="destructive" onPress={…}>` |
 | `AlertDialogCancel`, `AlertDialogHeader`, `AlertDialogMedia`, `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogFooter` | The same |
 | `onOpenChange={(open) => …}` | `onOpenChange={({ open, reason }) => …}` |
+| `<AlertDialogContent onOpenAutoFocus={(e) => e.preventDefault()}>` | `<AlertDialog autoFocus={false}>` (on the root, as `Dialog`'s; Decisions 5) |
 
 While open, the trigger is `expanded`; a library `Button` keeps its hover fill then (button.md "States").
 
@@ -103,6 +106,7 @@ the same `dialog-*` tokens, plus the few of their own below. `AlertDialogCancel`
 | `open` / `defaultOpen` | `open` / `default_open` | `boolean?` / `boolean` | uncontrolled / `false` | As `Dialog` |
 | `trigger` | `trigger` | element (slot) | — | As `Dialog` |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it (a way out without choosing); either way `onCancel` hears them |
+| `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its `AlertDialogCancel`, else its first `AlertDialogAction`. `false` opens it with no control focused until Tab moves the focus in, for an alert that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing answers nothing. Closing still gives the focus back (Decisions 5) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | As `Dialog` |
 | `children` | `.child(..)` | elements | — | Usually one `AlertDialogContent`; made on each opening |
 
@@ -183,8 +187,9 @@ action nearest the thumb; a `sm` alert keeps them side by side (iOS's two-button
 
 - Role `alertdialog`, named by its title (or `accessibilityLabel`), described by its description (dialog.md
   "Accessibility" and its NSH gap 1).
-- The focus starts on `AlertDialogCancel`, so Return or Space right away does the safe thing. It stays
-  trapped and goes back to the trigger as it closes (NSH).
+- The focus starts on `AlertDialogCancel`, so Return or Space right away does the safe thing; with
+  `autoFocus={false}` it starts on no control and Tab moves it in. It stays trapped and goes back to the trigger as
+  it closes (NSH).
 - `AlertDialogMedia` is decorative: hidden from screen readers.
 - Without `AlertDialogCancel` and without `AlertDialogAction`, nothing closes it but Escape and the app: a warning in
   development builds.
@@ -293,6 +298,13 @@ Settled in review.
 2. **`size` is `foundation`'s `Size`**, as the conventions ask: `xs` / `sm` draw the narrow alert, `md` / `lg` the
    wide one (the table in "Variants and sizes"). A separate `"default" | "sm"` type would break "one `Size`
    everywhere"; the price is two sizes that look the same as two others.
-3. **Focus on Cancel as it opens**, including on touch screens: the safe answer is the default.
+3. **Focus on Cancel as it opens**, including on touch screens: the safe answer is the default (`autoFocus`
+   turns it off; Decisions 5).
 
 4. **`"cancel"` for `AlertDialogCancel`, `"select"` for `AlertDialogAction`** (no new reasons).
+5. **`autoFocus`, `true` by default**, as `Dialog`'s (dialog.md Decisions 12: `nsh/base`'s name, type and default,
+   on the root because the modal is the root's). `true` keeps Decisions 3. `false` turns off both the focus on
+   Cancel and the modal's own focus on its first control: an alert that content the user does not control can open
+   (a web page asking to open a link) may appear while the user is pressing Return or Space for that content, and
+   even Cancel taking the focus would let that key dismiss the question the user has not read. With `false` the focus
+   stays where it was until the user moves it in with Tab; closing still gives it back.

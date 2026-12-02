@@ -45,11 +45,11 @@ nsh-testing = { version = "0.8", default-features = false, features = ["bundle"]
 # at a commit that focuses a dialog's first control when the dialog draws
 # its panel in an overlay of its own, which this crate's dialogs do, and
 # lets a dialog open with no control focused (`autoFocus`, which `Dialog`
-# passes on). A patch applies only where this is the workspace, never in an app
-# that installs this crate, which keeps building against its CLI's crates
-# as above. The gallery's Pages build takes its CLI from the commit given
-# here (`.github/workflows/gallery-pages.yml`), and the release once it is
-# gone. Drop the patch when that release is out.
+# and `AlertDialog` pass on). A patch applies only where this is the
+# workspace, never in an app that installs this crate, which keeps building
+# against its CLI's crates as above. The gallery's Pages build takes its CLI
+# from the commit given here (`.github/workflows/gallery-pages.yml`), and
+# the release once it is gone. Drop the patch when that release is out.
 [patch.crates-io]
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
 nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }

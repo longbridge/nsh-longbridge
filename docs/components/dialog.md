@@ -141,7 +141,8 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 trap it: `nsh/base` gives it back to the trigger as the popup starts to go, except after a press outside (which put it
 where it pressed). The library moves the focus in only where an alert needs it and NSH does not do it already:
 `AlertDialog` focuses its `AlertDialogCancel` as it opens. Otherwise, the app focuses what it wants in `onOpen` (an
-`Input`'s `autoFocus` also works), or opens a `Dialog` with no control focused (`autoFocus={false}`).
+`Input`'s `autoFocus` also works), or opens a `Dialog` or an `AlertDialog` with no control focused
+(`autoFocus={false}`).
 
 **The theme scope.** An overlay's content is made by the component, under the component's place in the tree: its
 reactive owner and context are those of where the app put the component, whatever native layer it is drawn in
@@ -569,5 +570,8 @@ Settled in review.
     a dialog does (NSH focuses its first control), and `false` turns that off. It is on the root, not on
     `DialogContent` (where Radix's `onOpenAutoFocus` is), because it is the modal's, which the root makes, as
     `closeOnEscape` and `toasts` (Decisions 11) are; `DialogContent` owns the layout (Decisions 10). A switch, not a
-    target: another control is focused with `focus()` in `onOpen` or an `Input`'s `autoFocus`. `AlertDialog` has
-    none: it focuses its Cancel as it opens, the choice that loses nothing.
+    target: another control is focused with `focus()` in `onOpen` or an `Input`'s `autoFocus`. `AlertDialog` takes
+    it too, with the same name, type and default (alert-dialog.md Decisions 5): `true` focuses its Cancel as it
+    opens, the choice that loses nothing; `false` turns that off with the modal's focus, for an alert that content
+    the user does not control can open (a web page asking to open a link), where the focus must stay where it is
+    until the user moves it in.

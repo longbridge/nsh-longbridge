@@ -366,3 +366,75 @@ fn from_tsx_a_button_trigger_opens_it() {
         assert!(!app.shows("Delete 3 files?"), "{answer} closes it");
     }
 }
+
+/// An alert with no control focused as it opens, logging the focus its
+/// trigger and buttons take and the presses of its action.
+#[component]
+fn Unfocused() -> impl IntoElement {
+    let presses = signal(0);
+    let log = signal(String::from("focus"));
+    let note = move |what: &'static str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || format!("presses:{}", presses.get())))
+        .child(text(move || log.get()))
+        .child(
+            alert_dialog()
+                .auto_focus(false)
+                .trigger(
+                    button()
+                        .on_focus(move || note("trigger"))
+                        .child("Open link"),
+                )
+                .child(
+                    alert_dialog_content()
+                        .child(alert_dialog_header().child(alert_dialog_title().child(QUESTION)))
+                        .child(
+                            alert_dialog_footer()
+                                .child(
+                                    alert_dialog_cancel()
+                                        .on_focus(move || note("cancel"))
+                                        .child("Cancel"),
+                                )
+                                .child(
+                                    alert_dialog_action()
+                                        .on_focus(move || note("open"))
+                                        .on_press(move |_: &PressEvent| presses.update(|n| *n += 1))
+                                        .child("Open"),
+                                ),
+                        ),
+                ),
+        )
+}
+
+/// `autoFocus={false}`: neither the alert nor NSH focuses a control as it
+/// opens, so Return again answers nothing; Tab moves in and goes round it,
+/// and closing gives the focus back to the trigger.
+#[test]
+fn without_auto_focus_it_waits_for_tab() {
+    let mut app = start::<Unfocused>(true);
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:focus trigger").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows(QUESTION));
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("presses:0"));
+    assert!(
+        app.shows("focus trigger"),
+        "no control of the alert is focused"
+    );
+    assert!(app.shows(QUESTION));
+    for _ in 0..3 {
+        app.press_key("Tab").unwrap();
+    }
+    app.wait_for("text:focus trigger cancel open cancel")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    gone(&mut app);
+    app.wait_for("text:focus trigger cancel open cancel trigger")
+        .unwrap();
+}
