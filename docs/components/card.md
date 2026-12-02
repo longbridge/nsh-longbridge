@@ -181,3 +181,7 @@ card().w(px(360.0))
 1. No pressable or selectable whole card.
 2. `CardTitle` has the `header` role.
 3. `card-shadow` = 2 (`sm`).
+4. **The divider's padding is the app's** (`<CardHeader class="border-b pb-6">`), not added for it as CSS's
+   `[.border-b]:pb-6` does: a component sees neither its own `class` (a host prop NSH applies to its root) nor
+   matches on it, so the library cannot tell that a header has an edge. A `divider` prop would say it, at the cost of
+   a second way to draw an edge the class already draws; not added (NSH gaps, first item).

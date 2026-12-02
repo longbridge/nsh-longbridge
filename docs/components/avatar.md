@@ -327,3 +327,7 @@ Settled in review.
    readers' name and the fallback; `fallback` replaces them.
 3. **Four sizes**, the usual three and `xs`, at the usual sides (not stepped down: an avatar is not a control).
 4. **`size` is optional on `Avatar`** (Rust `Option<Size>`), so an avatar follows its group; elsewhere unset is `md`.
+5. **`AvatarBadge` is hidden from screen readers; a presence goes in the avatar's `accessibilityLabel`** ("Ada
+   Lovelace, online"). The avatar is one image with one name; a badge read apart would be a second stop for one
+   person (and on iOS nothing inside an avatar can be reached), and a dot says nothing by itself: its meaning (online,
+   busy, a role) is the app's, which writes it into the name. The badge takes no `accessibilityLabel` of its own.

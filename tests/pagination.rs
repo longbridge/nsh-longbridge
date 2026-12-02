@@ -1,17 +1,20 @@
 //! `Pagination` in a headless engine: the landmark and the items' names
 //! and states, a press reporting the page, the current page's outline and
 //! the others' ghost look (in a forced appearance too), the ends dimmed,
-//! item heights on a pointer and on a touch screen, and Previous's and
-//! Next's padding and gap as a Button's with an icon at each size.
+//! item heights on a pointer and on a touch screen, Previous's and
+//! Next's padding and gap as a Button's with an icon at each size, and a
+//! focused page's edge on a touch screen.
 
 mod common;
 
 use std::time::Duration;
 
 use common::{bounds, fill, light, start};
-use nsh_core::{NodeId, prelude::*};
+use nsh_core::{NodeId, prelude::*, tailwind::state};
 use nsh_longbridge::{
-    ScopeTokens, Size, ThemeAppearance, components::button::BUTTON_OUTLINE, pagination, theme_scope,
+    ScopeTokens, Size, ThemeAppearance,
+    components::button::{BUTTON_BORDER_FOCUS, BUTTON_OUTLINE},
+    pagination, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -179,4 +182,50 @@ fn previous_and_next_take_a_button_with_an_icons_padding_and_gap() {
         assert_eq!(chevron.0 - word.1, gap, "{name}: Next's gap");
         assert_eq!(row.1 - chevron.1, padding, "{name}: Next's end padding");
     }
+}
+
+/// The inside edge the host last got for `node`: an inset shadow that
+/// spreads, in a color that shows.
+fn inset_edge(styles: &common::Styles, node: NodeId) -> Option<nsh_core::BoxShadow> {
+    let styles = styles.lock().unwrap();
+    styles
+        .get(&node)?
+        .effects
+        .as_ref()?
+        .box_shadows
+        .iter()
+        .find(|b| b.inset && b.spread > px(0.0) && b.color.0 & 0xff != 0)
+        .cloned()
+}
+
+/// On a touch screen focus is the edge alone: a ghost page, which has
+/// none, takes a `border-width` edge of `button-border-focus` inside it
+/// while focused, taking no room; the current page keeps its own edge,
+/// turned `button-border-focus`, and no second one. (Tab on a phone moves
+/// between fields only, so the focus is given as the platform reports
+/// it: an iPad's keyboard reaches pages.)
+#[test]
+fn a_focused_page_shows_an_edge_on_a_touch_screen() {
+    let (mut app, styles) = common::start_styled::<Pages>(false);
+    let page = |n: u32| format!("role:navigation[Pagination] >> role:button[{n}]");
+    let current = app.screen().id(&page(1)).unwrap();
+    let other = app.screen().id(&page(2)).unwrap();
+    let size = common::size(&app, &page(2));
+    assert_eq!(inset_edge(&styles, other), None);
+    let focused = state::FOCUSED | state::FOCUS_VISIBLE;
+    app.engine().control().set_states(other, focused);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let edge = inset_edge(&styles, other).expect("an edge while focused");
+    assert_eq!(edge.spread.0, 1.0);
+    assert_eq!(Some(edge.color.0), light(BUTTON_BORDER_FOCUS));
+    assert_eq!(common::size(&app, &page(2)), size, "no room taken");
+    app.engine().control().set_states(other, 0);
+    app.engine()
+        .control()
+        .set_states(current, state::SELECTED | focused);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(inset_edge(&styles, other), None);
+    assert_eq!(inset_edge(&styles, current), None, "its own edge only");
+    let edge = common::style(&app, &styles, &page(1)).borders;
+    assert_eq!(Some(edge.colors[0].0), light(BUTTON_BORDER_FOCUS));
 }

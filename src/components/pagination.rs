@@ -201,6 +201,14 @@ fn item_class(t: Theme) -> Classes {
         c = c
             .length("focus-visible", "ring", t.length(RING_WIDTH))
             .color("focus-visible", "ring", t.color(BUTTON_RING));
+    } else {
+        // A touch screen draws focus as the edge alone, which a ghost page
+        // does not have: an edge's width inside it, taking no room (the
+        // current page's own edge turns `button-border-focus` instead).
+        c = c
+            .length("focus-visible", "inset-ring", t.length(BORDER_WIDTH))
+            .color("focus-visible", "inset-ring", t.color(BUTTON_BORDER_FOCUS))
+            .length("selected:focus-visible", "inset-ring", px(0.0));
     }
     c.push("transition-all ease-in-out")
         .push(&format!("duration-[{}ms]", motion::duration(t).round()))

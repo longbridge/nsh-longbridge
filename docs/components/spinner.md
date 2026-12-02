@@ -165,3 +165,9 @@ spinner().app_class(Some("size-8 text-primary".into())).accessibility_label("Loa
   that swings once a turn); both looked abrupt or off. `Button`'s and `Toast`'s loading spinners draw the same arc.
 - Outside the library's parts it is `foreground`, not the inherited (black) text color, so it shows in the dark
   appearance; a class color goes over it.
+- A busy indeterminate `progressbar`, not a status region (evaluated against the web's `role="status"`). NSH has no
+  `status` role; macOS and iOS name their own spinners so; and a polite live region (the other half of `status`,
+  NSH's `accessibilityLiveRegion`) is not set by default: a region that appears with its words is not announced on
+  every platform, and a page with a spinner per row would speak for each. An app whose loading must be heard
+  announces it (`announceForAccessibility("Loading orders")`), or sets `accessibilityLiveRegion="polite"` (a host
+  prop) on the one spinner that stands for the page.

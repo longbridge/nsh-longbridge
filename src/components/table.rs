@@ -457,9 +457,10 @@ fn cell_content(
 }
 
 /// The text part around a cell's child: one line cut with an ellipsis,
-/// then the app's `labelClass`. Tailwind's `truncate` written out: NSH's
-/// `truncate` also clamps the text to one line, which a later
-/// `whitespace-normal` does not lift.
+/// then the app's `labelClass`. NSH cuts with an ellipsis only a clamped
+/// text (a line that does not wrap just runs past its box), so the line is
+/// also clamped to one; a later `whitespace-normal` does not lift a clamp,
+/// so an app class that changes the wrapping lifts it ([`lifted_clamp`]).
 fn cell_label(
     class: Prop<Option<SharedString>>,
     style: Prop<TextPartStyle>,
@@ -467,14 +468,35 @@ fn cell_label(
 ) -> impl IntoElement {
     text("")
         .app_class(move || {
-            Some(
-                Classes::new()
-                    .push("whitespace-nowrap overflow-hidden text-ellipsis max-w-full")
-                    .then(class.get()),
-            )
+            let class = class.get();
+            let mut c = Classes::new()
+                .push("whitespace-nowrap overflow-hidden text-ellipsis max-w-full line-clamp-1");
+            if let Some(lifted) = lifted_clamp(class.as_deref()) {
+                c = c.push(&lifted);
+            }
+            Some(c.then(class))
         })
         .inline_style(move || nsh_core::element::Style::from(style.get()))
         .child(child)
+}
+
+/// `line-clamp-none` under each variant at which the app's label class
+/// sets the wrapping (`whitespace-normal`, `md:whitespace-pre-wrap`; not
+/// `whitespace-nowrap`), before that class so its own `line-clamp-*` still
+/// wins: wrapping text is not clamped to the label's one line.
+fn lifted_clamp(class: Option<&str>) -> Option<String> {
+    let lifts: Vec<String> = class?
+        .split_whitespace()
+        .filter_map(|token| {
+            let (variant, utility) = match token.rfind(':') {
+                Some(i) => token.split_at(i + 1),
+                None => ("", token),
+            };
+            (utility.starts_with("whitespace-") && utility != "whitespace-nowrap")
+                .then(|| format!("{variant}line-clamp-none"))
+        })
+        .collect();
+    (!lifts.is_empty()).then(|| lifts.join(" "))
 }
 
 /// The props of [`TableCaption`].

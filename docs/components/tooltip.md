@@ -135,7 +135,7 @@ All are `nsh/base` `Tooltip`'s events, passed through.
 
 | Part | Props | What it is |
 |---|---|---|
-| Bubble | `class` / `style` | The root: fill, corners, padding |
+| Bubble | `class` / `style` | The root: fill, edge, shadow, corners, padding |
 | Label | `labelClass` / `labelStyle` | The `text` each child is wrapped in (as `Button`'s, its NSH gap G1): a string child's text takes these; an element child sits in it unchanged |
 
 No arrow part (decided in review; see "Decisions" 1).
@@ -152,6 +152,7 @@ In classes: `w-fit rounded-md bg-foreground px-3 py-1.5 text-xs text-balance tex
 | | Value |
 |---|---|
 | Fill / text | `tooltip` / `tooltip-foreground`: inverted by default (dark on a light theme, light on a dark one), so it stands apart from the page |
+| Edge / shadow | None by default: `tooltip-border-width` (0) in `tooltip-border` (`border`), shadow tier `tooltip-shadow` (0, as `popover-shadow`'s tiers) |
 | Corners | `tooltip-radius` (`radius-sm`, 6; Decisions 5) |
 | Padding | `tooltip-padding-x` (12) horizontally, `tooltip-padding-y` (6) vertically |
 | Text | `tooltip-font-size` (12), line height from the foundation's font size → line height (12 → 16), regular weight |
@@ -236,6 +237,9 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `tooltip` | color | `foreground` |  |
 | `tooltip-foreground` | color | `background` |  |
+| `tooltip-border` | color | `border` |  |
+| `tooltip-border-width` | length | `0` | 0 |
+| `tooltip-shadow` | number | `0` | 0 |
 | `tooltip-radius` | length | `radius-sm` | 6 |
 | `tooltip-padding-x` | length | `spacing × 3` | 12 |
 | `tooltip-padding-y` | length | `spacing × 1.5` | 6 |
@@ -247,9 +251,11 @@ Values are those of `nsh/base`'s default theme.
 <!-- /tokens -->
 - `tooltip-font-size` is Tailwind's fixed 12, not `font-size-xs`: a tooltip is explanatory text, not a control, and
   tokens.md gives such text Tailwind's values.
-- For a light tooltip in the style of gpui-kit and the system (`popover` fill, `border` edge), set
-  `"tooltip": "var(--popover)"` and `"tooltip-foreground": "var(--popover-foreground)"` in the theme and add
-  `class="border"`. No separate variant.
+- The bubble has no edge and no shadow by default (`tooltip-border-width` and `tooltip-shadow` 0): inverted, it stands
+  apart from the page without them. For a light tooltip in the style of gpui-kit and the system (`popover` fill,
+  `border` edge), set `"tooltip": "var(--popover)"`, `"tooltip-foreground": "var(--popover-foreground)"`,
+  `"tooltip-border-width": "calc(var(--border-width))"` and, for a lift, `"tooltip-shadow": "3"` in the theme. Tokens,
+  not a class on each tooltip, so the bubbles the library shows itself take the look too. No separate variant.
 - `tooltip-animate` is a switch, not a duration: the duration follows the `duration` seed. At 0 the library passes no
   `startingClass` / `endingClass` to `nsh/base`, and showing and hiding happen in one frame.
 
@@ -359,8 +365,8 @@ view().tooltip(
 2. **Default delay 500 ms** (`tooltip-delay`), not 0, a web habit: on a desktop a pointer crossing a toolbar should not
    flash tooltips all the way, and the grace period already makes reading along immediate. Where the user is there to
    read it (the full text of a truncation), set `delay={0}` there.
-3. **Inverted colors** (`foreground` fill). The light style (`popover` fill and border) is the two-token theme
-   change described under "Tokens".
+3. **Inverted colors** (`foreground` fill). The light style (`popover` fill, a border and a shadow) is a theme
+   change of the tooltip's tokens, described under "Tokens".
 4. **The API follows NSH's `tooltip` prop**, not four pieces. The core recognizes the TSX wrapper as a hint
    layer (verified by headless tests).
 5. **`radius-sm` (6), not `rounded-md`'s 8**: the bubble is 28 high (12-point text, 6 above and below), so 8 rounded
