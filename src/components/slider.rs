@@ -24,7 +24,10 @@ use nsh_core::{
 use crate::{
     components::{
         label::LABEL_FONT_SIZE,
-        tooltip::{TOOLTIP, TOOLTIP_FONT_SIZE, TOOLTIP_FOREGROUND},
+        tooltip::{
+            TOOLTIP, TOOLTIP_BORDER, TOOLTIP_BORDER_WIDTH, TOOLTIP_FONT_SIZE, TOOLTIP_FOREGROUND,
+            TOOLTIP_SHADOW,
+        },
     },
     foundation::{
         class::Classes,
@@ -99,6 +102,13 @@ tokens! {
     SLIDER_BUBBLE: Color = "slider-bubble" => |t| t.color(TOOLTIP),
     /// The value bubble's text.
     SLIDER_BUBBLE_FOREGROUND: Color = "slider-bubble-foreground" => |t| t.color(TOOLTIP_FOREGROUND),
+    /// The value bubble's edge: the tooltip's.
+    SLIDER_BUBBLE_BORDER: Color = "slider-bubble-border" => |t| t.color(TOOLTIP_BORDER),
+    /// The width of the value bubble's edge: the tooltip's (0, none, by
+    /// default).
+    SLIDER_BUBBLE_BORDER_WIDTH: Length = "slider-bubble-border-width" => |t| t.length(TOOLTIP_BORDER_WIDTH),
+    /// The value bubble's shadow level: the tooltip's (0, none, by default).
+    SLIDER_BUBBLE_SHADOW: Number = "slider-bubble-shadow" => |t| t.number(TOOLTIP_SHADOW),
     /// The value bubble's text size.
     SLIDER_BUBBLE_FONT_SIZE: Length = "slider-bubble-font-size" => |t| t.length(TOOLTIP_FONT_SIZE),
     /// The value bubble's corner radius.
@@ -1313,6 +1323,14 @@ fn bubbles(
             .px(move || t.length(SLIDER_BUBBLE_PADDING_X))
             .py(move || t.length(SLIDER_BUBBLE_PADDING_Y))
             .rounded(move || t.length(SLIDER_BUBBLE_RADIUS))
+            .border(move || t.length(SLIDER_BUBBLE_BORDER_WIDTH))
+            .border_color(move || t.color(SLIDER_BUBBLE_BORDER))
+            .style_with(move |s| {
+                s.shadow(shadow::box_shadows(
+                    t,
+                    shadow::level(t.number(SLIDER_BUBBLE_SHADOW)),
+                ))
+            })
             .bg(move || t.color(SLIDER_BUBBLE))
             .on_layout(move |frame: &Bounds<Points>| {
                 let w = frame.size.width.0;

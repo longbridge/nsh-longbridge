@@ -9,8 +9,10 @@ Status: implemented (P1). A small mark: a status, a category, a count.
 
 ## When not to use
 
-- Tags that can be pressed, removed or selected (filters, entered keywords): a badge is not interactive. Those are a
-  later Tag / Toggle; for now use a `Button` with `size="xs"`.
+- Tags that can be pressed, removed or selected (filters, entered keywords): a badge is not interactive, and in a
+  pressable view it shows no hover, press or focus. A filter that is on or off is a [Toggle](toggle.md)
+  (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md); an entered
+  keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
 - A lone dot (online, unread): a round `view`, not an empty badge.
 - Market colors such as gains and losses: business components, not in this library. Do not add badge variants for them
@@ -85,7 +87,9 @@ border-transparent px-2 py-px text-xs font-medium whitespace-nowrap`, icons `siz
 
 Long text is truncated with an ellipsis (one line, as Rust's `number_of_lines(1)`) at the parent's width, rather than
 clipped (`overflow-hidden whitespace-nowrap`) with the badge overflowing a narrower parent. An ellipsis is the desktop
-norm, and screen readers still read the full text.
+norm, and screen readers still read the full text. The cut text is not shown elsewhere: a badge whose words may not
+fit gets the room (a badge is a word or two), or the app's tooltip (TSX's `tooltip` host prop,
+`<Badge tooltip={<Tooltip>{name}</Tooltip>}>`; in Rust a `view().tooltip(..)` around it), for a pointer only.
 
 ## States
 
@@ -180,3 +184,8 @@ The count badge (`px-1 tabular-nums`) is a `class`, not a variant; the least wid
 3. As wide as its content through `w-fit` (`width: fit-content`), not `align-self: flex-start`: an `align-self` of its
    own would override the cross-axis alignment of a row it sits in, so a badge beside a two-line name would sit at the
    top instead of the middle.
+4. **Not pressable, and no pressable form.** A badge in a pressable view shows no hover, press or focus of its own: a
+   mark that reacts reads as a control, which a badge is not. A filter chip is a `Toggle` or a `ToggleGroup`'s item
+   (pressed state, focus ring, keyboard), an action a `Button` ("When not to use").
+5. **No tooltip of its own on cut text** (as `Table`'s cut values): NSH does not tell a text that it was cut, and a
+   badge's words are short by design; the app adds one where they may not fit.

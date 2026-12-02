@@ -113,11 +113,18 @@ export function DataTablePage() {
 
       <Section
         title="Fixed columns"
-        description="The symbol stays at the start while the others scroll; odd rows striped, rows numbered, titles dragged to move or resize their columns."
+        description="The symbol stays at the start while the others scroll; odd rows striped, rows numbered, titles dragged to move or resize their columns. The volume fits its figures (autoFit), as a double press on a title's edge fits a column."
       >
         <Demo class="items-stretch">
           <View class="w-full max-w-[640px] self-center">
-            <DataTable class="h-[300px]" accessibilityLabel="Quotes, wide" columns={quoteColumns} data={wideRows} stripe rowHeader />
+            <DataTable
+              class="h-[300px]"
+              accessibilityLabel="Quotes, wide"
+              columns={quoteColumns.map((c) => (c.key === "volume" ? { ...c, autoFit: true } : c))}
+              data={wideRows}
+              stripe
+              rowHeader
+            />
           </View>
         </Demo>
       </Section>

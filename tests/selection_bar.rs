@@ -5,7 +5,8 @@
 //! where it floats (the window, a container), the room it reports, the
 //! steps of a narrow bar (icons alone, the count's number alone), touch
 //! sizes, a destructive action's colors, a dark bar and a scope's tokens;
-//! on its way out its actions take no keys.
+//! on its way out its actions take no keys; a count heard once it rests,
+//! and labels shortened while their icons show alone shown again.
 
 mod common;
 
@@ -171,6 +172,29 @@ fn the_count_is_announced_as_it_changes() {
         })
         .collect();
     assert_eq!(said, ["1 selected", "2 selected"]);
+}
+
+/// A count that changes quickly (rows added one by one) is heard once,
+/// where it rests.
+#[test]
+fn a_count_changing_quickly_is_heard_where_it_rests() {
+    let mut app = start::<Window>(true);
+    app.clear_commands();
+    for _ in 0..5 {
+        app.press("role:button[Select one more]").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    }
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let said: Vec<String> = app
+        .screen()
+        .commands()
+        .iter()
+        .filter_map(|(_, c)| match c {
+            Command::Announce(m) => Some(m.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(said, ["5 selected"]);
 }
 
 #[test]
@@ -654,4 +678,63 @@ fn on_its_way_out_an_action_takes_no_keys() {
     app.run_for(Duration::from_millis(500)).unwrap();
     assert!(!app.screen().matches("role:toolbar").unwrap());
     assert!(app.shows("count:0 presses:1"), "{:?}", app.screen().texts());
+}
+
+/// A bar in a container whose actions' labels a button shortens.
+#[component]
+fn Relabeled() -> impl IntoElement {
+    let long = signal(true);
+    let label = move |short: &'static str| {
+        move || {
+            SharedString::from(if long.get() {
+                format!("{short} every selected message")
+            } else {
+                short.to_owned()
+            })
+        }
+    };
+    view()
+        .flex_col()
+        .gap(px(10.0))
+        .p(px(10.0))
+        .child(
+            button()
+                .on_press(move |_: &_| long.set(false))
+                .child("Shorten"),
+        )
+        .child(
+            view().w(px(520.0)).h(px(200.0)).child(
+                selection_bar()
+                    .placement(SelectionBarPlacement::Container)
+                    .count(4)
+                    .label("Relabeled picked")
+                    .child(
+                        selection_bar_action()
+                            .icon(IconName::Archive)
+                            .label(label("Archive"))
+                            .accessibility_label("Archive"),
+                    )
+                    .child(
+                        selection_bar_action()
+                            .icon(IconName::Copy)
+                            .label(label("Copy"))
+                            .accessibility_label("Copy"),
+                    ),
+            ),
+        )
+}
+
+/// Actions whose labels get short enough while they show their icons
+/// alone show their labels again: what they need at full size is measured
+/// again, not kept from before.
+#[test]
+fn shorter_labels_show_again_where_they_fit() {
+    let mut app = start::<Relabeled>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let (w, h) = common::size(&app, "role:button[Archive]");
+    assert_eq!(w, h, "long labels: the icon alone");
+    app.press("role:button[Shorten]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let (w, h) = common::size(&app, "role:button[Archive]");
+    assert!(w > h, "short labels fit: shown ({w} × {h})");
 }

@@ -1,5 +1,6 @@
 // The Table page: invoices with a footer and a caption, rows picked with
-// boxes, a row's menu, sizes, a sticky header.
+// boxes, a row's menu, sizes, a sticky header, a wide table that scrolls
+// sideways with long values in tooltips and text that copies.
 
 import { Scroll, signal, Text, View } from "nsh";
 import {
@@ -18,6 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
 } from "nsh-longbridge";
 import { Demo, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";
@@ -49,6 +51,21 @@ const members = [
   { name: "Isabella Nguyen", email: "isabella@example.com", role: "Member" },
   { name: "William Kim", email: "will@example.com", role: "Member" },
 ];
+
+// Refunds with long notes, wider than a phone: fixed columns and two shares
+// of a 720-point min width.
+const refunds = [
+  { id: "RF-1042", date: "Mar 04", customer: "Sofia Davis", note: "Duplicate charge on the March invoice, refunded to the card on file", amount: "$250.00" },
+  { id: "RF-1043", date: "Mar 06", customer: "Jackson Lee", note: "Order cancelled before shipping", amount: "$89.00" },
+  { id: "RF-1044", date: "Mar 09", customer: "Isabella Nguyen", note: "Partial refund: two of five items arrived damaged and were returned by courier", amount: "$120.50" },
+];
+const wide = {
+  id: "w-[96px] flex-none",
+  date: "w-[80px] flex-none",
+  customer: "flex-1",
+  note: "flex-[2]",
+  amount: "w-[96px] flex-none items-end",
+};
 
 const trades = Array.from({ length: 24 }, (_, i) => ({
   time: `09:${String(30 + i).padStart(2, "0")}`,
@@ -167,6 +184,13 @@ export function TablePage() {
             </Scroll>
           </View>
         </Demo>
+      </Section>
+
+      <Section
+        title="Wide tables"
+        description="A min width on the table and a horizontal scroll view around it: fixed columns keep their widths, shares divide the rest. A long note is cut with an ellipsis and shown whole in a tooltip; screen readers read it whole. In a selectable view the values copy, cells separated by tabs."
+      >
+        <WideDemo />
       </Section>
 
       <TokensSection prefix="table" component="Table" />
@@ -348,6 +372,61 @@ function ActionsDemo() {
             ))}
           </TableBody>
         </Table>
+      </View>
+    </Demo>
+  );
+}
+
+function WideDemo() {
+  return (
+    <Demo class="items-stretch">
+      <View class="w-full max-w-[560px] self-center overflow-hidden rounded-lg border border-border">
+        <Scroll horizontal class="w-full">
+          <View selectable>
+            <Table class="min-w-[720px]" accessibilityLabel="Refunds">
+              <TableHeader>
+                <TableRow>
+                  <TableHead class={wide.id}>
+                    <Text>Refund</Text>
+                  </TableHead>
+                  <TableHead class={wide.date}>
+                    <Text>Date</Text>
+                  </TableHead>
+                  <TableHead class={wide.customer}>
+                    <Text>Customer</Text>
+                  </TableHead>
+                  <TableHead class={wide.note}>
+                    <Text>Note</Text>
+                  </TableHead>
+                  <TableHead class={wide.amount}>
+                    <Text>Amount</Text>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {refunds.map((r) => (
+                  <TableRow>
+                    <TableCell class={wide.id}>
+                      <Text class="font-medium">{r.id}</Text>
+                    </TableCell>
+                    <TableCell class={wide.date}>
+                      <Text>{r.date}</Text>
+                    </TableCell>
+                    <TableCell class={wide.customer}>
+                      <Text>{r.customer}</Text>
+                    </TableCell>
+                    <TableCell class={wide.note} tooltip={<Tooltip>{r.note}</Tooltip>}>
+                      <Text class="text-muted-foreground">{r.note}</Text>
+                    </TableCell>
+                    <TableCell class={wide.amount}>
+                      <Text>{r.amount}</Text>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </View>
+        </Scroll>
       </View>
     </Demo>
   );
