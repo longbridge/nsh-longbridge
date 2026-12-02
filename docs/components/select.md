@@ -107,7 +107,8 @@ component cannot read its children's props. So:
   under the pointer as the query narrows it; and it opens on a side of the trigger unless the app sets `cover`
   (Decisions 6).
 - **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's "No items found." (`labels`, as
-  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits.
+  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits; drawn by
+  `foundation::menu`'s empty state, which Combobox's list shares, so the two lists' empty states are one height.
 - **The clear button** (`cleanable`): `nsh/base`'s button, a sibling after the trigger in the root. The library places
   it over the trigger's end (absolute, `end` and `top` inset 4, logical so it follows a right-to-left layout), a square
   of the trigger's height less 8 with concentric corners, the ghost button's hover fill as a class made from the tokens
