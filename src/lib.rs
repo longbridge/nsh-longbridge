@@ -186,10 +186,10 @@ pub use crate::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
         toast::{
-            ToastAnswer, ToastAnswerFuture, ToastBuilder, ToastButton, ToastDismiss, ToastIcon,
-            ToastKind, ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement,
-            ToasterEvent, ToasterOutlet, ToasterOutletElement, ToasterOutletProps, ToasterProps,
-            dismiss_toast, toast, toaster, toaster_outlet,
+            ToastAnswer, ToastAnswerFuture, ToastAutoClose, ToastBuilder, ToastButton,
+            ToastDismiss, ToastIcon, ToastKind, ToastOptions, ToastPlacement, ToastResult, Toaster,
+            ToasterElement, ToasterEvent, ToasterOutlet, ToasterOutletElement, ToasterOutletProps,
+            ToasterProps, dismiss_toast, toast, toaster, toaster_outlet,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{

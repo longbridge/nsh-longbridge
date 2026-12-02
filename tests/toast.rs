@@ -792,6 +792,8 @@ fn tsx_gets_toast_and_dismiss_toast() {
         "export interface ToastIcon {",
         "export interface ToastDismiss {",
         "onDismiss?: (event: ToastDismiss) => void;",
+        "export interface ToastAutoClose {",
+        "onAutoClose?: (event: ToastAutoClose) => void;",
     ] {
         assert!(ts.contains(declaration), "{declaration}\n{ts}");
     }
@@ -1364,6 +1366,9 @@ fn Dismissing() -> impl IntoElement {
                         e.action.as_deref().unwrap_or("none")
                     ));
                 })
+                .on_auto_close(move |e: &nsh_longbridge::ToastAutoClose| {
+                    write(format!("autoclose:{}", e.id));
+                })
                 .into_element(),
         )
 }
@@ -1388,14 +1393,15 @@ fn on_dismiss_reports_the_pressed_button_as_the_exit_starts() {
         .unwrap();
 }
 
-/// A toast whose time runs out, and every toast `dismissToast` closes, is
-/// reported once, without a button.
+/// A toast whose time runs out is reported by `onAutoClose`, not
+/// `onDismiss`, before its answer; every toast `dismissToast` closes is
+/// reported once by `onDismiss`, without a button.
 #[test]
-fn on_dismiss_reports_a_timeout_and_dismiss_toast() {
+fn on_auto_close_reports_a_timeout_and_on_dismiss_dismiss_toast() {
     let mut app = start::<Dismissing>(true);
     app.press("role:button[Brief]").unwrap();
     app.run_for(Duration::from_millis(3000)).unwrap();
-    app.wait_for("text:log:dismiss:copied:none,answer:none")
+    app.wait_for("text:log:autoclose:copied,answer:none")
         .unwrap();
     show(&mut app);
     app.press("role:button[Brief]").unwrap();
@@ -1409,9 +1415,10 @@ fn on_dismiss_reports_a_timeout_and_dismiss_toast() {
         .into_iter()
         .find(|t| t.starts_with("log:"))
         .unwrap();
-    let dismissals = log.matches("dismiss:").count();
-    assert_eq!(dismissals, 3, "{log}");
+    assert_eq!(log.matches("dismiss:").count(), 2, "{log}");
+    assert_eq!(log.matches("autoclose:").count(), 1, "{log}");
     assert!(log.contains("dismiss:archived:none"), "{log}");
+    assert!(log.contains("dismiss:copied:none"), "{log}");
 }
 
 /// TSX gets `onDismiss({ id, action })`.

@@ -37,8 +37,8 @@ styled library (`docs/dev/components.md` "Toasts"; NSH's gallery builds its own 
 
 What this library adds: the global queue behind `toast()` (per surface), the `Toaster` that places the stack and
 draws each toast (icon, title, description, action and cancel buttons, close button), the look, the motion classes,
-the per-toast duration, the answer (`toast()` resolves with the button that closed it) and the `Toaster`'s
-`onDismiss` (a toast starting to go).
+the per-toast duration, the answer (`toast()` resolves with the button that closed it) and the `Toaster`'s exit-start
+events (`onDismiss`, `onAutoClose`).
 
 ### How `toast()` reaches the `Toaster`
 
@@ -135,8 +135,7 @@ Where the API differs from the common toast API (`toast.success(…)`, `onClick`
   from a press is not how NSH crosses the boundary (the library's `setTranslator` calls its function only during the
   call); the answer is a promise, as `nsh/base`'s `AlertDialog.show` resolves `{ action }`. An app awaits it:
   `const { action } = await toast("Deleted", { action: { id: "undo", label: "Undo" } }); if (action === "undo") …`.
-  The promise resolves once the toast is gone, after its exit; to act the moment the button is pressed, listen to
-  the `Toaster`'s `onDismiss`, which reports the toast's `id` and the button's as the exit starts (Decisions 18).
+  The promise resolves after the exit (~200 ms). To act at the press, use the `Toaster`'s `onDismiss` (Events).
 - **No `toast.promise`**: write it with `id` (`toast("Saving…", { id, kind: "loading" })`, then
   `toast("Saved", { id, kind: "success" })`).
 - **No rich colors, `invert`, JSX content or `unstyled`** in P2: one look, colored by the theme. A toast of the
@@ -150,7 +149,7 @@ Coming from the common toast API:
 | `toast("Saved", { description })` | The same |
 | `toast.success("Saved")`, `.error`, `.warning`, `.info`, `.loading` | `toast("Saved", { kind: "success" })`, … |
 | `toast("Deleted", { action: { label: "Undo", onClick: undo } })` | `const { action } = await toast("Deleted", { action: { id: "undo", label: "Undo" } }); if (action === "undo") undo();` |
-| `onClick` called as the button is pressed; `toast(…, { onDismiss, onAutoClose })` | `<Toaster onDismiss={({ id, action }) => …} />`, as the exit starts (Decisions 18) |
+| `toast(…, { onDismiss, onAutoClose })`; `action.onClick` at the press | `<Toaster onDismiss={({ id, action }) => …} onAutoClose={({ id }) => …} />` (Events, Decisions 18) |
 | `toast.dismiss(id)` | `dismissToast(id)` |
 | `<Toaster icons={{ error: <CircleX /> }} />` | `<Toaster renderIcon={({ kind }) => …} />` (Decisions 17) |
 
@@ -204,21 +203,38 @@ None of its own. Host props (`testID`) reach its root, an empty view out of the 
 
 ### Events
 
-| TSX | Rust | Payload | When |
-|---|---|---|---|
-| `onDismiss` | `on_dismiss` | `ToastDismiss`: `{ id: string, action: string \| null }` | A toast starts to go, the moment its exit starts: a button pressed (`action` is its `id`), the "×", a swipe, its time running out or `dismissToast` (`action` is `null`). Once per toast, before its `toast()` promise resolves (that waits for the exit to end). `id` is the toast's, the one made up for it when it was shown without one |
+Both are emitted by the drawing `Toaster` when a toast's exit starts, once per toast, synchronously, after the queue
+is updated (a listener may call `toast()` or `dismissToast()`), and before that toast's `toast()` promise resolves
+(after the exit, ~200 ms). `id` is the toast's `id`, or the generated `toast-<n>` when it was shown without one.
 
-None on `ToasterOutlet`. A toast's outcome is also its promise.
+| TSX | Rust | Payload | Emitted for |
+|---|---|---|---|
+| `onDismiss` | `on_dismiss`, `ToasterEvent::Dismiss` | `ToastDismiss { id: string, action: string \| null }` | Its `action` or `cancel` button (`action` = that button's `id`); the "×", a swipe, `dismissToast(id)`, `dismissToast()` (`action` = `null`) |
+| `onAutoClose` | `on_auto_close`, `ToasterEvent::AutoClose` | `ToastAutoClose { id: string }` | Its time running out |
+
+| Trigger | Event | `toast()` resolves with |
+|---|---|---|
+| `action` / `cancel` pressed | `onDismiss({ id, action: <button id> })` | `{ action: <button id> }` |
+| "×", swipe, `dismissToast` | `onDismiss({ id, action: null })` | `{ action: null }` |
+| Time ran out | `onAutoClose({ id })` | `{ action: null }` |
+| Already exiting, dismissed again | none | unchanged |
+| Shown again by `id` (changed in place) | none | the same answer for every call |
+
+Not emitted: by a second `Toaster` (it draws nothing), or when no `Toaster` is mounted. Nothing on
+`ToasterOutlet`.
 
 ```tsx
 <Toaster
-  onDismiss={({ id, action }) => {
-    if (action === "undo") undoDelete(id); // at once, not after the exit
-  }}
+  onDismiss={({ id, action }) => { if (action === "undo") undoDelete(id); }}
+  onAutoClose={({ id }) => markExpired(id)}
 />
 ```
 
-Rust: `toaster().on_dismiss(move |e: &ToastDismiss| …)`.
+```rust
+toaster()
+    .on_dismiss(move |e: &ToastDismiss| { /* e.id, e.action */ })
+    .on_auto_close(move |e: &ToastAutoClose| { /* e.id */ })
+```
 
 ### Parts
 
@@ -546,14 +562,15 @@ Settled in review.
     not offered: its turning, its pause while the app is out of sight and its upright handover to the next kind are
     the library's (see the test that a loading toast changed in place stops turning). `ToastIcon` is
     `#[non_exhaustive]`, so it can gain a field (X5, V2).
-18. **`onDismiss` on the `Toaster`, as the exit starts.** `toast()` resolves once the toast is gone, after its exit
-    (200 ms), so an app acting on its answer ("Undo", "Retry", "Open") lags behind the press, and cannot tell which
-    toasts are already going (an Escape of the app's own that closes the newest toast should skip one on its way
-    out). Other toast APIs report the moment: Sonner calls a button's `onClick` as it is pressed and `onDismiss` /
-    `onAutoClose` as the exit starts; Base UI's toast has `onClose` (it starts closing) beside `onRemove` (gone
-    after its animation); Radix's `Toast.Root` reports `onOpenChange(false)` before its exit animation. Here one
-    event on the `Toaster`, not a callback per toast, for the reason buttons answer with an `id` (a JS function in
-    the options kept by Rust to call later is not how NSH crosses the boundary): the payload names the toast and the
-    button, and Rust and TSX share it. Named after the act (E1), Sonner's name; not `onClose`, which in this library
-    is the lifecycle after a layer is gone (E2). The promise keeps its timing. `ToastDismiss` is
-    `#[non_exhaustive]`, so it can gain a field (how the toast went, X5, V2).
+18. **`onDismiss` / `onAutoClose` on the `Toaster`.** Sources:
+
+    | Library | Exit-start callbacks | Where |
+    |---|---|---|
+    | Sonner | `onDismiss(toast)` (close button, swipe, `toast.dismiss`), `onAutoClose(toast)` (timeout); `action.onClick` / `cancel.onClick` at the press | per toast, in `toast()`'s options |
+    | Base UI | `onClose()` at close start, `onRemove()` after the exit animation | per toast, `toastManager.add()` |
+    | Radix | `onOpenChange(false)` before the exit animation | `Toast.Root` |
+
+    Taken: Sonner's names and its split (timeout vs. the rest), both at exit start. Changed: on the `Toaster`
+    with an `id` in the payload, not per toast, as buttons answer with an `id` (Decisions 1: no JS callbacks in
+    `toast()`'s options); a button press is `onDismiss` with `action` set, in place of `action.onClick`. Not
+    `onClose`: E2 reserves it for after a layer is gone. Payloads are `#[non_exhaustive]` (V2).

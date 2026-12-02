@@ -211,16 +211,27 @@ pub struct ToastResult {
     pub action: Option<SharedString>,
 }
 
-/// What `Toaster`'s `onDismiss` passes: the toast that started to go.
+/// `Toaster`'s `onDismiss` payload: a toast whose exit started because a
+/// button, the "×", a swipe or `dismissToast` closed it.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 #[non_exhaustive]
 pub struct ToastDismiss {
-    /// The toast's `id` (the one made up for it when it was shown without
-    /// one).
+    /// The toast's `id` (the generated one, `toast-<n>`, when it was shown
+    /// without one).
     pub id: SharedString,
-    /// The `id` of the button that closed it, `null` when it went any
-    /// other way (its time, a swipe, the "×", `dismissToast`).
+    /// The `id` of the pressed button (`action` or `cancel`); `null` for
+    /// the "×", a swipe and `dismissToast`.
     pub action: Option<SharedString>,
+}
+
+/// `Toaster`'s `onAutoClose` payload: a toast whose exit started because
+/// its time ran out.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct ToastAutoClose {
+    /// The toast's `id` (the generated one, `toast-<n>`, when it was shown
+    /// without one).
+    pub id: SharedString,
 }
 
 /// A toast as the queue keeps it.
@@ -428,20 +439,18 @@ fn show(title: SharedString, options: ToastOptions) -> ToastAnswer {
     ToastAnswer(slot)
 }
 
-/// Tells the `Toaster`'s `onDismiss` that the toasts `gone` started to go;
-/// called with the queue released, so a listener may show or dismiss
-/// toasts.
-fn dismissed(gone: Vec<ToastDismiss>) {
-    if gone.is_empty() {
+/// Emits `events` on the drawing `Toaster`. Called after `change`
+/// returns, so a listener may show or dismiss toasts.
+fn emit(events: Vec<ToasterEvent>) {
+    if events.is_empty() {
         return;
     }
-    let Some(on_dismiss) =
-        try_global::<ToasterSlot>().and_then(|s| s.with_untracked(|s| s.on_dismiss.clone()))
+    let Some(emit) = try_global::<ToasterSlot>().and_then(|s| s.with_untracked(|s| s.emit.clone()))
     else {
         return;
     };
-    for toast in &gone {
-        on_dismiss(toast);
+    for event in events {
+        emit(event);
     }
 }
 
@@ -455,10 +464,10 @@ fn dismiss_with(id: &SharedString, action: Option<SharedString>) {
         (changed, changed)
     });
     if started {
-        dismissed(vec![ToastDismiss {
+        emit(vec![ToasterEvent::Dismiss(ToastDismiss {
             id: id.clone(),
             action,
-        }]);
+        })]);
     }
 }
 
@@ -473,9 +482,9 @@ pub fn dismiss_toast(id: Option<&str>) {
                 let changed = !ids.is_empty();
                 (ids, changed)
             });
-            dismissed(
+            emit(
                 ids.into_iter()
-                    .map(|id| ToastDismiss { id, action: None })
+                    .map(|id| ToasterEvent::Dismiss(ToastDismiss { id, action: None }))
                     .collect(),
             );
         }
@@ -508,11 +517,10 @@ fn tick(paused: bool, pausing: bool) -> bool {
         }
         ((!inner.manager.is_empty(), advance.ending), advance.changed)
     });
-    // Their time ran out: they start to go.
-    dismissed(
+    emit(
         timed_out
             .into_iter()
-            .map(|id| ToastDismiss { id, action: None })
+            .map(|id| ToasterEvent::AutoClose(ToastAutoClose { id }))
             .collect(),
     );
     left
@@ -661,16 +669,16 @@ impl Toasts {
 
 // Where the stack is drawn.
 
-/// The drawing `Toaster`'s `onDismiss`.
-type OnDismiss = Rc<dyn Fn(&ToastDismiss)>;
+/// Emits an event on the drawing `Toaster`.
+type Emit = Rc<dyn Fn(ToasterEvent)>;
 
 /// The `Toaster`'s drawing of the stack, which the topmost open dialog
 /// borrows.
 #[derive(Clone, Default)]
 struct ToasterSlot {
     draw: Option<Rc<dyn Fn() -> AnyElement>>,
-    /// The drawing `Toaster`'s `onDismiss`.
-    on_dismiss: Option<OnDismiss>,
+    /// The drawing `Toaster`'s event emitter.
+    emit: Option<Emit>,
     /// The `Toaster`s mounted (one draws).
     count: u32,
 }
@@ -878,12 +886,15 @@ pub struct ToasterProps {
 /// The events of a [`Toaster`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum ToasterEvent {
-    /// A toast started to go, at the moment its exit starts: a button
-    /// pressed (`action` is its `id`), the "×", a swipe, its time running
-    /// out or `dismissToast`. Before `toast()` resolves, which waits for
-    /// the exit to end.
+    /// A button (`action` is its `id`), the "×", a swipe or `dismissToast`
+    /// started a toast's exit. Emitted when the exit starts, once per
+    /// toast, before `toast()` resolves (after the exit, ~200 ms).
     #[args(event)]
     Dismiss(ToastDismiss),
+    /// A toast's time ran out and its exit started. Emitted when the exit
+    /// starts, once per toast, before `toast()` resolves.
+    #[args(event)]
+    AutoClose(ToastAutoClose),
 }
 
 /// Draws the toasts `toast()` shows: place one at the app's root. Brief
@@ -902,7 +913,7 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
                 s.count -= 1;
                 if first {
                     s.draw = None;
-                    s.on_dismiss = None;
+                    s.emit = None;
                 }
             });
         }
@@ -971,11 +982,10 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
     let scope = capture_scope();
     let draw: Rc<dyn Fn() -> AnyElement> =
         Rc::new(move || stack(props, scope, state, focused, paused).into_element());
-    let on_dismiss: OnDismiss =
-        Rc::new(move |toast: &ToastDismiss| cx.emit(ToasterEvent::Dismiss(toast.clone())));
+    let emit: Emit = Rc::new(move |event| cx.emit(event));
     slot.update(|s| {
         s.draw = Some(draw.clone());
-        s.on_dismiss = Some(on_dismiss);
+        s.emit = Some(emit);
     });
     let drawer = global::<Drawer>();
     view()
