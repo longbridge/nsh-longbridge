@@ -83,6 +83,8 @@ Migration:
   label `close-tab-hint` ("Press Delete to close"); tokens `tabs-close-radius` and `tabs-close-hover`.
 - `foundation::popup::aligned_origin(s, side, align)`: the scale origin of a popup on `side` of its trigger, lined up
   with it as `align` says (`origin` is its centered case).
+- `Toaster`: `offset` (`ToastOffset`: `{ top?, right?, bottom?, left? }`, points), the stack's distance from each window
+  edge inside the safe area, as Sonner's object form; a side left out keeps `toast-offset`. Reactive.
 - `TabsClose`: `hitSlop` (`number | Partial<Edges>`, 0 by default), how far outside the "×" presses still close its
   tab, as `TabsTrigger`'s: a 24-point or 44-point target without a larger look.
 - `FieldError`: `role` (`AccessibilityRole | null`, `"alert"` when left out, the behavior until now), which also sets

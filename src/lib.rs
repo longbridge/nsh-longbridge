@@ -187,9 +187,10 @@ pub use crate::{
         },
         toast::{
             ToastAnswer, ToastAnswerFuture, ToastAutoClose, ToastBuilder, ToastButton,
-            ToastDismiss, ToastIcon, ToastKind, ToastOptions, ToastPlacement, ToastResult, Toaster,
-            ToasterElement, ToasterEvent, ToasterOutlet, ToasterOutletElement, ToasterOutletProps,
-            ToasterProps, dismiss_toast, toast, toaster, toaster_outlet,
+            ToastDismiss, ToastIcon, ToastKind, ToastOffset, ToastOptions, ToastPlacement,
+            ToastResult, Toaster, ToasterElement, ToasterEvent, ToasterOutlet,
+            ToasterOutletElement, ToasterOutletProps, ToasterProps, dismiss_toast, toast, toaster,
+            toaster_outlet,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{

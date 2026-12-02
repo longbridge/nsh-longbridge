@@ -156,6 +156,7 @@ Coming from the common toast API:
 | Common API | This library |
 |---|---|
 | `<Toaster position="top-center" />` | `<Toaster placement="topCenter" />` |
+| `<Toaster offset={{ top: 72 }} />` (`offset`: number, string or per-side object; `mobileOffset`) | `<Toaster offset={{ top: 72 }} />`, per-side object in points only; the touch default stays `toast-offset`'s (Decisions 20) |
 | `toast("Saved", { description })` | The same |
 | `toast.success("Saved")`, `.error`, `.warning`, `.info`, `.loading` | `toast("Saved", { kind: "success" })`, … |
 | `toast("Deleted", { action: { label: "Undo", onClick: undo } })` | `const { action } = await toast("Deleted", { action: { id: "undo", label: "Undo" } }); if (action === "undo") undo();` |
@@ -188,6 +189,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibilit
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `placement` | `placement` | `"topLeft"` \| `"topCenter"` \| `"topRight"` \| `"bottomLeft"` \| `"bottomCenter"` \| `"bottomRight"` (`ToastPlacement`) | `"bottomRight"` | Where the stack is (in `nsh/base`'s `Anchor` names; its left and right middles are not offered, so the library has its own `ToastPlacement`) |
+| `offset` | `offset` | `ToastOffset`: `{ top?, right?, bottom?, left?: number \| null }` (points) | `{}` | The stack's distance from each window edge, inside the safe area. A side given replaces `toast-offset` for that side; a side left out keeps `toast-offset`. Reactive: a change moves the mounted stack (Decisions 20) |
 | `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait |
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
 | `closeButton` | `close_button` | `boolean` | `false` | Every toast shows the "×" |
@@ -250,7 +252,7 @@ toaster()
 
 ```
 Toaster
-└─ overlay                       at the placement's edge, `toast-offset` (plus the safe area) from it; pointer-events box-none
+└─ overlay                       at the placement's edge: per side, `offset`'s value or `toast-offset`, plus the safe area; pointer-events box-none
    └─ stack (nsh/base ToastStack) `toast-width` wide; `class` / `style`
       └─ toast (nsh/base Toast)    a row; `toastClass` / `toastStyle`
          ├─ timer clip             absolute over the box, the box's inner corners, clipping; hidden from accessibility
@@ -295,8 +297,8 @@ brand theme colors a toast's action as its other main buttons; the shadow is the
 
 | | Pointer (desktop) | Touch, or a window narrower than 600 |
 |---|---|---|
-| Stack width | `toast-width` (356) | The window less `toast-offset` on each side (the phone layout) |
-| From the edges | `toast-offset` (24 with a pointer, also on a narrow window), inside the safe area | `toast-offset` (16) |
+| Stack width | `toast-width` (356) | The window less the left and right offsets (the phone layout) |
+| From the edges | Per side: `offset`'s value, else `toast-offset` (24 with a pointer, also on a narrow window); plus the safe area | Per side: `offset`'s value, else `toast-offset` (16); plus the safe area |
 | Horizontal place | The placement's (left, center, right) | Centered (full width) |
 | Collapsed / expanded | `nsh/base`'s stack: 3 layers `toast-stack-peek` (12) apart, each 5% narrower; expanded under the pointer, a list `toast-stack-gap` (12) apart | Expanded while a finger is down on it |
 
@@ -589,3 +591,9 @@ Settled in review.
     `window` `blur`, resumes on `focus`) and Base UI (`ToastViewport` calls `pauseTimers()` on `window` `blur`).
     Sonner pauses on `document.hidden` only, which `lifecycle() == Background` already covers. Behavior change: a
     toast in a visible window that is not in front no longer times out until the window is focused again.
+20. **`offset`, Sonner's per-side form.** Sonner's `<Toaster offset>` takes `number | string | { top?, right?,
+    bottom?, left? }`; in the object form a side left out keeps the default (`assignOffset` in its source). Taken:
+    the name and the object form, a side left out keeping `toast-offset`. Not taken: the number and string forms
+    (D5, one type per value: give each side), and `mobileOffset` (the token already has a touch value).
+    `ToastOffset`'s fields are `Option<f64>` (left out = `None`) rather than NSH's `EdgeInsets`, whose sides left
+    out decode to 0. The safe area is added on top, as for `toast-offset`.
