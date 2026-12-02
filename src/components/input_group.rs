@@ -635,15 +635,10 @@ pub fn InputGroupPasswordToggle(
     let addon = addon();
     let size = computed(move || group.map_or(Size::Md, |g| g.size()));
     let disabled = move || props.disabled.get() || group.is_some_and(|g| g.disabled());
-    let controlled = props.shown.get_untracked().is_some();
+    // Controlled while `shown` is given (it may come or go: the toggle
+    // holds no text), else its own state.
     let own = signal(false);
-    let shown = computed(move || {
-        if controlled {
-            props.shown.get().unwrap_or(false)
-        } else {
-            own.get()
-        }
-    });
+    let shown = computed(move || props.shown.get().unwrap_or_else(|| own.get()));
     if let Some(g) = group {
         effect(move || {
             let on = shown.get();
@@ -669,7 +664,7 @@ pub fn InputGroupPasswordToggle(
     };
     let on_change = Rc::new(move |next: bool| {
         cx.emit(InputGroupPasswordToggleEvent::Change(next));
-        if !controlled {
+        if props.shown.get_untracked().is_none() {
             own.set(next);
         }
     });

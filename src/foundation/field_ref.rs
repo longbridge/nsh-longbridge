@@ -269,6 +269,21 @@ pub fn register_control(
     });
 }
 
+/// Focuses `element` as a press on it would: where a press focuses what
+/// it lands on (Windows, Linux, the web, Android), not on macOS and iOS,
+/// where a press moves no focus (AppKit's and UIKit's habit, which NSH
+/// follows). A checkbox-like control takes it when a label's press (a
+/// choice card's) presses it, so the keys go on from it (a radio group's
+/// arrows); the focus is the pointer's, so it draws no ring.
+pub(crate) fn focus_as_pressed(element: ElementRef) {
+    if !matches!(
+        nsh_core::element::os(),
+        nsh_core::platform::Os::MacOs | nsh_core::platform::Os::Ios
+    ) {
+        element.focus();
+    }
+}
+
 /// Registers the field component hosted at `host`: a [`FieldRef`] naming
 /// it focuses `element`, unless `disabled`. [`register_control`] for a
 /// text field.

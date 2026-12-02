@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{
     foundation::{
+        debug,
         field::{
             self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind,
             field_look,
@@ -230,6 +231,12 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
     });
 
     let controlled = props.value.get_untracked().is_some();
+    debug::warn_once_when(
+        move || props.value.with(Option::is_some) != controlled,
+        "a `Textarea`'s `value` went from unset to set, or back: whether a field is controlled is read when it \
+         is made, so one made without `value` ignores it and one made with it shows nothing without it. Give \
+         `value` from the start (\"\" until the data comes)",
+    );
     let el = host_input()
         .multiline(true)
         .element_ref(&field)

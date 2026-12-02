@@ -17,7 +17,7 @@ use crate::{
     foundation::{
         choice::{choice_hit_slop, choice_label, choice_offset},
         field::{self, Joined, Kind},
-        field_ref::FieldRef,
+        field_ref::{FieldRef, focus_as_pressed},
         focus::focus_ring,
         icon::provide_text_color,
         motion, shadow,
@@ -162,17 +162,21 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
     let t = theme();
     let size = move || props.size.get();
     let checked = props.checked;
-    // A label's press toggles it, as its own press does.
+    let root = element_ref();
+    // A label's press toggles it, as its own press does, and focuses it
+    // where a press would.
     let joined = field::join(
         cx.__host(),
         Kind::activate(
-            move || cx.emit(SwitchEvent::Change(!checked.get_untracked())),
+            move || {
+                cx.emit(SwitchEvent::Change(!checked.get_untracked()));
+                focus_as_pressed(root);
+            },
             move || checked.get(),
         ),
         move || props.disabled.get(),
     );
     let disabled = move || props.disabled.get() || joined.disabled();
-    let root = element_ref();
     cx.methods(SwitchApi {
         root,
         disabled: props.disabled,
