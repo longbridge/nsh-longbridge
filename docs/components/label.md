@@ -98,6 +98,7 @@ use that function: the one exception to "components set no line heights of their
 |---|---|---|
 | Text | 14 | 14 (not the fields' 16 on touch: a label is `text-sm` on narrow screens too; 16 only keeps a browser from zooming into a field) |
 | Hit area | The label's box | The label's box, **not padded to 44**: it is no control of its own, its field already meets the target, and padding would take presses from the fields above and below |
+| A larger hit area | Where nothing pressable is directly above or below, `class="-my-1 py-1"`: the box grows 4 above and below (14 to 22) and the negative margin gives the room back, so neither the text nor the field moves. A press there focuses the field | The same |
 | Press | A full click (on release) focuses the field, as a browser's `<label>` click | The same (on a tap's release), showing the software keyboard; a scrolling drag does not trigger it |
 
 ## Accessibility
@@ -210,3 +211,11 @@ Settled in the 2026-11-26 review:
   for a field that still has a name when the app forgets `accessibilityLabel`.
 - `label-font-size` follows `font-size-md`, changing with the density seed.
 - The choice controls' label parts read `label-foreground` and `label-font-weight` ([Tokens](#tokens)).
+
+Added later:
+
+- **No `hitSlop` prop; a larger hit area is a class.** A Label's hit area is its box, as a DOM `<label>`'s in Radix
+  and React Aria (neither has a hit-area prop; shadcn/ui widens a small target with a class, `after:-inset-2`). The
+  app's `class` reaches the pressed view, so `-my-1 py-1` widens the box without moving anything
+  ([Pointer and touch](#pointer-and-touch)). The library does not do it by default: it cannot see what is above and
+  below a label, the app can.

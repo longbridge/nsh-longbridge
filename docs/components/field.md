@@ -239,7 +239,7 @@ with the control's value (no transition), as the checkbox's own fill does.
 |---|---|---|
 | Spacing | As Layout | The same (the controls are taller on touch; their gaps are not) |
 | `FieldLabel` press | Focuses or presses the field's control (on release), as a browser's `<label>` | The same; a scrolling drag does not trigger it |
-| Label hit area | The label's box, not padded (Label's rule: padding would take presses from the rows around) | The same |
+| Label hit area | The label's box, not padded (Label's rule: padding would take presses from the rows around); where the app knows there is room, `class="-my-1 py-1"` widens it 4 above and below (20 to 28) without moving the label or the control, as Label's | The same |
 | Choice card | The whole card is the control's press target; the arrow cursor | The whole card (at least 44 tall with its padding); no hit slop added |
 | Horizontal fields | As asked | As asked: on a narrow phone screen use `responsive`, which falls back to vertical under 448 |
 
@@ -478,3 +478,10 @@ Settled in the P3 review:
    it names rather than 6 above it. A slider's track, shorter than the line, is centered on it as a choice control.
 6. **`FieldLabel` uses foundation's line heights** (20), not Label's `leading-none`: field labels wrap more often
    (long settings titles), and a label that wraps under `leading-none` collides with itself.
+
+Added later:
+
+7. **A larger `FieldLabel` hit area is a class, as Label's** ([label.md](label.md)'s Decisions). Its line is 20 tall
+   (Decisions 6), and a field's control is 32 tall with a pointer, so a label above its control is a thinner target
+   than the control it presses. The default stays the box: a label is `field-gap` (8) above its own control, and what
+   is above it is the app's to place. `class="-my-1 py-1"` widens it by 4 on each side, half the gap to its control.

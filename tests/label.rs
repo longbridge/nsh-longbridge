@@ -159,3 +159,42 @@ fn a_scope_label_foreground_reaches_the_text() {
     assert_eq!(outside.line_height.0, 14.0);
     assert_eq!(outside.font_weight, 500);
 }
+
+/// A label above its field with the class that widens its hit area (as
+/// the spec's Pointer and touch says).
+#[component]
+fn Widened() -> impl IntoElement {
+    let email = component_ref::<Input>();
+    let focus = signal(0u32);
+    view()
+        .child(
+            label()
+                .test_id("label")
+                .html_for(email)
+                .app_class(Some("-my-1 py-1".into()))
+                .child("Email address"),
+        )
+        .child(
+            input()
+                .component_ref(&email)
+                .on_focus(move || focus.update(|n| *n += 1))
+                .accessibility_label("Email"),
+        )
+        .child(text(move || format!("focus:{}", focus.get())))
+}
+
+#[test]
+fn a_negative_margin_and_padding_widen_the_hit_area_without_moving_anything() {
+    for desktop in [true, false] {
+        let mut app = start::<Widened>(desktop);
+        let at = |app: &Headless, selector: &str| {
+            let b = app.screen().layout(selector).unwrap().unwrap().bounds;
+            (b.origin.y.0, b.size.height.0)
+        };
+        assert_eq!(at(&app, "id:label"), (-4.0, 22.0));
+        assert_eq!(at(&app, "text:Email address"), (0.0, 14.0));
+        assert_eq!(at(&app, "label:Email").0, 14.0);
+        app.press("id:label").unwrap();
+        app.wait_for("text:focus:1").unwrap();
+    }
+}

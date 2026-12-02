@@ -701,3 +701,30 @@ fn tsx_gets_the_field_parts() {
     );
     assert!(props("FieldLabel").contains("htmlFor?:"));
 }
+
+/// A field whose label has the class that widens its hit area (as the
+/// spec's Pointer and touch says).
+#[component]
+fn WidenedLabel() -> impl IntoElement {
+    field_group().child(
+        field()
+            .child(
+                field_label()
+                    .test_id("label")
+                    .app_class(Some("-my-1 py-1".into()))
+                    .child(text("Name")),
+            )
+            .child(input().accessibility_label("Name box")),
+    )
+}
+
+#[test]
+fn a_labels_hit_area_widens_with_a_class_and_nothing_moves() {
+    for desktop in [true, false] {
+        let app = start::<WidenedLabel>(desktop);
+        let label = bounds(&app, "id:label");
+        assert_eq!((label.origin.y, label.size.height), (px(-4.0), px(28.0)));
+        assert_eq!(bounds(&app, "text:Name").origin.y, px(0.0));
+        assert_eq!(bounds(&app, "label:Name box").origin.y, px(28.0));
+    }
+}
