@@ -18,7 +18,7 @@
 | Need | Use instead |
 |---|---|
 | An exact number, typed or stepped by one | `nsh/base`'s `NumberInput` (wrapped by this library later); the gallery's `Stepper` is that |
-| Progress the user does not change | Progress (P3) |
+| Progress the user does not change | `Progress` |
 | A few named steps | [ToggleGroup](toggle-group.md), [RadioGroup](radio-group.md) |
 | A media timeline with buffering and chapters | The app's own control on `nsh/base`'s `Slider` |
 | A chart of the data to read on its own | A chart: the histogram is a guide to the slider, without axes or values |

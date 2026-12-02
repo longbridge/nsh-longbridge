@@ -20,7 +20,7 @@
 | The form's state, validation rules, submission | The app's own code (or a form library): `Field` draws, it does not validate. No `Form` part binds a form library; see Decisions 1 |
 | A message about the whole form or page ("Could not save") | A `Toast`, or an Alert (later) above the form |
 | A titled box around settings | [Card](card.md), with `Field`s in its content |
-| A table of values to edit | Table (P3), with controls in its cells |
+| A table of values to edit | `Table`, with controls in its cells |
 
 ## API
 

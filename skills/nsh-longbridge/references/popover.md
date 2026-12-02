@@ -13,7 +13,7 @@
 | Need | Use instead |
 |---|---|
 | A hint on hover, no interaction | `Tooltip` |
-| A list of actions or options | `DropdownMenu`, `Select` (P2): their keys, typeahead and roles |
+| A list of actions or options | `DropdownMenu`, `Select`: their keys, typeahead and roles |
 | Something that must be answered before going on | `Dialog`, `AlertDialog` |
 | A preview shown while the pointer rests on a link | `nsh/base`'s `HoverCard` (this library's `HoverCard` later) |
 

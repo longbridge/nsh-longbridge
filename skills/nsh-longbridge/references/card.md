@@ -13,7 +13,7 @@
 - Notices, warnings and errors: the later `Alert` (after P2), not a recolored card.
 - A whole card that is pressed or selected: a card is not interactive (decided in
   review). Put pressable things in a `Button` inside `CardAction` or `CardFooter`.
-- A panel that pops up: `Popover` / `Dialog` (P2).
+- A panel that pops up: `Popover` / `Dialog`.
 
 ## API
 
