@@ -244,7 +244,7 @@ when it also sinks to 0.9 (a small control's press, conventions; none with reduc
 | Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`; the selected tab unchanged |
 | Pressed | An unselected tab's text takes `tabs-trigger-hover-foreground` while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to 0.9 |
 | Selected | See Variants |
-| Panel focus-visible | A `TabsContent` with the keyboard's focus: a `ring-width` ring of `ring` at `ring-opacity` inside its edge (`ring-inset`); on a touch screen a `border-width` one of `ring`. See Accessibility |
+| Panel focus-visible | A `TabsContent` with the keyboard's focus: a `ring-width` band of `ring` at `ring-opacity` inside its edge, over its content; on a touch screen a `border-width` line of `ring`. See Accessibility |
 | Focus-visible | Edge `tabs-trigger-border-focus` and a `ring-width` (3) ring in `tabs-trigger-ring` outside the trigger, taking no layout (`focus-visible:border-ring ring-[3px] ring-ring/50`; an extra `outline-1 outline-ring` would be the same edge drawn again and is not added). Touch: the edge only |
 | Disabled | `opacity-disabled`, no hover; the arrow cursor |
 
@@ -282,10 +282,10 @@ The same look on every platform; a phone app that wants the system's segmented c
   heading does not name it.
 - Each `TabsContent` is a stop of Tab after its list, as WAI-ARIA's tabs pattern has it: a panel with nothing
   focusable in it (text, a chart) is still reached from the keyboard, and a screen reader reads it there. Tab goes
-  from the list to the panel, then into what is focusable in it. Its focus ring is drawn inside its edge
-  (`ring-inset`), not outside as a control's: a panel fills what holds it, which may clip past its edge (a card, a
-  scroll view), and an `enclosed` tab joins its top. A click on the panel's text shows no ring. Beside a
-  `role="radiogroup"` list the panel is no tab panel, and no stop.
+  from the list to the panel, then into what is focusable in it. Its focus ring is drawn inside its edge, over its
+  content (a view of the library's, the panel's last child, taking no layout, presses or reading), not outside as a
+  control's: see Decisions 12. Its corners are square: a panel the app rounds gets a ring past its corners. A click on
+  the panel's text shows no ring. Beside a `role="radiogroup"` list the panel is no tab panel, and no stop.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
 - A closable tab (with a `TabsClose`) follows WAI-ARIA's tabs pattern for deletable tabs: Delete (and Backspace, the
   key Macs label Delete) closes the focused tab, and the tab says so in its description ("Press Delete to close"), as
@@ -501,12 +501,15 @@ tabs()
     an `after:` area for the same reason). It is not automatic: the "×" sits in its trigger, and every point of its
     slop is taken from the presses that select the tab, which only the app can weigh. `0` says "none", as in
     Decisions 8.
-12. **A panel is a stop of Tab, with its ring inside.** WAI-ARIA's tabs pattern makes a panel focusable when nothing
-    in it is, and a library cannot tell what an app's panel holds, so every panel is a stop, as the web's common tab
-    components make it (`tabIndex=0`). Its ring is the conventions' focus ring drawn inside its edge (`ring-inset`,
-    conventions.md "Drawing"): a panel fills its container and sits under an `enclosed` tab, where a ring outside
-    would be clipped or cross the tab. The colors are the semantic `ring` and `ring-opacity` (as a `Dialog`'s "×"
-    takes them), with no `tabs-content-*` token: no theme has asked for a panel's own.
+12. **A panel is a stop of Tab, with its ring inside, over its content.** WAI-ARIA's tabs pattern makes a panel
+    focusable when nothing in it is, and a library cannot tell what an app's panel holds, so every panel is a stop, as
+    the web's common tab components make it (`tabIndex=0`). Its ring is not the conventions' ring outside the edge: a
+    panel fills its container (a card, a scroll view), which clips past it, and sits under an `enclosed` tab, which
+    a ring outside would cross. Nor the panel's own `ring-inset`: an inset ring is drawn under the children, so a
+    panel filled by a card showed it only at the card's corners (seen on the web). So a view over the content, the
+    panel's last child, draws it, from the panel's `focus-visible` state (`group-focus-visible:`). The colors are the
+    semantic `ring` and `ring-opacity` (as a `Dialog`'s "×" takes them), with no `tabs-content-*` token: no theme has
+    asked for a panel's own; a part for the ring would be new API, not added until one is needed.
 13. **A held tab shows its press by its text, not a sink.** A tab selects on release (`nsh/base`'s press), so the
     moment between press and release needs a look of its own, or a touch screen shows nothing. The text takes the
     hover's color (no new token); the press scale of buttons is not used, since the selected look is the list's

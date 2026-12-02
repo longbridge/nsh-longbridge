@@ -274,7 +274,7 @@ function FilesDemo() {
           ))}
         </TabsList>
         {open().map((name) => (
-          <TabsContent value={name} class="rounded-b-md border border-t-0 border-border p-4">
+          <TabsContent value={name} class="border border-t-0 border-border p-4">
             <Text class="text-sm text-muted-foreground">{`The contents of ${name}.`}</Text>
           </TabsContent>
         ))}

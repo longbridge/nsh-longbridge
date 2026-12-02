@@ -26,6 +26,7 @@ use nsh_core::{
 use crate::{
     components::button::{BUTTON_GHOST_HOVER, content_gap},
     foundation::{
+        class::Classes,
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
@@ -1007,22 +1008,10 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
     view()
         // A stop of Tab after the list, as WAI-ARIA's tabs pattern has it: a
         // panel with nothing focusable in it (text, a chart) is still
-        // reached, and read, from the keyboard. Its ring is drawn inside its
-        // edge: a panel fills what holds it, which may clip outside it, and
-        // an `enclosed` tab joins its top. With a pointer a `ring-width`
-        // ring, on a touch screen a `border-width` line (the edge a control
-        // there turns `ring`).
+        // reached, and read, from the keyboard. Its ring is the `ring` view
+        // below.
         .focusable(move || !radio())
-        .focus_visible(move |s| {
-            let s = s.ring_inset();
-            if pointer() {
-                s.ring(move || t.length(RING_WIDTH))
-                    .ring_color(move || t.color(RING).opacity(t.number(RING_OPACITY)))
-            } else {
-                s.ring(move || t.length(BORDER_WIDTH))
-                    .ring_color(move || t.color(RING))
-            }
-        })
+        .app_class(Some(SharedString::from(PANEL_GROUP)))
         .role(move || {
             if radio() {
                 AccessibilityRole::None
@@ -1035,6 +1024,45 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .flex_col()
         .style_when(move || !selected.get(), |s| s.hidden())
         .child(dynamic(move || selected.get().then_some(props.children)))
+        .child(panel_ring(t))
+}
+
+/// The group a panel names for its ring.
+const PANEL_GROUP: &str = "group/nlb-tabs-content";
+
+/// A panel's focus ring: a view over the panel's content, inside its edge,
+/// drawn while the panel has the keyboard's focus. Over the content, not a
+/// ring of the panel's own: a ring outside a panel that fills what holds it
+/// is clipped there (a card, a scroll view) and crosses an `enclosed` tab
+/// above it, and an inset one is covered by the content (a card filling the
+/// panel). With a pointer a `ring-width` band of the ring's color, on a
+/// touch screen a `border-width` line of `ring` (the edge a control there
+/// turns `ring`). Last of the panel's children, taking no layout, no
+/// presses and nothing for screen readers.
+fn panel_ring(t: crate::theme::Theme) -> View {
+    let variant = "group-focus-visible/nlb-tabs-content";
+    view()
+        .absolute()
+        .inset(px(0.0))
+        .pointer_events(PointerEvents::None)
+        .accessible(false)
+        .accessibility_elements_hidden(true)
+        .app_class(move || {
+            let c = Classes::new().push("border-solid");
+            Some(if pointer() {
+                c.length(variant, "border", t.length(RING_WIDTH))
+                    .color(
+                        variant,
+                        "border",
+                        t.color(RING).opacity(t.number(RING_OPACITY)),
+                    )
+                    .build()
+            } else {
+                c.length(variant, "border", t.length(BORDER_WIDTH))
+                    .color(variant, "border", t.color(RING))
+                    .build()
+            })
+        })
 }
 
 /// The list height token of `size`.

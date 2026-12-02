@@ -1338,33 +1338,58 @@ fn the_middle_button_closes_a_closable_tab() {
 }
 
 /// A panel is a stop of Tab after the list, so a panel with nothing
-/// focusable in it is reached; with the keyboard's focus it draws a
-/// `ring-width` ring inside its edge, gone once the focus moves on. A
-/// radio list's panels are no tab panels, and no stops.
+/// focusable in it is reached; with the keyboard's focus a `ring-width`
+/// band of the ring's color is drawn inside its edge, over its content
+/// (its last child), gone once the focus moves on. A radio list's panels
+/// are no tab panels, and no stops.
 #[test]
 fn a_panel_is_a_stop_of_tab_with_a_ring_inside() {
     let (mut app, styles) = start_styled::<Variants>(true);
     let panel = app.screen().id("role:tabpanel").unwrap();
-    let ring = |styles: &common::Styles| common::focus_ring(styles, panel);
+    let ring_view = app
+        .screen()
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == panel)
+        .last()
+        .unwrap();
+    assert_eq!(ring_view.bounds, bounds(&app, "role:tabpanel"), "over it");
+    let id = ring_view.id;
+    let band = |styles: &common::Styles| {
+        let style = styles.lock().unwrap().get(&id).cloned().unwrap_or_default();
+        (style.borders.widths.top.0, style.borders.colors[0].0)
+    };
     // The three lists, then the panel.
     for _ in 0..3 {
         common::tab(&mut app);
     }
-    assert_eq!(ring(&styles), None);
+    assert_eq!(band(&styles).0, 0.0);
     common::tab(&mut app);
-    let drawn = ring(&styles).expect("a ring with the keyboard's focus");
-    assert!(drawn.inset, "inside its edge");
-    assert_eq!(drawn.spread.0, 3.0);
+    let (width, color) = band(&styles);
+    assert_eq!(width, 3.0, "a ring-width band");
+    assert!(color & 0xff != 0, "in a color that shows");
     common::tab(&mut app);
-    assert_eq!(ring(&styles), None);
+    assert_eq!(band(&styles).0, 0.0);
 
+    // Beside a radio list: no tab panel, no stop.
     let (mut app, styles) = start_styled::<RadioPanel>(true);
     assert_eq!(app.screen().count("role:tabpanel").unwrap(), 0);
-    let panel = app.screen().id("id:results").unwrap();
-    let panel = common::parent_of(&app, "id:results").max(panel);
+    let results = common::parent_of(&app, "id:results");
+    let ring_view = app
+        .screen()
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == results)
+        .last()
+        .unwrap();
     common::tab(&mut app);
     common::tab(&mut app);
-    assert_eq!(common::focus_ring(&styles, panel), None);
+    let width = styles
+        .lock()
+        .unwrap()
+        .get(&ring_view.id)
+        .map_or(0.0, |s| s.borders.widths.top.0);
+    assert_eq!(width, 0.0);
 }
 
 /// A radio list with a panel under it.
