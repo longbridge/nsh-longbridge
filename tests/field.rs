@@ -737,11 +737,11 @@ fn a_labels_hit_area_widens_with_a_class_and_nothing_moves() {
 /// are heard at once, when idle or only with their control.
 #[component]
 fn Announced() -> impl IntoElement {
-    let polite = signal(LiveRegion::Polite);
-    let error = |name: &'static str, live: Option<Signal<LiveRegion>>| {
+    let status = signal(AccessibilityRole::Summary);
+    let error = |name: &'static str, role: Option<Signal<AccessibilityRole>>| {
         let error = field_error().test_id(name).child(text("Name is required."));
-        let error = match live {
-            Some(live) => error.accessibility_live_region(move || live.get()),
+        let error = match role {
+            Some(role) => error.role(move || Some(role.get())),
             None => error,
         };
         field()
@@ -765,11 +765,11 @@ fn Announced() -> impl IntoElement {
                 ),
         )
         .child(error("assertive", None))
-        .child(error("polite", Some(polite)))
-        .child(error("quiet", Some(signal(LiveRegion::None))))
+        .child(error("polite", Some(status)))
+        .child(error("quiet", Some(signal(AccessibilityRole::None))))
         .child(
             view()
-                .on_press(move || polite.set(LiveRegion::Assertive))
+                .on_press(move || status.set(AccessibilityRole::Alert))
                 .child(text("Urgent")),
         )
 }
@@ -843,12 +843,13 @@ fn a_field_error_is_heard_at_once_when_idle_or_only_with_its_control() {
         live(&app, "assertive"),
         (AccessibilityRole::Alert, LiveRegion::Assertive)
     );
+    // ARIA's `status`: heard once the user is idle.
     assert_eq!(
         live(&app, "polite"),
-        (AccessibilityRole::Alert, LiveRegion::Polite)
+        (AccessibilityRole::Summary, LiveRegion::Polite)
     );
-    // Not an alert, which screen readers would announce anyway: read with
-    // its control only.
+    // Not an alert, which screen readers would announce by its role
+    // alone: no live region either, read with its control only.
     assert_eq!(
         live(&app, "quiet"),
         (AccessibilityRole::None, LiveRegion::None)

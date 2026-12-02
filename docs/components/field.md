@@ -156,7 +156,7 @@ A `FieldLabel` around a `Field` is a **choice card** (see Variants): a press any
 | Component | Props | Notes |
 |---|---|---|
 | `FieldDescription` | `children`, `class` / `style` | Registers its element as the field's description (the first one, if several) |
-| `FieldError` | `children`, `errors`, `accessibilityLiveRegion`, `class` / `style` | Shows `children` if any, else `errors` (below); with neither it is hidden, taking no room and no gap. Registers its element as the field's error while it shows |
+| `FieldError` | `children`, `errors`, `role`, `class` / `style` | Shows `children` if any, else `errors` (below); with neither it is hidden, taking no room and no gap. Registers its element as the field's error while it shows |
 | `FieldContent` | `children`, `class` / `style` | Tells its `Field` it is there (the row aligns to the top) |
 | `FieldTitle` | `children`, `class` / `style` | Follows the field's `invalid` and `disabled` as `FieldLabel` |
 
@@ -164,11 +164,11 @@ A `FieldLabel` around a `Field` is a **choice card** (see Variants): a press any
 (`Vec<SharedString>`, from an iterator of messages). Messages are deduplicated in order and empty ones skipped; one
 message shows as text, several as a bulleted list. A Zod issue list or a react-hook-form error passes as is.
 
-`FieldError`'s announcement:
+`FieldError`'s role:
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `accessibilityLiveRegion` | `accessibility_live_region` | `LiveRegion` (NSH's: `"none" \| "polite" \| "assertive"`) | `"assertive"` | How screen readers hear the error as it shows: at once, once the user is idle, or (`"none"`) not by itself, only with the field's control; `"none"` also drops the `alert` role (Accessibility, Decisions 8). NSH's host prop of the same name, declared to give the Rust builder a setter and the default (R1) |
+| `role` | `role` | `AccessibilityRole \| null` | `"alert"` | What it is for screen readers, and so how they hear it as it shows (ARIA's implied live regions): `"alert"` at once (an assertive live region); `"summary"` (ARIA's `status`) once the user is idle (a polite one); any other role, `"none"` among them, not by itself, only with the field's control (no live region). As `nsh/base`'s `Button`, `Checkbox` and `MenuItem` take `role` (R2); declared because the component sets its own root's role, which a host `role` does not override (Accessibility, Decisions 8) |
 
 Its `accessibilityLabel` (a host prop, as on any view) is what screen readers hear in place of its text, both when it
 is announced and when it is read with the control: the error with what only they need ("Name is required. Use the
@@ -263,11 +263,11 @@ with the control's value (no transition), as the checkbox's own fill does.
 - **Invalid and disabled** reach the control's accessibility state through its own props (`invalid` is announced,
   `disabled` reads as dimmed).
 - **`FieldError`** has the `alert` role and an `assertive` live region: an error that
-  appears is announced at once. `accessibilityLiveRegion="polite"` announces it once the user is idle;
-  `"none"` leaves out the role and the live region, so it is read only with its control (as React Aria's
-  `FieldError`, Radix's `Form.Message` and Base UI's `Field.Error` are), for an app that announces errors itself.
-  Its `accessibilityLabel`, given, is what is announced and read with the control (macOS reads an alert's label, and
-  NSH's described-by text is the described element's label first); the shown text stays.
+  appears is announced at once. `role="summary"` (ARIA's `status`) announces it once the user is idle; `role="none"`
+  leaves out the role and the live region, so it is read only with its control (as React Aria's `FieldError`, Radix's
+  `Form.Message` and Base UI's `Field.Error` are), for an app that announces errors itself. Its `accessibilityLabel`,
+  given, is what is announced and read with the control (macOS reads an alert's label, and NSH's described-by text is
+  the described element's label first); the shown text stays.
 - **`Field`** has the `group` role, unnamed. **`FieldSet`** has the `group` role, named by
   its `accessibilityLabel` (NSH has no legend relation: NSH gaps 1).
 - **`FieldLegend`**, `FieldTitle`, `FieldDescription`: plain text. `FieldSeparator`'s line is hidden from screen
@@ -499,12 +499,14 @@ Added later:
    (Decisions 6), and a field's control is 32 tall with a pointer, so a label above its control is a thinner target
    than the control it presses. The default stays the box: a label is `field-gap` (8) above its own control, and what
    is above it is the app's to place. `class="-my-1 py-1"` widens it by 4 on each side, half the gap to its control.
-8. **`FieldError`'s announcement is the app's to tune, on NSH's own props.** The default stays the `alert` role with an
-   `assertive` live region (shadcn/ui's `role="alert"`). An app whose form announces its own errors (once per new
-   message, or on platforms whose screen readers do not read an appearing alert) needs the error silent but still
-   read with its control; a form validating as the user types needs it polite. So `FieldError` declares NSH's
-   `accessibilityLiveRegion` (Rust component builders have no live region setter of their own) with the current
-   behavior as its default, and `"none"` drops the `alert` role too: an alert is a live region by its role alone
-   (macOS announces one with no live region set, as ARIA's `alert` implies `aria-live="assertive"`), so only without
-   it is the error quiet. No new prop for what screen readers hear: the host `accessibilityLabel` already reaches the
-   root, and NSH reads it first.
+8. **`FieldError`'s announcement follows its `role`, as in ARIA.** The default stays `alert` (shadcn/ui's
+   `role="alert"`, assertive). An app whose form announces its own errors (once per new message, or on platforms whose
+   screen readers do not read an appearing alert) needs the error silent but still read with its control; a form
+   validating as the user types needs it polite. ARIA says both with the role: `alert` implies `aria-live="assertive"`,
+   `status` implies `"polite"`, and a plain element announces nothing. So `FieldError` takes `role` with `nsh/base`'s
+   shape (R2) and sets the live region its role implies, for the platforms that do not infer it. shadcn/ui gets the
+   same by letting the app's `role` override its own; in NSH a host `role` given to a component does not override the
+   role its body sets on the root (verified headless), hence the declared prop. Not `accessibilityLiveRegion`: a
+   live region on an `alert` is still an alert to macOS (announced by its role alone), so silencing would have to
+   change the role as well, and the host prop's name would then do more than the host's. No new prop for what screen
+   readers hear: the host `accessibilityLabel` already reaches the root, and NSH reads it first.
