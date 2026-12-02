@@ -638,6 +638,31 @@ fn the_query_going_back_is_reported() {
     assert_eq!(app.screen().count("role:option").unwrap(), 5);
 }
 
+/// A press on the input while a typed query shows places the caret: the
+/// list and the query stay (`nsh/base`'s since longbridge/nsh#4004). With
+/// nothing typed the press still closes the list.
+#[test]
+fn a_press_on_the_input_keeps_a_typed_query() {
+    let mut app = start::<Watched>(true);
+    app.type_text("role:combobox[Watched]", "ne").unwrap();
+    app.wait_for("text:typed:[ne]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(app.screen().count("role:option").unwrap(), 1);
+    app.press("role:combobox[Watched]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.screen().matches("role:listbox").unwrap(), "still open");
+    assert!(app.shows("typed:[ne]"), "the query stays");
+    assert_eq!(app.screen().count("role:option").unwrap(), 1);
+    // Escape ends the query; a press opens the list, and another closes it.
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    open(&mut app, "Watched");
+    assert!(app.screen().matches("role:listbox").unwrap());
+    app.press("role:combobox[Watched]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(!app.screen().matches("role:listbox").unwrap());
+}
+
 /// The square button at the end of the field `name` names: the shown
 /// child of the field `side` points square.
 fn end_button(app: &Headless, name: &str, side: f32) -> nsh_core::geometry::Bounds<Points> {
