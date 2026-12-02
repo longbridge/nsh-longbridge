@@ -24,7 +24,7 @@ line height of 1, in a row with icons or controls. Pressing a Label moves the fo
 |---|---|---|---|---|
 | `children` | `.child(..)` / `.children(..)` | elements / text | — | The label: text, possibly with an icon or a Badge (spaced by `gap`) |
 | `htmlFor` | `html_for` | TSX: `InputRef \| TextareaRef \| SelectRef \| CheckboxRef \| SwitchRef`; Rust: `FieldRef`, from a `ComponentRef` of one of those | — | What a press focuses or presses. Named as React's `htmlFor`. A Label before its control gets the ref through a signal (below). Inside a [Field](field.md), `FieldLabel` names the field's control without it |
-| `disabled` | `disabled` | `boolean` | `false` | Dimmed (`opacity-disabled`), presses do nothing. Following the field would need CSS's `peer-disabled` / `group-data-[disabled]`; NSH has no `peer-*`, so the app passes it (G3) |
+| `disabled` | `disabled` | `boolean` | `false` | Dimmed (`opacity-disabled`), presses do nothing. The Label is also dimmed while the control `htmlFor` names is disabled (by its own `disabled`, its `Field`'s or its `FieldSet`'s), as CSS's `peer-disabled` would do; NSH has no `peer-*`, so the control tells it (G3). Pass `disabled` for a label that names no control |
 | `class` | `class` | `string` | — | The root's classes, merged last |
 | `style` | `style` | `StyleProp<ViewStyle>` / `Style` | — | The root's style; a text `color` or `fontSize` here reaches the text inside |
 
@@ -74,8 +74,8 @@ const name = signal<InputRef>();
   API key <Badge variant="secondary">Beta</Badge>
 </Label>
 
-// Following the field's disabled state
-<Label htmlFor={name()} disabled={locked()}>Display name</Label>
+// Dimmed with the field it names: no `disabled` of its own needed
+<Label htmlFor={name()}>Display name</Label>
 <Input ref={name} disabled={locked()} accessibilityLabel="Display name" />
 
 // No Label beside a Checkbox: the words are its children
@@ -94,7 +94,8 @@ fn display_name(locked: Signal<bool>) -> impl IntoElement {
     let name = component_ref::<Input>();
     view()
         .gap_2()
-        .child(label().html_for(name).disabled(locked).child("Display name"))
+        // Dimmed with the field it names.
+        .child(label().html_for(name).child("Display name"))
         .child(
             input()
                 .component_ref(&name)

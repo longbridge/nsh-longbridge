@@ -5,7 +5,11 @@
 use nsh_core::prelude::*;
 
 use crate::{
-    foundation::{field_ref::FieldRef, icon::provide_text_color, typography::weight},
+    foundation::{
+        field_ref::{self, FieldRef},
+        icon::provide_text_color,
+        typography::weight,
+    },
     theme::{
         seeds::SPACING,
         semantic::{FONT_SIZE_MD, FONT_WEIGHT_MEDIUM, FOREGROUND, OPACITY_DISABLED},
@@ -33,7 +37,8 @@ pub struct LabelProps {
     /// `Switch`'s, which it toggles.
     #[prop(default)]
     pub html_for: Prop<FieldRef>,
-    /// Dimmed, and a press focuses nothing: pass the field's `disabled`.
+    /// Dimmed, and a press focuses nothing. The label is also dimmed while
+    /// the control `htmlFor` names is disabled.
     #[prop(default)]
     pub disabled: Prop<bool>,
     /// The label: its text, possibly with an icon or a badge.
@@ -49,8 +54,14 @@ pub fn Label(props: LabelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     provide_text_color();
     let t = theme();
     let font_size = move || t.length(LABEL_FONT_SIZE);
+    // Dimmed with the control it names, as with its own `disabled`.
+    let controls = field_ref::watch_controls();
+    let disabled = move || {
+        controls.get();
+        props.disabled.get() || props.html_for.with(FieldRef::disabled)
+    };
     view()
-        .disabled(props.disabled)
+        .disabled(disabled)
         .focusable(false)
         .role(AccessibilityRole::Text)
         .on_press(move || {

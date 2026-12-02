@@ -1,7 +1,7 @@
 # Label
 
 Status: implemented (P1). Used in forms with [Input](input.md) / [Textarea](textarea.md); a Label draws no frame and
-follows only its field's `disabled`. The `label-*` tokens are also read by the `label` parts of Checkbox, Switch and
+follows only its field's `disabled` (its own, or the control `htmlFor` names). The `label-*` tokens are also read by the `label` parts of Checkbox, Switch and
 RadioGroup ([Tokens](#tokens)).
 
 ## Usage
@@ -37,7 +37,7 @@ double click selects no text:
 |---|---|---|---|---|
 | `children` | `.child(..)` / `.children(..)` | elements / text | — | The label: text, possibly with an icon or a Badge (spaced by `gap`) |
 | `htmlFor` | `html_for` | TSX: `InputRef \| TextareaRef \| SelectRef \| CheckboxRef \| SwitchRef`; Rust: `FieldRef`, from a `ComponentRef` of one of those | — | What a press focuses or presses. Named as React's `htmlFor`. A Label before its control gets the ref through a signal (below). Inside a [Field](field.md), `FieldLabel` names the field's control without it |
-| `disabled` | `disabled` | `boolean` | `false` | Dimmed (`opacity-disabled`), presses do nothing. Following the field would need CSS's `peer-disabled` / `group-data-[disabled]`; NSH has no `peer-*`, so the app passes it (G3) |
+| `disabled` | `disabled` | `boolean` | `false` | Dimmed (`opacity-disabled`), presses do nothing. The Label is also dimmed while the control `htmlFor` names is disabled (by its own `disabled`, its `Field`'s or its `FieldSet`'s), as CSS's `peer-disabled` would do; NSH has no `peer-*`, so the control tells it (G3). Pass `disabled` for a label that names no control |
 | `class` | `class` | `string` | — | The root's classes, merged last |
 | `style` | `style` | `StyleProp<ViewStyle>` / `Style` | — | The root's style; a text `color` or `fontSize` here reaches the text inside |
 
@@ -80,7 +80,7 @@ small field uses `class="text-xs"`.
 | hover | Unchanged; the arrow cursor (not the hand: it is no link; gpui-kit's Design Guides) | none |
 | active (pressed) | Unchanged, no press feedback (it is no button); the effect is the field taking the focus and showing its ring | none |
 | focus-visible | Does not apply: a Label takes no focus | — |
-| disabled | `opacity-disabled` (0.5) over all; a press focuses nothing | `peer-disabled:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none` |
+| disabled | `opacity-disabled` (0.5) over all; a press focuses nothing. From its own `disabled`, or while the control `htmlFor` names is disabled | `peer-disabled:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none` |
 | invalid / loading | Do not apply ([API](#api)) | — |
 
 `peer-disabled:cursor-not-allowed` is not copied: on desktops a disabled control's label keeps the arrow cursor (as a
@@ -154,8 +154,8 @@ const name = signal<InputRef>();
   API key <Badge variant="secondary">Beta</Badge>
 </Label>
 
-// Following the field's disabled state
-<Label htmlFor={name()} disabled={locked()}>Display name</Label>
+// Dimmed with the field it names: no `disabled` of its own needed
+<Label htmlFor={name()}>Display name</Label>
 <Input ref={name} disabled={locked()} accessibilityLabel="Display name" />
 
 // No Label beside a Checkbox: the words are its children
@@ -174,7 +174,8 @@ fn display_name(locked: Signal<bool>) -> impl IntoElement {
     let name = component_ref::<Input>();
     view()
         .gap_2()
-        .child(label().html_for(name).disabled(locked).child("Display name"))
+        // Dimmed with the field it names.
+        .child(label().html_for(name).child("Display name"))
         .child(
             input()
                 .component_ref(&name)
@@ -199,9 +200,11 @@ With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](butt
   there ([Input's G2](input.md#nsh-gaps)). Rust converts a `ComponentRef` of each control, resolved on each press, so a
   ref put on the control after the Label is made works. In TSX a ref read before the control sets it is empty: the API
   above passes it through a signal.
-- **G3 No `peer-*`.** NSH does not support `peer-*` variants, so a Label cannot learn its field's `disabled` by itself.
-  Workaround: `disabled` is passed explicitly; inside a [Field](field.md), `FieldLabel` takes the field's `disabled`,
-  which the control takes too, so the app writes it once.
+- **G3 No `peer-*`.** NSH does not support `peer-*` variants, so a Label cannot style itself from its field's
+  `disabled`. Workaround: each control registers whether it is disabled with what a label's press does to it (G2), as
+  a value a binding can follow, and a Label dims while the control `htmlFor` names is disabled, a control mounted
+  after the Label included; inside a [Field](field.md), `FieldLabel` takes the field's `disabled`, which the control
+  takes too, so the app writes it once.
 
 ## Decisions
 

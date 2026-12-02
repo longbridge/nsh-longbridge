@@ -109,6 +109,16 @@ impl FieldRef {
             .is_some_and(|control| (control.checked)())
     }
 
+    /// Whether the named control is mounted and disabled, read in a
+    /// binding: it follows the control's `disabled` (its own, its
+    /// field's or its set's), and a control mounted or gone later
+    /// ([`watch_controls`] in the caller's binding).
+    pub(crate) fn disabled(&self) -> bool {
+        self.host()
+            .and_then(|host| CONTROLS.with(|c| c.borrow().get(&host).cloned()))
+            .is_some_and(|control| (control.tracked_disabled)())
+    }
+
     /// The mounted control, while it is enabled.
     fn control(&self) -> Option<Control> {
         let control = self
@@ -195,17 +205,47 @@ impl fmt::Debug for Press {
 #[derive(Clone)]
 struct Control {
     press: Press,
+    /// Read untracked, at a press.
     disabled: Rc<dyn Fn() -> bool>,
+    /// Read in a binding (a label dimmed with its control).
+    tracked_disabled: Rc<dyn Fn() -> bool>,
     checked: Rc<dyn Fn() -> bool>,
 }
 
 thread_local! {
     static CONTROLS: RefCell<HashMap<NodeId, Control>> = RefCell::new(HashMap::new());
+    /// The signals of the bindings that read the registry
+    /// ([`watch_controls`]), told when a control comes or goes.
+    static WATCHERS: RefCell<Vec<Signal<u64>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A signal of the current owner that changes whenever a control is
+/// registered or goes, while the owner lives: a binding that reads a
+/// [`FieldRef`]'s state reads it too, so it follows a control mounted
+/// after it (a label written before its field).
+pub(crate) fn watch_controls() -> Signal<u64> {
+    let tick = signal(0u64);
+    WATCHERS.with(|w| w.borrow_mut().push(tick));
+    cleanup(move || {
+        WATCHERS.with(|w| w.borrow_mut().retain(|t| *t != tick));
+    });
+    tick
+}
+
+/// Tells every [`watch_controls`] signal that the registry changed.
+fn controls_changed() {
+    let watchers = WATCHERS.with(|w| w.borrow().clone());
+    for tick in watchers {
+        if let Some(n) = untracked(|| tick.try_get()) {
+            tick.try_set(n.wrapping_add(1));
+        }
+    }
 }
 
 /// Registers the control component hosted at `host` (its `Scope`'s host)
 /// while the current owner lives: a [`FieldRef`] naming it does `press`,
-/// unless `disabled` (read untracked, at the press), and reads `checked`.
+/// unless `disabled` (read untracked, at the press; a label dimmed with
+/// it reads it in a binding), and reads `checked`.
 /// Call it in the control component's body (`field::join` does).
 pub fn register_control(
     host: NodeId,
@@ -213,14 +253,19 @@ pub fn register_control(
     disabled: impl Fn() -> bool + 'static,
     checked: impl Fn() -> bool + 'static,
 ) {
+    let disabled = Rc::new(disabled);
+    let tracked = disabled.clone();
     let control = Control {
         press,
-        disabled: Rc::new(move || untracked(&disabled)),
+        disabled: Rc::new(move || untracked(|| disabled())),
+        tracked_disabled: Rc::new(move || tracked()),
         checked: Rc::new(checked),
     };
     CONTROLS.with(|c| c.borrow_mut().insert(host, control));
+    controls_changed();
     cleanup(move || {
         CONTROLS.with(|c| c.borrow_mut().remove(&host));
+        controls_changed();
     });
 }
 
