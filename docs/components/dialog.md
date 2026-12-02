@@ -134,8 +134,10 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 - Escape and the Android back button go to the topmost layer listening (NSH routes them so): Escape in a `Select`
   inside a dialog closes the list, a second Escape the dialog. Each layer has `closeOnEscape` (default true) and
   reports every attempt in `onCancel`, closed or not, while it is open: an Escape pressed again during its exit is
-  not another attempt. With the focus in a text field the first Escape leaves the field and the second closes the
-  modal, NSH's convention on the desktops and the web (NSH gaps 8).
+  not another attempt. With the focus in one of the library's text fields (`Input`, `Textarea`, a `Combobox`'s
+  field with its list closed) one Escape closes the modal too, where NSH's own order leaves the field first
+  (Decisions 14). An input method composing keeps Escape, and a field that takes Escape itself (a `Command`'s:
+  its query first) keeps it.
 - A press outside: a popup closes (`closeOnPressOutside`), on the desktops letting the press go on, on touch
   screens taking it (`nsh/base`'s transparent backdrop). A modal's overlay press closes it (`closeOnBackdropPress`,
   default true; false and not a prop in `AlertDialog`). A popup closes as the pointer goes down outside it (the
@@ -392,7 +394,7 @@ The panel has no hover, focus or disabled state. The trigger is `expanded` while
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
 | Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide |
-| Close | Escape, the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
+| Close | Escape (from a text field in it too), the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square); the look unchanged |
 | Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`), no taller than that room less its margins ("Long content") |
 | Swipe | — | None (a centered panel is not swiped away on either platform; `nsh/base`'s `Sheet` is) |
@@ -582,16 +584,14 @@ dialog()
 7. **A pressable in the trigger slot takes the press** (Popover's NSH gap 7): a library `Button` as the trigger, from
    TSX, opens the dialog through `foundation::trigger`; the modal's content ends that context, so `DialogClose` and
    the alert's buttons are not the trigger. A TSX test guards it.
-8. **Escape in a text field leaves the field first** (NSH's decision, not a gap to close). With the focus in a text
-   field in the panel (an `Input`, a `Combobox`'s field with its list closed), the first Escape only leaves the field
-   (it gives up the focus) and the second closes the dialog: NSH's platform docs give Escape that order on macOS,
-   Windows, Linux and the web (leave the focused field, else clear a text selection, then close the newest dialog or
-   go back), so Escape never takes the user away from what they are typing. The same holds for `Sheet` and
-   `AlertDialog`. A popup is not a place left this way: a `Popover` with the same field closes on the first Escape.
-   The library adds no binding of its own: it follows NSH's order, and a binding would also report `onCancel` a
-   second time. NSH's headless driver does the same since longbridge/nsh#4021 (the field reports the key and gives
-   up the focus; the next Escape is the dialog's), so headless tests of `Dialog`, `Sheet` and `AlertDialog` check
-   the order: the first Escape keeps the modal open, the second closes it with one `onCancel`.
+8. **Escape in a text field leaves the field first** (NSH's order, which the library departs from). NSH's platform
+   docs give Escape this order on macOS, Windows, Linux and the web: leave the focused text field, else clear a text
+   selection, then close the newest dialog or go back; its headless driver does the same (the field reports the
+   key and gives up the focus). A dialog whose first control is a field, which opens with the focus in it, would
+   then need two Escapes. The library closes it on the first (Decisions 14): its text fields bind Escape while they
+   have the focus in a dialog, as `nsh/base`'s `Command` binds its own, and the platforms ask the app's keymap
+   before the field. A text field the library does not draw (`nsh/base`'s `Input` placed directly in the panel)
+   keeps NSH's order.
 
 ## Decisions
 
@@ -651,3 +651,16 @@ Settled in review.
     is dragged back into the panel, is no request to close it and lose what was typed. Closing as the pointer goes
     down would throw the form away on the first of those drags. `Sheet` and `AlertDialog` (whose overlay press is a
     close attempt it does not act on) share the overlay, and so the rule.
+14. **One Escape closes it from a text field inside**, a departure from NSH's order (NSH gaps 8), in `Dialog`,
+    `Sheet` and `AlertDialog`. A form dialog opens with the focus in its first field; that the first Escape only
+    left the field read as a dialog that did not hear it, and the web's and the desktops' own dialogs close on one.
+    So the library's text fields (`Input`, `Textarea`, `Combobox`'s field) bind Escape while they have the focus
+    in an open dialog of this library, to the dialog's own Escape: `onCancel`, then closing it as
+    `closeOnEscape` says (with `false` it stays open, and the field keeps the focus). What is above the dialog
+    still comes first: a popup open in it (a `Select`'s or a `Combobox`'s list, a `Popover`, a `DatePicker`'s
+    calendar) closes on that Escape, as the core binds Escape for an open popup after every view's binding. An
+    input method composing keeps the key (the platforms' keymaps wait for the composition), a `Command`'s field
+    keeps it to clear its query (a `CommandDialog` still clears it, then closes), and on phones, whose fields do
+    nothing with Escape, the modal hears it as before. The binding is the focused field's, so it comes before an
+    app's own binding of Escape made for that field (`keymap.bind` in TSX; a Rust `on_key` older than the focus):
+    inside a dialog, Escape in a library field is the dialog's.

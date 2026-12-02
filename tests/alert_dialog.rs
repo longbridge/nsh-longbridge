@@ -5,8 +5,9 @@
 //! title or beside it, its icon 32 square; the description 8 below the
 //! title; on its way out the action takes no keys and Escape is not
 //! another cancel; the focus goes to Cancel once, and never to the
-//! action past a Cancel that cannot take it; Escape in a field leaves the
-//! field before it closes the alert.
+//! action past a Cancel that cannot take it; one Escape in a field closes
+//! the alert, or only reports it with `closeOnEscape` false, after a list
+//! open in it.
 
 mod common;
 
@@ -15,10 +16,10 @@ use std::time::Duration;
 use common::{bounds, light, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    AlertDialogEvent, ButtonVariant, IconName, PressEvent, Size, alert_dialog, alert_dialog_action,
-    alert_dialog_cancel, alert_dialog_content, alert_dialog_description, alert_dialog_footer,
-    alert_dialog_header, alert_dialog_media, alert_dialog_title, button,
-    components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input,
+    AlertDialogEvent, ButtonVariant, IconName, PressEvent, SelectItem, Size, alert_dialog,
+    alert_dialog_action, alert_dialog_cancel, alert_dialog_content, alert_dialog_description,
+    alert_dialog_footer, alert_dialog_header, alert_dialog_media, alert_dialog_title, button,
+    components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input, select, textarea,
 };
 use nsh_testing::Headless;
 
@@ -580,12 +581,45 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     app.settle();
 }
 
-/// An alert holding a field (a name to confirm), writing down the field's
-/// Escape and blur and the alert's events.
-#[component]
-fn WithField() -> impl IntoElement {
+/// The field a alert holds in the Escape tests.
+#[derive(Clone, Copy)]
+enum Field {
+    Input,
+    Textarea,
+    /// A `Select` before an `Input`.
+    Select,
+}
+
+/// An alert holding `field` (a name to confirm), writing down the field's
+/// keys and blur and the alert's events; `close_on_escape` its
+/// `closeOnEscape`.
+fn holding(field: Field, close_on_escape: bool) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let note = move |s: String| log.update(|l| l.push(s));
+    let body = match field {
+        Field::Input => input()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Textarea => textarea()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Select => view()
+            .gap(px(8.0))
+            .child(
+                select()
+                    .items(vec![
+                        SelectItem::new("apple", "Apple"),
+                        SelectItem::new("banana", "Banana"),
+                    ])
+                    .accessibility_label("Fruit"),
+            )
+            .child(input().accessibility_label("Name"))
+            .into_element(),
+    };
     view()
         .pt(px(40.0))
         .pl(px(40.0))
@@ -593,6 +627,7 @@ fn WithField() -> impl IntoElement {
         .child(
             alert_dialog()
                 .trigger(button().child("Remove"))
+                .close_on_escape(close_on_escape)
                 .on_open_change(move |e: &AlertDialogEvent| {
                     if let AlertDialogEvent::OpenChange(open, reason) = e {
                         note(format!("change:{open}:{reason:?}"));
@@ -603,12 +638,7 @@ fn WithField() -> impl IntoElement {
                 .child(
                     alert_dialog_content()
                         .child(alert_dialog_header().child(alert_dialog_title().child(QUESTION)))
-                        .child(
-                            input()
-                                .accessibility_label("Name")
-                                .on_key_press(move |key: &String| note(format!("key:{key}")))
-                                .on_blur(move || note("blur".into())),
-                        )
+                        .child(body)
                         .child(
                             alert_dialog_footer()
                                 .child(alert_dialog_cancel().child("Cancel"))
@@ -619,27 +649,103 @@ fn WithField() -> impl IntoElement {
         .child(text(move || format!("log:{}", log.get().join(","))))
 }
 
-/// With the focus in a field, the first Escape only leaves the field and
-/// the alert stays open; the second closes it, one `onCancel` (Dialog's
-/// NSH gaps 8).
-#[test]
-fn escape_in_a_field_leaves_it_first_and_closes_the_alert_next() {
-    let mut app = start::<WithField>(true);
+#[component]
+fn WithField() -> impl IntoElement {
+    holding(Field::Input, true)
+}
+
+#[component]
+fn WithTextarea() -> impl IntoElement {
+    holding(Field::Textarea, true)
+}
+
+#[component]
+fn KeptWithField() -> impl IntoElement {
+    holding(Field::Input, false)
+}
+
+#[component]
+fn WithSelect() -> impl IntoElement {
+    holding(Field::Select, true)
+}
+
+/// Opens the alert and types into its field.
+fn open_and_type(app: &mut Headless) {
     app.press("role:button[Remove]").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
-    assert!(app.shows(QUESTION));
     app.type_text("label:Name", "Ada").unwrap();
-    app.press_key("Escape").unwrap();
-    app.run_for(Duration::from_millis(400)).unwrap();
-    assert!(app.shows(QUESTION), "the first Escape keeps the alert");
-    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
-        .unwrap();
+}
+
+/// With the focus in an `Input`, one Escape closes the alert, one
+/// `onCancel`: the field does not take it (Dialog's "Dismissal").
+#[test]
+fn one_escape_in_an_input_closes_the_alert() {
+    let mut app = start::<WithField>(true);
+    open_and_type(&mut app);
     app.press_key("Escape").unwrap();
     gone(&mut app);
+    assert!(!app.shows(QUESTION), "the first Escape closes it");
     app.wait_for(
-        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
     )
     .unwrap();
+}
+
+/// The same from a `Textarea`.
+#[test]
+fn one_escape_in_a_textarea_closes_the_alert() {
+    let mut app = start::<WithTextarea>(true);
+    open_and_type(&mut app);
+    app.press_key("Escape").unwrap();
+    gone(&mut app);
+    assert!(!app.shows(QUESTION), "the first Escape closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// With `closeOnEscape` false, Escape in the field is reported in
+/// `onCancel` and the alert stays, the field keeping the focus.
+#[test]
+fn escape_in_a_field_of_a_alert_kept_open_only_reports_it() {
+    let mut app = start::<KeptWithField>(true);
+    open_and_type(&mut app);
+    for log in ["cancel", "cancel,cancel"] {
+        app.press_key("Escape").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(app.shows(QUESTION), "it stays open");
+        // The field heard no Escape and kept the focus (no blur).
+        app.wait_for(&format!(
+            "text:log:change:true:TriggerPress,key:A,key:d,key:a,{log}"
+        ))
+        .unwrap();
+    }
+}
+
+/// A `Select`'s list open in the alert takes the first Escape; the next,
+/// from the alert's field, closes the alert.
+#[test]
+fn escape_closes_a_select_in_the_alert_first() {
+    let mut app = start::<WithSelect>(true);
+    app.press("role:button[Remove]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("label:Fruit").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.screen().matches("role:option[Banana]").unwrap(),
+        "the list closed"
+    );
+    assert!(app.shows(QUESTION), "the alert stays");
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    gone(&mut app);
+    assert!(!app.shows(QUESTION), "the next Escape closes the alert");
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
 }
 
 /// An open alert whose button takes its page away (a router's page
@@ -660,4 +766,17 @@ fn a_page_taken_down_with_its_open_alert_leaves_no_panic() {
         app.run_for(Duration::from_millis(100)).unwrap();
     }
     assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
+
+/// From TSX: one Escape in an alert's field closes it.
+#[test]
+fn from_tsx_one_escape_in_its_field_closes_it() {
+    let mut app = common::start_tsx("tests/tsx/escape_from_field.tsx", true);
+    app.press("role:button[Delete]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Delete the project?"));
+    app.type_text("label:Project name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Delete the project?"), "one Escape closes it");
 }

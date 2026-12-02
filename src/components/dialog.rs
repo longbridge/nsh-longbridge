@@ -11,6 +11,7 @@ use nsh_base::{OpenChangeReason, dialog as base_modal};
 use nsh_core::{
     TouchEvent, TouchPhase,
     element::{Style, TextPartStyle},
+    keymap::When,
     prelude::*,
     time::Instant,
 };
@@ -400,6 +401,8 @@ pub(crate) struct DialogContext {
     pub(crate) close: Rc<dyn Fn(OpenChangeReason)>,
     /// An attempt to close it without choosing: the "×", which closes it.
     pub(crate) cancel: Rc<dyn Fn()>,
+    /// Escape or back: reported, and closing it as `closeOnEscape` says.
+    escape: Rc<dyn Fn()>,
     /// A press on the overlay.
     pub(crate) backdrop: Rc<dyn Fn()>,
     pub(crate) presence: Presence,
@@ -480,6 +483,41 @@ impl DialogContext {
 /// The dialog the current component is in.
 pub(crate) fn dialog_context() -> Option<DialogContext> {
     use_context::<DialogContext>()
+}
+
+/// Escape in a text field of the dialog the current component is in
+/// closes the dialog, as Escape elsewhere in it does, rather than only
+/// leaving the field: called by the library's text fields (`Input`,
+/// `Textarea`, `Combobox`'s), `focused` saying whether the field has the
+/// keyboard focus and is not composing with an input method.
+///
+/// On the desktops and the web a focused text field takes Escape and gives
+/// up the focus, and the modal hears only the next one. A key binding of
+/// the focused field comes before that (the platforms match the app's
+/// keymap first), as `nsh/base`'s `Command` binds its own Escape. A popup
+/// open above the dialog (a `Combobox`'s list, a `Popover`, a `Select`)
+/// still takes Escape first: the core's binding for it comes after every
+/// view's. The phones' fields do nothing with Escape, and their keymaps
+/// fire nothing: the modal hears it there already.
+pub(crate) fn escape_from_field(focused: impl Fn() -> bool + 'static) {
+    let Some(d) = dialog_context() else {
+        return;
+    };
+    let (open, escape) = (d.open, d.escape);
+    effect(move || {
+        if !open.get() || !focused() {
+            return;
+        }
+        let escape = escape.clone();
+        on_key_with(
+            "escape",
+            KeyOptions {
+                when: When::Always,
+                ..KeyOptions::default()
+            },
+            move |_| escape(),
+        );
+    });
 }
 
 /// What a modal root reports: a `Dialog`'s or an `AlertDialog`'s events.
@@ -614,14 +652,28 @@ pub(crate) fn root_moving(
         let change = change.clone();
         Rc::new(move |reason| change(false, reason))
     };
-    let modal: Rc<dyn Fn(AnyElement) -> AnyElement> = {
-        let (change, emit) = (change.clone(), emit.clone());
-        let label = p.accessibility_label;
+    let escape: Rc<dyn Fn()> = {
+        let (emit, change) = (emit.clone(), change.clone());
         let close_on_escape = p.close_on_escape;
+        Rc::new(move || {
+            // None on its way out: the modal hears Escape until it is
+            // gone.
+            if !open.get_untracked() {
+                return;
+            }
+            emit(RootEvent::Cancel);
+            if close_on_escape.get_untracked() {
+                change(false, OpenChangeReason::Cancel);
+            }
+        })
+    };
+    let modal: Rc<dyn Fn(AnyElement) -> AnyElement> = {
+        let escape = escape.clone();
+        let label = p.accessibility_label;
         let auto_focus = p.auto_focus;
         let toasts = p.toasts;
         Rc::new(move |layers: AnyElement| {
-            let (change, emit) = (change.clone(), emit.clone());
+            let escape = escape.clone();
             let modal = base_modal()
                 .optional_label(move || label.get().or_else(|| title_text.get()))
                 .accessibility_described_by(move || description.get())
@@ -633,17 +685,7 @@ pub(crate) fn root_moving(
                 // NSH's first control would take the focus a commit before
                 // (an action placed first, a field in the body).
                 .auto_focus(move || !alert && auto_focus.get())
-                .on_cancel(move || {
-                    // None on its way out: the modal hears Escape until it
-                    // is gone.
-                    if !open.get_untracked() {
-                        return;
-                    }
-                    emit(RootEvent::Cancel);
-                    if close_on_escape.get_untracked() {
-                        change(false, OpenChangeReason::Cancel);
-                    }
-                })
+                .on_cancel(move || escape())
                 .child(layers)
                 // Toasts show above the topmost dialog, unless it keeps them
                 // below it.
@@ -661,6 +703,7 @@ pub(crate) fn root_moving(
     provide_context(DialogContext {
         close,
         cancel,
+        escape,
         backdrop,
         presence,
         open,
