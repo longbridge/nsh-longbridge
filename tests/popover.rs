@@ -434,3 +434,29 @@ fn open_change_is_reported_before_the_state_changes() {
     app.run_for(Duration::from_millis(300)).unwrap();
     app.wait_for("text:log:change:true,made").unwrap();
 }
+
+/// A popover with a tooltip on a view inside it.
+#[component]
+fn TipInside() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        popover().trigger(button().child("Share")).child(
+            view()
+                .test_id("copy")
+                .tooltip(tooltip().delay(0.0).child("Copy the link"))
+                .child(text("Copy")),
+        ),
+    )
+}
+
+/// A tooltip inside an open popover shows (only those outside every open
+/// popup stay hidden): its content knows it is in a popup, though
+/// `nsh/base` places it under its own popup rather than where it was made.
+#[test]
+fn a_tooltip_inside_the_popover_shows() {
+    let mut app = start::<TipInside>(true);
+    app.press("role:button[Share]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.hover("id:copy").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Copy the link"));
+}
