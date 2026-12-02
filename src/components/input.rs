@@ -18,6 +18,7 @@ use std::{cell::Cell, rc::Rc};
 use super::input_group;
 use crate::{
     foundation::{
+        debug,
         field::{
             self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
             INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
@@ -432,6 +433,12 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
     };
 
     let controlled = props.value.get_untracked().is_some();
+    debug::warn_once_when(
+        move || props.value.with(Option::is_some) != controlled,
+        "an `Input`'s `value` went from unset to set, or back: whether a field is controlled is read when it \
+         is made, so one made without `value` ignores it and one made with it shows nothing without it. Give \
+         `value` from the start (\"\" until the data comes)",
+    );
     let el = host_input()
         .element_ref(&field)
         .when(controlled, |el| {

@@ -17,6 +17,7 @@ icon button, loading button.
 | Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
 | Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
+| Say why an action is unavailable | A disabled button takes no focus, so the keyboard never reaches what explains it. A `Tooltip` on it shows under the pointer only ([Tooltip](tooltip.md), "States": no wrapper needed); say it in text beside the button too, or keep it enabled and explain on press |
 
 ## API
 

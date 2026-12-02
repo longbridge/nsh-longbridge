@@ -627,3 +627,52 @@ fn a_ring_inset_class_draws_the_groups_ring_within_its_edge() {
         common::parent_of(app, &format!("label:{name}"))
     });
 }
+
+/// A password field whose toggle the app controls only once `Control` is
+/// pressed (`shown` given then, showing the password).
+#[component]
+fn LateShown() -> impl IntoElement {
+    let shown = signal(None::<bool>);
+    view()
+        .child(
+            input_group()
+                .child(input().masked(true).accessibility_label("Secret"))
+                .child(
+                    input_group_addon()
+                        .align(InputGroupAlign::InlineEnd)
+                        .child(input_group_password_toggle().shown(move || shown.get())),
+                ),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| shown.set(Some(true)))
+                .child("Control"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| shown.set(None))
+                .child("Release"),
+        )
+}
+
+/// The toggle holds no text, so it follows `shown` given or taken away
+/// after it is made: controlled while given, its own state otherwise.
+#[test]
+fn the_password_toggle_follows_shown_given_later() {
+    let (mut app, seen) = start_watched::<LateShown>();
+    let toggle = "role:button[Show password]";
+    assert!(secure(&app, &seen, "label:Secret"));
+    app.press("text:Control").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let state = app.screen().accessibility_state(toggle).unwrap();
+    assert_eq!(state.pressed, Some(Checked::True));
+    assert!(!secure(&app, &seen, "label:Secret"));
+    // Released, it is its own again (hidden, as it started), and a press
+    // shows the password.
+    app.press("text:Release").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(secure(&app, &seen, "label:Secret"));
+    app.press(toggle).unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(!secure(&app, &seen, "label:Secret"));
+}

@@ -81,9 +81,10 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 |---|---|---|
 | `onPress(e)` | `Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed (never while `disabled`), selected already or not, with [Button](button.md)'s `PressEvent`; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
 | `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
-| `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
+| `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, the middle mouse button was released over it, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
 
-A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, and its
+A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, the
+middle mouse button anywhere on it (as a browser's and an editor's tabs), and its
 `accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable). A trigger the
 app removes while it has the keyboard focus gives the focus to the tab selected once the update has rendered, the one
 the app selected in `onClose`, so the keyboard stays in the list and Delete again closes that one. Select the next tab,
@@ -115,6 +116,9 @@ warns). No events of its own: closing is the trigger's (`onClose`), where the ta
 | `accessibilityLabel` | `accessibility_label` | `string` | What screen readers call the panel, when its first heading does not name it (Accessibility) |
 | `children` | `.child(..)` | elements | Made while selected, released otherwise |
 | `class` / `style` | `class` / `style` | | The panel (`flex: 1`) |
+
+A panel is a stop of Tab after its list (not beside a `role="radiogroup"` list, where it is no tab panel): see
+Accessibility.
 
 A `forceMount` (keeping a hidden panel's state) is not offered in P2: an app that must keep a panel's state keeps
 it in its own signals, or shows and hides its own views with the value.

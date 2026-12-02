@@ -348,3 +348,35 @@ pub fn assert_rings_outside_then_inside(
     assert_eq!((inner.spread, inner.color), (ring.spread, ring.color));
     assert!(focus_ring(styles, outside).is_none());
 }
+
+/// The warnings the library has logged in this test process (debug
+/// builds' `log::warn!`), from the first call on: it installs a logger
+/// that keeps them. Tests run side by side, so a test looks for its own
+/// words.
+pub fn warnings() -> Vec<String> {
+    struct Keep;
+    static KEPT: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static KEEP: Keep = Keep;
+    impl log::Log for Keep {
+        fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
+            metadata.level() <= log::Level::Warn
+        }
+        fn log(&self, record: &log::Record<'_>) {
+            if self.enabled(record.metadata()) {
+                KEPT.lock().unwrap().push(record.args().to_string());
+            }
+        }
+        fn flush(&self) {}
+    }
+    static INSTALL: std::sync::Once = std::sync::Once::new();
+    INSTALL.call_once(|| {
+        log::set_logger(&KEEP).expect("another logger is installed");
+        log::set_max_level(log::LevelFilter::Warn);
+    });
+    KEPT.lock().unwrap().clone()
+}
+
+/// Whether a warning holding `words` was logged ([`warnings`]).
+pub fn warned(words: &str) -> bool {
+    warnings().iter().any(|w| w.contains(words))
+}

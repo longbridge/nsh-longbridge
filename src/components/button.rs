@@ -343,7 +343,10 @@ pub(crate) fn draw_with(
         }
     };
 
-    let link = props.variant.get_untracked() == ButtonVariant::Link;
+    // A `link` underlines under the pointer and shows the pointing hand;
+    // `underline()` and `cursor()` take no binding, so each is a layer
+    // switched by the variant (`style_when`), which follows a change.
+    let link = move || variant() == ButtonVariant::Link;
     // An overlay's trigger: the press stops here, not at the slot's view,
     // so it opens the overlay from here (`foundation::trigger`).
     let trigger = trigger::current();
@@ -446,26 +449,21 @@ pub(crate) fn draw_with(
             shadow::shadow(t, level)
         })
         .hover(move |s| {
-            // Not bindable (as the cursor below): read when it is built.
-            let s = if link {
-                s.underline().underline_offset(px(4.0))
-            } else {
-                s
-            };
-            s.bg(move || {
-                if idle() {
-                    rest_fill(t, variant())
-                } else {
-                    hover_fill(t, variant())
-                }
-            })
-            .text_color(move || {
-                if idle() {
-                    rest_foreground(t, variant())
-                } else {
-                    hover_foreground(t, variant())
-                }
-            })
+            s.style_when(link, |s| s.underline().underline_offset(px(4.0)))
+                .bg(move || {
+                    if idle() {
+                        rest_fill(t, variant())
+                    } else {
+                        hover_fill(t, variant())
+                    }
+                })
+                .text_color(move || {
+                    if idle() {
+                        rest_foreground(t, variant())
+                    } else {
+                        hover_foreground(t, variant())
+                    }
+                })
         })
         .active(move |s| {
             press(
@@ -513,8 +511,8 @@ pub(crate) fn draw_with(
         )
     })
     .disabled_style(move |s| {
-        let s = s.opacity(move || t.number(OPACITY_DISABLED));
-        if link { s.no_underline() } else { s }
+        s.opacity(move || t.number(OPACITY_DISABLED))
+            .style_when(link, |s| s.no_underline())
     });
     // Presses are heard on the root, with their data (`foundation::press`).
     let reports = Reports {
@@ -535,11 +533,9 @@ pub(crate) fn draw_with(
         Some(node) => root.element_ref(&node),
         None => root,
     };
-    let root = if link {
-        root.cursor_pointer()
-    } else {
-        root.cursor(Cursor::Default)
-    };
+    let root = root
+        .cursor(Cursor::Default)
+        .style_when(link, |s| s.cursor_pointer());
     let words = extras.words.map(|words| {
         text(move || words())
             .app_class(props.label_class)
