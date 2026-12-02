@@ -346,6 +346,11 @@ input_group()
 - **The toggle's name is fixed ("Show password") and its pressed state changes**, rather than a name that switches to
   "Hide password": WAI-ARIA's toggle buttons keep their name, and a changing name with a pressed state would read
   "Hide password, pressed". There is no `hide-password` word.
+- **`InputGroupButton` has no `onFocus`, `onBlur` or `loading`**, which `Button` has. It is an action on the field
+  (Clear, Copy, Send), and the focus that matters is the field's: the group's ring follows it, and the field reports
+  it (`Input`'s `onFocus` / `onBlur`). Work in progress is a `Spinner` in the addon with the button `disabled` (a
+  send in flight), which says it where the eye looks; a small addon button needs no busy announcement of its own.
+  Either can be added later without breaking anything.
 - **Buttons are the field's height less 8**, not a `Button` size: a `Button` `xs` fits `md` but no size fits `sm` or
   `xs` fields, and the corners must be the frame's inset.
 - **`variant="unstyled"` on the group, not a clear button on `Input`.** A field in a frame something else draws (a

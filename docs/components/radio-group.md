@@ -10,6 +10,18 @@ Focus, disabled, invalid, the label and the hit area are handled as in [`Checkbo
 
 A radio group: exactly one of a small set of options, all visible (a plan, a sort order, how often to notify).
 
+It is controlled: the app keeps `value` and sets it from `onChange`. A group given no `value` has nothing checked, and
+a press only reports what it asks for (Decisions):
+
+```tsx
+const plan = signal("monthly");
+
+<RadioGroup value={plan()} onChange={({ value }) => plan.set(value)} accessibilityLabel="Plan">
+  <RadioGroupItem value="monthly">Monthly</RadioGroupItem>
+  <RadioGroupItem value="yearly">Yearly</RadioGroupItem>
+</RadioGroup>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -295,3 +307,15 @@ radio_group()
    them, but a list that looks the same with another role changes keys: `ToggleGroup` and `TabsList` with
    `role="radiogroup"` are this group and lose Home and End. Home and End in `nsh/base`'s radio keys (moving to the
    first and last enabled radio and checking it, as the arrows do) would close it.
+
+## Decisions
+
+- **Controlled only: no `defaultValue`** (api-design.md C1). `nsh/base`'s `RadioGroup` holds no value (each radio is
+  told whether it is checked), so neither does this one. `value` is `string | null` and its `null` already means
+  "nothing checked" in a controlled group, so it cannot also mean "uncontrolled"; that mode would need a
+  `defaultValue` that silently turns `value` off. Usage shows the controlled pair first.
+- **The invalid border wins over the checked one**, the opposite of a checkbox's ([Checkbox](checkbox.md)'s
+  Decisions), kept on purpose. A radio's checked border is its unchecked one (the dot marks the choice), so the
+  checkbox's order would take the invalid edge off the one radio the user chose while the group is still invalid,
+  and the set would no longer read as one invalid answer. A checked checkbox is filled, and its fill is its edge.
+  Each follows the order of its classes in the look this library takes after.
