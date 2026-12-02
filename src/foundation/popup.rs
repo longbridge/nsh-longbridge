@@ -5,8 +5,9 @@
 //! changes popovers and menus together. `Popover` owns them (its spec
 //! lists them); each popup adds its own padding and width.
 
+use nsh_base::OpenChangeReason;
 use nsh_core::{
-    element::{Style, StyleRefinement, global, layout_rtl},
+    element::{ElementRef, Style, StyleRefinement, global, layout_rtl},
     prelude::*,
 };
 
@@ -198,6 +199,85 @@ pub(crate) fn in_popup() -> bool {
 pub(crate) fn covered() -> impl Fn() -> bool + Copy + 'static {
     let inside = use_context::<InPopup>().is_some();
     move || !inside && try_global::<OpenPopups>().is_some_and(|open| open.get().0 > 0)
+}
+
+/// The moment a library popup gives the keyboard focus back as it closes,
+/// told to the app (`onCloseAutoFocus`): `nsh/base` gives it to the
+/// trigger when the focus is in the popup as it closes (Escape, a choice,
+/// the app closing it), not after a press outside, which put the focus
+/// where it pressed. A `focus()` the app asks for while it hears this
+/// outranks the trigger's (`ElementRef::focus_back` yields to a focus
+/// moved out of the popup). A popup whose component the choice removed
+/// (with its trigger) tells nothing: its events stop with it.
+#[derive(Clone, Copy)]
+pub(crate) struct CloseFocus {
+    /// The view the popup's content is in.
+    content: ElementRef,
+    /// Why the user last asked to close it, until it closes or the app
+    /// refuses.
+    closed_by: Stored<Option<OpenChangeReason>>,
+    /// Open, as last seen.
+    was: Stored<bool>,
+    owner: Owner,
+}
+
+impl CloseFocus {
+    /// Watches `open` (tracked) and the focus in the view [`Self::content`]
+    /// names, calling `tell` as it closes with the focus inside.
+    pub(crate) fn new(open: impl Fn() -> bool + 'static, tell: impl Fn() + 'static) -> Self {
+        let content = element_ref();
+        let closed_by = stored(None::<OpenChangeReason>);
+        let inside = stored(false);
+        content.on_focus_in(move || {
+            inside.replace(true);
+        });
+        content.on_focus_out(move || {
+            inside.replace(false);
+        });
+        let was = stored(false);
+        effect(move || {
+            let now = open();
+            if !was.replace(now) || now {
+                return;
+            }
+            // `inside` is not cleared here: the focus watch says when the
+            // focus leaves, the content's removal on close included.
+            let by = closed_by.replace(None);
+            if inside.get() && by != Some(OpenChangeReason::PressOutside) {
+                untracked(&tell);
+            }
+        });
+        Self {
+            content,
+            closed_by,
+            was,
+            owner: Owner::current(),
+        }
+    }
+
+    /// The ref the view holding the popup's content carries.
+    pub(crate) fn content(self) -> ElementRef {
+        self.content
+    }
+
+    /// The user asks to open or close it, with why. A close the app
+    /// refuses (it keeps the popup open: a press outside asks to confirm
+    /// first) drops its reason once the app answered, as `nsh/base`'s
+    /// `OpenState` does, or the app's own close later would read it.
+    pub(crate) fn request(self, open: bool, reason: OpenChangeReason) {
+        self.closed_by.replace((!open).then_some(reason));
+        if open {
+            return;
+        }
+        let (closed_by, was) = (self.closed_by, self.was);
+        self.owner.run(|| {
+            after_answer(move || {
+                if was.get() {
+                    closed_by.replace(None);
+                }
+            })
+        });
+    }
 }
 
 /// Gives `el`'s popup (an `nsh/base` popup component's `popupStyle`) the

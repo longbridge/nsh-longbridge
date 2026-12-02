@@ -92,6 +92,7 @@ There is no `placement` or `align`: the popup goes where the pointer is.
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
 | `onCancel` | `Cancel` | — | The user tried to close it without choosing (Escape or back, a press outside or on the backdrop), whether or not it closed |
 | `onPosition` | `Position(placement, bounds, available)` | `{ placement, bounds, available }` | As a popup, it was placed: the side of the pointer it went on (`Placement`), its frame in the root view, the room on that side. Not sent for a sheet |
+| `onCloseAutoFocus` | `CloseAutoFocus` | — | The keyboard focus in it goes back as it closes (Escape or back, an item chosen, the app closing it; not a press outside): to the trigger, unless a ref's `focus()` here moves it elsewhere. The library's, as `DropdownMenu`'s (dropdown-menu.md, "Where the focus goes as it closes") |
 
 `onCancel` and `onPosition` are `nsh/base`'s `ContextMenu`'s, under their names, with their payloads and timing
 (api-design.md A1, E6), as `Popover` passes on its own. `nsh/base`'s iOS-only `onSelect({ id })` and
@@ -131,6 +132,11 @@ any overlay inside it.
 - The popup is a `menu`; the items have `DropdownMenu`'s roles and states.
 - Opened from the keys or by a screen reader's action, the first enabled item is focused and closing gives the
   focus back to the trigger. Opened by the pointer, no item is focused until a key moves to one.
+- A trigger that takes no focus (a row of a list that is one Tab stop with a cursor of its own, the app opening the
+  menu with `open`): the list gives the focus back to itself in `onCloseAutoFocus` (`listRef.focus()`), so the
+  arrows go on moving its cursor. Escape, an item chosen and the app closing it are heard; a press outside is not.
+  An item that deletes its row takes the menu with it, and no event follows: that item focuses the list in its
+  `onSelect`. The rules are [DropdownMenu](dropdown-menu.md)'s "Where the focus goes as it closes".
 - A trigger must be focusable for the keys and screen readers to open its menu on it (`focusable` on a plain view; a
   pressable row is).
 - Nothing tells a user that a context menu exists: give the same actions a visible way too (Usage).
@@ -210,6 +216,8 @@ context_menu()
    menus choose the item under that release. [DropdownMenu](dropdown-menu.md)'s gap 15; `nsh/base` choosing the item
    under a release that did not start on it would close both.
 6. **Tab moves through the items and out, the menu left open**: [DropdownMenu](dropdown-menu.md)'s gap 16.
+7. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18, with
+   the same `onCloseAutoFocus`.
 
 ## Decisions
 

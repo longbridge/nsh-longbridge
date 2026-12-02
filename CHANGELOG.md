@@ -45,6 +45,10 @@ Migration:
 
 ### Added
 
+- `DropdownMenu`, `ContextMenu` and `Popover`: `onCloseAutoFocus` (`CloseAutoFocus`), Radix's name: the keyboard focus
+  in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
+  the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a
+  trigger the choice disabled. An item that removes its menu (a deleted row) gives the focus in its `onSelect`.
 - `DatePicker`: label `done` ("Done"), the button under the time that closes a date and time picker on desktops
   (without `confirm`); `footerClass` / `footerStyle` reach its footer too.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
