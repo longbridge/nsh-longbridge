@@ -196,3 +196,101 @@ fn a_changed_table_reaches_what_read_it() {
     app.press("role:button[Rose]").unwrap();
     assert_eq!(fill(&app, "badge"), css(ROSE));
 }
+
+thread_local! {
+    /// The theme [`Kept`] provided, kept past its subtree (on the engine's
+    /// thread).
+    static KEPT: std::cell::Cell<Option<nsh_longbridge::theme::Theme>> = const { std::cell::Cell::new(None) };
+}
+
+/// What [`TakenDown`]'s "Read" button read from the kept theme: `radius`,
+/// `duration`, `primary` and the forced appearance.
+type Reading = (Points, f32, AdaptiveColor, Option<ThemeAppearance>);
+
+static READINGS: std::sync::Mutex<Vec<Reading>> = std::sync::Mutex::new(Vec::new());
+
+/// A dark scope with other tokens, whose theme is kept outside it, as work
+/// that outlives a subtree (a binding run as a page is taken down, a timer)
+/// holds one.
+#[component]
+fn Kept() -> impl IntoElement {
+    let t = provide_theme_scope_with(
+        ScopeTokens::new()
+            .set("radius", 0)
+            .set("duration", 0)
+            .set("primary", ROSE),
+        ThemeAppearance::Dark,
+    );
+    KEPT.with(|k| k.set(Some(t)));
+    badge().child("Kept")
+}
+
+/// [`Kept`], a button taking it down, and one reading the kept theme.
+#[component]
+fn TakenDown() -> impl IntoElement {
+    use nsh_longbridge::theme::{
+        seeds::{DURATION, RADIUS},
+        semantic::PRIMARY,
+    };
+    let shown = signal(true);
+    let read = move |_: &_| {
+        let t = KEPT.with(|k| k.get()).expect("the scope's theme");
+        let reading = (
+            t.length(RADIUS),
+            t.number(DURATION),
+            t.color(PRIMARY),
+            t.forced_appearance(),
+        );
+        READINGS.lock().unwrap().push(reading);
+    };
+    view()
+        .child(
+            button()
+                .on_press(move |_: &_| shown.set(false))
+                .child("Take down"),
+        )
+        .child(button().on_press(read).child("Read"))
+        .child(dynamic(move || shown.get().then(kept)))
+}
+
+/// A theme kept past its scope (the scope's owner disposed) reads the
+/// app's tokens: no panic, which on the web stops the app.
+#[test]
+fn a_theme_read_after_its_scope_is_gone_reads_the_app_tokens() {
+    use std::sync::atomic::Ordering;
+
+    use nsh_longbridge::theme::{
+        seeds::{DURATION, RADIUS},
+        semantic::PRIMARY,
+    };
+    let disposed = common::disposed_reads();
+    let mut app = start::<TakenDown>(true);
+    app.press("role:button[Read]").unwrap();
+    app.press("role:button[Take down]").unwrap();
+    assert!(!app.screen().matches("text:Kept").unwrap());
+    app.press("role:button[Read]").unwrap();
+    let readings = READINGS.lock().unwrap().clone();
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+    assert_eq!(readings.len(), 2, "both reads ran: {readings:?}");
+
+    // In the scope: its values and its appearance.
+    let (radius, duration, primary, forced) = readings[0];
+    assert_eq!(radius, px(0.0));
+    assert_eq!(duration, 0.0);
+    assert_eq!(Some(nsh_core::Color::from(primary.dark).0), css(ROSE));
+    assert_eq!(forced, Some(ThemeAppearance::Dark));
+
+    // The scope gone: the app's tokens.
+    let tokens = nsh_base::Theme::default().into_tokens();
+    let (radius, duration, primary, forced) = readings[1];
+    assert_eq!(radius, px(common::length(RADIUS)));
+    assert_eq!(
+        duration,
+        nsh_longbridge::theme::resolve_number_in(&tokens, &[], true, DURATION)
+    );
+    assert_eq!(
+        primary,
+        nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, PRIMARY)
+    );
+    assert_eq!(forced, None);
+}
