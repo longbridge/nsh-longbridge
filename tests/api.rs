@@ -645,7 +645,7 @@ fn tokens_are_named_for_their_component() {
 /// its path without the `.rs`, the `components/` and `foundation/` levels
 /// and a last `mod`, the other directories joined with `_`
 /// (`components/date_picker.rs`: `date_picker`; `theme/scope.rs`:
-/// `theme_scope`; `docs/conventions.md`).
+/// `theme_scope`; see `docs/conventions.md`).
 fn part_of_file(file: &Path) -> String {
     let mut names: Vec<String> = file
         .with_extension("")
@@ -659,14 +659,115 @@ fn part_of_file(file: &Path) -> String {
     names.join("_")
 }
 
+/// What one file defines that the set may export ([`scan`]).
+#[derive(Debug, Default, PartialEq)]
+struct Scanned {
+    /// Its public `#[component]`s, by name, with their lines (from 1).
+    components: Vec<(String, usize)>,
+    /// Its `#[module]`s, by JS name (`#[module(name = "…")]` on the
+    /// `impl`, or the struct's), with the lines of their structs.
+    modules: Vec<(String, usize)>,
+}
+
+/// Reads `code` (the file `file`, for what a failure says) for what
+/// [`Scanned`] holds. `#[component]` goes on a function; `#[module]` on a
+/// struct, and `#[module]` or `#[module(...)]` (`flat`, `default`,
+/// `name = "…"`) on its `impl` in the same file. An item the scan cannot
+/// read fails here, saying where, rather than passing unchecked.
+fn scan(file: &str, code: &str) -> Scanned {
+    let lines: Vec<&str> = code.lines().map(str::trim).collect();
+    // The attribute that starts at line `at`, whole (over several lines
+    // when its brackets say so), and the line after it.
+    let attribute = |at: usize| {
+        let mut text = String::new();
+        let mut depth = 0i32;
+        for (i, line) in lines.iter().enumerate().skip(at) {
+            text.push_str(line);
+            depth += line.matches('[').count() as i32 - line.matches(']').count() as i32;
+            if depth <= 0 {
+                return (text, i + 1);
+            }
+        }
+        panic!("{file}:{}: an attribute that does not end", at + 1)
+    };
+    let mut scanned = Scanned::default();
+    // By struct: the module's line, and the JS name its `impl` gives it.
+    let mut structs: Vec<(String, usize)> = Vec::new();
+    let mut renamed: BTreeMap<String, String> = BTreeMap::new();
+    for at in 0..lines.len() {
+        let line = lines[at];
+        let module = line.starts_with("#[module]") || line.starts_with("#[module(");
+        if !(module || line.starts_with("#[component]") || line.starts_with("#[component(")) {
+            continue;
+        }
+        let (attr, mut next) = attribute(at);
+        // The item: past the other attributes, doc comments and blank lines.
+        while next < lines.len() {
+            let l = lines[next];
+            if l.starts_with("#[") {
+                next = attribute(next).1;
+            } else if l.is_empty() || l.starts_with("//") {
+                next += 1;
+            } else {
+                break;
+            }
+        }
+        let item = lines.get(next).copied().unwrap_or_default();
+        let ident = |rest: &str| -> String {
+            rest.chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect()
+        };
+        if module && let Some(rest) = item.strip_prefix("impl") {
+            // `impl Labels`, `impl<'a> Labels`: the module's arguments.
+            let rest = rest.trim_start();
+            let rest = match rest.strip_prefix('<') {
+                Some(generics) => generics.split_once('>').map_or("", |(_, r)| r).trim_start(),
+                None => rest,
+            };
+            let name = ident(rest);
+            if let Some((_, js)) = attr.split_once("name = \"") {
+                renamed.insert(name, js.split('"').next().unwrap().to_owned());
+            }
+            continue;
+        }
+        let (public, rest) = match item.strip_prefix("pub ") {
+            Some(rest) => (true, rest),
+            None => (
+                false,
+                item.strip_prefix("pub(crate) ")
+                    .or_else(|| item.strip_prefix("pub(super) "))
+                    .unwrap_or(item),
+            ),
+        };
+        let wanted = if module { "struct " } else { "fn " };
+        let name = ident(rest.strip_prefix(wanted).unwrap_or_else(|| {
+            panic!(
+                "{file}:{}: no `{wanted}` after the attribute, but {item:?}: teach this scan the item",
+                at + 1
+            )
+        }));
+        if module {
+            structs.push((name, at + 1));
+        } else if public {
+            scanned.components.push((name, at + 1));
+        }
+    }
+    scanned.modules = structs
+        .into_iter()
+        .map(|(name, line)| (renamed.get(&name).cloned().unwrap_or(name), line))
+        .collect();
+    scanned
+}
+
 /// What `src/` defines that the set exports, read from the source rather
 /// than from the set: by export, the file under `src/` that defines it.
 /// Every public `#[component]` (an internal one, `fn` or `pub(crate) fn`,
 /// is a piece of another component, never registered), and every
 /// `#[module]` (its exports from the registry's specs: the module, or the
-/// functions of a flat one). An item the scan cannot read fails here,
-/// saying where, rather than passing unchecked.
-fn defined_exports() -> BTreeMap<String, std::path::PathBuf> {
+/// functions of a flat one). What is wrong, a name defined twice or a
+/// module not registered, goes to `wrong`.
+fn defined_exports(wrong: &mut Vec<String>) -> BTreeMap<String, std::path::PathBuf> {
     fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
@@ -682,77 +783,101 @@ fn defined_exports() -> BTreeMap<String, std::path::PathBuf> {
     files(&src, &mut paths);
     paths.sort();
     let modules = nsh_longbridge::registry().module_specs();
-    let mut out = BTreeMap::new();
+    let mut out: BTreeMap<String, std::path::PathBuf> = BTreeMap::new();
+    let mut define = |name: String, file: &Path, wrong: &mut Vec<String>| {
+        if let Some(other) = out.insert(name.clone(), file.to_owned()) {
+            wrong.push(format!(
+                "{name} is defined in src/{} and src/{}",
+                other.display(),
+                file.display()
+            ));
+        }
+    };
     for path in paths {
         let file = path.strip_prefix(&src).unwrap().to_owned();
         let code = std::fs::read_to_string(&path).unwrap();
-        let lines: Vec<&str> = code.lines().collect();
-        for (at, line) in lines.iter().enumerate() {
-            let line = line.trim();
-            let module = line.starts_with("#[module]") || line.starts_with("#[module(");
-            if !(module || line.starts_with("#[component]") || line.starts_with("#[component(")) {
+        let scanned = scan(&format!("src/{}", file.display()), &code);
+        for (name, _) in scanned.components {
+            define(name, &file, wrong);
+        }
+        for (js, line) in scanned.modules {
+            let Some(spec) = modules.iter().find(|m| m.name == js) else {
+                wrong.push(format!(
+                    "src/{}:{line}: the module {js} is not registered",
+                    file.display()
+                ));
                 continue;
-            }
-            // `#[module(flat)]` goes on the module's `impl`, read with
-            // the struct.
-            if line.starts_with("#[module(flat") {
-                continue;
-            }
-            let item = lines[at + 1..]
-                .iter()
-                .map(|l| l.trim())
-                .find(|l| !l.starts_with("#[") && !l.starts_with("///"))
-                .unwrap_or_default();
-            let (public, rest) = match item.strip_prefix("pub ") {
-                Some(rest) => (true, rest),
-                None => (
-                    false,
-                    item.strip_prefix("pub(crate) ")
-                        .or_else(|| item.strip_prefix("pub(super) "))
-                        .unwrap_or(item),
-                ),
             };
-            let name: String = rest
-                .strip_prefix("fn ")
-                .or_else(|| rest.strip_prefix("struct "))
-                .unwrap_or_else(|| {
-                    panic!(
-                        "src/{}:{}: no `fn` or `struct` after the attribute, but {item:?}: teach this scan the item",
-                        file.display(),
-                        at + 1
-                    )
-                })
-                .chars()
-                .take_while(|c| c.is_alphanumeric() || *c == '_')
-                .collect();
-            if !module {
-                if public {
-                    out.insert(name, file.clone());
-                }
-                continue;
-            }
-            // Its JS name: the struct's, or `#[module(name = "…")]`.
-            let js = line
-                .split_once("name = \"")
-                .map(|(_, rest)| rest.split('"').next().unwrap().to_owned())
-                .unwrap_or(name);
-            let spec = modules.iter().find(|m| m.name == js).unwrap_or_else(|| {
-                panic!(
-                    "src/{}:{}: the module {js} is not registered",
-                    file.display(),
-                    at + 1
-                )
-            });
             if spec.flat {
                 for f in &spec.functions {
-                    out.insert(f.name.to_owned(), file.clone());
+                    define(f.name.to_owned(), &file, wrong);
                 }
             } else {
-                out.insert(js, file.clone());
+                define(js, &file, wrong);
             }
         }
     }
     out
+}
+
+/// The forms of `#[component]` and `#[module]` the scan reads.
+#[test]
+fn the_source_scan_reads_components_and_modules() {
+    let code = r#"
+/// A component.
+#[component]
+pub fn Gauge(props: GaugeProps) -> impl IntoElement {}
+
+/// A piece of another.
+#[component]
+fn GaugeTick() -> impl IntoElement {}
+
+#[component(methods = GaugeMethods)]
+#[allow(clippy::too_many_lines)]
+pub fn Meter<T: Clone>(props: MeterProps<T>) -> impl IntoElement {}
+
+/// An object module.
+#[module]
+pub struct Plain;
+
+#[module]
+impl Plain {}
+
+/// A default export, flat.
+#[module]
+pub struct Defaults;
+
+/// Its functions.
+#[module(default, flat)]
+impl Defaults {}
+
+/// A module renamed in JS.
+#[module]
+pub struct Renamed;
+
+#[module(
+    name = "probeRenamed"
+)]
+impl<'a> Renamed {}
+
+/// A flat one.
+#[module]
+pub(crate) struct Flat;
+
+#[module(flat)]
+impl Flat {}
+"#;
+    let scanned = scan("src/probe.rs", code);
+    let names = |items: &[(String, usize)]| -> Vec<String> {
+        items.iter().map(|(n, _)| n.clone()).collect()
+    };
+    assert_eq!(names(&scanned.components), ["Gauge", "Meter"]);
+    assert_eq!(
+        names(&scanned.modules),
+        ["Plain", "Defaults", "probeRenamed", "Flat"]
+    );
+    // The lines of the structs' attributes.
+    assert_eq!(scanned.modules[0].1, 15);
 }
 
 /// The set is one part per file that defines components or modules, named
@@ -763,9 +888,9 @@ fn defined_exports() -> BTreeMap<String, std::path::PathBuf> {
 fn every_export_is_in_the_part_of_its_file() {
     let set = nsh_core::element::description::SetDescription::of(&nsh_longbridge::registry())
         .expect("a UI set");
-    let defined = defined_exports();
-    let files: Vec<String> = defined.values().map(|f| part_of_file(f)).collect();
     let mut wrong = Vec::new();
+    let defined = defined_exports(&mut wrong);
+    let files: Vec<String> = defined.values().map(|f| part_of_file(f)).collect();
     let mut part_of: BTreeMap<&str, &str> = BTreeMap::new();
     for part in &set.parts {
         if !files.contains(&part.name) {
@@ -774,6 +899,9 @@ fn every_export_is_in_the_part_of_its_file() {
                 part.name
             ));
         }
+        // Every part is a file's components or modules. A part that only
+        // registers for the set as a whole (a setup, tokens, files) would
+        // have none: adding one changes this check and the conventions.
         if part.exports.is_empty() {
             wrong.push(format!("the part {} registers no export", part.name));
         }
