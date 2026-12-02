@@ -31,17 +31,18 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         popup,
-        size::Size,
+        size::{Size, pointer},
         typography::{font_size_token, line_height, medium},
     },
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
         semantic::{
-            ACCENT, ACCENT_FOREGROUND, BACKGROUND, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
-            CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
+            ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG,
+            CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_XS,
-            MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, TEXT_SM, TOUCH_TARGET,
+            MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RING, TEXT_SM,
+            TOUCH_TARGET,
         },
         theme,
     },
@@ -607,9 +608,7 @@ fn content(
                     s.bg(move || t.color(BUTTON_GHOST_HOVER))
                         .text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
                 })
-                .group_focus_visible_named(ITEM_GROUP, move |s| {
-                    focus_ring(s, t, move || t.color(BUTTON_RING), None)
-                })
+                .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
                 .app_class(Some(SharedString::from(format!(
                     "{}bg-transparent",
                     in_item(&["disabled"])
@@ -655,13 +654,26 @@ fn content(
                             s.text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
                         }),
                 )
-                .group_focus_visible_named(ITEM_GROUP, move |s| {
-                    focus_ring(s, t, move || t.color(BUTTON_RING), None)
-                })
+                .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
                 .rounded(radius)
         }
     };
     el.accessibility_elements_hidden(true)
+}
+
+/// The keyboard's item: the ring outside it (`ring-width` in
+/// `button-ring`, a button's); on touch screens, which draw no ring
+/// (conventions.md: focus colors the edge there), an edge of
+/// `border-width` in `ring` around it, as the items have no edge of their
+/// own to color: with a hardware keyboard on a tablet the focus stays in
+/// sight.
+fn focus_look(s: StyleRefinement, t: Theme) -> StyleRefinement {
+    if pointer() {
+        focus_ring(s, t, move || t.color(BUTTON_RING), None)
+    } else {
+        s.ring(move || t.length(BORDER_WIDTH))
+            .ring_color(move || t.color(RING))
+    }
 }
 
 /// The month or year toggle of a one-month calendar: the month's short
@@ -711,9 +723,7 @@ fn toggle(t: Theme, entry: &CalendarEntry, size: Memo<Size>) -> View {
             s.bg(move || t.color(BUTTON_GHOST_HOVER))
                 .text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
         })
-        .group_focus_visible_named(ITEM_GROUP, move |s| {
-            focus_ring(s, t, move || t.color(BUTTON_RING), None)
-        })
+        .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
         .app_class(move || Some(toggle_class(t)))
         .child(text(label))
         .child(
@@ -861,9 +871,7 @@ fn day(
             radius,
             &selected_shown,
         ))
-        .group_focus_visible_named(ITEM_GROUP, move |s| {
-            focus_ring(s, t, move || t.color(BUTTON_RING), None)
-        })
+        .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
         .app_class(move || Some(day_text_class(t)))
         .child(label);
     view()

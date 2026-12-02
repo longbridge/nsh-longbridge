@@ -256,7 +256,7 @@ The band fills the cell behind the square; the square is the ghost button. Later
 | Range start / end (`data-range-start` / `-end`) | `calendar-range` from the middle of the cell toward the range (start: its end half; end: its start half) | `calendar-selected` (`primary`) / `calendar-selected-foreground` (`primary-foreground`) |
 | Selected single (`selected:` without a `data-range-*`) | none | `calendar-selected` / `calendar-selected-foreground` |
 | Preview (`data-range-preview-middle` / `-end`, a half range) | `calendar-range` as a range's | as a range's middle; the preview's end square as hover (React Aria's look; `nsh/base` gives the preview) |
-| Focus-visible (keyboard) | — | a ring of `ring-width` (3) in `button-ring` (`ring` at 50%), drawn outside the square and over its neighbours; no edge (the square has none) |
+| Focus-visible (keyboard) | — | a ring of `ring-width` (3) in `button-ring` (`ring` at 50%), drawn outside the square and over its neighbours; no edge (the square has none). Touch screens (a tablet's keyboard): a line of `border-width` in `ring` around the square, drawn as a ring (Decisions 11, 13) |
 | Disabled (`disabled:`) | — | no hover / `calendar-outside-foreground` at `opacity-disabled` |
 
 - **The band's corners** are `button-radius` where the band ends: at a range's start and end (the square is round
@@ -294,7 +294,7 @@ The cursor is the arrow everywhere (gpui-kit's Design Guides: no pointing hand o
 | Cell | `control-height-<size>`: 24 / 28 / 32 / 36, square | `max(control-height-touch-<size>, touch-target)`: 44 / 44 / 44 / 48 tall; as wide as the row's share |
 | Width | Fits its content (`w-fit`) | The same; in a container that stretches it (a sheet, `class="w-full"`), the cells share the width and the squares stay centered in them, the band spanning the whole cell |
 | Hover | The ghost hover on days, toggles and arrows; a half range previews to the day under the pointer | None; a half range previews to the last day the keyboard reached |
-| Focus | Edge and ring on the keyboard's day | The edge color only (conventions) |
+| Focus | The ring on the keyboard's item (a day, an arrow, a toggle, a month or year) | A line of `border-width` in `ring` around it: conventions.md's "the edge color only" for items with no edge to color (Decisions 13) |
 | Several months | Side by side from `md` | One month below `md` (a phone) |
 
 ## Accessibility
@@ -490,3 +490,8 @@ Settled in implementation:
 12. **`renderItem` is called for days only**: a TSX renderer runs in JS and cannot hand an item back to the
     library's own label (`undefined`), so the weekdays, toggles and arrows keep the library's. The app's label is
     styled by the app (its second line's size and opacity are the app's classes).
+13. **On a touch screen the keyboard's item has a line around it.** Conventions.md draws no ring there and colors a
+    control's edge instead, but the days, the arrows and the toggles have no edge, so a tablet with a hardware
+    keyboard showed no focus at all. They take a line of `border-width` in `ring` (the color a focused field's edge
+    takes) around the item, drawn as a ring (outside the square, so the number does not move: Decisions 11), only
+    while the keyboard's focus is on it.
