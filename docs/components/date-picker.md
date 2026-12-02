@@ -259,7 +259,7 @@ and the open state:
 |---|---|
 | Surface | The popup surface (`popover`, `popover-border`, `popover-radius`, shadow tier `popover-shadow` 3), no padding; at least the field's width, otherwise the calendar's |
 | Distance | `popover-offset` (4) from the field, `popover-margin` (4) from the safe area |
-| Calendar | The calendar look at the picker's `size`, transparent, padding `calendar-padding` (12) |
+| Calendar | The calendar look at the picker's `size`, transparent, padding `calendar-padding` (12); each month as tall as six weeks, whatever its own count (Decisions 20) |
 | Presets (desktops) | A column before the calendar, a menu's list: padding `menu-padding` (4), the presets touching, at least `menu-min-width` (128) wide, an edge of `border-width` in `border` between it and the calendar; each preset a row `button-height-sm` tall with a menu row's corners (`menu-item-radius`, so the first one is concentric with the popup's corner) and padding (`menu-item-padding-x`, 8), text 13 start-aligned in `popover-foreground`, hover a menu row's highlight (`menu-item-focus`, `menu-item-focus-foreground`), so it matches Select's and DropdownMenu's rows in both appearances. Beside the calendar is `nsh/base`'s place (a desktop range picker's habit) |
 | Time row | Under the calendar: an edge of `border-width` in `border` above, padding `calendar-padding`, a row with "Time" at the start (`text-sm` / 20, `font-weight-medium`, as `Label`) and the time field at the end, gap 8 |
 | Time field | The field look (as Input) at the picker's `size`, as wide as its segments plus `input-padding-x-<size>`; its edge color is a generated class (`focus-within:` changes it, which an inline color would override), the focus edge and (with a pointer) ring on `focus-within:` while the native field inside has the focus |
@@ -617,6 +617,19 @@ Settled in implementation (one range separator):
     range bubble uses, wherever the library shows a range as text: the field, the terminal's text, a preset's dates, the
     sheet's pending value and, with `confirm`, the combobox's value. One label, not a date-only one: a translator sets
     the range's form once for every component. A single date is `dateFormat` alone.
+
+Settled in the interaction review:
+
+20. **The popup keeps six weeks' height.** A month shows four to six weeks (`nsh/base` hides the rows it does not use),
+    so the calendar's height changed as the months turned, and with it the popup's edge away from the field: a popup
+    flipped above its field (its bottom at the field) jumped at its top under the pointer on Previous and Next, and so
+    did the sheet. In the popup and the sheet each month is as tall as six weeks (its weeks at the top, the room of
+    the missing ones empty below), as a desktop date popup keeps a fixed grid. Internal (the month part's least
+    height), no API change; the days of the next month are not shown in the empty rows, as `nsh/base` makes no cells
+    for them. A `Calendar` keeps its month's height, on a page and in an app's `Popover` alike: the popover's content
+    is the app's, and the calendar cannot tell it is in one (its `in_popup()` context does not reach content the app
+    writes, conventions.md's slot content), so six weeks there would need a prop; none is added until an app needs
+    it.
 
 Settled in the interaction review (typed fields):
 

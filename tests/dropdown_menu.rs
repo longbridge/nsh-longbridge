@@ -17,7 +17,7 @@ use std::{
 };
 
 use common::{length, light, radius, start, start_on, start_styled};
-use nsh_core::{Checked, MountItem, NodeId, platform::Os, prelude::*};
+use nsh_core::{Checked, MountItem, NodeId, PointerEvents, platform::Os, prelude::*};
 use nsh_longbridge::{
     ButtonVariant, DropdownMenuEvent, IconName, MenuItemVariant, ScopeTokens, Size,
     ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item,
@@ -659,6 +659,64 @@ fn the_pointer_lights_a_sub_trigger_only_while_it_has_the_focus() {
     app.press(&sub_row("Share")).unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Email"), "a press on the row opens it");
+}
+
+/// A disabled submenu's trigger row keeps the pointer (as a disabled item
+/// does), rather than letting it through to the menu: a tooltip on it (why
+/// it is off) can show, and it never lights nor opens its submenu. The
+/// headless pointer reaches a view that lets it through anyway, so the
+/// mounted `pointerEvents` is checked.
+#[test]
+fn a_disabled_sub_trigger_keeps_the_pointer() {
+    let mut app = start::<Subs>(true);
+    let seen = Arc::new(Mutex::new(HashMap::<NodeId, PointerEvents>::new()));
+    let props = seen.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewProps { id, props: p } = item {
+                props.lock().unwrap().insert(*id, p.pointer_events);
+            }
+        }
+    });
+    open(&mut app);
+    let row = app.screen().id(&sub_row("Export")).unwrap();
+    let pointer = seen.lock().unwrap().get(&row).copied();
+    assert!(
+        pointer.is_none_or(|p| p != PointerEvents::None),
+        "{pointer:?}"
+    );
+    app.hover(&sub_row("Export")).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, &sub_row("Export")), None, "no highlight");
+    assert!(!app.shows("PDF"), "the pointer does not open it");
+}
+
+/// From TSX a menu's rows take tooltips (`tooltip` is a host prop of
+/// every component), which show under the pointer while the menu is open:
+/// an item's, and a disabled submenu's trigger's (why it is off), which
+/// neither lights nor opens.
+#[test]
+fn from_tsx_a_rows_tooltip_shows_in_the_open_menu() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_sub_disabled.tsx", true);
+    open(&mut app);
+    app.hover("id:profile").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Item tip"), "an item's tooltip shows");
+    app.hover("id:sub-export").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(
+        app.shows("Needs a paid plan"),
+        "the disabled trigger's shows"
+    );
+    assert_eq!(common::fill(&app, "id:sub-export"), None, "no highlight");
+    assert!(!app.shows("PDF"), "the pointer does not open it");
+    // A row of a submenu: its tooltip shows too.
+    app.hover("id:sub-share").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Copy link"), "the submenu opened");
+    app.hover("id:share-link").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Anyone with it"), "a submenu row's tooltip shows");
 }
 
 /// A disabled submenu's trigger is dimmed like a disabled item and says
@@ -1848,4 +1906,45 @@ fn a_description_is_lit_with_its_row() {
         common::dark(MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND).0,
         "a lit trigger's description"
     );
+}
+
+/// A submenu's trigger follows the app while the menu is open: swapped
+/// for another, it shows the new one; taken away and given back, the
+/// submenu has none, then has it again, in its place among the rows (the
+/// keys reach it between "Profile" and "Log out") and opening its
+/// submenu. From TSX, a timer changing it under the open menu.
+#[test]
+fn from_tsx_a_sub_trigger_follows_the_app_while_the_menu_is_open() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_sub_trigger.tsx", true);
+    let reopen = |app: &mut Headless, button: &str| {
+        app.press(button).unwrap();
+        app.press("role:button[Open]").unwrap();
+        app.run_for(Duration::from_millis(200)).unwrap();
+    };
+    reopen(&mut app, "id:swap");
+    assert!(app.shows("One"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Profile"), "still open");
+    assert!(!app.shows("One") && app.shows("Two"), "swapped");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    reopen(&mut app, "id:drop");
+    assert!(app.shows("Two"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Profile") && !app.shows("Two"), "taken away");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    reopen(&mut app, "id:drop");
+    assert!(!app.shows("Two"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Two"), "given back while open");
+    let lit = common::light(MENU_ITEM_FOCUS);
+    app.hover("role:menuitem[Profile]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, "id:sub-two"), lit, "after Profile");
+    app.press_key("ArrowRight").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Email"), "it opens its submenu");
 }
