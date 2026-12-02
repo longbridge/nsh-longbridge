@@ -13,8 +13,7 @@ use nsh_base::{
     submenu as base_submenu, terminal::is_terminal,
 };
 use nsh_core::{
-    PointerEvents,
-    element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
+    element::{ElementRef, Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
 
@@ -26,13 +25,15 @@ use crate::{
         labels::{self, Label},
         menu::{
             MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND, MENU_ITEM_DESCRIPTION_FONT_SIZE,
-            MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND,
+            MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS,
             MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING,
             MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
             item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
             separator, shortcut,
         },
-        popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
+        popup::{
+            self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
+        },
         size::Size,
         trigger,
         typography::{line_height, medium},
@@ -94,6 +95,15 @@ pub enum DropdownMenuEvent {
     Open,
     /// It is gone, after its exit (whoever closed it).
     Close,
+    /// The keyboard focus in it goes back as it closes (Escape or back, an
+    /// item chosen, the app closing it; not a press outside, which put the
+    /// focus where it pressed), to the trigger unless the app moves it
+    /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
+    /// with `preventDefault()`: a trigger the choice disabled, a field to
+    /// go on in. An item that moved the focus itself (opened a dialog)
+    /// keeps it. Not heard once a choice removed the menu (that item gives
+    /// the focus itself), nor from a sheet, which gives no focus back.
+    CloseAutoFocus,
 }
 
 /// A dropdown menu: a list of commands and settings its
@@ -115,13 +125,20 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     // one before a controlling app answers is not).
     let state = OpenState::new(props.open, props.default_open);
     let is_open = move || state.get();
+    // A sheet gives no focus back (`nsh/base`'s menu does, as a popup).
+    let close_focus = CloseFocus::new(is_open, move || {
+        if !menu_as_sheet() {
+            cx.emit(DropdownMenuEvent::CloseAutoFocus);
+        }
+    });
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
         state.request(open, || {
-            cx.emit(DropdownMenuEvent::OpenChange(open, reason))
+            cx.emit(DropdownMenuEvent::OpenChange(open, reason));
+            close_focus.request(open, reason);
         });
     };
     trigger::provide(
@@ -168,9 +185,17 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     root.child(dynamic(move || {
         untracked(|| {
             popup::hold_open();
-            dropdown_menu_items().child(props.children)
+            menu_content(close_focus.content(), props.children)
         })
     }))
+}
+
+/// A menu's items in the view `content` names, whose focus is the menu's
+/// ([`CloseFocus`]).
+pub(crate) fn menu_content(content: ElementRef, children: Prop<Children>) -> impl IntoElement {
+    view()
+        .element_ref(&content)
+        .child(dropdown_menu_items().child(children))
 }
 
 /// The props of [`DropdownMenuItems`].
@@ -190,6 +215,7 @@ pub(crate) fn DropdownMenuItems(
     _cx: Scope<NoEvent>,
 ) -> impl IntoElement {
     provide_text_color();
+    popup::inside();
     trigger::clear();
     field::clear();
     props.children
@@ -1065,27 +1091,41 @@ pub fn DropdownMenuSub(
         !disabled.get() && (within.get() || open.get().unwrap_or_else(|| own_open.get()))
     });
     provide_context(SubTriggerState { disabled, lit });
-    let trigger = props.trigger.get_untracked().map(|slot| slot.element());
-    base_submenu()
-        .element_ref(&root)
-        .open(props.open)
-        .disabled(props.disabled)
-        .offset(move || t.length(MENU_SUB_OFFSET))
-        .when_some(trigger, |s, trigger| s.trigger(trigger))
-        .back(back)
-        .on_open_change(move |e: &BaseSubmenuEvent| {
-            let BaseSubmenuEvent::OpenChange(open, reason) = e;
-            // Reported before the state changes.
-            cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
-            if props.open.get_untracked().is_none() {
-                own_open.set(*open);
-            }
+    // The slot's content is the app's and follows it (a TSX trigger that
+    // changes shows the new one); whether there is one decides whether
+    // `nsh/base`'s submenu gets a trigger slot, so a trigger given or taken
+    // away while the menu is open makes the submenu again (`nsh/base`
+    // keeps its menu's items in tree order).
+    let has_trigger = computed(move || props.trigger.get().is_some());
+    dynamic(move || {
+        let trigger = has_trigger
+            .get()
+            .then(|| untracked(|| props.trigger.get()))
+            .flatten()
+            .map(|slot| slot.element());
+        untracked(|| {
+            base_submenu()
+                .element_ref(&root)
+                .open(props.open)
+                .disabled(props.disabled)
+                .offset(move || t.length(MENU_SUB_OFFSET))
+                .when_some(trigger, |s, trigger| s.trigger(trigger))
+                .back(back.clone())
+                .on_open_change(move |e: &BaseSubmenuEvent| {
+                    let BaseSubmenuEvent::OpenChange(open, reason) = e;
+                    // Reported before the state changes.
+                    cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
+                    if props.open.get_untracked().is_none() {
+                        own_open.set(*open);
+                    }
+                })
+                .child(sub_content(
+                    props.content_class,
+                    props.content_style,
+                    props.children,
+                ))
         })
-        .child(sub_content(
-            props.content_class,
-            props.content_style,
-            props.children,
-        ))
+    })
 }
 
 /// A submenu's items in a column that takes the app's `contentClass` /
@@ -1191,22 +1231,32 @@ pub fn DropdownMenuSubTrigger(
     // the submenu's own, the first its keys focus on opening.
     // Lit while hovered: it shows itself hovered while its submenu says it
     // is lit, which the pointer over it makes it too (it takes the focus
-    // there). Disabled, it is dimmed and the pointer passes it by, so it
-    // never lights.
+    // there). Disabled, it is dimmed and never lights, but it keeps the
+    // pointer, as a disabled item does: its tooltip (why it is off) shows
+    // under it, and `nsh/base`'s submenu, disabled, neither opens nor
+    // takes the focus for it.
     let sub = use_context::<SubTriggerState>();
     let disabled = move || sub.is_some_and(|s| s.disabled.get());
     let el = view()
         .optional_label(props.accessibility_label)
         .disabled(disabled)
-        .pointer_events(move || {
+        .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
+    let el = row_look!(el, t, size, || false).hover(move |s| {
+        s.bg(move || {
             if disabled() {
-                PointerEvents::None
+                AdaptiveColor::TRANSPARENT
             } else {
-                PointerEvents::Auto
+                t.color(MENU_ITEM_FOCUS)
             }
         })
-        .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
-    let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
+        .text_color(move || {
+            if disabled() {
+                t.color(POPOVER_FOREGROUND)
+            } else {
+                t.color(MENU_ITEM_FOCUS_FOREGROUND)
+            }
+        })
+    });
     let el = item_grows(el, t, move || size.get()).child(leading(
         t,
         size,

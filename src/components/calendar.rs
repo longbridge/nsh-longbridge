@@ -31,17 +31,18 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         popup,
-        size::Size,
+        size::{Size, pointer},
         typography::{font_size_token, line_height, medium},
     },
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
         semantic::{
-            ACCENT, ACCENT_FOREGROUND, BACKGROUND, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
-            CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
+            ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG,
+            CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_XS,
-            MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, TEXT_SM, TOUCH_TARGET,
+            MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RING, TEXT_SM,
+            TOUCH_TARGET,
         },
         theme,
     },
@@ -218,6 +219,8 @@ pub fn Calendar(props: CalendarProps, cx: Scope<CalendarEvent>) -> impl IntoElem
                 item_style: props.item_style,
             },
             render_item: props.render_item,
+            // On its own a calendar moves nothing as its height changes.
+            six_weeks: false,
         },
     );
     let mut calendar = base_calendar()
@@ -328,6 +331,10 @@ pub(crate) struct LookConfig {
     pub(crate) parts: Parts,
     /// The app's drawing of a day's label.
     pub(crate) render_item: Prop<Option<Renderer<CalendarEntry>>>,
+    /// Each month as tall as six weeks, whatever its own count (four to
+    /// six): in a date picker's popup, whose edge away from its field would
+    /// move as the months turn (a popup above its field, a sheet).
+    pub(crate) six_weeks: bool,
 }
 
 /// The calendar look, as `nsh/base`'s calendar part props (a `Calendar`'s
@@ -362,6 +369,7 @@ pub(crate) fn look(t: Theme, config: LookConfig) -> Look {
         months,
         parts,
         render_item,
+        six_weeks,
     } = config;
     let cell = move || t.length(cell_size_token(size.get()));
     let header_style = bound_style(move || {
@@ -403,7 +411,16 @@ pub(crate) fn look(t: Theme, config: LookConfig) -> Look {
         Style::from(look).then(&parts.body_style.get())
     });
     let month_style = bound_style(move || {
-        let look = StyleRefinement::default().gap(t.length(CALENDAR_ROW_GAP));
+        let gap = t.length(CALENDAR_ROW_GAP);
+        let look = StyleRefinement::default().gap(gap);
+        // The weekdays' row and six weeks of cells, the rows `gap` apart:
+        // the weeks `nsh/base` hides leave their room empty.
+        let look = if six_weeks {
+            let weekdays = line_height(t.length(CALENDAR_WEEKDAY_FONT_SIZE));
+            look.min_h(weekdays + (cell() + gap) * 6.0)
+        } else {
+            look
+        };
         Style::from(look).then(&parts.month_style.get())
     });
     let row_style =
@@ -607,9 +624,7 @@ fn content(
                     s.bg(move || t.color(BUTTON_GHOST_HOVER))
                         .text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
                 })
-                .group_focus_visible_named(ITEM_GROUP, move |s| {
-                    focus_ring(s, t, move || t.color(BUTTON_RING), None)
-                })
+                .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
                 .app_class(Some(SharedString::from(format!(
                     "{}bg-transparent",
                     in_item(&["disabled"])
@@ -655,13 +670,26 @@ fn content(
                             s.text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
                         }),
                 )
-                .group_focus_visible_named(ITEM_GROUP, move |s| {
-                    focus_ring(s, t, move || t.color(BUTTON_RING), None)
-                })
+                .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
                 .rounded(radius)
         }
     };
     el.accessibility_elements_hidden(true)
+}
+
+/// The keyboard's item: the ring outside it (`ring-width` in
+/// `button-ring`, a button's); on touch screens, which draw no ring
+/// (conventions.md: focus colors the edge there), an edge of
+/// `border-width` in `ring` around it, as the items have no edge of their
+/// own to color: with a hardware keyboard on a tablet the focus stays in
+/// sight.
+fn focus_look(s: StyleRefinement, t: Theme) -> StyleRefinement {
+    if pointer() {
+        focus_ring(s, t, move || t.color(BUTTON_RING), None)
+    } else {
+        s.ring(move || t.length(BORDER_WIDTH))
+            .ring_color(move || t.color(RING))
+    }
 }
 
 /// The month or year toggle of a one-month calendar: the month's short
@@ -711,9 +739,7 @@ fn toggle(t: Theme, entry: &CalendarEntry, size: Memo<Size>) -> View {
             s.bg(move || t.color(BUTTON_GHOST_HOVER))
                 .text_color(move || t.color(BUTTON_GHOST_HOVER_FOREGROUND))
         })
-        .group_focus_visible_named(ITEM_GROUP, move |s| {
-            focus_ring(s, t, move || t.color(BUTTON_RING), None)
-        })
+        .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
         .app_class(move || Some(toggle_class(t)))
         .child(text(label))
         .child(
@@ -861,9 +887,7 @@ fn day(
             radius,
             &selected_shown,
         ))
-        .group_focus_visible_named(ITEM_GROUP, move |s| {
-            focus_ring(s, t, move || t.color(BUTTON_RING), None)
-        })
+        .group_focus_visible_named(ITEM_GROUP, move |s| focus_look(s, t))
         .app_class(move || Some(day_text_class(t)))
         .child(label);
     view()

@@ -180,7 +180,8 @@ Decisions on the look:
 
 No slide and a centered origin, because both need the side the bubble **finally** went on (it may flip), and
 `nsh/base`'s `Tooltip` does not report its position (`Popover` and `HoverCard` have `onPosition`; `Tooltip` has not).
-Sliding by the requested `placement` would slide the wrong way after a flip. See "NSH gaps".
+Sliding by the requested `placement` would slide the wrong way after a flip. See "NSH gaps". It is the one popup that
+neither slides from its trigger's side nor zooms out of it, an exception the conventions' "Overlays" rule names.
 
 Reading along (moving from one tooltip to the next within the grace period) runs the entrance again for the new one;
 gpui-kit's bubble that glides from the previous position to the next is not done, as `nsh/base` cannot.
@@ -214,6 +215,12 @@ again. Use `Popover` for that.
 
 - The tooltip is no Tab stop and never takes the focus; Tab moves between triggers as usual, each showing its tooltip
   (except on macOS and iOS).
+- **On macOS and iOS the keyboard never shows a tooltip**: their tooltips follow the pointer only (AppKit's
+  `toolTip`; `nsh/base`'s platform rule, "Built on"), so a keyboard user there never sees one, and on touch screens it
+  hardly ever shows ("Pointer and touch"). What a tooltip says must be reachable another way: the trigger's
+  accessible name (an icon button's `accessibilityLabel`), its `accessibilityHint`, text in the interface, or a
+  `Popover` for more. A tooltip repeats or shortens what is there; it never holds the only copy (a shortcut, why a
+  control is off, a truncated title's full text also shown where it is opened).
 - Escape hides the current tooltip (`onOpenChange` with `reason` `"cancel"`); the focus stays.
 - Screen readers: see "NSH gaps" 2. Until that is confirmed, this library requires **the trigger to carry its full
   accessible name** (an icon button's `accessibilityLabel`) and any extra explanation in `accessibilityHint`
@@ -320,7 +327,10 @@ view().tooltip(
    a `Popover`, the focus stays on the button, and the button's tooltip stays shown over the popup. Workaround in
    place: while a popup of the library is open, a library `Tooltip` outside every open popup is disabled
    (`foundation::popup`'s count of open popups); one inside the popup still shows. An app's own tooltip is not
-   covered. NSH not showing a hint while a popup anchored to its element is open would lift this.
+   covered. Closed from the keyboard (Escape), the popup gives the focus back to its trigger as it starts to go; the
+   trigger's tooltip stays hidden for the popup's exit (it would show over the popup going away) and shows once the
+   popup is gone, as the keyboard's focus on the trigger asks (a test guards it). NSH not showing a hint while a
+   popup anchored to its element is open would lift this.
 5. **No hover tooltips on an iPad with a pointer**: `nsh/base` treats every tablet as a touch screen, while iPadOS shows
    pointer hints with a trackpad. Low priority; noted.
 6. **A Rust component takes no `tooltip`**: `ComponentElement` is deliberately not `Interactive`, so `button().tooltip(..)`

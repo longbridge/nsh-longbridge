@@ -159,7 +159,7 @@ No `variant`; the action's look is the `Button`'s `variant`. `size` on `AlertDia
 
 ### Look
 
-Panel, overlay and motion: `Dialog`'s (dialog.md "Look" and "Motion"), except:
+Panel, overlay and motion: `Dialog`'s (dialog.md "Look", "Long content" and "Motion"), except:
 
 | Part | Classes | Layout |
 |---|---|---|
@@ -285,7 +285,8 @@ alert_dialog()
 ## NSH gaps
 
 Those of `Dialog` (dialog.md "NSH gaps", and focus not moved in a `Dialog`, which `AlertDialog` makes up for by
-focusing Cancel through context), and:
+focusing Cancel through context; gap 8, Escape in a text field leaving the field before it closes the modal, NSH's
+convention, matters only for an alert with a field), and:
 
 1. **No `:has()`**: the header's layout with media is context (see "Look"), as `CardHeader`'s action.
 2. **An `auto` grid row next to a `1fr` one** (found on NSH 0.7.0): with `grid-template-rows: auto 1fr` and an item

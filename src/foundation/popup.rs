@@ -5,8 +5,9 @@
 //! changes popovers and menus together. `Popover` owns them (its spec
 //! lists them); each popup adds its own padding and width.
 
+use nsh_base::OpenChangeReason;
 use nsh_core::{
-    element::{Style, StyleRefinement, global, layout_rtl},
+    element::{ElementRef, Style, StyleRefinement, global, layout_rtl},
     prelude::*,
 };
 
@@ -158,13 +159,12 @@ struct OpenPopups(u32);
 pub(crate) struct InPopup;
 
 /// Counts the current popup's content among the surface's open popups
-/// while it is mounted, and tells what is inside it so (call it where the
-/// content is made, on each opening). While one is open, a library
-/// `Tooltip` outside every open popup stays hidden: the trigger's own would
-/// otherwise show over the popup it opened (NSH shows a focused element's
-/// hint whatever popup it opened).
+/// while it is mounted (call it where the content is made, on each
+/// opening). While one is open, a library `Tooltip` outside every open
+/// popup stays hidden: the trigger's own would otherwise show over the
+/// popup it opened (NSH shows a focused element's hint whatever popup it
+/// opened).
 pub(crate) fn hold_open() {
-    provide_context(InPopup);
     global::<OpenPopups>().update(|n| n.0 += 1);
     cleanup(|| {
         if let Some(open) = try_global::<OpenPopups>() {
@@ -173,17 +173,111 @@ pub(crate) fn hold_open() {
     });
 }
 
+/// Tells what is inside the current component that it is the content of
+/// a library popup: a `Tooltip` there still shows, a `Calendar` drops its
+/// fill. Call it in the body of the component `nsh/base` places in the
+/// popup (its panel, its items): content placed in a popup takes the
+/// context of where it is placed, under `nsh/base`'s popup, not of the
+/// code that made it, so a context provided where [`hold_open`] runs
+/// reaches nothing inside.
+pub(crate) fn inside() {
+    provide_context(InPopup);
+}
+
 /// Whether the current component is inside the content of a library
 /// popup (a `Calendar` there drops its fill).
 pub(crate) fn in_popup() -> bool {
     use_context::<InPopup>().is_some()
 }
 
-/// Whether a library popup is open on this surface and the current
-/// component is not inside one (tracked): a `Tooltip` here stays hidden.
-pub(crate) fn covered() -> bool {
-    use_context::<InPopup>().is_none()
-        && try_global::<OpenPopups>().is_some_and(|open| open.get().0 > 0)
+/// Whether a library popup is open on this surface while the current
+/// component is not inside one: a `Tooltip` here stays hidden. Call it
+/// where the component is made, whose context says whether it is inside a
+/// popup; the closure it returns tracks the open popups wherever it runs
+/// (a binding runs outside the component's context, where none would be
+/// found and a tooltip inside a popup would stay hidden too).
+pub(crate) fn covered() -> impl Fn() -> bool + Copy + 'static {
+    let inside = use_context::<InPopup>().is_some();
+    move || !inside && try_global::<OpenPopups>().is_some_and(|open| open.get().0 > 0)
+}
+
+/// The moment a library popup gives the keyboard focus back as it closes,
+/// told to the app (`onCloseAutoFocus`): `nsh/base` gives it to the
+/// trigger when the focus is in the popup as it closes (Escape, a choice,
+/// the app closing it), not after a press outside, which put the focus
+/// where it pressed. A `focus()` the app asks for while it hears this
+/// outranks the trigger's (`ElementRef::focus_back` yields to a focus
+/// moved out of the popup). A popup whose component the choice removed
+/// (with its trigger) tells nothing: its events stop with it.
+#[derive(Clone, Copy)]
+pub(crate) struct CloseFocus {
+    /// The view the popup's content is in.
+    content: ElementRef,
+    /// Why the user last asked to close it, until it closes or the app
+    /// refuses.
+    closed_by: Stored<Option<OpenChangeReason>>,
+    /// Open, as last seen.
+    was: Stored<bool>,
+    owner: Owner,
+}
+
+impl CloseFocus {
+    /// Watches `open` (tracked) and the focus in the view [`Self::content`]
+    /// names, calling `tell` as it closes with the focus inside.
+    pub(crate) fn new(open: impl Fn() -> bool + 'static, tell: impl Fn() + 'static) -> Self {
+        let content = element_ref();
+        let closed_by = stored(None::<OpenChangeReason>);
+        let inside = stored(false);
+        content.on_focus_in(move || {
+            inside.replace(true);
+        });
+        content.on_focus_out(move || {
+            inside.replace(false);
+        });
+        let was = stored(false);
+        effect(move || {
+            let now = open();
+            if !was.replace(now) || now {
+                return;
+            }
+            // `inside` is not cleared here: the focus watch says when the
+            // focus leaves, the content's removal on close included.
+            let by = closed_by.replace(None);
+            if inside.get() && by != Some(OpenChangeReason::PressOutside) {
+                untracked(&tell);
+            }
+        });
+        Self {
+            content,
+            closed_by,
+            was,
+            owner: Owner::current(),
+        }
+    }
+
+    /// The ref the view holding the popup's content carries.
+    pub(crate) fn content(self) -> ElementRef {
+        self.content
+    }
+
+    /// The user asks to open or close it, with why. A close the app
+    /// refuses (it keeps the popup open: a press outside asks to confirm
+    /// first) drops its reason once the app answered, as `nsh/base`'s
+    /// `OpenState` does, or the app's own close later would read it.
+    pub(crate) fn request(self, open: bool, reason: OpenChangeReason) {
+        self.closed_by.replace((!open).then_some(reason));
+        if open {
+            return;
+        }
+        let (closed_by, was) = (self.closed_by, self.was);
+        self.owner.run(|| {
+            after_answer(move || {
+                if was.get() {
+                    closed_by.replace(None);
+                }
+            })
+        });
+    }
 }
 
 /// Gives `el`'s popup (an `nsh/base` popup component's `popupStyle`) the

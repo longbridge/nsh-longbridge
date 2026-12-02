@@ -290,8 +290,9 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
     // does not listen.
     let layers = signal(0_u32);
     trigger::provide_open_inside(layers);
+    let covered = popup::covered();
     let escape = move || {
-        if layers.get_untracked() == 0 && !popup::covered() {
+        if layers.get_untracked() == 0 && !covered() {
             cx.emit(SelectionBarEvent::Clear);
         }
     };

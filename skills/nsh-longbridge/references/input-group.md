@@ -69,7 +69,7 @@ into the field (as a `Label`), except while the field is disabled.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `variant` | `variant` | `ButtonVariant` | `"ghost"` | As `Button`'s; `ghost` takes the addon's muted color at rest |
-| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing `icon` alone; give it an `accessibilityLabel` |
+| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing `icon` alone (without `icon`, its element children: an icon of the app's own set, as `Button`'s); give it an `accessibilityLabel` |
 | `icon` | `icon` | `IconName` | — | An icon before the content |
 | `disabled` | `disabled` | `boolean` | `false` | No presses; also while the field is disabled |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say (an icon-only button's name) |

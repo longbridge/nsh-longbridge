@@ -45,6 +45,10 @@ Migration:
 
 ### Added
 
+- `DropdownMenu`, `ContextMenu` and `Popover`: `onCloseAutoFocus` (`CloseAutoFocus`), Radix's name: the keyboard focus
+  in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
+  the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a
+  trigger the choice disabled. An item that removes its menu (a deleted row) gives the focus in its `onSelect`.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
@@ -127,6 +131,9 @@ Migration:
 
 ### Changed
 
+- `Button` and `InputGroupButton` with `iconOnly` and no `icon`: their element children are the square's icon, so an
+  app with its own icon set (or a design's own glyph) gets the icon-only form. They used to be hidden, which left an
+  empty square. With `icon` the children stay hidden, as before; string children are never shown in the square.
 - `Toaster`: on the desktops, every toast's time stands still while the `Toaster`'s window does not have the keyboard
   focus (`window_state().focused` is false: another window or app in front), as Radix's and Base UI's toast viewports
   pause on `window` `blur`. A toast in a visible window that is not in front used to time out unread.

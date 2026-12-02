@@ -70,9 +70,11 @@ The distance to the trigger is the `popover-offset` token, not a prop, as Toolti
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it: once per request, before the state changes |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
+| `onCloseAutoFocus` | `CloseAutoFocus` | — | The keyboard focus in it goes back as it closes (Escape or back, an item chosen, the app closing it; not a press outside): to the trigger, unless a ref's `focus()` here moves it elsewhere (see [Where the focus goes as it closes](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/dropdown-menu.md#where-the-focus-goes-as-it-closes)) |
 
-Passed through from `nsh/base`'s `Menu`. `onCancel` and `onPosition` are not exposed in P2 (no need yet); they
-are added under these names when a need comes.
+Passed through from `nsh/base`'s `Menu`, except `onCloseAutoFocus`, the library's (Radix's name, api-design.md A3;
+Decisions 16). `onCancel` and `onPosition` are not exposed in P2 (no need yet); they are added under these names when
+a need comes.
 
 ### `DropdownMenuItem`
 
@@ -151,7 +153,7 @@ unchecked and logs a warning in development builds.
 
 | Component | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|---|
-| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger` |
+| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger`. It follows the app while the menu is open: a TSX trigger that changes shows the new one, and one given or taken away makes the submenu again, in its place among the rows |
 | Sub | `children` | `.child(..)` | items | — | Its items, made as it opens |
 | Sub | `open` | `open` | `boolean` | Uncontrolled | Controlled, as `nsh/base`'s `Submenu` |
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |

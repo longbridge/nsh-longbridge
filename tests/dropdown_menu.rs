@@ -17,7 +17,8 @@ use std::{
 };
 
 use common::{length, light, radius, start, start_on, start_styled};
-use nsh_core::{Checked, MountItem, NodeId, platform::Os, prelude::*};
+use nsh_base::OpenChangeReason;
+use nsh_core::{Checked, MountItem, NodeId, PointerEvents, platform::Os, prelude::*};
 use nsh_longbridge::{
     ButtonVariant, DropdownMenuEvent, IconName, MenuItemVariant, ScopeTokens, Size,
     ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item,
@@ -659,6 +660,64 @@ fn the_pointer_lights_a_sub_trigger_only_while_it_has_the_focus() {
     app.press(&sub_row("Share")).unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Email"), "a press on the row opens it");
+}
+
+/// A disabled submenu's trigger row keeps the pointer (as a disabled item
+/// does), rather than letting it through to the menu: a tooltip on it (why
+/// it is off) can show, and it never lights nor opens its submenu. The
+/// headless pointer reaches a view that lets it through anyway, so the
+/// mounted `pointerEvents` is checked.
+#[test]
+fn a_disabled_sub_trigger_keeps_the_pointer() {
+    let mut app = start::<Subs>(true);
+    let seen = Arc::new(Mutex::new(HashMap::<NodeId, PointerEvents>::new()));
+    let props = seen.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewProps { id, props: p } = item {
+                props.lock().unwrap().insert(*id, p.pointer_events);
+            }
+        }
+    });
+    open(&mut app);
+    let row = app.screen().id(&sub_row("Export")).unwrap();
+    let pointer = seen.lock().unwrap().get(&row).copied();
+    assert!(
+        pointer.is_none_or(|p| p != PointerEvents::None),
+        "{pointer:?}"
+    );
+    app.hover(&sub_row("Export")).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, &sub_row("Export")), None, "no highlight");
+    assert!(!app.shows("PDF"), "the pointer does not open it");
+}
+
+/// From TSX a menu's rows take tooltips (`tooltip` is a host prop of
+/// every component), which show under the pointer while the menu is open:
+/// an item's, and a disabled submenu's trigger's (why it is off), which
+/// neither lights nor opens.
+#[test]
+fn from_tsx_a_rows_tooltip_shows_in_the_open_menu() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_sub_disabled.tsx", true);
+    open(&mut app);
+    app.hover("id:profile").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Item tip"), "an item's tooltip shows");
+    app.hover("id:sub-export").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(
+        app.shows("Needs a paid plan"),
+        "the disabled trigger's shows"
+    );
+    assert_eq!(common::fill(&app, "id:sub-export"), None, "no highlight");
+    assert!(!app.shows("PDF"), "the pointer does not open it");
+    // A row of a submenu: its tooltip shows too.
+    app.hover("id:sub-share").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Copy link"), "the submenu opened");
+    app.hover("id:share-link").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Anyone with it"), "a submenu row's tooltip shows");
 }
 
 /// A disabled submenu's trigger is dimmed like a disabled item and says
@@ -1848,4 +1907,208 @@ fn a_description_is_lit_with_its_row() {
         common::dark(MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND).0,
         "a lit trigger's description"
     );
+}
+
+/// A submenu's trigger follows the app while the menu is open: swapped
+/// for another, it shows the new one; taken away and given back, the
+/// submenu has none, then has it again, in its place among the rows (the
+/// keys reach it between "Profile" and "Log out") and opening its
+/// submenu. From TSX, a timer changing it under the open menu.
+#[test]
+fn from_tsx_a_sub_trigger_follows_the_app_while_the_menu_is_open() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_sub_trigger.tsx", true);
+    let reopen = |app: &mut Headless, button: &str| {
+        app.press(button).unwrap();
+        app.press("role:button[Open]").unwrap();
+        app.run_for(Duration::from_millis(200)).unwrap();
+    };
+    reopen(&mut app, "id:swap");
+    assert!(app.shows("One"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Profile"), "still open");
+    assert!(!app.shows("One") && app.shows("Two"), "swapped");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    reopen(&mut app, "id:drop");
+    assert!(app.shows("Two"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Profile") && !app.shows("Two"), "taken away");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    reopen(&mut app, "id:drop");
+    assert!(!app.shows("Two"));
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Two"), "given back while open");
+    let lit = common::light(MENU_ITEM_FOCUS);
+    app.hover("role:menuitem[Profile]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, "id:sub-two"), lit, "after Profile");
+    app.press_key("ArrowRight").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Email"), "it opens its submenu");
+}
+
+/// A menu whose trigger and a "Notes" view log the focus they take (and
+/// "Notes" its presses); its `onCloseAutoFocus` logs "auto" and, once
+/// "Move" was chosen, gives the focus to "Notes".
+#[component]
+fn CloseFocused() -> impl IntoElement {
+    let notes = element_ref();
+    let moved = signal(false);
+    let log = signal(String::from("log"));
+    let note = move |what: &str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(
+            dropdown_menu()
+                .on_close_auto_focus(move || {
+                    note("auto");
+                    if moved.get_untracked() {
+                        notes.focus();
+                    }
+                })
+                .trigger(button().on_focus(move || note("trigger")).child("Open"))
+                .child(
+                    dropdown_menu_item()
+                        .on_select(move || moved.set(true))
+                        .child("Move"),
+                )
+                .child(dropdown_menu_item().child("Stay")),
+        )
+        .child(
+            view()
+                .test_id("notes")
+                .element_ref(&notes)
+                .focusable(true)
+                .on_focus(move || note("notes"))
+                .on_press(move || note("pressed"))
+                .w(px(100.0))
+                .h(px(40.0)),
+        )
+}
+
+/// The trigger focused, Down opens the menu on its first item.
+fn open_from_the_keyboard() -> Headless {
+    let mut app = start::<CloseFocused>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Move"));
+    app
+}
+
+/// Escape closes it: `onCloseAutoFocus` hears it, and the trigger gets
+/// the focus back as the app leaves it alone.
+#[test]
+fn escape_gives_the_focus_back_to_the_trigger_unless_the_app_moves_it() {
+    let mut app = open_from_the_keyboard();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    assert!(app.shows("log trigger auto trigger"));
+}
+
+/// A choice closes it and the app gives the focus to another view.
+#[test]
+fn a_choice_gives_the_focus_where_the_app_says() {
+    let mut app = open_from_the_keyboard();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    assert!(app.shows("log trigger auto notes"));
+}
+
+/// A press outside keeps the focus where it pressed: no `onCloseAutoFocus`.
+#[test]
+fn a_press_outside_tells_no_close_auto_focus() {
+    let mut app = start::<CloseFocused>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press("id:notes").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    app.wait_for("text:/pressed/").unwrap();
+    assert!(!app.screen().texts().iter().any(|t| t.contains("auto")));
+}
+
+/// From TSX, `onCloseAutoFocus` gives the focus to another view as Escape
+/// closes the menu.
+#[test]
+fn from_tsx_the_app_gives_the_focus_elsewhere_as_it_closes() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_close_focus.tsx", true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Profile"));
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Profile"));
+    assert!(app.shows("log auto notes"));
+}
+
+/// A controlled menu that refuses a press outside (it stays open) and
+/// whose "Done" item closes it from the app, logging each
+/// `onCloseAutoFocus` ("auto") and the presses outside on "Notes".
+#[component]
+fn Refusing() -> impl IntoElement {
+    let open = signal(false);
+    let log = signal(String::from("log"));
+    let note = move |what: &str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(
+            dropdown_menu()
+                .open(move || Some(open.get()))
+                .on_open_change(move |e: &DropdownMenuEvent| {
+                    if let DropdownMenuEvent::OpenChange(now, reason) = e
+                        && *reason != OpenChangeReason::PressOutside
+                    {
+                        open.set(*now);
+                    }
+                })
+                .on_close_auto_focus(move || note("auto"))
+                .trigger(button().child("Open"))
+                .child(
+                    dropdown_menu_item()
+                        .close_on_select(false)
+                        .on_select(move || open.set(false))
+                        .child("Done"),
+                ),
+        )
+        .child(
+            view()
+                .test_id("notes")
+                .on_press(move || note("pressed"))
+                .w(px(100.0))
+                .h(px(40.0)),
+        )
+}
+
+/// The app refuses the close a press outside asks for; Down brings the
+/// focus back to "Done", whose close by the app is still heard.
+#[test]
+fn a_refused_press_outside_leaves_the_apps_close_heard() {
+    let mut app = start::<Refusing>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Done"));
+    app.press("id:notes").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Done"), "the app keeps it open");
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Done"));
+    assert!(app.shows("log pressed auto"));
 }
