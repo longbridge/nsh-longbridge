@@ -127,7 +127,8 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 
 - Escape and the Android back button go to the topmost layer listening (NSH routes them so): Escape in a `Select`
   inside a dialog closes the list, a second Escape the dialog. Each layer has `closeOnEscape` (default true) and
-  reports every attempt in `onCancel`, closed or not.
+  reports every attempt in `onCancel`, closed or not, while it is open: an Escape pressed again during its exit is
+  not another attempt.
 - A press outside: a popup closes (`closeOnPressOutside`), on the desktops letting the press go on, on touch
   screens taking it (`nsh/base`'s transparent backdrop). A modal's overlay press closes it (`closeOnBackdropPress`,
   default true; false and not a prop in `AlertDialog`).
@@ -238,7 +239,7 @@ own button closed it), then calls the app's `onPress`.
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (the commit after its content was made: refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
 
 The "×" button is reported as `"cancel"`, as Escape: both close without an answer. These are `nsh/base`'s popups'
 names and reasons; no reason is added.
@@ -311,7 +312,11 @@ One duration for both (150 for the overlay and 200 for the panel could not be to
 tune). The values are animated values (the core's `animated_value`, bound with `bind_opacity` / `bind_scale` as
 `nsh/base`'s `Sheet` binds its own), so the motion runs on the platform's animation graph. Easing:
 `foundation::motion`'s curve. Closing: the modal stays mounted (taking no presses: the overlay and the panel turn
-`pointer-events: none`) until the exit's animation ends, then goes, and `onClose` follows. Opened again on its way out,
+`pointer-events: none`) until the exit's animation ends, then goes, and `onClose` follows. The keyboard focus stays in
+the panel until then (NSH's modal keeps its focus scope while it is there), so the library's buttons in it
+(`DialogClose`, the "×", `AlertDialogCancel`, `AlertDialogAction`) drop the keys' presses too on its way out, as
+`nsh/base`'s popups take no keys on theirs: a Return pressed again during the exit does not reach `onPress` twice.
+Escape and back are not reported again either. The app's own controls in the panel keep their keys. Opened again on its way out,
 it animates back from where it is, and neither `onClose` nor `onOpen` fires. `dialog-animate: 0` turns the motion off.
 
 **Growing from the press.** When a pointer (the mouse, a finger, a pen) presses the trigger open, the panel comes out

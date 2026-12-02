@@ -33,13 +33,13 @@ selection, resizing, moving, fixed columns, loading more, a keyboard cursor) dra
 | Scrolling | Its own, both ways, with the platform's scroll bars, inertia and wheel; the header stays above the rows and the fixed columns at their side (`fixed: true` / `"left"` / `"right"`) |
 | Columns | `width`, `minWidth`, `maxWidth`, `grow`, `autoFit`, `fitPadding`, `align`, resize by a drag of the title's edge (a double press fits), move by a drag of the title, group labels above them (`groups`) |
 | Sorting | A sort button in a `sortable` column's title; `onSortChange` reports the next sort (unsorted, ascending, descending), the app sorts its data and sets `sort` |
-| Selection | One row, one column or one cell (`rowSelectable`, `columnSelectable`, `cellSelectable`, `selection`, `onSelectionChange`); a row header of numbers; `selectOnModifierPress` off for the app's own selection of several |
+| Selection | One row, one column or one cell (`rowSelectable`, `columnSelectable`, `cellSelectable`, `selection`, `onSelectionChange`), or a rectangle of cells (`cellRangeSelectable`: a drag or a Shift press; `selection.range`); a row header of numbers; `selectOnModifierPress` off for the app's own selection of several |
 | Keyboard | One Tab stop; while it has the keyboard the arrows, Home, End, Page Up / Down and Tab move the selection, Return reports `onRowActivate`, Escape gives the keyboard back, the platform's copy shortcut copies |
 | Presses | `onRowPress`, `onColumnPress`, `onDoublePress`, `onContextMenu` (a secondary or long press, for the app's `Menu`); a press on a pressable view `renderCell` drew goes to that view first |
 | Cells | Text by default; `renderCell` / `renderHeaderCell` draw the app's own (only the cells in view); `rowClasses`, `cellClasses`, a column's `cellClass`, `headerClass`, `positiveClass`, `negativeClass` |
 | Ref | `scrollToRow`, `scrollToColumn`, `selection`, `select`, `visibleRows`, `visibleColumns`, `columnWidths`, `setColumnWidth`, `fitColumn`, `dump`, `copy`, `focus`, `blur`, `menuTarget`, `clearMenuTarget` |
 | Accessibility | A `grid` named by `accessibilityLabel`, `columnheader`s with their sort, `cell`s with their selected state |
-| Look | None: it styles its parts with the app's `classes` and `styles` (`root`, `header`, `headerCell`, `row`, `rowHover`, `rowSelected`, `cell`, `sortIndicator`, …) |
+| Look | None: it styles its parts with the app's `classes` and `styles` (`root`, `header`, `headerCell`, `row`, `rowHover`, `rowSelected`, `cell`, `sortIndicator`, …); a range of cells shows only once `selectionFill` or `selectionOutline` has a style |
 | Terminal | A row per Cell, its own glyphs for sorting; this library's look does not apply there |
 
 This library adds: the look of every part from tokens (as generated classes, below), `size` (row and title heights,
@@ -65,7 +65,8 @@ its title, with the checked rows lit.
   library `Checkbox` of the table's `size`, named "Select row" / "Select all" (`labels`). The box's column is centered
   in a column `data-table-checkbox-width` wide (fixed at that width). Checked rows take `table-row-selected` through
   the generated `rowClasses`, after the app's. Column indexes in events stay the app's: the library's column is
-  removed from what it reports (`column` − 1, `order` without it).
+  removed from what it reports (`column` − 1, `order` without it, the columns of a range's cells − 1) and added to
+  what the app sets (`selection`, `select`).
 - The table is a `Table`-look surface: the root takes the edge and the radius; its parts the rows' and cells' looks.
 - The ref (`DataTableApi`) forwards to `nsh/base`'s through an inner ref, column indexes shifted past the checkbox
   column; `dump` leaves that column out.
@@ -81,7 +82,7 @@ Coming from a headless table library: its `columns` and `data` are `columns` and
 
 `nsh/base`'s props, passed through unchanged: `columns`, `data`, `rowCount`, `dataStart`, `rowClasses`,
 `cellClasses`, `rowHeight`, `headerHeight`, `groups`, `sort`, `rowSelectable`, `columnSelectable`, `cellSelectable`,
-`selectOnModifierPress`, `selection`, `loopSelection`, `rowHeader`, `accessibilityLabel`,
+`cellRangeSelectable`, `selectOnModifierPress`, `selection`, `loopSelection`, `rowHeader`, `accessibilityLabel`,
 `stripe`, `resizableColumns`, `movableColumns`, `loading`, `hasMore`, `loadMoreThreshold`, `fontFamily`, `fontSize`,
 `scrollbar`, `verticalScrollbar`, `horizontalScrollbar`, `bounces`, `renderCell`, `renderHeaderCell`, `empty`,
 `loadingView`, `classes`, `styles`. Their types and defaults are `nsh/base`'s, except:
@@ -125,7 +126,7 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 
 | Part | The library's look | In classes |
 |---|---|---|
-| `root` | Edge `border-width` × `data-table-border`, corners `data-table-radius`, clipped; no fill; tabular figures (`tabular-nums`) | The guide's `overflow-hidden rounded-md border` |
+| `root` | Edge `border-width` × `data-table-border`, corners `data-table-radius`, clipped; no fill; tabular figures (`tabular-nums`); the keyboard's focus (States) | The guide's `overflow-hidden rounded-md border` |
 | `header` | Bottom edge `border-width` × `table-border` | `[&_tr]:border-b` |
 | `headerCell` | Padding `table-cell-padding-x` at the start; text `table-head-foreground`, `font-weight-medium` | `TableHead`: `px-2 font-medium text-foreground` |
 | `headerContent` | Gap `spacing` between the title and the sort button | The guide's `ArrowUpDown` button after the title |
@@ -140,15 +141,18 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 | `row` | Bottom edge `border-width` × `table-border`; no transition (reused rows must not fade while scrolling) | `TableRow`: `border-b` |
 | `rowOdd` (`stripe`) | Fill `data-table-row-odd` | — |
 | `rowHover` | Fill `table-row-hover` | `hover:bg-muted/50` |
-| `rowSelected` | Fill `table-row-selected` | `data-[state=selected]:bg-muted` |
+| `rowSelected` | Fill `table-row-selected`; with `checkboxColumn`, no fill but an inset edge `border-width` × `data-table-selection-outline` (the fill means checked there) | `data-[state=selected]:bg-muted` |
 | `rowActive` (a context menu's row) | Fill `table-row-hover` | `has-aria-expanded:bg-muted/50` |
 | `cell` | Padding `table-cell-padding-x` at the sides; text the table's (`foreground`) | `TableCell`: `p-2` |
 | `cellSelected` | Fill `table-row-selected`; inset edge `border-width` × `data-table-selection-outline` | — |
 | `cellActive` | Fill `table-row-hover` | — |
-| `cellColumnSelected` | Fill `table-row-hover` | — |
+| `cellColumnSelected` | Fill `table-row-selected`, as its title | — |
 | `rowHeader` | Text `muted-foreground` at `font-size-xs` (12), centered; end edge `table-border` | — |
+| `rowHeaderHighlighted` (the rows of a range of cells) | Fill `table-row-selected`, text `table-head-foreground` | — |
 | `rowHeaderCorner` | End and bottom edges `table-border` | — |
 | `fixedEdge` | Fill `data-table-fixed-edge` (a line of `border-width`) | — |
+| `selectionFill` (a range of cells, but its active cell) | Fill `data-table-selection-outline` at 10%: it lies over the cells' text, so a tint | — |
+| `selectionOutline` (a range of cells' edge) | Edge `border-width` × `data-table-selection-outline`, as `cellSelected`'s | — |
 | `empty` | Centered in the body (the room under the titles), at least `spacing × 24` (96) tall, text `table-caption-foreground` at `text-sm` | The guide's `h-24 text-center` "No results." cell |
 
 The empty slot's content is the app's ("No results."), as `nsh/base`'s; `loadingView` too (a `Spinner`, rows of
@@ -169,15 +173,16 @@ for that).
 | State | Look |
 |---|---|
 | Row under the pointer | `rowHover`: `table-row-hover` |
-| Row selected (the table's selection, or checked in the checkbox column) | `table-row-selected` |
-| Row checked and under the pointer | `table-row-selected` |
+| Row selected (the table's selection) | `table-row-selected`; with `checkboxColumn`, an inset edge in `data-table-selection-outline` and no fill of its own, so the keyboard's cursor is not taken for a checked row |
+| Row checked (the checkbox column) | `table-row-selected`, under the pointer too |
 | Cell selected | `cellSelected` |
-| Column selected | Its title `headerCellSelected`, its cells `cellColumnSelected` |
+| Range of cells (`cellRangeSelectable`) | `selectionFill` over its cells but the active one, `selectionOutline` around it, its rows' numbers `rowHeaderHighlighted` |
+| Column selected | Its title `headerCellSelected`, its cells `cellColumnSelected`: one fill, `table-row-selected`, told from a row under the pointer |
 | Sorted column | Its sort button's direction in `table-head-foreground` |
 | Column being moved | `headerCellDragging`, the `moveIndicator` line where it will land |
 | Loading | `nsh/base`'s: the app's `loadingView` over the rows |
 | No rows | The app's `empty` slot in the `empty` part |
-| Keyboard focus | No ring (the table is one stop, as the desktops' tables): the selected row or cell shows where the keyboard is |
+| Keyboard focus | The root's focus look while the keyboard is the input and the focus is in the table: its edge turns `ring`, and with a pointer a `ring-width` ring of `ring` at `ring-opacity` is drawn outside it (on touch screens the edge alone). So the focus shows with nothing selected (Tab into the table, Escape that cleared the selection), and a selection left behind is told from the focus. A press that focuses the table draws none (the input is the pointer); the selected row or cell shows where the keyboard is |
 
 Rows' fills change at once, hover and selection included: `nsh/base` reuses row views while scrolling, and a row's
 transition would show as a fade on the rows that scroll in. The cursor is the arrow; `nsh/base` gives the resize cursor on a resize band.
@@ -318,8 +323,8 @@ data_table()
     })
 ```
 
-`DataTableColumn`, `DataTableRows`, `DataTableSort` and the other value types are `nsh/base`'s, re-exported by this
-library, whose TypeScript declarations declare them too (as `Select`'s `SelectItem`).
+`DataTableColumn`, `DataTableRows`, `DataTableSort`, `DataTableCellRange`, `DataTableCellPosition` and the other value
+types are `nsh/base`'s, re-exported by this library, whose TypeScript declarations declare them too (as `Select`'s `SelectItem`).
 
 ## NSH gaps
 
@@ -376,3 +381,14 @@ Settled in review.
    scrolling inside its edge; a plain `Table` has none. `class="border-0 rounded-none"` removes it.
 5. **No filtering, column visibility or pagination inside**: the app builds them around the table with an `Input`, a
    `DropdownMenu` of `DropdownMenuCheckboxItem`s and buttons, changing `data` and `columns`.
+6. **A focus ring on the table, not only the selection.** The table is one Tab stop, and the selection alone could
+   not show the focus: Tab brings the keyboard with nothing selected, Escape clears the selection and keeps the
+   keyboard, and a selection stays when the focus leaves. The root takes the focus look of every control
+   (conventions, "Drawing") rather than a first row lit as a cursor, which would look like a selection the user did
+   not make. `nsh/base` focuses a view inside its table, so the root draws it with `focus-within:` while the
+   keyboard is the input, which is what `focus-visible:` follows; a control inside a cell that has the focus (a
+   checkbox column's box) shows it too.
+7. **With the checkbox column, the selected row is an edge, not a fill.** A checked row is filled
+   (`table-row-selected`); the table's own selection, which the arrows move, would take the same fill and look
+   checked. It takes the selected cell's inset edge instead. Without the checkbox column nothing else is filled, and
+   the selected row keeps its fill.

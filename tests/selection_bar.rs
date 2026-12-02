@@ -4,14 +4,15 @@
 //! and to an open menu or dialog, the arrows moving between the actions,
 //! where it floats (the window, a container), the room it reports, the
 //! steps of a narrow bar (icons alone, the count's number alone), touch
-//! sizes, a destructive action's colors, a dark bar and a scope's tokens.
+//! sizes, a destructive action's colors, a dark bar and a scope's tokens;
+//! on its way out its actions take no keys.
 
 mod common;
 
 use std::time::Duration;
 
-use common::{bounds, dark, light, start, start_dark, stroke};
-use nsh_core::{Command, NodeId, prelude::*};
+use common::{bounds, dark, light, start, start_dark, start_on, stroke};
+use nsh_core::{Command, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, SelectionBarActionVariant, SelectionBarPlacement, Size,
     ThemeAppearance, button,
@@ -187,9 +188,11 @@ fn the_arrows_move_between_the_actions_without_pressing() {
     assert!(log(&app).contains("archive:None"), "{}", log(&app));
 }
 
+/// On Windows, whose keyboard focus shows a tooltip, so the first Escape
+/// has one to hide: on macOS only the pointer does.
 #[test]
 fn escape_in_the_bar_asks_to_clear() {
-    let mut app = start::<Window>(true);
+    let mut app = start_on::<Window>(Os::Windows);
     select(&mut app, 2);
     app.press_key("Tab").unwrap();
     app.press_key("Tab").unwrap();
@@ -599,4 +602,56 @@ fn shorter_still_the_count_shows_its_number_before_the_actions_scroll() {
         last.origin.x.0 + last.size.width.0 <= panel.origin.x.0 + panel.size.width.0 - 24.0,
         "{last:?} in {panel:?}"
     );
+}
+
+/// A bar whose "Delete" clears the selection, counting its presses.
+#[component]
+fn Deleting() -> impl IntoElement {
+    let count = signal(0_u32);
+    let presses = signal(0_u32);
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(20.0))
+        .child(
+            button()
+                .on_press(move |_: &_| count.update(|c| *c += 1))
+                .child("Select one more"),
+        )
+        .child(
+            selection_bar()
+                .count(move || count.get())
+                .on_clear(move || count.set(0))
+                .child(
+                    selection_bar_action()
+                        .icon(IconName::Trash2)
+                        .label("Delete")
+                        .on_press(move |_: &_| {
+                            presses.update(|n| *n += 1);
+                            count.set(0);
+                        }),
+                ),
+        )
+        .child(text(move || {
+            format!("count:{} presses:{}", count.get(), presses.get())
+        }))
+}
+
+/// Return pressed again on an action while the bar goes (its exit runs
+/// about 200) does not reach it again.
+#[test]
+fn on_its_way_out_an_action_takes_no_keys() {
+    let mut app = start::<Deleting>(true);
+    select(&mut app, 2);
+    // Tab: from the button to the "×"; the arrow to "Delete".
+    app.press_key("Tab").unwrap();
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowRight").unwrap();
+    // The second Return comes before the first's exit ends (a test step
+    // finishes the motion before the next).
+    app.press_keys(&["Enter", "Enter"]).unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(!app.screen().matches("role:toolbar").unwrap());
+    assert!(app.shows("count:0 presses:1"), "{:?}", app.screen().texts());
 }

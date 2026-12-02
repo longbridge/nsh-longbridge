@@ -72,11 +72,11 @@ pub use crate::{
         },
         data_table::{
             DataTable, DataTableAlign, DataTableApi, DataTableCell, DataTableCellClass,
-            DataTableClasses, DataTableColumn, DataTableColumnGroup, DataTableColumnMove,
-            DataTableColumnPress, DataTableContextMenu, DataTableDump, DataTableElement,
-            DataTableEvent, DataTableHeaderCell, DataTablePress, DataTableProps, DataTableRange,
-            DataTableRows, DataTableSelection, DataTableSort, DataTableSortDirection,
-            DataTableStyles, DataTableTarget, data_table,
+            DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn,
+            DataTableColumnGroup, DataTableColumnMove, DataTableColumnPress, DataTableContextMenu,
+            DataTableDump, DataTableElement, DataTableEvent, DataTableHeaderCell, DataTablePress,
+            DataTableProps, DataTableRange, DataTableRows, DataTableSelection, DataTableSort,
+            DataTableSortDirection, DataTableStyles, DataTableTarget, data_table,
         },
         date_picker::{
             DatePicker, DatePickerApi, DatePickerElement, DatePickerEvent, DatePickerProps,

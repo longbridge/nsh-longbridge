@@ -315,9 +315,11 @@ input_group()
   selection it saw and sets it again on the next frame after `masked` changes while it has the focus (a platform that
   keeps it gets the same selection again). Checked headless (the command is sent); not yet checked by hand in each
   platform's field.
-- **G4 Context reaches overlays.** An overlay opened from an addon (a currency menu) is made inside the group, so a
-  field in its content would read the group, as it would a `Field`'s. Until overlays end both contexts for their
-  content, put no `Input` in an overlay opened from inside a group.
+- **G4 Context reaches overlays.** An overlay opened from an addon (a currency menu) is made inside the group, so its
+  content would read the group, as it would a `Field`'s. Workaround: every overlay of this library (`Dialog`,
+  `AlertDialog`, `Popover`, `DropdownMenu`, `ContextMenu`, `DatePicker`'s confirmed panel) ends the group, the
+  `Field` and the `FieldSet` at the root of its content (`field::clear`), so an `Input` in it draws its own frame at
+  its own size and is not the group's field.
 
 ## Decisions
 
