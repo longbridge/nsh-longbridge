@@ -33,6 +33,7 @@ export const components: { id: string; label: string; kind: Kind; line: string }
   { id: 'select', label: 'Select', kind: 'Forms', line: 'One choice from a list, searchable.' },
   { id: 'selection-bar', label: 'Selection Bar', kind: 'Actions', line: 'What to do with the items picked.' },
   { id: 'separator', label: 'Separator', kind: 'Display', line: 'A hairline between groups of content.' },
+  { id: 'sheet', label: 'Sheet', kind: 'Overlays', line: 'A panel that slides in from an edge.' },
   { id: 'skeleton', label: 'Skeleton', kind: 'Display', line: 'The shape of content while it loads.' },
   { id: 'slider', label: 'Slider', kind: 'Forms', line: 'A value or a range along a track.' },
   { id: 'spinner', label: 'Spinner', kind: 'Display', line: 'Work under way, with no known end.' },
