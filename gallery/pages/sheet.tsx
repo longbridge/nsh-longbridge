@@ -215,6 +215,8 @@ const settings = [
 ];
 
 function SettingsSheet() {
+  // Controlled switches: each row's value, kept here.
+  const on = settings.map((_, i) => signal(i % 3 !== 2));
   return (
     <Sheet trigger={<Button variant="outline"><Text>Notification settings</Text></Button>}>
       <SheetContent>
@@ -233,7 +235,11 @@ function SettingsSheet() {
                 <Text class="text-sm font-medium">{title}</Text>
                 <Text class="text-sm text-muted-foreground">{detail}</Text>
               </View>
-              <Switch defaultChecked={i % 3 !== 2} accessibilityLabel={title} />
+              <Switch
+                checked={on[i]()}
+                onChange={({ checked }) => on[i].set(checked)}
+                accessibilityLabel={title}
+              />
             </View>
           ))}
         </Scroll>

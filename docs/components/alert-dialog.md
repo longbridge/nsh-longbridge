@@ -50,7 +50,7 @@ conventions' touch rule).
 ### Structure
 
 ```
-AlertDialog                    root: open state, trigger, the modal (role alertdialog)
+AlertDialog                    root: open state, trigger (the content makes the modal, role alertdialog: dialog.md)
 └─ AlertDialogContent          overlay + panel (the Dialog's), size, no close button
    ├─ AlertDialogHeader        grid: [media] title description
    │  ├─ AlertDialogMedia      optional icon tile

@@ -542,6 +542,33 @@ fn from_tsx_a_button_trigger_opens_it() {
     }
 }
 
+/// From TSX the content is made a commit after the sheet: opened by a
+/// press (the first time and again) or by the keyboard, it is named
+/// by its title and its first control has the focus (Return presses its
+/// `SheetClose`).
+#[test]
+fn from_tsx_it_opens_named_with_its_first_control_focused() {
+    for by_keyboard in [false, true] {
+        let mut app = common::start_tsx("tests/tsx/sheet.tsx", true);
+        for _ in 0..if by_keyboard { 1 } else { 2 } {
+            if by_keyboard {
+                app.press_key("Tab").unwrap();
+                app.press_key("Enter").unwrap();
+                app.run_for(Duration::from_millis(500)).unwrap();
+                assert!(app.shows("Make changes to your profile here."));
+            } else {
+                open(&mut app);
+            }
+            assert!(
+                app.screen().matches("role:dialog[Profile]").unwrap(),
+                "named by its title (by keyboard: {by_keyboard})"
+            );
+            app.press_key("Enter").unwrap();
+            gone(&mut app);
+        }
+    }
+}
+
 /// A 390 × 844 phone with a status bar (47) and a home indicator (34).
 fn phone<C: Component<Props = ()>>() -> Headless {
     let mut config = nsh_engine::EngineConfig {
