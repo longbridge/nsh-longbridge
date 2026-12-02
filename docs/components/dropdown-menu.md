@@ -654,6 +654,27 @@ dropdown_menu()
     children, but where it goes, and what spacing it has, is `nsh/base`'s to change. The library places the indicator
     box itself, as the row's last child in its end lane, after a shortcut; headless tests check that it ends the row
     and that the label starts as a plain row's.
+14. **A submenu opens and closes under the pointer at once.** `nsh/base`'s `Submenu` opens as the pointer enters its
+    trigger, and a `MenuItem` closes the open submenu of its level as soon as the pointer enters the item, with no
+    delay and no allowance for a pointer on its way to the submenu. So a pointer moving diagonally from a submenu's
+    trigger toward the submenu, across the item below the trigger, closes the submenu and highlights that item; a
+    pointer running down a column of submenu triggers opens and closes each one, each with its entrance. The hover
+    is `nsh/base`'s; nothing is worked around here. A grace for a pointer heading toward the open submenu (the
+    triangle from the pointer to the submenu's near edge, or a short delay before closing) and a short delay before a
+    hover opens one, in `nsh/base`'s `Submenu`, would close it.
+15. **No press-and-release choosing.** The trigger opens the menu on a press, which completes as the button comes
+    up (`nsh/base`'s trigger listens to the press), and an item chooses on its own press, which has to start on it.
+    So holding the button down on the trigger, moving onto an item and letting go chooses nothing, where a desktop's
+    native menus choose that item; and the menu appears only as the button comes up. `nsh/base` opening the menu as
+    the button goes down and choosing the item under a release that did not start on it (past a small move, so the
+    release that opened the menu chooses nothing) would close it.
+16. **Tab moves through the items and out, the menu left open.** `nsh/base`'s menu binds no Tab, and its items are
+    stops like any pressable: in an open menu Tab moves the focus (and the highlight) to the next item and, past the
+    last, out of the menu to the window's next stop, while the menu stays open with nothing highlighted; Shift+Tab
+    comes back into it. Checked headless on macOS, Windows and Linux: in a menu of two items opened from the keys,
+    the first Tab focused the second item, the second Tab a button of the page, and the menu stayed open. WAI-ARIA's
+    menu closes on Tab, the focus going on from the trigger. Tab closing the menu in `nsh/base` (reason `"focus"`,
+    as `Select`'s list closes) would close it; nothing is worked around here.
 
 ## Decisions
 

@@ -312,3 +312,9 @@ view()
    is laid out at its widest (its text on one line), not narrowed to the line, so a view holding a title and a
    description does not wrap in a narrow column. A label with a description is a `Field` (horizontal, the box beside a
    `FieldContent`), which is the pattern anyway (When not to use); a string or a `<Text>` child wraps.
+5. **Return toggles too.** nsh-core presses the focused control on Return as on Space, and `nsh/base`'s `Checkbox`
+   takes both, so Return on a checkbox in a form flips it instead of reaching the form's own Return (its main
+   action); WAI-ARIA's checkbox takes Space only. `RadioGroupItem` is the same ([RadioGroup](radio-group.md)'s NSH
+   gaps 6). The keys are `nsh/base`'s; nothing is worked around here. A checkbox and a radio leaving Return to what
+   is around them, in `nsh/base`, would close it. That Space acts as it goes down is every pressable's
+   ([Button](button.md)'s G9).

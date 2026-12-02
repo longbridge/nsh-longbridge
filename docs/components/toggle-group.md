@@ -263,6 +263,8 @@ list's: the tab-list look belongs to [Tabs](tabs.md), whose `tablist` role would
 5. **A component's name and description do not reach `nsh/base`'s toolbar**, and its `ToggleGroup` has no
    `accessibilityLabel`: the root is a named `group` around it, so screen readers meet a group, then the toolbar.
    If `nsh/base`'s group took `accessibilityLabel` (and a described-by), the wrapper would go.
+6. **No Home or End with `role="radiogroup"`.** The group is then `nsh/base`'s `RadioGroup`, whose keys are the
+   arrows only ([RadioGroup](radio-group.md)'s NSH gaps 7), so the Home and End the toolbar form has go with the role.
 
 ## Decisions
 

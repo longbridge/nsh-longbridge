@@ -335,6 +335,11 @@ view().tooltip(
 8. **A tooltip held open outlives its trigger scrolling away** (Popover's NSH gap 8): with `open`, the hint stays
    clamped at the window's edge once its trigger leaves the window. A hover tooltip closes as the pointer leaves, so
    only a held one shows it.
+9. **The bubble cannot be hovered.** `nsh/base`'s bubble takes no pointer events (Built on, "Out of the way"), so the
+   pointer moving from the trigger onto the bubble leaves the trigger and hides it: a long tooltip (a cut title's
+   whole text) cannot be read at leisure or selected, where WCAG 1.4.13 asks for content that stays while the
+   pointer is over it. A hoverable option on `nsh/base`'s `Tooltip` (the bubble taking the pointer, the hint kept
+   while the pointer is over the trigger or the bubble) would allow it; the library would pass it on.
 
 ## Decisions
 

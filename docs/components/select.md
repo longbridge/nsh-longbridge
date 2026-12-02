@@ -553,6 +553,20 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
     `role:button[Clear]`). A terminal's trigger is `nsh/base`'s too, so `triggerTestID` does not reach it there. An
     id field on `nsh/base`'s `SelectItem` and a `clearButtonTestID` on its `Select` would close it.
+11. **The highlight stays where the pointer left it.** `nsh/base`'s rows set the highlight as the pointer moves over
+    them and never clear it: moving off the list, or onto a disabled row (which is never highlighted), leaves the last
+    row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer gave cleared as
+    the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in `nsh/base`'s list, would
+    close it. `Combobox` shares the list.
+12. **Typeahead takes letters and digits only, and a space ends it.** `nsh/base` binds typeahead to the keys `a`–`z`
+    and `0`–`9`: an accented letter, another script's letter or a key of another keyboard layout does not reach it.
+    A space in the middle of a title ("New Z…") is not added to what was typed: in the open list Space chooses the
+    highlighted row and closes the list, and on the closed trigger it opens the list. Typeahead from the text typed
+    (any printable character), with a space added to a typeahead under way rather than choosing or opening, in
+    `nsh/base`'s list and trigger would close it.
+13. **Up and Down go around the ends; Page Up and Page Down stop there** (Built on). A held Down runs from the last row
+    back to the first, where native lists stop at the ends, and the two pairs of keys disagree. `nsh/base`'s list
+    stopping the arrows at the ends (or a choice of it) would close it. `Combobox` shares the list.
 
 ## Decisions
 
