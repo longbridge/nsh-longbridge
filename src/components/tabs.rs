@@ -814,6 +814,11 @@ pub struct TabsCloseProps {
     /// What screen readers call it ("Close", translatable), when the tab's
     /// name should be in it ("Close Report.pdf").
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// How far outside its bounds presses still count, closing the tab
+    /// (none by default: around it, a press selects the tab). The look
+    /// keeps its size.
+    #[prop(default)]
+    pub hit_slop: Prop<EdgeInsets>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
     /// The inline style of the icon.
@@ -868,6 +873,7 @@ pub fn TabsClose(props: TabsCloseProps, _cx: Scope<NoEvent>) -> impl IntoElement
             ..AccessibilityState::default()
         })
         .focusable(false)
+        .hit_slop(props.hit_slop)
         .on_press(move || {
             if let Some(tr) = trigger
                 && !tr.disabled.get_untracked()
