@@ -46,7 +46,7 @@ export function SheetPage() {
 
       <Section
         title="A long body"
-        description="The body between the header and the footer is the app's: a Scroll with flex-1 keeps the header at the top and the footer at the bottom."
+        description="The body between the header and the footer is the app's: a Scroll with flex-auto keeps the header at the top and the footer at the bottom."
       >
         <Demo row class="gap-3">
           <SettingsSheet />
@@ -226,7 +226,7 @@ function SettingsSheet() {
             <Text>Choose what reaches you, and how.</Text>
           </SheetDescription>
         </SheetHeader>
-        <Scroll class="flex-1" contentClass="gap-5 px-4">
+        <Scroll class="flex-auto" contentClass="gap-5 px-4">
           {settings.map(([title, detail], i) => (
             <View class="flex-row items-center gap-3">
               <View class="flex-1 gap-1">

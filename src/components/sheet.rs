@@ -311,9 +311,17 @@ fn touches_right(side: Placement) -> bool {
     side != Placement::Left
 }
 
+/// How far a panel standing on the window's bottom edge sits above it while
+/// the software keyboard is up: as far as the keyboard reaches past the
+/// bottom safe area, which its height includes.
+fn keyboard_lift() -> Points {
+    (keyboard_height() - safe_area().bottom).max(Points::ZERO)
+}
+
 /// The panel: its look at its edge, then the app's classes and style.
 /// `in_modal`: placed at the window's edge, padded by the safe area there
-/// and ending above a software keyboard; else drawn in place.
+/// and ending above a software keyboard (at most the window's height less
+/// the keyboard at the top or the bottom); else drawn in place.
 fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
     let side = p.side;
     let (class, style) = (p.class, p.style);
@@ -357,9 +365,15 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
                 return s;
             }
             // At the window's edges: inside its safe area there, ending
-            // above a software keyboard.
+            // above a software keyboard. The keyboard's height takes in the
+            // bottom safe area, which the panel pads by with or without it:
+            // it stands only as far as the keyboard reaches past that area.
+            // A top or bottom panel is no taller than the room it has, so
+            // its header and "×" stay on the screen and its body scrolls.
             let safe = safe_area();
-            let above = Length::from(keyboard_height());
+            let lift = keyboard_lift();
+            let above = Length::from(lift);
+            let screen = window().height;
             match side.get() {
                 Placement::Right => s
                     .top_0()
@@ -379,6 +393,7 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
                     .top_0()
                     .left_0()
                     .right_0()
+                    .max_h((screen - keyboard_height()).max(Points::ZERO))
                     .pt(safe.top)
                     .pl(safe.left)
                     .pr(safe.right),
@@ -386,10 +401,17 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
                     .bottom(above)
                     .left_0()
                     .right_0()
+                    .max_h((screen - safe.top - lift).max(Points::ZERO))
                     .pb(safe.bottom)
                     .pl(safe.left)
                     .pr(safe.right),
             }
+        })
+        // Standing on the keyboard already (but at the top), what the app
+        // pads by `env(keyboard-inset-height)` in it reads 0: it is never
+        // lifted twice.
+        .when(in_modal, |v| {
+            v.clears_keyboard(move || side.get() != Placement::Top)
         })
         .app_class(class)
         .inline_style(move || style.get())
@@ -460,24 +482,30 @@ pub struct SheetHeaderProps {
 }
 
 /// A padded column holding a sheet's title and description, start-aligned.
-/// Beside the "×" it leaves the button's room and a gap (`spacing × 2`) at
-/// its end, so a long title wraps before it rather than under it.
+/// Beside the "×" its end leaves the button's room from the panel's edge
+/// (`sheet-close-offset` and the button) and a gap (`spacing × 2`), so a
+/// long title wraps before it rather than under it.
 #[component]
 pub fn SheetHeader(props: SheetHeaderProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     let close = use_context::<CloseShown>().map(|c| c.0);
-    let room = move || {
+    // At its end: its padding, or as far in as the "×" reaches from the
+    // panel's edge (`sheet-close-offset` and the button) and a gap.
+    let end = move || {
+        let padding = t.length(SHEET_PADDING);
         if close.is_some_and(|c| c.get()) {
-            t.length(ICON_SIZE_MD) + t.length(SPACING) * 2.0
+            let reach =
+                t.length(SHEET_CLOSE_OFFSET) + t.length(ICON_SIZE_MD) + t.length(SPACING) * 2.0;
+            padding.max(reach)
         } else {
-            px(0.0)
+            padding
         }
     };
     view()
         .flex_col()
         .gap(move || t.length(SHEET_HEADER_GAP))
         .p(move || t.length(SHEET_PADDING))
-        .pr(move || t.length(SHEET_PADDING) + room())
+        .pr(end)
         .text_left()
         .child(props.children)
 }

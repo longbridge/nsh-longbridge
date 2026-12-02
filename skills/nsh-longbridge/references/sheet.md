@@ -59,7 +59,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the panel's top right (`DialogContent`'s name) |
-| `class` / `style` | `class` / `style` | | | The panel, merged last (`class="w-[480px]"`, `class="sm:max-w-none"`) |
+| `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
 | `children` | `.child(..)` | elements | — | The panel's content: header, body, footer |

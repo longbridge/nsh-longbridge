@@ -1,9 +1,18 @@
 //! `Sheet` in a headless engine: its trigger, the overlay, Escape, the "×"
 //! and `SheetClose` close it with their reasons; it is a `dialog` named by
 //! its title and described by its description; the panel at each edge and
-//! its width on wide and narrow windows; the slide from beyond its edge by
-//! its own size; a controlled sheet waits for its app; `sheet-animate: 0`;
-//! a scope around it reaches its panel; from TSX, a `Button` trigger.
+//! its width on wide and narrow windows, and widened by the app; inside a
+//! phone's safe area and above its software keyboard; a long body scrolling
+//! between the header and the footer, a top or bottom panel no taller than
+//! the room it has; physical edges in a right-to-left layout; the side
+//! changed while open; the header's room for the "×"; the slide from beyond
+//! its edge by its own size; a controlled sheet waits for its app;
+//! `sheet-animate: 0`; a scope around it reaches its panel; from TSX, a
+//! `Button` trigger.
+//!
+//! Not here: a sheet opened again on its way out sliding back from where it
+//! is. The headless engine ends an exit's animation at once (as for
+//! `Dialog`), so there is no "on its way out" to open it in.
 
 mod common;
 
@@ -234,7 +243,10 @@ fn at_the_right_it_is_as_tall_as_the_window_and_384_wide() {
     // The header leaves the "×" its room.
     let header = bounds(&app, "id:header");
     let title = bounds(&app, "id:title");
-    assert!(title.origin.x.0 + title.size.width.0 <= close.origin.x.0 - 8.0);
+    assert_eq!(
+        title.origin.x.0 + title.size.width.0,
+        close.origin.x.0 - 8.0
+    );
     assert_eq!(header.origin.y.0, 0.0);
 }
 
@@ -498,7 +510,7 @@ fn NoClose() -> impl IntoElement {
         sheet_content().show_close_button(false).child(
             sheet_header()
                 .test_id("header")
-                .child(sheet_title().child("Plain")),
+                .child(sheet_title().test_id("title").child("Plain")),
         ),
     )
 }
@@ -509,6 +521,13 @@ fn without_the_close_button_there_is_no_x() {
     app.run_for(Duration::from_millis(500)).unwrap();
     assert!(app.shows("Plain"));
     assert!(!app.screen().matches("role:button[Close]").unwrap());
+    let header = bounds(&app, "id:header");
+    let title = bounds(&app, "id:title");
+    assert_eq!(
+        title.origin.x.0 + title.size.width.0,
+        header.origin.x.0 + header.size.width.0 - 16.0,
+        "its padding only"
+    );
 }
 
 /// From TSX, a library `Button` as the trigger opens it; its `SheetClose`
@@ -521,4 +540,268 @@ fn from_tsx_a_button_trigger_opens_it() {
         app.press("role:button[Cancel]").unwrap();
         gone(&mut app);
     }
+}
+
+/// A 390 × 844 phone with a status bar (47) and a home indicator (34).
+fn phone<C: Component<Props = ()>>() -> Headless {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(390.0), px(844.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = nsh_core::platform::Os::Ios;
+    config.environment.safe_area.top = px(47.0);
+    config.environment.safe_area.bottom = px(34.0);
+    let mut app = Headless::start(config).unwrap();
+    app.first_render().unwrap();
+    app
+}
+
+/// Shows a software keyboard 336 high: its top at 508 on the phone.
+fn keyboard(app: &mut Headless) {
+    app.set_environment("keyboard", |e| e.keyboard_height = px(336.0))
+        .unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+}
+
+fn bottom_of(b: nsh_core::geometry::Bounds<Points>) -> f32 {
+    b.origin.y.0 + b.size.height.0
+}
+
+/// On a phone, a side panel keeps its content inside the safe area: the
+/// header below the status bar, the "×" on the title's line there, the
+/// footer above the home indicator. With the keyboard up its content ends
+/// right above the keyboard, with no home indicator's room left between.
+#[test]
+fn on_a_phone_it_keeps_inside_the_safe_area_and_above_the_keyboard() {
+    let mut app = phone::<Right>();
+    open(&mut app);
+    let panel = panel(&app);
+    assert_eq!((panel.origin.y.0, panel.size.height.0), (0.0, 844.0));
+    assert_eq!(bounds(&app, "id:header").origin.y.0, 47.0);
+    assert_eq!(bounds(&app, "role:button[Close]").origin.y.0, 47.0 + 20.0);
+    assert_eq!(
+        bottom_of(bounds(&app, "role:button[Cancel]")),
+        844.0 - 34.0 - 16.0
+    );
+    keyboard(&mut app);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 508.0 - 16.0);
+    assert_eq!(bounds(&app, "id:header").origin.y.0, 47.0);
+}
+
+#[test]
+fn at_the_bottom_of_a_phone_it_stands_on_the_keyboard() {
+    let mut app = phone::<Bottom>();
+    open(&mut app);
+    assert_eq!(bottom_of(panel(&app)), 844.0);
+    assert_eq!(
+        bottom_of(bounds(&app, "role:button[Cancel]")),
+        844.0 - 34.0 - 16.0
+    );
+    keyboard(&mut app);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 508.0 - 16.0);
+}
+
+/// A sheet at `side` whose body (900 high) is longer than the window, in a
+/// `Scroll` with `flex-auto`.
+fn long(side: Placement) -> impl IntoElement {
+    sheet().default_open(true).child(
+        sheet_content()
+            .side(side)
+            .child(
+                sheet_header()
+                    .test_id("header")
+                    .child(sheet_title().child("Long"))
+                    .child(sheet_description().child("Make changes to your profile here.")),
+            )
+            .child(
+                scroll()
+                    .test_id("body")
+                    .flex_auto()
+                    .child(view().h(px(900.0))),
+            )
+            .child(
+                sheet_footer()
+                    .test_id("footer")
+                    .child(sheet_close().child("Done")),
+            ),
+    )
+}
+
+#[component]
+fn LongRight() -> impl IntoElement {
+    long(Placement::Right)
+}
+
+#[component]
+fn LongTop() -> impl IntoElement {
+    long(Placement::Top)
+}
+
+#[component]
+fn LongBottom() -> impl IntoElement {
+    long(Placement::Bottom)
+}
+
+/// The header, the "×" and the footer on the screen, the body between
+/// them scrolling.
+fn assert_fits(app: &Headless, top: f32, bottom: f32) {
+    let header = bounds(app, "id:header");
+    let close = bounds(app, "role:button[Close]");
+    let body = bounds(app, "id:body");
+    let footer = bounds(app, "id:footer");
+    assert!(header.origin.y.0 >= top, "{header:?}");
+    assert!(close.origin.y.0 >= top, "{close:?}");
+    assert!(
+        body.size.height.0 > 0.0 && body.size.height.0 < 900.0,
+        "{body:?}"
+    );
+    assert!(bottom_of(header) <= body.origin.y.0);
+    assert!(bottom_of(body) <= footer.origin.y.0);
+    assert!(bottom_of(footer) <= bottom, "{footer:?}");
+}
+
+#[test]
+fn a_long_body_scrolls_between_the_header_and_the_footer() {
+    let mut app = start::<LongRight>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 0.0, 600.0);
+    assert_eq!(bottom_of(bounds(&app, "id:footer")), 600.0);
+}
+
+/// A bottom panel is no taller than the window below its status bar and
+/// above the keyboard; a top one no taller than the window above the
+/// keyboard, its content below the status bar.
+#[test]
+fn a_long_top_or_bottom_panel_keeps_its_header_on_the_screen() {
+    let mut app = phone::<LongBottom>();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let panel = panel(&app);
+    assert_eq!((panel.origin.y.0, bottom_of(panel)), (47.0, 844.0));
+    assert_fits(&app, 47.0, 844.0 - 34.0);
+    keyboard(&mut app);
+    let panel = self::panel(&app);
+    assert_eq!((panel.origin.y.0, bottom_of(panel)), (47.0, 508.0 + 34.0));
+    assert_fits(&app, 47.0, 508.0);
+
+    let mut app = phone::<LongTop>();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let panel = self::panel(&app);
+    assert_eq!((panel.origin.y.0, bottom_of(panel)), (0.0, 844.0));
+    assert_fits(&app, 47.0, 844.0);
+    keyboard(&mut app);
+    assert_eq!(bottom_of(self::panel(&app)), 508.0);
+    assert_fits(&app, 47.0, 508.0);
+}
+
+/// The edges are physical: in a right-to-left layout a `right` sheet is
+/// still at the right, its "×" at its top right; a `left` one at the left.
+#[test]
+fn in_a_right_to_left_layout_the_edges_stay() {
+    let mut app = common::start_rtl::<Right>();
+    open(&mut app);
+    let panel = panel(&app);
+    assert_eq!((panel.origin.x.0, panel.size.width.0), (416.0, 384.0));
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!(800.0 - (close.origin.x.0 + 16.0), 16.0);
+    assert_eq!(close.origin.y.0, 20.0);
+
+    let mut app = common::start_rtl::<Left>();
+    open(&mut app);
+    let panel = self::panel(&app);
+    assert_eq!((panel.origin.x.0, panel.size.width.0), (0.0, 384.0));
+}
+
+/// A sheet whose app moves it from the right to the bottom while open.
+#[component]
+fn Moving() -> impl IntoElement {
+    let side = signal(Placement::Right);
+    sheet().trigger(button().child("Open")).child(
+        sheet_content()
+            .side(move || side.get())
+            .child(
+                sheet_header()
+                    .test_id("header")
+                    .child(sheet_title().child("Moving")),
+            )
+            .child(
+                button()
+                    .on_press(move |_: &_| side.set(Placement::Bottom))
+                    .child("To the bottom"),
+            ),
+    )
+}
+
+/// The side is read as the panel is laid out: changed while open, the
+/// panel moves to the new edge and its slide follows it.
+#[test]
+fn the_side_can_change_while_it_is_open() {
+    let mut app = start::<Moving>(true);
+    let graph = watch_graph(&mut app);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_eq!(panel(&app).origin.x.0, 416.0);
+    app.press("role:button[To the bottom]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let panel = panel(&app);
+    assert_eq!((panel.origin.x.0, panel.size.width.0), (0.0, 800.0));
+    assert_eq!(bottom_of(panel), 600.0);
+    let id = app.screen().id(&panel_selector(&app)).unwrap();
+    let g = graph.lock().unwrap();
+    let x = g.transform(id, TransformKind::TranslateX).unwrap();
+    let y = g.transform(id, TransformKind::TranslateY).unwrap();
+    assert_eq!(g.slide(x).0, 0.0);
+    assert_eq!(g.slide(y).0, panel.size.height.0);
+}
+
+/// A wider sheet: a fixed width with the maximum lifted.
+#[component]
+fn Wide() -> impl IntoElement {
+    sheet().default_open(true).child(
+        sheet_content().class("w-[480px] sm:max-w-none").child(
+            sheet_header()
+                .test_id("header")
+                .child(sheet_title().child("Wide")),
+        ),
+    )
+}
+
+#[test]
+fn a_fixed_width_with_no_maximum_widens_it() {
+    let mut app = start::<Wide>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let panel = panel(&app);
+    assert_eq!((panel.origin.x.0, panel.size.width.0), (320.0, 480.0));
+}
+
+/// A theme that moves the "×" further in (`sheet-close-offset: 32`): the
+/// header's end follows it.
+#[component]
+fn FarClose() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("sheet-close-offset", 32))
+        .child(
+            sheet().default_open(true).child(
+                sheet_content().child(
+                    sheet_header().test_id("header").child(
+                        sheet_title()
+                            .test_id("title")
+                            .child("A title long enough to reach the close button and wrap"),
+                    ),
+                ),
+            ),
+        )
+}
+
+#[test]
+fn the_header_leaves_room_for_the_close_button_where_it_is() {
+    let mut app = start::<FarClose>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!(800.0 - (close.origin.x.0 + 16.0), 32.0);
+    let title = bounds(&app, "id:title");
+    assert_eq!(
+        title.origin.x.0 + title.size.width.0,
+        close.origin.x.0 - 8.0
+    );
 }

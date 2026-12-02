@@ -66,7 +66,7 @@ Sheet                         root: `Dialog`'s root (the open state, the trigger
 └─ modal (nsh/base Dialog)    made while open or closing; animation none, closeOnEscape false, closeOnSwipe false
    └─ SheetContent            the overlay and the panel
       ├─ overlay              inset 0, `sheet-overlay` fill, fades; presses: a close attempt ("backdropPress")
-      └─ layer                inset 0, pointer-events box-none, bottom padded by the software keyboard
+      └─ layer                inset 0, pointer-events box-none
          └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button
             └─ close          the "×" button at the top right (`showCloseButton`)
    └─ toasts                  the toast stack, while this is the topmost library modal
@@ -136,7 +136,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the panel's top right (`DialogContent`'s name) |
-| `class` / `style` | `class` / `style` | | | The panel, merged last (`class="w-[480px]"`, `class="sm:max-w-none"`) |
+| `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
 | `children` | `.child(..)` | elements | — | The panel's content: header, body, footer |
@@ -178,7 +178,10 @@ sheet()
 - No `variant`: one look.
 - No `size`: a side panel (`left`, `right`) is three quarters of the window wide (`w-3/4`), and from 640 wide no wider
   than `sheet-max-width` (384, `sm:max-w-sm`); a top or bottom panel is as wide as the window and as tall as its
-  content. A wider sheet sets it on `SheetContent` (`class="sm:max-w-[540px]"`, `style={{ width: 480 }}`).
+  content, at most the room it has (see the `top` and `bottom` rows below).
+- A wider sheet sets it on `SheetContent`: a larger maximum (`class="sm:max-w-[540px]"`), or a fixed width with the
+  maximum lifted (`class="w-[480px] sm:max-w-none"`, `style={{ width: 480, maxWidth: 480 }}`). A fixed width alone
+  (`class="w-[480px]"`) is still held to `sheet-max-width` from 640 wide.
 
 ### Look
 
@@ -188,16 +191,17 @@ sheet()
 | panel | `fixed z-50 flex flex-col gap-4 bg-background shadow-lg` | A column, gap `sheet-gap` (16); fill `sheet`; text `sheet-foreground`, 14 (as a dialog's panel); shadow tier `sheet-shadow` (4); no corners; inside the window's safe area on the edges it touches (padding) |
 | panel, `right` | `inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm` | As tall as the window (above a software keyboard), at its right; 75% of its width, at most `sheet-max-width` from 640 wide; a `border-width` × `sheet-border` edge on its left |
 | panel, `left` | `inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm` | The same, at the left, its edge on the right |
-| panel, `top` | `inset-x-0 top-0 h-auto border-b` | As wide as the window, as tall as its content, at its top; its edge below |
-| panel, `bottom` | `inset-x-0 bottom-0 h-auto border-t` | The same at the bottom (above a software keyboard); its edge above |
+| panel, `top` | `inset-x-0 top-0 h-auto border-b` | As wide as the window, as tall as its content, at its top, at most the window's height above a software keyboard; its edge below |
+| panel, `bottom` | `inset-x-0 bottom-0 h-auto border-t` | The same at the bottom, above a software keyboard, at most the window's height below its top safe area; its edge above |
 | close | `absolute top-4 right-4 rounded-xs opacity-70 … size-4` | `Dialog`'s "×" (an icon at `icon-size-md`, 16, `radius-xs`, the library's focus ring, named "Close"), its end `sheet-close-offset` (16, `sheet-padding`) inside the panel's right edge and centered on the title's first line (16 + (24 − 16) / 2 = 20 from the top: the title's line is 24); opacity `sheet-close-opacity` (0.7), 1 under the pointer and while focused |
-| `SheetHeader` | `flex flex-col gap-1.5 p-4` | A column, gap `sheet-header-gap` (6), padding `sheet-padding` (16), start-aligned; beside the "×" it leaves the button's 16 and `spacing × 2` (8) at its end |
+| `SheetHeader` | `flex flex-col gap-1.5 p-4` | A column, gap `sheet-header-gap` (6), padding `sheet-padding` (16), start-aligned; beside the "×" its end leaves the button's reach from the panel's edge (`sheet-close-offset` + 16) and `spacing × 2` (8): 40 by default |
 | `SheetTitle` | `font-semibold text-foreground` | Size `sheet-title-font-size` (`text-base`, 16), its line height from foundation (24), `font-weight-semibold`, `sheet-foreground` |
 | `SheetDescription` | `text-sm text-muted-foreground` | Size `sheet-description-font-size` (`text-sm`, 14), line height from foundation (20), color `sheet-description-foreground` (`muted-foreground`) |
 | `SheetFooter` | `mt-auto flex flex-col gap-2 p-4` | A column at the panel's bottom (`margin-top: auto`), gap `sheet-footer-gap` (8), padding `sheet-padding`; its buttons as wide as the panel less its padding, the first on top |
 
 The body between the header and the footer is the app's: it pads itself to the header's edge (`class="px-4"`), and a
-long one is a `Scroll` with `flex-1`, so the header and the footer stay.
+long one is a `Scroll` with `flex-auto`, so the header and the footer stay and the body scrolls between them, at every
+edge (`flex-1` would leave it no height in a top or bottom panel, which is as tall as its content).
 
 ### Sides
 
@@ -226,7 +230,8 @@ presence: the core's `animated_value`, `bind_opacity` and `bind_translate_x` / `
 platform's animation graph; easing `foundation::motion`'s curve (Tailwind's `ease-in-out`). The distance is the
 panel's laid-out size, so the slide starts out of sight whatever its width; until the panel is laid out, it is the
 window's. Closing: the modal stays mounted, taking no presses, until the exit's animation ends; opened again on its way
-out, it slides back from where it is. `sheet-animate: 0` turns the motion off. A sheet does not grow out of the point
+out, it slides back from where it is (not covered by the headless tests: their engine ends an exit's animation at
+once). `sheet-animate: 0` turns the motion off. A sheet does not grow out of the point
 pressed (`dialog-from-press`): it comes from its edge.
 
 ## States
@@ -246,7 +251,7 @@ keeps its hover fill then (button.md, "States").
 | Form | A panel at an edge, 384 wide at most | The same; a side panel three quarters of the window wide |
 | Close | Escape, the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square) |
-| Software keyboard | — | A side or bottom panel ends above it (`keyboard_height()`) |
+| Software keyboard | — | A side or bottom panel ends above it, its content right above it: it stands as far as the keyboard reaches past the bottom safe area (`nsh/base`'s keyboard lift), and declares it clears the keyboard, so what the app pads by `env(keyboard-inset-height)` in it is not lifted twice; a top panel ends above it at most |
 | Swipe | — | None: the panel is not dragged (Decisions 1); keep the "×" or a `SheetClose` on devices without a back button |
 
 ## Accessibility
@@ -398,6 +403,12 @@ of its own.
 8. **One `sheet-duration` (300)** for the overlay and the panel, in and out: a larger move than a dialog's zoom takes a
    little longer.
 9. **Physical edges.** `left` and `right` do not swap in a right-to-left layout, as NSH's `Placement` does not.
+10. **On a phone, `nsh/base`'s `Sheet`'s placement.** A side or bottom panel stands on the software keyboard by its
+    lift (its height less the bottom safe area, which the panel pads by either way), so its content ends right above
+    the keyboard; it clears the keyboard for what the app pads by `env(keyboard-inset-height)`; a bottom panel is at
+    most the window's height below the top safe area, so its header and "×" stay on the screen.
+11. **`SheetHeader`'s room for the "×" follows `sheet-close-offset`**, so a theme that moves the "×" in does not put it
+    over a long title. `DialogHeader` still leaves `dialog-padding`'s room, as before: a change there is `Dialog`'s.
 
 ## Open questions
 
