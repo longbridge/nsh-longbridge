@@ -91,7 +91,8 @@ JS turn late, and would line up only while the app keeps the two equally wide (D
 - Where a value sits along the track (from 0 at `min` to 1 at `max`, linear or logarithmic) and its default text are
   `nsh/base`'s rules, repeated in the library (NSH gaps 6).
 - It joins an enclosing [Field](field.md) (`field::join`, as an inert control): `disabled` from the field (and a
-  `FieldSet`); there is nothing for a label's press to do (NSH gaps 3). Beside a `FieldContent` in a horizontal field,
+  `FieldSet`), and the field's `FieldError` while it shows, else its `FieldDescription`, as `nsh/base`'s
+  `accessibilityDescribedBy`, read after each thumb's name; there is nothing for a label's press to do (NSH gaps 3). Beside a `FieldContent` in a horizontal field,
   a plain track (no histogram, marks or bubbles) is centered on the content's first line, as a choice control is
   (Field's Decisions 5).
 - The root: as wide as its parent (`w-full`; vertical: as tall, at least `slider-vertical-min-height`),
@@ -286,7 +287,8 @@ thin rail.
 TalkBack's volume keys); disabled reads as dimmed. While no screen reader runs, a drag sends the thumbs' value to the
 accessibility tree once, at its end (`nsh/base`'s, to spare a props update per frame). Each thumb is a keyboard
 stop. In a [Field](field.md) the slider
-joins it for `disabled`; screen readers do not read the field's description with the thumb (Field's NSH gaps 5).
+joins it for `disabled`, and screen readers read the field's error, else its description, after each thumb's name
+(Field's NSH gaps 5).
 
 The library's parts are hidden from screen readers (`accessible(false)`, `accessibility_elements_hidden`):
 
@@ -469,9 +471,9 @@ which this library wraps later; it stays local until then.
    binding would make this the public way.
 2. **No hit slop on `nsh/base`'s parts**: the press area takes layout on touch screens (44 across) rather than a slop
    around a thinner slider. A `hitSlop` on `nsh/base`'s track would let the touch slider stay 20 tall.
-3. **No focus method on a thumb and no described-by**: a `FieldLabel`'s press cannot focus the slider, and a field's
-   description is not read with it (Field's NSH gaps 5). A `focus()` on `nsh/base`'s `Slider` ref and an
-   `accessibilityDescribedBy` passed to the thumbs would close both.
+3. **No focus method on a thumb**: a `FieldLabel`'s press cannot focus the slider. A `focus()` on `nsh/base`'s
+   `Slider` ref would close it. A field's description and error reach the thumbs through `nsh/base`'s
+   `accessibilityDescribedBy` (Field's NSH gaps 5).
 4. **No thumb state reported**: `nsh/base`'s `Slider` keeps which thumb is under the pointer, pressed, dragged or
    focused to itself (its `hover:`, `active:`, `focus-visible:` styles). The library reads the pointer's place over
    the slider (to tell a hovered thumb), its presses and the keyboard focus coming into and leaving the slider, and
@@ -493,6 +495,20 @@ which this library wraps later; it stays local until then.
    library learns the focused thumb from the value a key changes: Tab onto a range shows no bubble until a key moves
    a thumb, then that thumb's, and a key that changes nothing (at a bound) shows the last thumb moved. The thumb
    state of gap 4 with a `focused` thumb, or a focus listener per thumb, would show the bubble as the focus comes.
+9. **A press on the track does not focus a thumb.** `nsh/base`'s track takes the press and the drag, not the focus. On
+   the platforms where a press focuses what it lands on (Windows, Linux, the web), a press or a drag on the track
+   leaves the focus where it was, so the arrows do not go on from the thumb it moved; a press on a thumb focuses it.
+   On macOS and iOS a press moves no focus anyway, as AppKit's sliders do. `nsh/base` focusing the moved thumb after
+   a press on the track, where a press focuses, would close it.
+10. **The thumbs reach half their size past the track's ends.** `nsh/base` centers a thumb on its value, so at `min`
+    and `max` half of it (and its ring) is past the track's end. A slider in a box that clips (a scroll view,
+    `overflow-hidden`) cuts that half off, and one beside a label in a row comes close to it. The bubbles, the
+    histogram and the marks follow the same rule (gap 6). Workaround: room of half `slider-thumb-size` (and the ring)
+    around a slider in a clipping box. `nsh/base` keeping the thumbs inside the track (a thumb's center running from
+    half a thumb to the length less half a thumb) would close it; the library's parts would follow its rule.
+11. **No larger step with Shift.** `nsh/base`'s keys are the bare arrows, Page Up / Page Down (a tenth of the range)
+    and Home / End; Shift with an arrow is not bound, so there is no ten-step move from the arrows. Shift+arrow keys
+    in `nsh/base`'s table (ten steps) would add it.
 
 ## Decisions
 

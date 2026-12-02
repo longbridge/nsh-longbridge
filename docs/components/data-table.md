@@ -361,6 +361,21 @@ types are `nsh/base`'s, re-exported by this library, whose TypeScript declaratio
    would change what `fixedEdge` means and fight a selected cell's outline. Needs a separate part for the body's
    line (or a way to end it at the last row) in `nsh/base`. Until then a table that is mostly empty shows the line
    below its rows; a table whose rows fill it does not.
+8. **Tab moves between the cells, around the ends.** `nsh/base`'s table binds Tab and Shift+Tab to the cell moves while
+   it has the keyboard (a spreadsheet's habit), and `loopSelection` (true by default, passed on) takes them around
+   the ends, so Tab never leaves the table: the way out is Escape (clearing the selection), Escape again (giving up
+   the keyboard), then Tab, and nothing on screen says so. WAI-ARIA's grid leaves Tab to move out of it.
+   `loopSelection={false}` stops Tab at the last cell, still in the table. A choice in `nsh/base` between Tab moving
+   between the cells and Tab leaving the table would let a table that is not a spreadsheet leave on Tab.
+9. **No sorting from the keyboard.** `nsh/base`'s sort buttons in the header are no stops, and its keys have none
+   that sorts the selected column, so only the pointer sorts. A key on a selected column (or focusable sort buttons)
+   in `nsh/base` would close it; meanwhile an app that needs it offers sorting elsewhere (a `DropdownMenu` of
+   columns setting `sort`).
+10. **Escape with nothing selected leaves the platform's focus in the table.** `nsh/base` gives the keyboard up there
+    by turning its own focus flag off: its keys stop, but the platform's focus stays on the view inside the table, so
+    the root's focus look (Decisions 6, drawn from `focus-within:`) stays lit until Tab moves the focus on. `nsh/base`
+    giving the platform's focus up as well, or telling whether the table has the keyboard (the `focused` state of
+    gap 2), would let the look go out with it.
 
 ## Decisions
 

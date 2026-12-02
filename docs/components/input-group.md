@@ -186,7 +186,7 @@ No hover on the frame (fields have none). Transitions take `duration`, none with
 | Sizes | `input-height-*` | `input-height-*` touch values; text 16 at `md` / `lg` |
 | Field hit area | The field's box | Field: vertical hit slop to `touch-target` (44); buttons: the same, above and below only (the field is beside them) |
 | A press on an addon | Focuses the field | Focuses the field (as a label's tap) |
-| A press on a button | Leaves the focus in the field (NSH: a press on a view that is not `focusable` keeps an editing field's focus), so the caret stays | iOS and Android keep the field's focus; on the mobile web a tap blurs it as the browser does |
+| A press on a button | Meant to leave the focus in the field (NSH: a press inside a view that is not `focusable`, the addon, keeps an editing field's focus), so the caret stays: macOS, Linux and the headless engine do. Windows gives the focus to the pressed button, and the field loses it and its caret (G5) | iOS and Android keep the field's focus; on the mobile web a tap blurs it as the browser does |
 | Cursor | The I-beam over addons (a press there edits), the arrow over buttons; the arrow over addons too while the field is disabled, as over the field | — |
 
 ## Accessibility
@@ -320,6 +320,15 @@ input_group()
   `AlertDialog`, `Popover`, `DropdownMenu`, `ContextMenu`, `DatePicker`'s confirmed panel) ends the group, the
   `Field` and the `FieldSet` at the root of its content (`field::clear`), so an `Input` in it draws its own frame at
   its own size and is not the group's field.
+- **G5 Windows moves the focus to a pressed button.** NSH's rule that a press inside a view that is not `focusable`
+  keeps an editing field's focus is followed by the Linux host and the headless engine (an addon is not `focusable`),
+  and macOS moves the focus on no press at all. The Windows host gives the focus to the nearest stop under the
+  press, which for an `InputGroupButton` or the password toggle is the button itself, without looking at the addon
+  around it: the field loses the focus and its caret, the group's ring goes out, and the button draws no ring (a
+  pointer's focus is not `focus-visible`). A password toggle's selection is not put back either (G3 keeps it only
+  while the field has the focus). Not worked around: giving the focus back from the library would tell the app of a
+  blur and a focus it did not cause and lose the selection, and the headless engine cannot reproduce it for a test.
+  The Windows host following the same rule as Linux would close it.
 
 ## Decisions
 
@@ -344,5 +353,6 @@ input_group()
   `clearable` on `Input` would duplicate the group. The group takes the same `variant` and type as `Input`, `Textarea`
   and `Select` (A1, X4), so a frame drawn around any of them is asked for one way. No padding at its edges, as an
   unstyled `Input` has none: the frame around it sets them.
-- **A press on a button does not move the focus** (NSH's rule for views that are not `focusable`): the caret stays in
-  the field when the eye or Clear is clicked, while Tab still reaches every button.
+- **A press on a button is meant not to move the focus** (NSH's rule for a press inside a view that is not
+  `focusable`): the caret stays in the field when the eye or Clear is clicked, while Tab still reaches every button.
+  The Windows host does not follow the rule yet (G5).

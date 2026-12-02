@@ -327,6 +327,12 @@ popover()
    it; `nsh/base` hides a submenu in that case, not a top-level popup. Not worked around in the library: an app that
    holds a popup open can close it as its trigger leaves (the gallery's held-open scenes do). The overlay hiding or
    closing a popup whose anchor is out of view would lift this.
+9. **The focus does not move in, and leaving does not close it.** `nsh/base`'s `Popover` does not focus its content as
+   it opens (an app focuses what it wants in `onOpen`), and does not close when the keyboard focus leaves both the
+   trigger and the content: Tab past the content goes on into the page with the popover still open over it, and a
+   screen reader hears only the trigger's expanded state. The focus is `nsh/base`'s (conventions, "What decides
+   what"), so the library adds neither. A popover that closes as the focus leaves its trigger and its content
+   (reason `"focus"`), and an option to focus its first control as it opens, in `nsh/base` would close it.
 
 ## Decisions
 

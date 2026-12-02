@@ -549,6 +549,14 @@ date_picker()
     without `confirm` the field shows `Oct 5, 2026 – Oct 9, 2026` (`value-range`) while screen readers hear
     `Oct 5, 2026 - Oct 9, 2026`. Needs an `accessibilityValue` (or a range separator / format callback) on
     `nsh/base`'s `DatePicker`. With `confirm` the library makes the combobox and the value follows `value-range`.
+16. **Delete and Backspace on the trigger always clear.** `nsh/base`'s `DatePicker` binds both keys on its focused,
+    closed trigger to clear the value, the app's `trigger` included, and has no `cleanable` to turn them off
+    (Decisions 7). So a trigger of the app's (an icon button in a toolbar) clears the date on a stray Backspace,
+    with nothing on it saying the date can be cleared. The `confirm` path, which the library composes, binds the same
+    keys to match; turning them off there alone would make the two paths differ, and turning them off on the default
+    path would mean wrapping the app's trigger, which changes its press and its combobox role. `nsh/base` gating
+    them (with `cleanable`, or not binding them on an app's `trigger`) would close it; the library would then take
+    the same gate on both paths.
 
 ## Decisions
 

@@ -268,7 +268,7 @@ while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab
 | Focus | Edge and ring | Edge only |
 | Hover | Yes | No |
 | Close | The "×", the middle button anywhere on the tab, Delete / Backspace | The "×" |
-| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 6) | The same |
+| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 8) | The same |
 
 The same look on every platform; a phone app that wants the system's segmented control uses `nsh/mobile`'s
 `SegmentedControl`.
@@ -444,7 +444,15 @@ tabs()
    could get less than its label (a long one lost most of its padding). Workaround: triggers grow from their content
    (`flex: 1 1 auto`): in a list as wide as its content each label has `tabs-trigger-padding-x` on both sides; in a
    wider list they share the extra room equally, where a browser makes them nearer to equal widths.
-6. **A focus the app (or `nsh/base`'s roving) moves does not scroll into view on every platform.** macOS scrolls a
+6. **Automatic activation only.** `nsh/base`'s `Tabs` reports a press for the tab the arrows move the focus to; it has
+   no manual mode, where the arrows move the focus and Space or Return selects. So the arrows across five tabs select
+   each, and `TabsContent`, which makes its panel anew on each change (Decisions 4), makes and drops a panel per tab
+   on the way: what was typed in one is lost, a panel that loads starts loading. An activation mode (`"automatic" |
+   "manual"`) on `nsh/base`'s `Tabs` would allow it; the library would pass it on. Until then a panel that is costly
+   to make or holds unsaved input keeps its state in the app.
+7. **No Home or End with `role="radiogroup"`** (Accessibility): the list is `nsh/base`'s `RadioGroup` then, whose keys
+   are the arrows only ([RadioGroup](radio-group.md)'s NSH gaps 7).
+8. **A focus the app (or `nsh/base`'s roving) moves does not scroll into view on every platform.** macOS scrolls a
    stop that takes the focus into view; the web focuses it without scrolling (`preventScroll`), and the headless
    engine scrolls only for Tab. So an arrow reaching a tab out of a scroll view's sight left it there. Workaround:
    a trigger that takes the focus asks the scroll views around it to reveal it (`ElementRef::reveal`, nearest on

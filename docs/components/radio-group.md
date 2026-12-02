@@ -288,3 +288,10 @@ radio_group()
 4. **The projected `checked:` does not hold while disabled.** As `Checkbox`; bindings.
 5. **A view in an item's label keeps its one-line width.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 4: an item
    with a description is a `Field` beside a `RadioGroupItem` without children.
+6. **Return checks the focused item too**, as Space does: [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 5. A
+   WAI-ARIA radio takes Space only.
+7. **No Home or End.** `nsh/base`'s roving keys for a radio group are the arrows only, where its tab lists, toggle
+   groups and toolbars also take Home and End to the first and last item. WAI-ARIA's radio group does not ask for
+   them, but a list that looks the same with another role changes keys: `ToggleGroup` and `TabsList` with
+   `role="radiogroup"` are this group and lose Home and End. Home and End in `nsh/base`'s radio keys (moving to the
+   first and last enabled radio and checking it, as the arrows do) would close it.
