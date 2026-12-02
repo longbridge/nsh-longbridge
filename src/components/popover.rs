@@ -196,6 +196,7 @@ fn PopoverPanel(props: PopoverPanelProps, _cx: Scope<NoEvent>) -> impl IntoEleme
     provide_text_color();
     let t = theme();
     let look = use_context::<PanelLook>().expect("a popover's panel is in a popover");
+    popup::inside();
     trigger::clear();
     field::clear();
     popup::surface(view(), t)

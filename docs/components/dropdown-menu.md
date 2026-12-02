@@ -222,7 +222,7 @@ unchecked and logs a warning in development builds.
 
 | Component | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|---|
-| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger` |
+| Sub | `trigger` | `trigger` | element (slot) | — | A `DropdownMenuSubTrigger`. It follows the app while the menu is open: a TSX trigger that changes shows the new one, and one given or taken away makes the submenu again, in its place among the rows |
 | Sub | `children` | `.child(..)` | items | — | Its items, made as it opens |
 | Sub | `open` | `open` | `boolean` | Uncontrolled | Controlled, as `nsh/base`'s `Submenu` |
 | Sub | `disabled` | `disabled` | `boolean` | `false` | It does not open; its trigger is dimmed |
@@ -339,8 +339,13 @@ The motion is [Popover](popover.md)'s, shared by every popup; the menu defines n
 | Destructive item | Text and icon `menu-item-destructive-foreground`; highlighted fill `menu-item-destructive-focus`, text unchanged | `text-destructive focus:bg-destructive/10 dark:…/20` |
 | Disabled item | `opacity-disabled`, no highlight; cursor stays the arrow | `data-[disabled]:opacity-50` |
 | Checked (checkbox, radio) | The check shown in the box at the row's end; the row as at rest | — |
+| Sub trigger, disabled | `opacity-disabled`, never highlighted, the arrow cursor; it keeps the pointer as a disabled item does, so its `tooltip` (why it is off) shows under it, while `nsh/base`'s disabled submenu neither opens nor takes the focus for it. The pointer over it leaves a submenu of another row open (NSH gaps 17) | `data-[disabled]:opacity-50` |
 | Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: the row is the item, so its own `focus:` and `expanded:` match; `DropdownMenuSub` also tracks them (its focus-within and open state) and tells the row, which shows itself hovered while lit, so its icons light with it on the row's `group-hover` (NSH gaps 11) | `data-[state=open]:bg-accent` |
 | Trigger, menu open (`expanded:`) | The library's `Button` keeps its hover fill while its popup is open ([Button](button.md)'s States; Decisions 3) | none |
+
+A row's `tooltip` (TSX's host prop, on any component) shows under the pointer while the menu is open, as a
+tooltip inside any of the library's popups does; the trigger's own stays hidden over its menu (Tooltip's NSH
+gaps 4).
 
 No focus ring on items: the highlight is the focus (`outline-hidden`). The cursor is the arrow everywhere
 (`cursor-default`). The highlight changes at once (no transition: a menu swept by the pointer should not trail).
@@ -675,6 +680,12 @@ dropdown_menu()
     the first Tab focused the second item, the second Tab a button of the page, and the menu stayed open. WAI-ARIA's
     menu closes on Tab, the focus going on from the trigger. Tab closing the menu in `nsh/base` (reason `"focus"`,
     as `Select`'s list closes) would close it; nothing is worked around here.
+17. **The pointer over a disabled submenu's trigger leaves another row's submenu open.** A `MenuItem` the pointer
+    enters closes the open submenu of its level, a disabled one too, but a `Submenu`'s trigger does so only while
+    it is enabled (its hover asks to open it, and a disabled one asks nothing): so a pointer moving from an open
+    submenu's trigger onto a disabled submenu's trigger keeps the first submenu open, where it moving onto a disabled
+    item closes it. The trigger row keeps the pointer (its tooltip shows, "States"); `nsh/base`'s disabled
+    `Submenu` closing the other submenus of its level on hover, as a disabled `MenuItem` does, would close this.
 
 ## Decisions
 
@@ -729,3 +740,20 @@ dropdown_menu()
     its labels, and a checkable row can lead with an icon without a column of checks before it. `inset` follows: it
     lines a label up with the rows that have an icon, no longer with a check column. A look change (V4): the props
     and parts are the same, `indicatorClass` / `indicatorStyle` style the same box.
+13. **Up and Down go around the ends**, `nsh/base`'s keys: Down on the last item comes to the first, Up on the first to
+    the last, as the desktops' native menus do and WAI-ARIA's menu pattern allows. A long menu is reached from either
+    end with one key, and a menu that stops at its ends (a web menu's default) has no switch here: the keys are
+    `nsh/base`'s, not rewritten (conventions.md, "What decides what").
+14. **`align` is `"start"` by default**, `nsh/base`'s `Menu` default (api-design.md A1, D1) and the desktops'
+    pull-down menus, which hang from the trigger's start edge, so the eye goes from the trigger's label straight down
+    the rows. A web menu's content is centered on its trigger by default: a menu brought over from such code keeps
+    its centering only with `align="center"`, to check for each menu moved over (the change shows most with a narrow
+    trigger, an icon button, and a wide menu).
+15. **Not modal**: while a menu is open the page keeps its hover and scrolling, and on the desktops a press outside
+    closes the menu and goes on to what is under the pointer, as every popup of the library and `nsh/base` does
+    (dialog.md, "Overlays"): one press both leaves the menu and does what the user pressed (another menu's trigger,
+    a tab, a field), rather than a first press that only closes. A web menu that is modal by default (the page under
+    it taking no pointer, its scrolling locked, the dismissing press swallowed) behaves otherwise; code brought over
+    must not count on that press being swallowed: a button pressed to dismiss the menu acts. On touch screens a
+    transparent backdrop takes the press, which only closes (`nsh/base`), so a tap on the page does not act by
+    mistake there.
