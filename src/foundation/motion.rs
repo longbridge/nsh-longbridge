@@ -1,6 +1,6 @@
 //! Motion: the easing every state change uses and its duration, none with
 //! reduced motion; and when the endless loops (a skeleton's pulse, a
-//! spinner's turn, an indeterminate bar's segment) run.
+//! spinner's turn, an indeterminate bar's segment, a shimmer's sweep) run.
 
 use std::rc::Rc;
 
@@ -15,8 +15,8 @@ use crate::{
 #[derive(Clone, Default)]
 struct AppPause(Option<Rc<dyn Fn() -> bool>>);
 
-/// Pauses the library's endless loops on this surface (skeletons'
-/// pulses, spinners' turns, indeterminate bars) while `paused` holds: for
+/// Pauses the library's endless loops on this surface (skeletons' pulses,
+/// spinners' turns, indeterminate bars, shimmers) while `paused` holds: for
 /// what only the app knows (one hidden window of several, a pane behind
 /// another, a power-saving mode). `paused` is read as a binding, so the
 /// loops follow the signals it reads: `set_loops_paused(move ||

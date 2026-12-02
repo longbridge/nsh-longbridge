@@ -132,6 +132,15 @@ fn the_checkbox_token_table_is_current() {
 }
 
 #[test]
+fn the_alert_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/alert.md"),
+        "alert",
+        &token_table(nsh_longbridge::components::alert::TOKENS),
+    );
+}
+
+#[test]
 fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),
@@ -191,6 +200,15 @@ fn the_input_group_token_table_is_current() {
         &root().join("docs/components/input-group.md"),
         "input-group",
         &token_table(nsh_longbridge::components::input_group::TOKENS),
+    );
+}
+
+#[test]
+fn the_shimmer_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/shimmer.md"),
+        "shimmer",
+        &token_table(nsh_longbridge::components::shimmer::TOKENS),
     );
 }
 

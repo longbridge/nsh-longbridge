@@ -45,6 +45,9 @@ Migration:
 
 ### Added
 
+- `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
+  across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
+  `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
 - `DataTable`: `cellRangeSelectable` (`nsh/base`'s, passed through): with `cellSelectable`, a drag or a Shift press
   selects a rectangle of cells, reported and set as `selection.range` in the app's columns; the library draws it
   (`selectionFill`, `selectionOutline`, `rowHeaderHighlighted`). `DataTableCellRange` and `DataTableCellPosition`
@@ -110,6 +113,9 @@ Migration:
   `Dialog`'s: `false` opens it with no control focused, not even Cancel, until Tab moves the focus in.
 - `Select`: `triggerTestID`, the id UI tests find the trigger (the `combobox`) by, and `searchTestID` (`nsh/base`'s),
   the search field's; `Combobox`: `inputTestID` (`nsh/base`'s), its text input's. `testID` stays on the root.
+- `Alert`, `AlertTitle`, `AlertDescription`, `AlertAction` (new): a notice in the page, with `variant`
+  (`AlertVariant`: `"default"`, `"destructive"`), `icon` (`IconName`), `role` (`"alert"` by default) and the `icon`
+  part (`iconClass` / `iconStyle`); the `alert-*` tokens.
 - `Command` (Rust `command()`), a command palette on `nsh/base`'s `Command`: a search bar over `items`
   (`CommandItem`, `nsh/base`'s: `{ id, label, keywords?, group?, shortcut?, disabled?, checked? }`) in groups,
   filtered as the user types, the menu's rows with the matched part, the shortcut and a check; `onSelect({ id })`,

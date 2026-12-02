@@ -18,7 +18,7 @@
 |---|---|
 | A label alone beside a control, no description or error | [Label](label.md) is enough (or the control's children: `Checkbox`, `Switch`, `RadioGroupItem`) |
 | The form's state, validation rules, submission | The app's own code (or a form library): `Field` draws, it does not validate. No `Form` part binds a form library; see Decisions 1 |
-| A message about the whole form or page ("Could not save") | A `Toast`, or an Alert (later) above the form |
+| A message about the whole form or page ("Could not save") | A `Toast`, or an [`Alert`](alert.md) above the form |
 | A titled box around settings | [Card](card.md), with `Field`s in its content |
 | A table of values to edit | `Table`, with controls in its cells |
 

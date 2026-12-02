@@ -26,6 +26,12 @@ pub use chrono;
 
 pub use crate::{
     components::{
+        alert::{
+            Alert, AlertAction, AlertActionElement, AlertActionProps, AlertDescription,
+            AlertDescriptionElement, AlertDescriptionProps, AlertElement, AlertProps, AlertTitle,
+            AlertTitleElement, AlertTitleProps, AlertVariant, alert, alert_action,
+            alert_description, alert_title,
+        },
         alert_dialog::{
             AlertDialog, AlertDialogAction, AlertDialogActionElement, AlertDialogCancel,
             AlertDialogCancelElement, AlertDialogContent, AlertDialogContentElement,
@@ -174,6 +180,7 @@ pub use crate::{
             SheetTitleElement, SheetTitleProps, sheet, sheet_close, sheet_content,
             sheet_description, sheet_footer, sheet_header, sheet_title,
         },
+        shimmer::{Shimmer, ShimmerElement, ShimmerProps, shimmer},
         skeleton::{Skeleton, SkeletonElement, SkeletonProps, skeleton},
         slider::{
             Slider, SliderBubble, SliderElement, SliderEvent, SliderFormat, SliderMark,
@@ -227,6 +234,10 @@ pub use crate::{
 #[native_module("nsh-longbridge")]
 fn native(registry: &mut Registry) {
     registry
+        .register::<Alert>()
+        .register::<AlertAction>()
+        .register::<AlertDescription>()
+        .register::<AlertTitle>()
         .register::<AlertDialog>()
         .register::<AlertDialogAction>()
         .register::<AlertDialogCancel>()
@@ -314,6 +325,7 @@ fn native(registry: &mut Registry) {
         .register::<SheetFooter>()
         .register::<SheetHeader>()
         .register::<SheetTitle>()
+        .register::<Shimmer>()
         .register::<Skeleton>()
         .register::<Slider>()
         .register::<Spinner>()

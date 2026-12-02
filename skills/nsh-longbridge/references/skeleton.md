@@ -12,7 +12,8 @@
 - A button or a small area is waiting: use `Spinner` (a button's own `loading` already has one).
 - The shape of the content is unknown, or loading is fast (< 300 ms): show nothing, or a `Spinner`; a skeleton far from
   the real shape makes the layout jump more, not less.
-- Shimmering text: this library has none; a pulsing block says "loading" without drawing the eye.
+- Text that says what is loading ("Thinking…", "Generating…"): use `Shimmer`. A pulsing block says "loading" without
+  drawing the eye; shimmering words say what the wait is for.
 
 ## API
 

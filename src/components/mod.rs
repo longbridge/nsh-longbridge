@@ -1,5 +1,6 @@
 //! The components: one file each, using only `theme` and `foundation`.
 
+pub mod alert;
 pub mod alert_dialog;
 pub mod avatar;
 pub mod badge;
@@ -27,6 +28,7 @@ pub mod select;
 pub mod selection_bar;
 pub mod separator;
 pub mod sheet;
+pub mod shimmer;
 pub mod skeleton;
 pub mod slider;
 pub mod spinner;

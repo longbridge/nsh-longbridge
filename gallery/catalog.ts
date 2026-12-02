@@ -1,6 +1,7 @@
 // Every page of the gallery, in the sidebar's groups and order.
 
 import type { JSX } from "nsh";
+import { AlertPage } from "./pages/alert";
 import { AlertDialogPage } from "./pages/alert-dialog";
 import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
@@ -32,6 +33,7 @@ import { SelectPage } from "./pages/select";
 import { SelectionBarPage } from "./pages/selection-bar";
 import { SeparatorPage } from "./pages/separator";
 import { SheetPage } from "./pages/sheet";
+import { ShimmerPage } from "./pages/shimmer";
 import { SizesPage } from "./pages/sizes";
 import { SkeletonPage } from "./pages/skeleton";
 import { SliderPage } from "./pages/slider";
@@ -70,6 +72,7 @@ export const catalog: PageGroup[] = [
   {
     title: "Components",
     pages: [
+      { id: "alert", label: "Alert", page: AlertPage },
       { id: "alert-dialog", label: "Alert Dialog", page: AlertDialogPage },
       { id: "avatar", label: "Avatar", page: AvatarPage },
       { id: "badge", label: "Badge", page: BadgePage },
@@ -97,6 +100,7 @@ export const catalog: PageGroup[] = [
       { id: "selection-bar", label: "Selection Bar", page: SelectionBarPage },
       { id: "separator", label: "Separator", page: SeparatorPage },
       { id: "sheet", label: "Sheet", page: SheetPage },
+      { id: "shimmer", label: "Shimmer", page: ShimmerPage },
       { id: "skeleton", label: "Skeleton", page: SkeletonPage },
       { id: "slider", label: "Slider", page: SliderPage },
       { id: "spinner", label: "Spinner", page: SpinnerPage },
