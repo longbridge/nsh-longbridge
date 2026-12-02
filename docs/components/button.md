@@ -340,6 +340,14 @@ button()
 - **G8: a component's element takes no tooltip in Rust** (tooltip.md, NSH gaps 6): `button().tooltip(..)` does not
   exist, and a tooltip goes on a `View` around the button, which adds a layout node (`flex-1` and widths go on that
   view). An element-level `tooltip` for components needs NSH; nothing is added here.
+- **G9: Space presses as the key goes down.** nsh-core presses the control with the keyboard focus on a key down of
+  Return or Space (`presses_focused_control`). Return acting as it goes down is the usual way; a native button acts
+  on Space as it comes up, showing its pressed look while the key is held and letting Tab or Escape take the press
+  back before the key comes up. So in NSH a Space cannot be taken back once down. Whether a held key repeats the
+  press, and whether `active:` shows while Space is held, were not checked. It is every pressable's (`Button`,
+  `Toggle`, `Switch`, `Checkbox`, a `RadioGroupItem`, a menu's trigger), not the library's to change; nsh-core
+  pressing on Space's release would close it. [Checkbox](checkbox.md)'s NSH gaps 5 is about Return on a checkbox
+  or a radio.
 
 ## Decisions
 

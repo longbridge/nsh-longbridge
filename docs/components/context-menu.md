@@ -203,7 +203,13 @@ context_menu()
 3. **The scale's origin follows the side only**: `onPosition` reports whether the popup went below or above the
    pointer, not whether it was moved along the edge to fit, so near the window's end edge the zoom still starts at
    the popup's start corner.
-4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9 and 11 apply unchanged.
+4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9, 11 and 14 (no grace for a pointer heading toward a
+   submenu, which opens and closes at once under it) apply unchanged.
+5. **No press-and-release choosing.** Holding the secondary button down on the trigger, moving onto an item and
+   letting go chooses nothing: an item chooses on its own press, which has to start on it. A desktop's native context
+   menus choose the item under that release. [DropdownMenu](dropdown-menu.md)'s gap 15; `nsh/base` choosing the item
+   under a release that did not start on it would close both.
+6. **Tab moves through the items and out, the menu left open**: [DropdownMenu](dropdown-menu.md)'s gap 16.
 
 ## Decisions
 

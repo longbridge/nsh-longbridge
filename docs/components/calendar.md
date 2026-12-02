@@ -448,6 +448,19 @@ calendar()
    under a scope (`tests/calendar.rs`); the fallback (that state's look on the item itself, losing the band's
    rounding at the week's ends) is not needed.
 8. **String children** do not apply (the labels are the library's); `renderItem`'s elements follow Button's G0.
+9. **The month and year views have no arrow keys.** In `nsh/base`'s month and year views each month or year is a Tab
+   stop of its own, with no arrows, Home / End or pages, where the days are one stop the arrows move in: reaching a
+   year on a page of twenty takes up to twenty Tabs. The views moving the focus with the arrows, as the days do, in
+   `nsh/base` would close it.
+10. **Picking a month or a year loses the focus.** A month's or a year's press goes back to the days and drops the
+    pressed item with the view, and nothing takes the focus it had. Checked headless on Windows and Linux: after
+    Space on a month reached with Tab (or a press on one, which focuses it there), the next Tab went to the window's
+    first stop, not on from the calendar. `nsh/base` focusing the days' stop after the pick (as its `DatePicker` does
+    as it opens), or the toggle the view came from, would close it.
+11. **A range's second pick before its start starts it again** (Built on): `nsh/base` ends a range at a second day only
+    when it is on or after the start, and previews nothing before the start. Picking the 20th, then the 15th, gives
+    a half range from the 15th, and the 20th has to be picked again. A range made from the two days in either order
+    (and previewed both ways) in `nsh/base` would close it.
 
 ## Decisions
 
