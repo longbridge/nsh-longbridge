@@ -161,7 +161,12 @@ pub fn CardAction(props: CardActionProps, _cx: Scope<NoEvent>) -> impl IntoEleme
     match use_context::<HeaderActions>() {
         Some(HeaderActions(actions)) => {
             actions.update(|n| *n += 1);
-            cleanup(move || actions.update(|n| *n = n.saturating_sub(1)));
+            cleanup(move || {
+                // The header may go first (a page taken down whole).
+                if let Some(n) = untracked(|| actions.try_get()) {
+                    actions.try_set(n.saturating_sub(1));
+                }
+            });
         }
         None => {
             if cfg!(debug_assertions) {

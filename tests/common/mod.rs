@@ -402,3 +402,23 @@ pub fn warnings() -> Vec<String> {
 pub fn warned(words: &str) -> bool {
     warnings().iter().any(|w| w.contains(words))
 }
+
+/// Counts, from here on, the panics of a signal read or written after its
+/// owner was disposed. The engine catches a component's panic and carries
+/// on (headless, a binding's is only logged; on the web it stops the app),
+/// so only the panic hook sees one.
+pub fn disposed_reads() -> &'static std::sync::atomic::AtomicUsize {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if info.to_string().contains("after its owner was disposed") {
+                DISPOSED.fetch_add(1, Ordering::SeqCst);
+            }
+            previous(info);
+        }));
+    });
+    &DISPOSED
+}

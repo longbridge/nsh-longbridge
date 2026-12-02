@@ -1102,3 +1102,23 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
     app.settle();
 }
+
+/// An open dialog whose button takes its page away (a router's page
+/// change): its title and description leave it alone once it is gone.
+#[test]
+fn a_page_taken_down_with_its_open_dialog_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/dialog_page.tsx", true);
+    for _ in 0..2 {
+        app.press("role:button[Edit profile]").unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Profile"));
+        app.press("id:leave-dialog").unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Another page"));
+        app.press("id:back").unwrap();
+        app.run_for(std::time::Duration::from_millis(100)).unwrap();
+    }
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}

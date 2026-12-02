@@ -138,3 +138,19 @@ fn the_apps_text_inherits_card_foreground() {
     let color = app.screen().span_style("text:Body").unwrap().color;
     assert_eq!(Some(color.0), css("#e11d48"));
 }
+
+/// Cards with actions on a page the app swaps for another (a router's page
+/// change), and back: the actions leave their headers alone once they are
+/// gone.
+#[test]
+fn a_page_taken_down_with_its_cards_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/card_page.tsx", true);
+    for _ in 0..4 {
+        app.press("id:swap").unwrap();
+        app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    }
+    assert!(app.screen().matches("text:Revenue").unwrap());
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}

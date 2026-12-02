@@ -513,3 +513,19 @@ fn tsx_takes_the_icon_variant_role_and_parts() {
     assert!(app.screen().matches("id:update").unwrap());
     assert!(app.screen().matches("role:summary").unwrap());
 }
+
+/// An alert with every part on a page the app swaps for another (a
+/// router's page change), and back: the parts' cleanups leave the alert
+/// alone once it is gone.
+#[test]
+fn a_page_taken_down_with_its_alerts_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = start_tsx("tests/tsx/alert_page.tsx", true);
+    for _ in 0..4 {
+        app.press("id:swap").unwrap();
+        app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    }
+    assert!(app.screen().matches("text:Saved").unwrap());
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
