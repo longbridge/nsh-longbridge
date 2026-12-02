@@ -32,7 +32,7 @@ use crate::{
         motion,
         press::{PressEvent, Reports, SMALL_SCALE, press},
         shadow,
-        size::Size,
+        size::{Size, pointer},
         typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
@@ -43,6 +43,7 @@ use crate::{
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
             MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
+            RING_WIDTH,
         },
         theme,
     },
@@ -566,9 +567,10 @@ pub enum TabsTriggerEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
-    /// The user asked to close it: its `TabsClose` was pressed, or Delete
-    /// or Backspace while it has the keyboard focus (with a `TabsClose` in
-    /// it, and not while `disabled`). The app removes the tab, and
+    /// The user asked to close it: its `TabsClose` was pressed, the middle
+    /// mouse button was released over it, or Delete or Backspace while it
+    /// has the keyboard focus (with a `TabsClose` in it, and not while
+    /// `disabled`). The app removes the tab, and
     /// selects another if it was the selected one.
     Close,
 }
@@ -623,6 +625,14 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             t.color(TABS_TRIGGER_FOREGROUND)
         }
     };
+    // Under the pointer or held: an unselected enabled tab's text darkens.
+    let lit = move || {
+        if disabled() || selected() {
+            foreground()
+        } else {
+            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
+        }
+    };
     provide_icon_size(size);
     // A `TabsClose` inside makes it closable.
     let closers = signal(0u32);
@@ -649,6 +659,16 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         move || {
             has_focus.set(true);
             focused.set(true);
+            // An arrow moving the focus to a tab out of a scroll view's
+            // sight (a long list in a horizontal scroll view) scrolls it
+            // into view, as Tab does: not every platform does it for the
+            // focus `nsh/base`'s roving moves. Nearest: a tab that shows
+            // already stays where it is.
+            target.reveal(
+                RevealOptions::default()
+                    .vertical(ScrollAlignment::Nearest)
+                    .horizontal(ScrollAlignment::Nearest),
+            );
         }
     });
     target.on_focus_out({
@@ -788,15 +808,12 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .line_height(move || line_height(font_size()))
                 .font_weight(medium(t))
                 .whitespace_nowrap()
-                .hover(move |s| {
-                    s.text_color(move || {
-                        if disabled() || selected() {
-                            foreground()
-                        } else {
-                            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
-                        }
-                    })
-                })
+                .hover(move |s| s.text_color(lit))
+                // Held: the hover's text (a touch screen's only feedback
+                // between the press and its release, which selects). No
+                // sink: the indicator behind the selected tab would not
+                // sink with it.
+                .active(move |s| s.text_color(lit))
                 .focus_visible(move |s| {
                     focus_ring(
                         s,
@@ -806,7 +823,18 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                     )
                 })
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
-            let root = motion::transition_all(root, t).cursor(Cursor::Default);
+            let root = motion::transition_all(root, t)
+                .cursor(Cursor::Default)
+                // The middle button closes a closable tab, as a browser's
+                // and an editor's tabs do (desktops; not while disabled).
+                .on_mouse_up(move |e: &MouseEvent| {
+                    if e.button == Some(MouseButton::Middle)
+                        && closable()
+                        && !props.disabled.get_untracked()
+                    {
+                        cx.emit(TabsTriggerEvent::Close);
+                    }
+                });
 
             root.child(dynamic(move || {
                 props.icon.get().map(|name| {
@@ -961,7 +989,8 @@ pub struct TabsContentProps {
 }
 
 /// The panel of one tab of a [`Tabs`]: shown, and its content made, while
-/// that tab is selected.
+/// that tab is selected. A stop of Tab after its list, its focus ring
+/// inside its edge.
 #[component]
 pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let tabs = use_context::<TabsContext>();
@@ -974,7 +1003,26 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
     });
     // Beside a radio group it is no tab's panel.
     let radio = move || tabs.is_some_and(|c| c.radio.get());
+    let t = theme();
     view()
+        // A stop of Tab after the list, as WAI-ARIA's tabs pattern has it: a
+        // panel with nothing focusable in it (text, a chart) is still
+        // reached, and read, from the keyboard. Its ring is drawn inside its
+        // edge: a panel fills what holds it, which may clip outside it, and
+        // an `enclosed` tab joins its top. With a pointer a `ring-width`
+        // ring, on a touch screen a `border-width` line (the edge a control
+        // there turns `ring`).
+        .focusable(move || !radio())
+        .focus_visible(move |s| {
+            let s = s.ring_inset();
+            if pointer() {
+                s.ring(move || t.length(RING_WIDTH))
+                    .ring_color(move || t.color(RING).opacity(t.number(RING_OPACITY)))
+            } else {
+                s.ring(move || t.length(BORDER_WIDTH))
+                    .ring_color(move || t.color(RING))
+            }
+        })
         .role(move || {
             if radio() {
                 AccessibilityRole::None

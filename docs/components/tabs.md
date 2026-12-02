@@ -116,9 +116,10 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 |---|---|---|
 | `onPress(e)` | `Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | Pressed (never while `disabled`), selected already or not, with [Button](button.md)'s `PressEvent`; after the root's `onChange` when the press selected it. Not for a tab the arrows reach |
 | `onFocus` / `onBlur` | `Focus` / `Blur`; `.on_focus(..)` / `.on_blur(..)` | It took the keyboard focus (Tab, or an arrow in its list) / lost it |
-| `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
+| `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, the middle mouse button was released over it, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
 
-A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, and its
+A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, the
+middle mouse button anywhere on it (as a browser's and an editor's tabs), and its
 `accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable). A trigger the
 app removes while it has the keyboard focus gives the focus to the tab selected once the update has rendered, the one
 the app selected in `onClose`, so the keyboard stays in the list and Delete again closes that one. Select the next tab,
@@ -150,6 +151,9 @@ warns). No events of its own: closing is the trigger's (`onClose`), where the ta
 | `accessibilityLabel` | `accessibility_label` | `string` | What screen readers call the panel, when its first heading does not name it (Accessibility) |
 | `children` | `.child(..)` | elements | Made while selected, released otherwise |
 | `class` / `style` | `class` / `style` | | The panel (`flex: 1`) |
+
+A panel is a stop of Tab after its list (not beside a `role="radiogroup"` list, where it is no tab panel): see
+Accessibility.
 
 A `forceMount` (keeping a hidden panel's state) is not offered in P2: an app that must keep a panel's state keeps
 it in its own signals, or shows and hides its own views with the value.
@@ -238,13 +242,17 @@ when it also sinks to 0.9 (a small control's press, conventions; none with reduc
 | State | Look |
 |---|---|
 | Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`; the selected tab unchanged |
-| Pressed | No look of its own (the selection follows at once); a held `TabsClose` takes `tabs-close-hover` and sinks to 0.9 |
+| Pressed | An unselected tab's text takes `tabs-trigger-hover-foreground` while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to 0.9 |
 | Selected | See Variants |
+| Panel focus-visible | A `TabsContent` with the keyboard's focus: a `ring-width` ring of `ring` at `ring-opacity` inside its edge (`ring-inset`); on a touch screen a `border-width` one of `ring`. See Accessibility |
 | Focus-visible | Edge `tabs-trigger-border-focus` and a `ring-width` (3) ring in `tabs-trigger-ring` outside the trigger, taking no layout (`focus-visible:border-ring ring-[3px] ring-ring/50`; an extra `outline-1 outline-ring` would be the same edge drawn again and is not added). Touch: the edge only |
 | Disabled | `opacity-disabled`, no hover; the arrow cursor |
 
 The indicator travels to the newly selected tab on a spring (a 280 ms response, a damping ratio of 0.85: `nsh/base`'s),
-at once with reduced motion; a layout that moves or resizes the selected tab moves it in the same frame. It is hidden
+at once with reduced motion; a layout that moves or resizes the selected tab moves it in the same frame. Where it
+first shows it is placed at once, with no travel: tabs made later (in a dialog that opens), and a value given again
+after none (the indicator hidden in between), as `nsh/base`'s placement does for a view that starts following or
+shows again. It is hidden
 while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab is disabled. Colors transition over
 `duration` (`transition-all`), none with reduced motion. The cursor is the arrow (a tab is not a link). The list's ring needs
 `ring-width` of room around it: a `TabsList` against the edge of an `overflow-hidden` container gets its ring clipped
@@ -259,7 +267,8 @@ while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab
 | Close hit area | The "×" (16 at `md`); `hitSlop` widens it, `4` reaching 24 (WCAG 2.5.8's minimum) | The same; `14` reaches 44 |
 | Focus | Edge and ring | Edge only |
 | Hover | Yes | No |
-| Many tabs | — | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page) |
+| Close | The "×", the middle button anywhere on the tab, Delete / Backspace | The "×" |
+| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 6) | The same |
 
 The same look on every platform; a phone app that wants the system's segmented control uses `nsh/mobile`'s
 `SegmentedControl`.
@@ -271,6 +280,12 @@ The same look on every platform; a phone app that wants the system's segmented c
 - `TabsContent` has the `tabpanel` role. NSH has no labelledby or controls link between elements a component does
   not own (Input's G1), so a panel is not named by its tab; give the panel an `accessibilityLabel` when its first
   heading does not name it.
+- Each `TabsContent` is a stop of Tab after its list, as WAI-ARIA's tabs pattern has it: a panel with nothing
+  focusable in it (text, a chart) is still reached from the keyboard, and a screen reader reads it there. Tab goes
+  from the list to the panel, then into what is focusable in it. Its focus ring is drawn inside its edge
+  (`ring-inset`), not outside as a control's: a panel fills what holds it, which may clip past its edge (a card, a
+  scroll view), and an `enclosed` tab joins its top. A click on the panel's text shows no ring. Beside a
+  `role="radiogroup"` list the panel is no tab panel, and no stop.
 - Icons and the indicator are hidden from screen readers. An icon-only trigger needs `accessibilityLabel`.
 - A closable tab (with a `TabsClose`) follows WAI-ARIA's tabs pattern for deletable tabs: Delete (and Backspace, the
   key Macs label Delete) closes the focused tab, and the tab says so in its description ("Press Delete to close"), as
@@ -429,6 +444,11 @@ tabs()
    could get less than its label (a long one lost most of its padding). Workaround: triggers grow from their content
    (`flex: 1 1 auto`): in a list as wide as its content each label has `tabs-trigger-padding-x` on both sides; in a
    wider list they share the extra room equally, where a browser makes them nearer to equal widths.
+6. **A focus the app (or `nsh/base`'s roving) moves does not scroll into view on every platform.** macOS scrolls a
+   stop that takes the focus into view; the web focuses it without scrolling (`preventScroll`), and the headless
+   engine scrolls only for Tab. So an arrow reaching a tab out of a scroll view's sight left it there. Workaround:
+   a trigger that takes the focus asks the scroll views around it to reveal it (`ElementRef::reveal`, nearest on
+   both axes, so a tab in sight stays where it is).
 
 ## Decisions
 
@@ -481,3 +501,15 @@ tabs()
     an `after:` area for the same reason). It is not automatic: the "×" sits in its trigger, and every point of its
     slop is taken from the presses that select the tab, which only the app can weigh. `0` says "none", as in
     Decisions 8.
+12. **A panel is a stop of Tab, with its ring inside.** WAI-ARIA's tabs pattern makes a panel focusable when nothing
+    in it is, and a library cannot tell what an app's panel holds, so every panel is a stop, as the web's common tab
+    components make it (`tabIndex=0`). Its ring is the conventions' focus ring drawn inside its edge (`ring-inset`,
+    conventions.md "Drawing"): a panel fills its container and sits under an `enclosed` tab, where a ring outside
+    would be clipped or cross the tab. The colors are the semantic `ring` and `ring-opacity` (as a `Dialog`'s "×"
+    takes them), with no `tabs-content-*` token: no theme has asked for a panel's own.
+13. **A held tab shows its press by its text, not a sink.** A tab selects on release (`nsh/base`'s press), so the
+    moment between press and release needs a look of its own, or a touch screen shows nothing. The text takes the
+    hover's color (no new token); the press scale of buttons is not used, since the selected look is the list's
+    indicator behind the tab, which would not sink with it.
+14. **The middle button closes a closable tab** (desktops), as browsers' and editors' tab strips do. It is the same
+    `onClose` (E5: one act, one event), heard on release over the tab; a tab with no `TabsClose` ignores it.
