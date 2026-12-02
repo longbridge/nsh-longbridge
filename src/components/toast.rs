@@ -24,7 +24,9 @@ use nsh_base::{
     toast_stack,
 };
 use nsh_core::{
-    element::{Style, TextPartStyle, global, layout_rtl, module, try_global},
+    element::{
+        Style, TextPartStyle, desktop::window_state, global, layout_rtl, module, try_global,
+    },
     platform::Lifecycle,
     prelude::*,
     time::{Instant, now},
@@ -938,12 +940,16 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
     // The lifecycle advances while toasts are there, paused while the
     // stack is expanded (the pointer on it, a finger down on it), while the
     // keyboard focus is in it (a toast's button reached with Tab: the toast
-    // must not go from under the focus) and while the app is out of sight
-    // (nobody can read a toast then).
+    // must not go from under the focus), while the app is out of sight and
+    // while the `Toaster`'s window does not have the focus (Radix's and Base
+    // UI's window blur). `window_state()` is `None` off the desktops.
     let state = ToastStackState::new();
     let focused = signal(false);
     let paused = computed(move || {
-        state.is_expanded() || focused.get() || lifecycle() == Lifecycle::Background
+        state.is_expanded()
+            || focused.get()
+            || lifecycle() == Lifecycle::Background
+            || window_state().is_some_and(|w| !w.focused)
     });
     let queue = global::<Queue>();
     let any = computed(move || queue.with(|q| !q.inner.borrow().manager.is_empty()));

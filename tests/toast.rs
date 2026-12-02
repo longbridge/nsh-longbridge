@@ -1,8 +1,9 @@
 //! `Toaster` and `toast()` in a headless engine: a toast shows its title,
 //! description and buttons, is an `alert` read as it shows, times out (its
-//! time standing still while the keyboard focus is in it or the app is out
-//! of sight), answers with the button that closed it, changes in place by
-//! `id`, keeps `visibleToasts` mounted; `dismissToast`; the stack's place
+//! time standing still while the keyboard focus is in it, the app is out
+//! of sight or its window is not focused), answers with the button that
+//! closed it, changes in place by `id`, keeps `visibleToasts` mounted;
+//! `dismissToast`; the stack's place
 //! and width; it shows above an open dialog, in the `Toaster`'s theme
 //! scope; reduced motion skips the entrance; the remaining-time bar runs,
 //! stands still while the stack is expanded, starts over by `id` and runs
@@ -1087,6 +1088,47 @@ fn a_toasts_time_stands_still_while_the_app_is_out_of_sight() {
         e.lifecycle = nsh_core::platform::Lifecycle::Active;
     })
     .unwrap();
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(!app.shows("Copied"));
+    app.wait_for("text:log:answer:none").unwrap();
+}
+
+/// A one-second toast, and a second window of the app's that "Open" opens
+/// in front (it takes the focus) and "Back" closes.
+#[component]
+fn TwoWindows() -> impl IntoElement {
+    let open = signal(false);
+    view()
+        .child(app(make_brief, toaster().into_element()))
+        .child(button().child("Open").on_press(move |_: &_| open.set(true)))
+        .child(
+            nsh_core::element::desktop::window()
+                .id("other")
+                .default_size(size(px(300.0), px(200.0)))
+                .open(move || open.get())
+                .content(move || {
+                    view().child(
+                        button()
+                            .child("Back")
+                            .on_press(move |_: &_| open.set(false)),
+                    )
+                }),
+        )
+}
+
+/// The time stands still while the `Toaster`'s window does not have the
+/// focus (another window in front), and runs again once it has it back.
+#[test]
+fn a_toasts_time_stands_still_while_its_window_is_not_focused() {
+    let mut app = start::<TwoWindows>(true);
+    show(&mut app);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let focused = |app: &mut Headless, id: &str| app.window_state(id).unwrap().map(|s| s.focused);
+    assert_eq!(focused(&mut app, "other"), Some(true), "in front");
+    app.run_for(Duration::from_millis(3000)).unwrap();
+    assert!(app.shows("Copied"), "its window is not focused");
+    app.press("role:button[Back]").unwrap();
     app.run_for(Duration::from_millis(3000)).unwrap();
     assert!(!app.shows("Copied"));
     app.wait_for("text:log:answer:none").unwrap();
