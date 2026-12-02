@@ -90,6 +90,9 @@ Migration:
   once the user is idle; `"none"` not by itself, read only with its control, for an app that announces errors itself.
   Its `accessibilityLabel` (a host prop) is what screen readers hear in place of its text, announced and read with the
   control.
+- `Toaster`: `onDismiss` (`ToasterEvent::Dismiss`, payload `ToastDismiss { id, action }`: a button, the "×", a swipe
+  or `dismissToast`) and `onAutoClose` (`ToasterEvent::AutoClose`, payload `ToastAutoClose { id }`: the time ran out),
+  emitted when a toast's exit starts, before `toast()` resolves; Sonner's names.
 
 ### Changed
 

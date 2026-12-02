@@ -211,6 +211,29 @@ pub struct ToastResult {
     pub action: Option<SharedString>,
 }
 
+/// `Toaster`'s `onDismiss` payload: a toast whose exit started because a
+/// button, the "×", a swipe or `dismissToast` closed it.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct ToastDismiss {
+    /// The toast's `id` (the generated one, `toast-<n>`, when it was shown
+    /// without one).
+    pub id: SharedString,
+    /// The `id` of the pressed button (`action` or `cancel`); `null` for
+    /// the "×", a swipe and `dismissToast`.
+    pub action: Option<SharedString>,
+}
+
+/// `Toaster`'s `onAutoClose` payload: a toast whose exit started because
+/// its time ran out.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+#[non_exhaustive]
+pub struct ToastAutoClose {
+    /// The toast's `id` (the generated one, `toast-<n>`, when it was shown
+    /// without one).
+    pub id: SharedString,
+}
+
 /// A toast as the queue keeps it.
 #[derive(Debug, Clone, PartialEq)]
 struct Shown {
@@ -416,15 +439,36 @@ fn show(title: SharedString, options: ToastOptions) -> ToastAnswer {
     ToastAnswer(slot)
 }
 
+/// Emits `events` on the drawing `Toaster`. Called after `change`
+/// returns, so a listener may show or dismiss toasts.
+fn emit(events: Vec<ToasterEvent>) {
+    if events.is_empty() {
+        return;
+    }
+    let Some(emit) = try_global::<ToasterSlot>().and_then(|s| s.with_untracked(|s| s.emit.clone()))
+    else {
+        return;
+    };
+    for event in events {
+        emit(event);
+    }
+}
+
 /// Starts toast `id`'s exit, answered with `action`.
 fn dismiss_with(id: &SharedString, action: Option<SharedString>) {
-    change(|inner| {
+    let started = change(|inner| {
         let changed = inner.manager.dismiss(id, now());
-        if changed && let Some(action) = action {
-            inner.chosen.insert(id.clone(), action);
+        if changed && let Some(action) = &action {
+            inner.chosen.insert(id.clone(), action.clone());
         }
-        ((), changed)
+        (changed, changed)
     });
+    if started {
+        emit(vec![ToasterEvent::Dismiss(ToastDismiss {
+            id: id.clone(),
+            action,
+        })]);
+    }
 }
 
 /// Closes toast `id`, or every toast with `None`: their exits run, then
@@ -432,7 +476,18 @@ fn dismiss_with(id: &SharedString, action: Option<SharedString>) {
 pub fn dismiss_toast(id: Option<&str>) {
     match id {
         Some(id) => dismiss_with(&SharedString::from(id.to_owned()), None),
-        None => change(|inner| ((), !inner.manager.dismiss_all(now()).is_empty())),
+        None => {
+            let ids = change(|inner| {
+                let ids = inner.manager.dismiss_all(now());
+                let changed = !ids.is_empty();
+                (ids, changed)
+            });
+            emit(
+                ids.into_iter()
+                    .map(|id| ToasterEvent::Dismiss(ToastDismiss { id, action: None }))
+                    .collect(),
+            );
+        }
     }
 }
 
@@ -440,7 +495,7 @@ pub fn dismiss_toast(id: Option<&str>) {
 /// `paused` was; from now on the time stands still while `pausing`.
 /// Whether toasts are left.
 fn tick(paused: bool, pausing: bool) -> bool {
-    change(|inner| {
+    let (left, timed_out) = change(|inner| {
         let at = now();
         let advance = inner.manager.advance(at, paused);
         let gone = advance
@@ -460,8 +515,15 @@ fn tick(paused: bool, pausing: bool) -> bool {
                 clock.run(status == ToastTransitionStatus::Present && !pausing, at);
             }
         }
-        (!inner.manager.is_empty(), advance.changed)
-    })
+        ((!inner.manager.is_empty(), advance.ending), advance.changed)
+    });
+    emit(
+        timed_out
+            .into_iter()
+            .map(|id| ToasterEvent::AutoClose(ToastAutoClose { id }))
+            .collect(),
+    );
+    left
 }
 
 /// Toast `id`'s clock (`None`: it does not time out).
@@ -607,11 +669,16 @@ impl Toasts {
 
 // Where the stack is drawn.
 
+/// Emits an event on the drawing `Toaster`.
+type Emit = Rc<dyn Fn(ToasterEvent)>;
+
 /// The `Toaster`'s drawing of the stack, which the topmost open dialog
 /// borrows.
 #[derive(Clone, Default)]
 struct ToasterSlot {
     draw: Option<Rc<dyn Fn() -> AnyElement>>,
+    /// The drawing `Toaster`'s event emitter.
+    emit: Option<Emit>,
     /// The `Toaster`s mounted (one draws).
     count: u32,
 }
@@ -816,12 +883,26 @@ pub struct ToasterProps {
     pub timer_style: Prop<Style>,
 }
 
+/// The events of a [`Toaster`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum ToasterEvent {
+    /// A button (`action` is its `id`), the "×", a swipe or `dismissToast`
+    /// started a toast's exit. Emitted when the exit starts, once per
+    /// toast, before `toast()` resolves (after the exit, ~200 ms).
+    #[args(event)]
+    Dismiss(ToastDismiss),
+    /// A toast's time ran out and its exit started. Emitted when the exit
+    /// starts, once per toast, before `toast()` resolves.
+    #[args(event)]
+    AutoClose(ToastAutoClose),
+}
+
 /// Draws the toasts `toast()` shows: place one at the app's root. Brief
 /// messages at a corner of the window that stack and go by themselves;
 /// while one of the library's dialogs is open, they show above it (a
 /// modal of the app's own places a `ToasterOutlet` for that).
 #[component]
-pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
+pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement {
     provide_text_color();
     let slot = global::<ToasterSlot>();
     let first = slot.with_untracked(|s| s.count == 0);
@@ -832,6 +913,7 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 s.count -= 1;
                 if first {
                     s.draw = None;
+                    s.emit = None;
                 }
             });
         }
@@ -900,7 +982,11 @@ pub fn Toaster(props: ToasterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let scope = capture_scope();
     let draw: Rc<dyn Fn() -> AnyElement> =
         Rc::new(move || stack(props, scope, state, focused, paused).into_element());
-    slot.update(|s| s.draw = Some(draw.clone()));
+    let emit: Emit = Rc::new(move |event| cx.emit(event));
+    slot.update(|s| {
+        s.draw = Some(draw.clone());
+        s.emit = Some(emit);
+    });
     let drawer = global::<Drawer>();
     view()
         .child(when(
