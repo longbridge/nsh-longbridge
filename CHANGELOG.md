@@ -49,6 +49,10 @@ Migration:
   in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
   the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a
   trigger the choice disabled. An item that removes its menu (a deleted row) gives the focus in its `onSelect`.
+- `Tooltip`: tokens for the bubble's edge and shadow, `tooltip-border` (`border`), `tooltip-border-width` (0) and
+  `tooltip-shadow` (0, a shadow tier as `popover-shadow`'s). The defaults keep the inverted bubble as it was. A theme
+  drawing tooltips light (in the `popover` colors) sets them, so every bubble gets an edge, those the library shows
+  itself (in a `SelectionBar`) too; a `class="border"` on each tooltip did not reach those.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
