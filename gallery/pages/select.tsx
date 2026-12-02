@@ -1,9 +1,24 @@
 // The Select page: a report's schedule, sizes beside fields and buttons,
 // states, groups and a long list, a search field and a clear button, the
-// app's rows, over the trigger or beside it.
+// app's rows, over the trigger or beside it, in a dialog.
 
 import { signal, Text, View } from "nsh";
-import { Badge, type BadgeVariant, Button, Input, Label, Select, type SelectItem, type Size } from "nsh-longbridge";
+import {
+  Badge,
+  type BadgeVariant,
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  type SelectItem,
+  type Size,
+} from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
@@ -220,6 +235,37 @@ export function SelectPage() {
             </Demo>
           ))}
         </Demos>
+      </Section>
+
+      <Section
+        title="In a dialog"
+        description="Opened in a dialog, the list is drawn over it. Escape closes the list first and gives the focus back to the trigger; the next Escape closes the dialog."
+      >
+        <Demo>
+          <Dialog trigger={<Button variant="outline"><Text>Export the report</Text></Button>}>
+            <DialogContent class="max-w-sm">
+              <DialogHeader>
+                <DialogTitle>
+                  <Text>Export the report</Text>
+                </DialogTitle>
+              </DialogHeader>
+              <View class="gap-2">
+                <Label>
+                  <Text>Time zone</Text>
+                </Label>
+                <Select class="w-full" items={zones} defaultValue="cet" accessibilityLabel="Time zone in a dialog" />
+              </View>
+              <DialogFooter>
+                <DialogClose>
+                  <Text>Cancel</Text>
+                </DialogClose>
+                <DialogClose variant="default">
+                  <Text>Export</Text>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </Demo>
       </Section>
 
       <TokensSection

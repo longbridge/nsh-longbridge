@@ -6,8 +6,8 @@
 //! row growing with it), the search field (filtering, its keys, the empty
 //! state, a list of thousands) and the clear button (its place, Delete and
 //! Backspace, disabled), the list's width against its titles and the
-//! trigger, no focus ring while the list is open, and the ids tests find
-//! the trigger and the search field by.
+//! trigger, no focus ring while the list is open, the ids tests find
+//! the trigger and the search field by, and the list in a dialog.
 
 mod common;
 
@@ -17,11 +17,12 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, css, light, size, start, start_on, start_styled};
+use common::{bounds, css, drawn_over, light, size, start, start_on, start_styled};
 use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
 use nsh_longbridge::{
     ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
     components::button::BUTTON_GHOST_HOVER,
+    dialog, dialog_content, dialog_title,
     foundation::{field::INPUT_BORDER_FOCUS, menu::MENU_ITEM_FOCUS},
     select,
     theme::semantic::POPOVER,
@@ -1273,4 +1274,73 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         app.screen().id(&format!("role:combobox[{name}]")).unwrap()
     });
+}
+
+/// A select in an open dialog, writing down the dialog's cancels and the
+/// choices.
+#[component]
+fn InDialog() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a fruit"))
+                        .child(
+                            select()
+                                .items(fruits())
+                                .placeholder("Select a fruit")
+                                .accessibility_label("Fruit")
+                                .on_change(move |value: &Option<SharedString>| {
+                                    let entry =
+                                        format!("change:{}", value.clone().unwrap_or_default());
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// In a dialog, the list is presented over it; Escape closes the list
+/// only, the focus back on the trigger (Return opens it again); a row
+/// chooses and the dialog stays; the next Escape closes the dialog.
+#[test]
+fn in_a_dialog_the_list_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the trigger, the focus.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    assert!(
+        drawn_over(&app, "role:option[Banana]", "text:Pick a fruit"),
+        "the list is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:option[Banana]").unwrap());
+    assert!(app.shows("Pick a fruit"), "the dialog stays");
+    assert!(app.shows("log:"), "and was not cancelled");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the trigger: Return opens the list again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press("role:option[Banana]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("log:change:banana"));
+    assert!(app.shows("Pick a fruit"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a fruit"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:banana,dialog-cancel"));
 }

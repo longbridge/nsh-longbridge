@@ -4,7 +4,8 @@
 //! field's sizes on pointer and touch screens (a sheet on touch screens);
 //! joining a `Field`; a token changed while the popup is open reaching the
 //! popup, a day and a segment; the time field's focus edge and ring; the
-//! time label's color; the presets' rows drawn as a menu's.
+//! time label's color; the presets' rows drawn as a menu's; the popup in a
+//! dialog, with and without `confirm`.
 
 mod common;
 
@@ -14,14 +15,16 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, css, dark, length, light, radius, size, start, start_dark, start_styled};
+use common::{
+    bounds, css, dark, drawn_over, length, light, radius, size, start, start_dark, start_styled,
+};
 use nsh_core::{Command, MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
     DatePicker, DatePickerEvent, DateRangePreset, DateTime, HourCycle, PickedDate, ScopeTokens,
     Size, TimePrecision, button,
     chrono::NaiveDate,
     components::{calendar::CALENDAR_SELECTED, date_picker::DATE_PICKER_SEGMENT_FOCUS},
-    date_picker, field, field_label,
+    date_picker, dialog, dialog_content, dialog_title, field, field_label,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_PLACEHOLDER_FOREGROUND},
         menu::{MENU_ITEM_FOCUS, MENU_ITEM_RADIUS},
@@ -1323,4 +1326,125 @@ fn with_a_time_the_sheet_has_no_done() {
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(app.screen().matches(&day("2026-11-27")).unwrap());
     assert!(!app.screen().matches("role:button[Done]").unwrap());
+}
+
+/// A date picker in an open dialog (`confirm` with `confirm`), writing
+/// down the dialog's cancels and the changes.
+fn picker_in_dialog(confirm: bool) -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a day"))
+                        .child(
+                            date_picker()
+                                .confirm(confirm)
+                                .first_day_of_week(Some(0))
+                                .default_value(DateTime::from(d(2026, 10, 5)))
+                                .accessibility_label("Due")
+                                .on_change(move |picked: &PickedDate| {
+                                    let entry = format!(
+                                        "change:{:?}",
+                                        picked.value.start().map(|v| v.date())
+                                    );
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+#[component]
+fn InDialog() -> impl IntoElement {
+    picker_in_dialog(false)
+}
+
+#[component]
+fn ConfirmInDialog() -> impl IntoElement {
+    picker_in_dialog(true)
+}
+
+/// In a dialog, the popup is presented over it; Escape closes the popup
+/// only, the focus back on the field (Return opens it again); a day picks
+/// and the dialog stays; the next Escape closes the dialog.
+#[test]
+fn in_a_dialog_the_popup_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the field, the focus.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(
+        drawn_over(&app, &day("2026-10-12"), "text:Pick a day"),
+        "the popup is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(app.shows("Pick a day"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the field: Return opens the popup again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press(&day("2026-10-12")).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(app.shows("log:change:Some(2026-10-12)"));
+    assert!(app.shows("Pick a day"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a day"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:Some(2026-10-12),dialog-cancel"));
+}
+
+/// With `confirm` the same: the popover over the dialog, Escape closing it
+/// first and the focus back on the field; Apply commits and the dialog
+/// stays; the next Escape closes the dialog.
+#[test]
+fn confirm_in_a_dialog_the_popup_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<ConfirmInDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
+    assert!(
+        drawn_over(&app, "role:button[Apply]", "text:Pick a day"),
+        "the popup is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Apply]").unwrap());
+    assert!(app.shows("Pick a day"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the field: Return opens the popup again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press(&day("2026-10-12")).unwrap();
+    app.press("role:button[Apply]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Apply]").unwrap());
+    assert!(app.shows("log:change:Some(2026-10-12)"));
+    assert!(app.shows("Pick a day"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a day"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:Some(2026-10-12),dialog-cancel"));
 }

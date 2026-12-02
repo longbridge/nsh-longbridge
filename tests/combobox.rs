@@ -5,8 +5,9 @@
 //! focus around the input, sizes, disabled, the matched part of each
 //! title, the create row, the query's resets, what TSX apps get, the end
 //! button's inset, the chips' inset and corners, the list's width against its
-//! titles and the field, the id tests find the input by, the chips' keys and
-//! the query emptied after a choice among several values.
+//! titles and the field, the id tests find the input by, the chips' keys,
+//! the query emptied after a choice among several values, and the list in
+//! a dialog.
 
 mod common;
 
@@ -16,7 +17,7 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, length, light, radius, size, start};
+use common::{bounds, drawn_over, length, light, radius, size, start};
 use nsh_core::{
     MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
 };
@@ -27,6 +28,7 @@ use nsh_longbridge::{
         button::BUTTON_GHOST_HOVER,
         combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
     },
+    dialog, dialog_content, dialog_title,
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
 };
 use nsh_testing::Headless;
@@ -965,4 +967,63 @@ fn held_field_buttons_and_chip_removes_show_the_press() {
         assert_eq!(held, 1.0, "remove, desktop {desktop}");
         assert!(sinks(&styles, remove), "remove, desktop {desktop}");
     }
+}
+
+/// A combobox in an open dialog, writing down the dialog's cancels and the
+/// choices.
+#[component]
+fn InDialog() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a framework"))
+                        .child(
+                            combobox()
+                                .items(frameworks())
+                                .placeholder("Select a framework")
+                                .accessibility_label("Framework")
+                                .on_change(move |v: &Vec<SharedString>| {
+                                    let entry = format!("change:{}", v.join("+"));
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// In a dialog, the list is presented over it; Escape closes the list
+/// only, the focus back in the field (Down opens it again); a row chooses
+/// and the dialog stays.
+#[test]
+fn in_a_dialog_the_list_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the field, the focus.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:option[Remix]").unwrap());
+    assert!(
+        drawn_over(&app, "role:option[Remix]", "text:Pick a framework"),
+        "the list is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:option[Remix]").unwrap());
+    assert!(app.shows("Pick a framework"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back in the field: Down opens the list again.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press("role:option[Remix]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("log:change:remix"));
+    assert!(app.shows("Pick a framework"));
 }
