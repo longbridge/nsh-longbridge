@@ -34,7 +34,7 @@ export function SheetPage() {
 
       <Section
         title="Each edge"
-        description="placement is right by default, or left, top or bottom. Escape, the overlay, the × and a SheetClose close it."
+        description="side is right by default, or left, top or bottom. Escape, the overlay, the × and a SheetClose close it."
       >
         <Demo row class="gap-3">
           <EditProfileSheet />
@@ -134,7 +134,7 @@ function NavigationSheet() {
   const current = signal("Inbox");
   return (
     <Sheet trigger={<Button variant="outline"><Text>Left</Text></Button>}>
-      <SheetContent placement="left">
+      <SheetContent side="left">
         <SheetHeader>
           <SheetTitle>
             <Text>Mail</Text>
@@ -160,7 +160,7 @@ function NavigationSheet() {
 function SearchSheet() {
   return (
     <Sheet trigger={<Button variant="outline"><Text>Top</Text></Button>}>
-      <SheetContent placement="top">
+      <SheetContent side="top">
         <SheetHeader>
           <SheetTitle>
             <Text>Search</Text>
@@ -181,7 +181,7 @@ function SearchSheet() {
 function ActionsSheet() {
   return (
     <Sheet trigger={<Button variant="outline"><Text>Bottom</Text></Button>}>
-      <SheetContent placement="bottom" closeButton={false}>
+      <SheetContent side="bottom" showCloseButton={false}>
         <SheetHeader>
           <SheetTitle>
             <Text>Share this page</Text>

@@ -26,8 +26,8 @@ use nsh_longbridge::{
 };
 use nsh_testing::Headless;
 
-/// A sheet at `placement` opened by its trigger, writing down its events.
-fn basic(placement: Placement) -> impl IntoElement {
+/// A sheet at `side` opened by its trigger, writing down its events.
+fn basic(side: Placement) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     view()
         .pt(px(40.0))
@@ -51,7 +51,7 @@ fn basic(placement: Placement) -> impl IntoElement {
                 .on_cancel(move || log.update(|l| l.push("cancel".into())))
                 .child(
                     sheet_content()
-                        .placement(placement)
+                        .side(side)
                         .child(
                             sheet_header()
                                 .test_id("header")
@@ -491,11 +491,11 @@ fn a_scope_around_the_sheet_reaches_its_panel() {
     assert_eq!(common::fill(&app, &panel_selector(&app)), Some(blue));
 }
 
-/// `closeButton={false}`: no "×", and the header keeps no room for it.
+/// `showCloseButton={false}`: no "×", and the header keeps no room for it.
 #[component]
 fn NoClose() -> impl IntoElement {
     sheet().default_open(true).child(
-        sheet_content().close_button(false).child(
+        sheet_content().show_close_button(false).child(
             sheet_header()
                 .test_id("header")
                 .child(sheet_title().child("Plain")),

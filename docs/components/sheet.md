@@ -47,14 +47,14 @@ takes the edge panel's behavior, not its detents: those are the later `Drawer`'s
 | `open`, `defaultOpen`, `onOpenChange({ open, reason })` | `Sheet`'s, the same | A1 |
 | `closeOnEscape`, `closeOnBackdropPress`, `autoFocus`, `accessibilityLabel` | `Sheet`'s, the same names, types and defaults | A1 |
 | `onOpen`, `onClose`, `onCancel` | `Sheet`'s, the same | A1 |
-| `side` (`Placement`, default `"bottom"`) | `SheetContent`'s `placement` (`Placement`, default `"right"`) | `placement` is NSH's name for which side a thing goes on (api-design.md N7, which names `side` among the words not to use), and `DialogContent`'s; it is on the part that owns the layout, as `DialogContent`'s is (dialog.md Decisions 10). The default is the right: a bottom sheet is usually the dragged one (`Drawer`) |
+| `side` (`Placement`, default `"bottom"`) | `SheetContent`'s `side` (`Placement`, default `"right"`) | The same name and type (A1; an exception to N7 in `tests/api.rs`, Decisions 3); on the part that owns the layout, as `DialogContent`'s `placement` is (dialog.md Decisions 10). The default is the right: a bottom sheet is usually the dragged one (`Drawer`) |
 | `popupClass` / `popupStyle` | `SheetContent`'s `class` / `style` | The panel is the part `SheetContent` draws, as `DialogContent`'s `class` is its panel (P1) |
 | `backdropClass` / `backdropStyle` | `SheetContent`'s `overlayClass` / `overlayStyle` | The same part `DialogContent` names `overlay`; one name in the library's modal family |
 | `footer` slot, `footerClass` / `footerStyle` | `SheetFooter`, a part placed last in `SheetContent` | Composition over switches (L4), as `DialogFooter`; it keeps to the panel's bottom by its own `margin-top: auto` |
 | `children` (lazy) | `Sheet`'s `children` (lazy), usually one `SheetContent` | — |
 | `closeOnSwipe`, `detents`, `detent`, `defaultDetent`, `onDetentChange`, `grabber`, `grabberClass` / `grabberStyle`, `grabberAccessibilityLabel` | Not exposed | A dragged bottom sheet is the later `Drawer` (Decisions 1) |
 | No trigger | `trigger` slot | As `Dialog`'s: it opens the sheet and is `expanded` while it is open |
-| No title, description or close button | `SheetTitle` (the sheet's name), `SheetDescription` (its description), the "×" (`closeButton`), `SheetClose` | As `Dialog`'s parts |
+| No title, description or close button | `SheetTitle` (the sheet's name), `SheetDescription` (its description), the "×" (`showCloseButton`), `SheetClose` | As `Dialog`'s parts |
 | Toasts under it | `toasts` (default true): toasts show above it while it is the topmost | As `Dialog`'s (toast.md "Above dialogs") |
 | Its own slide (280 in, 200 out, fixed) | The library's slide over `sheet-duration`, off with `sheet-animate: 0`, none with reduced motion | The overlays' motion rule (conventions.md "Overlays") |
 
@@ -67,8 +67,8 @@ Sheet                         root: `Dialog`'s root (the open state, the trigger
    └─ SheetContent            the overlay and the panel
       ├─ overlay              inset 0, `sheet-overlay` fill, fades; presses: a close attempt ("backdropPress")
       └─ layer                inset 0, pointer-events box-none, bottom padded by the software keyboard
-         └─ panel             at the `placement` edge: SheetHeader, the body, SheetFooter, the close button
-            └─ close          the "×" button at the top right (`closeButton`)
+         └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button
+            └─ close          the "×" button at the top right (`showCloseButton`)
    └─ toasts                  the toast stack, while this is the topmost library modal
 ```
 
@@ -82,8 +82,8 @@ parent's slot), no `SheetPortal` and no `SheetOverlay` component. Coming from a 
 | Part-based | This library |
 |---|---|
 | `<Sheet><SheetTrigger asChild><Button>Open</Button></SheetTrigger><SheetContent>…</SheetContent></Sheet>` | `<Sheet trigger={<Button>Open</Button>}><SheetContent>…</SheetContent></Sheet>` |
-| `<SheetContent side="left">` | `<SheetContent placement="left">` |
-| `<SheetContent showCloseButton={false}>` | `<SheetContent closeButton={false}>` (Decisions 4) |
+| `<SheetContent side="left">` | The same |
+| `<SheetContent showCloseButton={false}>` | The same (Decisions 4) |
 | `<SheetClose asChild><Button variant="outline">Close</Button></SheetClose>` | `<SheetClose>Close</SheetClose>` (a `Button`, `outline` by default) |
 | `SheetHeader`, `SheetTitle`, `SheetDescription`, `SheetFooter` | The same |
 | `SheetOverlay`, `SheetPortal` | `SheetContent`'s `overlayClass` / `overlayStyle`; no portal |
@@ -134,8 +134,8 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `placement` | `placement` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from. See "Placement" |
-| `closeButton` | `close_button` | `boolean` | `true` | The "×" button at the panel's top right |
+| `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the panel's top right (`DialogContent`'s name) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="w-[480px]"`, `class="sm:max-w-none"`) |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -170,7 +170,7 @@ sheet()
     .open(move || Some(open.get()))
     .on_open_change(move |e: &SheetEvent| if let SheetEvent::OpenChange(next, _) = e { open.set(*next) })
     .trigger(button().variant(ButtonVariant::Outline).child("Filters"))
-    .child(sheet_content().placement(Placement::Left).child(/* … */))
+    .child(sheet_content().side(Placement::Left).child(/* … */))
 ```
 
 ## Variants and sizes
@@ -199,17 +199,17 @@ sheet()
 The body between the header and the footer is the app's: it pads itself to the header's edge (`class="px-4"`), and a
 long one is a `Scroll` with `flex-1`, so the header and the footer stay.
 
-### Placement
+### Sides
 
 | | Panel | Use |
 |---|---|---|
-| `placement="right"` (default) | A column at the right, the window's height | Details, an edit form, filters |
-| `placement="left"` | A column at the left | Navigation |
-| `placement="top"` | A band at the top, its content's height | A search, a notice with actions |
-| `placement="bottom"` | A band at the bottom, its content's height, above a software keyboard | Actions or a short form on a desktop; a dragged bottom sheet is the later `Drawer` |
+| `side="right"` (default) | A column at the right, the window's height | Details, an edit form, filters |
+| `side="left"` | A column at the left | Navigation |
+| `side="top"` | A band at the top, its content's height | A search, a notice with actions |
+| `side="bottom"` | A band at the bottom, its content's height, above a software keyboard | Actions or a short form on a desktop; a dragged bottom sheet is the later `Drawer` |
 
 The edges are physical (a `right` sheet is at the right in a right-to-left layout too), as NSH's `Placement` and
-`nsh/base`'s `Sheet` are. The placement is read as the panel is laid out, so an app may change it while the sheet is
+`nsh/base`'s `Sheet` are. The side is read as the panel is laid out, so an app may change it while the sheet is
 open (a navigation sheet that becomes a bottom band on a narrow window); the slide follows the new edge.
 
 ### Motion
@@ -322,7 +322,7 @@ import { Button, Input, Label, Sheet, SheetClose, SheetContent, SheetDescription
 // Navigation from the left, controlled.
 const open = signal(false);
 <Sheet open={open()} onOpenChange={({ open: next }) => open.set(next)}>
-  <SheetContent placement="left" closeButton={false}>…</SheetContent>
+  <SheetContent side="left" showCloseButton={false}>…</SheetContent>
 </Sheet>
 ```
 
@@ -349,7 +349,7 @@ sheet()
     .trigger(button().variant(ButtonVariant::Outline).child("Filters"))
     .child(
         sheet_content()
-            .placement(Placement::Left)
+            .side(Placement::Left)
             .child(
                 sheet_header()
                     .child(sheet_title().child("Filters"))
@@ -380,13 +380,15 @@ of its own.
    its `expanded` state, `SheetClose` and the "×" through the dialog context, and a slide whose duration and switch
    are tokens. The modal machinery is shared with `Dialog`, not copied (conventions.md "Overlays": a modal layer is
    `nsh/base`'s `Dialog` with the library's own motion and closing).
-3. **`placement` on `SheetContent`, NSH's `Placement`, default `"right"`.** N7 names a side `placement`, and
-   `DialogContent` has it; `nsh/base`'s `side` is the exception A1 would carry, which N7 lists among the words not
-   to use. It is on the content, which owns the layout (dialog.md Decisions 10). Right by default, as shadcn/ui's
-   `Sheet`: the bottom is the `Drawer`'s.
-4. **`closeButton`, not `showCloseButton`.** N2: whether a part shows is a boolean named after the part, and the
-   `Toaster` already names the same "×" `closeButton`. `DialogContent`'s `showCloseButton` shipped before the rules
-   and is an exception in `tests/api.rs`; a new component does not copy it.
+3. **`side` on `SheetContent`, `nsh/base`'s name and type (`Placement`), default `"right"`.** A1 takes
+   `nsh/base`'s `Sheet`'s `side` as it is, although N7 lists `side` among the words for an edge not to use and
+   `DialogContent` says `placement`: a maintainer's decision, so an app moving between `nsh/base`'s `Sheet` and this
+   one (and shadcn/ui's, which says `side` too) keeps the name. `tests/api.rs` lists it in `NAMES`. It is on the
+   content, which owns the layout (dialog.md Decisions 10). Right by default, as shadcn/ui's `Sheet`: the bottom is
+   the `Drawer`'s.
+4. **`showCloseButton`, as `DialogContent`'s.** N2 would name the part's visibility after the part (`closeButton`,
+   the `Toaster`'s); a maintainer's decision keeps one name for the same "×" across the modal family (and
+   shadcn/ui's `SheetContent`). `tests/api.rs` lists it in `NAMES`, beside `DialogContent`'s.
 5. **Header and footer padded, the panel not.** As shadcn/ui's `Sheet`: the body between them runs to the panel's
    edges (a list, a navigation, a full-width image), and pads itself where it is text or fields.
 6. **The footer is a column, its first button on top**, at the panel's bottom: a narrow side panel has no room for a
@@ -399,11 +401,5 @@ of its own.
 
 ## Open questions
 
-- **`placement` or `side`.** `nsh/base`'s `Sheet` and shadcn/ui both say `side`; the library follows N7 and its own
-  `DialogContent` (Decisions 3). A maintainer may prefer A1 here, which would need a `NAMES` exception in
-  `tests/api.rs`.
-- **`closeButton` beside `DialogContent`'s `showCloseButton`.** Two names for one "×" in the modal family until the
-  next minor release can rename `DialogContent`'s (V3 deprecation); the alternative is to copy `showCloseButton` with
-  a `NAMES` exception.
 - **Logical edges** (`start` / `end`, swapping in a right-to-left layout): NSH's `Placement` has none; a
   `SheetPlacement` of its own could add them later, as a widening of the type.

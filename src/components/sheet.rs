@@ -181,12 +181,13 @@ pub fn Sheet(props: SheetProps, cx: Scope<SheetEvent>) -> impl IntoElement {
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct SheetContentProps {
     /// The edge of the window the panel is at and slides in from: `right`
-    /// (the default), `left`, `top` or `bottom`.
+    /// (the default), `left`, `top` or `bottom` (`nsh/base`'s `Sheet`'s
+    /// name and type).
     #[prop(default = Placement::Right)]
-    pub placement: Prop<Placement>,
+    pub side: Prop<Placement>,
     /// The "×" button at the panel's top right (default true).
     #[prop(default = true)]
-    pub close_button: Prop<bool>,
+    pub show_close_button: Prop<bool>,
     /// Tailwind classes of the panel, after its own look
     /// (`sm:max-w-[540px]`).
     pub class: Prop<Option<SharedString>>,
@@ -214,15 +215,15 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     provide_text_color();
     let t = theme();
     // A `SheetHeader` inside leaves the "×" its room.
-    let shown = props.close_button;
+    let shown = props.show_close_button;
     provide_context(CloseShown(computed(move || shown.get())));
-    let placement = props.placement;
+    let side = props.side;
     let close_parts = props_close(&props);
     let Some(d) = dialog_context() else {
         return panel(t, &props, false)
             .child(when(
                 move || shown.get(),
-                move || close(t, close_parts, placement, false, None),
+                move || close(t, close_parts, side, false, None),
             ))
             .into_element();
     };
@@ -231,7 +232,7 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     let dim = overlay_part(&d, props.overlay_class, props.overlay_style, move || {
         t.color(SHEET_OVERLAY)
     });
-    let (x, y, laid_out) = slide(&d, placement);
+    let (x, y, laid_out) = slide(&d, side);
     let cancel = d.cancel.clone();
     let layer = overlay()
         .inset_0()
@@ -244,7 +245,7 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
                 .on_layout(move |frame: &Bounds<Points>| laid_out(frame.size))
                 .child(when(
                     move || shown.get(),
-                    move || close(t, close_parts, placement, true, Some(cancel.clone())),
+                    move || close(t, close_parts, side, true, Some(cancel.clone())),
                 )),
         );
     view().child(dim).child(layer).into_element()
@@ -256,14 +257,14 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
 /// translations and what takes the panel's laid-out size.
 fn slide(
     d: &DialogContext,
-    placement: Prop<Placement>,
+    side: Prop<Placement>,
 ) -> (AnimatedNode, AnimatedNode, impl Fn(Size<Points>) + 'static) {
     let size = signal(untracked(window));
     let away_x = animated_value(0.0);
     let away_y = animated_value(0.0);
     let set = stored((f32::NAN, f32::NAN));
-    let place = move |placement: Placement, size: Size<Points>| {
-        let (x, y) = away(placement, size);
+    let place = move |side: Placement, size: Size<Points>| {
+        let (x, y) = away(side, size);
         let before = set.replace((x, y));
         if before.0 != x {
             away_x.set(x);
@@ -272,9 +273,9 @@ fn slide(
             away_y.set(y);
         }
     };
-    untracked(|| place(placement.get(), size.get()));
+    untracked(|| place(side.get(), size.get()));
     effect(move || {
-        let (p, s) = (placement.get(), size.get());
+        let (p, s) = (side.get(), size.get());
         untracked(|| place(p, s));
     });
     let remaining = d.presence.fade.interpolate(&[0.0, 1.0], &[1.0, 0.0]);
@@ -290,9 +291,9 @@ fn slide(
 }
 
 /// The translation that puts a panel of `size` out of sight past
-/// `placement`'s edge.
-fn away(placement: Placement, size: Size<Points>) -> (f32, f32) {
-    match placement {
+/// `side`'s edge.
+fn away(side: Placement, size: Size<Points>) -> (f32, f32) {
+    match side {
         Placement::Right => (size.width.0, 0.0),
         Placement::Left => (-size.width.0, 0.0),
         Placement::Top => (0.0, -size.height.0),
@@ -300,21 +301,21 @@ fn away(placement: Placement, size: Size<Points>) -> (f32, f32) {
     }
 }
 
-/// Whether a panel at `placement` touches the window's top edge.
-fn touches_top(placement: Placement) -> bool {
-    placement != Placement::Bottom
+/// Whether a panel at `side` touches the window's top edge.
+fn touches_top(side: Placement) -> bool {
+    side != Placement::Bottom
 }
 
-/// Whether a panel at `placement` touches the window's right edge.
-fn touches_right(placement: Placement) -> bool {
-    placement != Placement::Left
+/// Whether a panel at `side` touches the window's right edge.
+fn touches_right(side: Placement) -> bool {
+    side != Placement::Left
 }
 
 /// The panel: its look at its edge, then the app's classes and style.
 /// `in_modal`: placed at the window's edge, padded by the safe area there
 /// and ending above a software keyboard; else drawn in place.
 fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
-    let placement = p.placement;
+    let side = p.side;
     let (class, style) = (p.class, p.style);
     reset_inherited(view())
         .flex_col()
@@ -333,8 +334,8 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
         .style_with(move |s| {
             let edge = t.length(BORDER_WIDTH);
             let s = if in_modal { s.absolute() } else { s.relative() };
-            let side = matches!(placement.get(), Placement::Left | Placement::Right);
-            let s = if side {
+            let vertical = matches!(side.get(), Placement::Left | Placement::Right);
+            let s = if vertical {
                 let max = t.length(SHEET_MAX_WIDTH);
                 if in_modal {
                     let share = window().width * SIDE_SHARE;
@@ -346,7 +347,7 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
             } else {
                 s.w_full()
             };
-            let s = match placement.get() {
+            let s = match side.get() {
                 Placement::Right => s.border_l(edge),
                 Placement::Left => s.border_r(edge),
                 Placement::Top => s.border_b(edge),
@@ -359,7 +360,7 @@ fn panel(t: Theme, p: &SheetContentProps, in_modal: bool) -> View {
             // above a software keyboard.
             let safe = safe_area();
             let above = Length::from(keyboard_height());
-            match placement.get() {
+            match side.get() {
                 Placement::Right => s
                     .top_0()
                     .bottom(above)
@@ -415,14 +416,14 @@ fn props_close(p: &SheetContentProps) -> CloseParts {
 fn close(
     t: Theme,
     parts: CloseParts,
-    placement: Prop<Placement>,
+    side: Prop<Placement>,
     in_modal: bool,
     cancel: Option<Rc<dyn Fn()>>,
 ) -> impl IntoElement {
     let offset = move || t.length(SHEET_CLOSE_OFFSET);
     let title_line = move || line_height(t.length(SHEET_TITLE_FONT_SIZE));
     let top = move || {
-        let inset = if in_modal && touches_top(placement.get()) {
+        let inset = if in_modal && touches_top(side.get()) {
             safe_area().top
         } else {
             Points::ZERO
@@ -430,7 +431,7 @@ fn close(
         offset() + (title_line() - t.length(ICON_SIZE_MD)) / 2.0 + inset
     };
     let right = move || {
-        let inset = if in_modal && touches_right(placement.get()) {
+        let inset = if in_modal && touches_right(side.get()) {
             safe_area().right
         } else {
             Points::ZERO

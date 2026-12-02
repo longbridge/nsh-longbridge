@@ -16,7 +16,7 @@ function App() {
   return (
     <View style={{ paddingTop: 40, paddingLeft: 40, alignItems: "flex-start" }}>
       <Sheet trigger={<Button variant="outline"><Text>Edit profile</Text></Button>}>
-        <SheetContent placement="left">
+        <SheetContent side="left">
           <SheetHeader testID="header">
             <SheetTitle>
               <Text>Profile</Text>
