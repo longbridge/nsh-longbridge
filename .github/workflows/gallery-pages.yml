@@ -1,10 +1,21 @@
 # Builds the website (the Astro home page around the gallery's live demos, and
 # the gallery's web build for every component page) and publishes it on GitHub
 # Pages from main. Pull requests don't build it: the merge would build the same
-# site again right after.
+# site again right after. They run the gallery's tests in a headless Chrome
+# instead (`gallery/tests`, `nsh test --target web`), with the nsh the site is
+# built with, set up by the same steps.
 name: Gallery Pages
 
 on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "themes/**"
+      - "gallery/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/gallery-pages.yml"
   push:
     branches: [main]
     paths:
@@ -21,9 +32,9 @@ permissions:
   contents: read
 
 # A newer push to main replaces a run that hasn't finished: only the latest
-# site is worth deploying.
+# site is worth deploying. A newer push to a pull request replaces its run.
 concurrency:
-  group: gallery-pages
+  group: gallery-pages-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -38,8 +49,10 @@ env:
 
 jobs:
   build:
-    # The organization's `public` runners, as nsh's workflows use them.
-    runs-on: [public, Linux, X64]
+    # The organization's `public` runners, as nsh's workflows use them. They
+    # don't take pull requests from forks, which run on GitHub's hosted runner
+    # instead (as in `ci.yml`).
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["public", "Linux", "X64"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -150,11 +163,39 @@ jobs:
           restore-keys: |
             gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-
 
+      # The browser `nsh test --target web` drives, headless.
+      - id: chrome
+        if: github.event_name == 'pull_request'
+        uses: browser-actions/setup-chrome@v2.2.0
+        with:
+          install-dependencies: true
+
+      # Each test opens the gallery's development page in the browser and
+      # acts on it as a user does: every page in light and dark, and the
+      # newest components' behavior. The screenshots they take are kept below.
+      - name: Test the gallery in a browser
+        if: github.event_name == 'pull_request'
+        working-directory: gallery
+        env:
+          AR_wasm32_unknown_unknown: llvm-ar
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: nsh test --target web --browser "$CHROME"
+
+      - name: Keep the screenshots
+        if: always() && github.event_name == 'pull_request' && steps.chrome.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: gallery-screenshots
+          path: gallery/tests/screenshots/*.png
+          if-no-files-found: ignore
+
       - uses: oven-sh/setup-bun@v2
+        if: github.event_name != 'pull_request'
         with:
           bun-version: 1.4.3
 
       - name: Install the website's packages
+        if: github.event_name != 'pull_request'
         working-directory: website
         run: bun install --frozen-lockfile
 
@@ -162,6 +203,7 @@ jobs:
       # `<id>.html` with `<base href>`, `404.html` and the home page's demos at
       # `embed/<name>.html`) and puts the Astro home page in front of it.
       - name: Build the site
+        if: github.event_name != 'pull_request'
         env:
           AR_wasm32_unknown_unknown: llvm-ar
           SITE_BASE: /${{ github.event.repository.name }}/
@@ -169,6 +211,7 @@ jobs:
         run: sh website/scripts/build-site.sh "$RUNNER_TEMP/site"
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: ${{ runner.temp }}/site
 
