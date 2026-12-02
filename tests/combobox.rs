@@ -5,7 +5,8 @@
 //! focus around the input, sizes, disabled, the matched part of each
 //! title, the create row, the query's resets, what TSX apps get, the end
 //! button's inset, the chips' inset and corners, the list's width against its
-//! titles and the field, and the id tests find the input by.
+//! titles and the field, the id tests find the input by, the chips' keys and
+//! the query emptied after a choice among several values.
 
 mod common;
 
@@ -790,6 +791,118 @@ fn a_ring_inset_class_draws_the_fields_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         common::parent_of(app, &format!("role:combobox[{name}]"))
     });
+}
+
+/// The view of the chip showing `title`.
+fn chip_of(app: &Headless, title: &str) -> NodeId {
+    let nodes = app.screen().layout_nodes();
+    let id = app.screen().id(&format!("text:{title}")).unwrap();
+    nodes.iter().find(|n| n.id == id).unwrap().parent
+}
+
+/// Focuses the several values' input (the press opens its list too).
+fn focus_chips(app: &mut Headless) {
+    app.press("role:combobox[Frameworks]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+}
+
+/// Backspace with nothing typed removes the last chip; with text it edits
+/// the text, and only once the text is gone does the next one remove a
+/// chip.
+#[test]
+fn backspace_with_nothing_typed_removes_the_last_chip() {
+    let mut app = start::<Boxes>(true);
+    focus_chips(&mut app);
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press_key("Backspace").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:next+astro"), "the text went first");
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:next").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:").unwrap();
+}
+
+/// Left reaches the chips from the input (the last first), Right goes
+/// back toward the input; Delete removes the active chip and Backspace
+/// too, the active one drawn with the field's ring.
+#[test]
+fn the_arrows_reach_the_chips_and_delete_or_backspace_removes_the_active_one() {
+    let (mut app, styles) = common::start_styled::<Boxes>(true);
+    let (next, astro) = (chip_of(&app, "Next.js"), chip_of(&app, "Astro"));
+    focus_chips(&mut app);
+    assert!(common::focus_ring(&styles, astro).is_none());
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(
+        common::focus_ring(&styles, astro).is_some(),
+        "the last chip"
+    );
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(
+        common::focus_ring(&styles, next).is_some(),
+        "the one before"
+    );
+    assert!(common::focus_ring(&styles, astro).is_none());
+    // Delete: the active one goes, the one after it is active.
+    app.press_key("Delete").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    // Right past the last chip: the input again, and Delete does nothing.
+    app.press_key("ArrowRight").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none());
+    app.press_key("Delete").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:astro"));
+    // Backspace on an active chip removes it.
+    app.press_key("ArrowLeft").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:").unwrap();
+}
+
+/// Typing ends the active chip, and so does the focus leaving.
+#[test]
+fn typing_or_leaving_ends_the_active_chip() {
+    let (mut app, styles) = common::start_styled::<Boxes>(true);
+    let astro = chip_of(&app, "Astro");
+    focus_chips(&mut app);
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none(), "typing");
+    app.press_key("Backspace").unwrap();
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none(), "leaving");
+    assert!(app.shows("one: many:next+astro"), "nothing removed");
+}
+
+/// With several values, choosing an item empties the query, so the next
+/// one is typed from the start; the list stays open.
+#[test]
+fn a_choice_among_several_values_empties_the_query() {
+    let mut app = start::<Boxes>(true);
+    app.type_text("role:combobox[Frameworks]", "re").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(app.screen().count("role:option").unwrap(), 1);
+    app.press("role:option[Remix]").unwrap();
+    app.wait_for("text:one: many:next+astro+remix").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:listbox").unwrap());
+    assert_eq!(
+        app.screen().count("role:option").unwrap(),
+        5,
+        "every item again"
+    );
 }
 
 /// The view a press on the `side` square button at the end of `name`'s
