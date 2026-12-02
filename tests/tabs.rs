@@ -890,3 +890,65 @@ fn a_closable_tab_says_how_to_close_it() {
     // Its "×" is a button for screen readers, named by the app.
     assert!(screen.matches("role:button[Close Report]").unwrap());
 }
+
+/// A strip of closable tabs made by an `each` straight in the list, taken
+/// down whole by a `when` (a panel the user hides).
+#[component]
+fn HiddenStrip() -> impl IntoElement {
+    let shown = signal(true);
+    let open = signal(vec!["report", "notes"]);
+    let tab = signal(SharedString::from("report"));
+    view()
+        .items_start()
+        .child(
+            view()
+                .test_id("hide")
+                .on_press(move || shown.set(false))
+                .child("Hide"),
+        )
+        .child(
+            when(
+                move || shown.get(),
+                move || {
+                    tabs()
+                        .value(move || Some(tab.get()))
+                        .on_change(move |value: &SharedString| tab.set(value.clone()))
+                        .child(tabs_list().accessibility_label("Files").child(each(
+                            move || open.get(),
+                            |v: &&'static str| *v,
+                            move |v, _| {
+                                let v = v.get_untracked();
+                                tabs_trigger()
+                                    .value(v)
+                                    .on_close(move || open.update(|o| o.retain(|x| *x != v)))
+                                    .child(v)
+                                    .child(tabs_close())
+                            },
+                        )))
+                },
+            )
+            .otherwise(|| text("hidden")),
+        )
+}
+
+#[test]
+fn taking_a_closable_strip_down_whole_leaves_no_panic() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // The engine catches a component's panic and carries on, so only the
+    // panic hook can see one.
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("after its owner was disposed") {
+            DISPOSED.fetch_add(1, Ordering::SeqCst);
+        }
+        previous(info);
+    }));
+    let mut app = start::<HiddenStrip>(true);
+    assert_eq!(app.screen().count("role:tab").unwrap(), 2);
+    app.press("id:hide").unwrap();
+    app.wait_for("text:hidden").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(app.screen().count("role:tab").unwrap(), 0);
+    assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
+}

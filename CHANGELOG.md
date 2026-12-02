@@ -121,6 +121,9 @@ Migration:
 - `DropdownMenuLabel` (in a `DropdownMenu` or a `ContextMenu`) is a `header` for screen readers, named by its text,
   as `Select`'s group headers are, so they can move from group to group by it. It was plain text. It is still not an
   item: not focusable, passed over by the keys and typeahead.
+- `TabsTrigger`: a list of triggers taken down whole (a closable strip whose tabs an `each` makes inside the
+  `TabsList`, in a panel the user hides) no longer panics. The list's state went first, and each trigger's cleanup
+  still read it.
 
 ### Removed before any release
 

@@ -672,9 +672,14 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 l.active.set(None);
             }
         });
+        // The list may go first: a strip taken down whole (its triggers
+        // made by an `each` in it) disposes its state before their cleanups.
         cleanup(move || {
-            if mine() {
-                l.active.set(None);
+            if untracked(|| l.active.try_get())
+                .flatten()
+                .is_some_and(|a| a.id == id)
+            {
+                l.active.try_set(None);
             }
         });
     }
