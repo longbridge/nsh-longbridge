@@ -7,7 +7,7 @@ mod common;
 
 use std::time::Duration;
 
-use common::{length, radius, watch_styles};
+use common::{length, radius, style, watch_styles};
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
@@ -232,6 +232,67 @@ fn the_tooltip_reads_its_triggers_scope() {
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(app.shows("Outside"));
     assert_ne!(fill(&app, "id:outside-tip"), Some(blue));
+}
+
+/// A tooltip with the default tokens, and one in a scope that gives the
+/// bubble an edge and a shadow (a light bubble in the `popover` colors).
+#[component]
+fn EdgedTips() -> impl IntoElement {
+    view()
+        .pt(px(100.0))
+        .pl(px(40.0))
+        .gap(px(40.0))
+        .child(
+            view()
+                .test_id("plain")
+                .self_start()
+                .tooltip(tooltip().test_id("plain-tip").delay(0.0).child("Plain"))
+                .child(button().child("Plain")),
+        )
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("tooltip-border", "#2563eb")
+                        .set("tooltip-border-width", "1px")
+                        .set("tooltip-shadow", "3"),
+                )
+                .child(
+                    view()
+                        .test_id("edged")
+                        .self_start()
+                        .tooltip(tooltip().test_id("edged-tip").delay(0.0).child("Edged"))
+                        .child(button().child("Edged")),
+                ),
+        )
+}
+
+/// The bubble has no edge and no shadow by default (`tooltip-border-width`
+/// 0, `tooltip-shadow` 0); the tokens give it both.
+#[test]
+fn the_bubble_takes_an_edge_and_a_shadow_from_its_tokens() {
+    let mut app = Headless::start(config(
+        true,
+        EngineConfig::new(nsh_testing::windowed_root::<EdgedTips>()),
+    ))
+    .unwrap();
+    let styles = watch_styles(&mut app);
+    app.first_render().unwrap();
+    app.hover("id:plain").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Plain"));
+    let plain = style(&app, &styles, "id:plain-tip");
+    assert_eq!(plain.borders.widths.top.0, 0.0);
+    let shadows = |s: &nsh_core::ViewStyle| s.effects.as_ref().map_or(0, |e| e.box_shadows.len());
+    assert_eq!(shadows(&plain), 0);
+    app.hover("id:edged").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Edged"));
+    let edged = style(&app, &styles, "id:edged-tip");
+    assert_eq!(edged.borders.widths.top.0, 1.0);
+    let blue = nsh_core::Color::parse("#2563eb").unwrap().0;
+    assert_eq!(edged.borders.colors[0].0, blue);
+    assert_eq!(shadows(&edged), 2, "`md`: two layers");
 }
 
 /// A disabled button in a view with a tooltip that writes down its open changes.

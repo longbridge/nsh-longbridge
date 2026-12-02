@@ -237,7 +237,9 @@ Decisions in the look:
 
 - A pill above its thumb, centered on the thumb's value: `slider-bubble` fill (`tooltip`, inverted), text
   `slider-bubble-foreground` at `slider-bubble-font-size` (12, tabular figures), padding `slider-bubble-padding-x`
-  (8) × `slider-bubble-padding-y` (4), 24 tall, corners `slider-bubble-radius` (`radius-sm`), `slider-bubble-offset` (8; touch
+  (8) × `slider-bubble-padding-y` (4), 24 tall, corners `slider-bubble-radius` (`radius-sm`), the tooltip's edge and
+  shadow (`slider-bubble-border-width` in `slider-bubble-border`, `slider-bubble-shadow`: none by default, so a theme
+  that draws tooltips light gives the bubble the same edge), `slider-bubble-offset` (8; touch
   24, above the finger) above the thumb. It never takes the pointer and does not change the layout: it floats over
   what is above the slider (the app leaves room for `"always"`).
 - It follows its thumb in the same frame (pointer-driven, no transition on its place) and fades and zooms in from
@@ -337,6 +339,9 @@ Values are those of `nsh/base`'s default theme.
 | `slider-mark-font-size` | length | `12` | 12 |
 | `slider-bubble` | color | `tooltip` |  |
 | `slider-bubble-foreground` | color | `tooltip-foreground` |  |
+| `slider-bubble-border` | color | `tooltip-border` |  |
+| `slider-bubble-border-width` | length | `tooltip-border-width` | 0 |
+| `slider-bubble-shadow` | number | `tooltip-shadow` | 0 |
 | `slider-bubble-font-size` | length | `tooltip-font-size` | 12 |
 | `slider-bubble-radius` | length | `radius-sm` | 6 |
 | `slider-bubble-padding-x` | length | `spacing × 2` | 8 |

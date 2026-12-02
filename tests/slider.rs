@@ -605,6 +605,65 @@ fn an_always_shown_bubble_shows_the_apps_text_above_its_thumb() {
     );
 }
 
+/// A slider whose bubble always shows, and one in a scope that gives the
+/// tooltip an edge and a shadow (a light bubble in the `popover` colors).
+#[component]
+fn EdgedBubbles() -> impl IntoElement {
+    let bubbled = |value: f64, label: &'static str| {
+        view().w(px(200.0)).child(
+            slider()
+                .default_value(SliderValue::Single(value))
+                .bubble(SliderBubble::Always)
+                .accessibility_label(label),
+        )
+    };
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(40.0))
+        .p(px(40.0))
+        .child(bubbled(20.0, "Plain"))
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("tooltip-border", "#2563eb")
+                        .set("tooltip-border-width", "1px")
+                        .set("tooltip-shadow", "3"),
+                )
+                .child(bubbled(80.0, "Edged")),
+        )
+}
+
+/// The value bubble, drawn in the tooltip's colors, takes the tooltip's
+/// edge and shadow: none by default, and the ones a theme gives tooltips.
+#[test]
+fn the_bubble_follows_the_tooltips_edge_and_shadow() {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<EdgedBubbles>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let styles = watch_styles(&mut app);
+    app.first_render().unwrap();
+    let pill = |label: &str| {
+        let text = app.screen().id(&format!("text:{label}")).unwrap();
+        let pill = parent(&app, text);
+        styles.lock().unwrap().get(&pill).cloned().unwrap()
+    };
+    let shadows = |s: &ViewStyle| s.effects.as_ref().map_or(0, |e| e.box_shadows.len());
+    let plain = pill("20");
+    assert_eq!(plain.borders.widths.top.0, 0.0);
+    assert_eq!(shadows(&plain), 0);
+    let edged = pill("80");
+    assert_eq!(edged.borders.widths.top.0, 1.0);
+    let blue = nsh_core::Color::parse("#2563eb").unwrap().0;
+    assert_eq!(edged.borders.colors[0].0, blue);
+    assert_eq!(shadows(&edged), 2, "`md`: two layers");
+}
+
 #[test]
 fn an_auto_bubble_shows_while_the_pointer_is_on_the_thumb() {
     let mut app = start::<Parts>(true);
