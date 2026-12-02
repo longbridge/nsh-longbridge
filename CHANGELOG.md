@@ -7,16 +7,17 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ### Web apps link only the components they import
 
-The UI set is made of parts, one per file that defines components (`#[native_module]` on a module). On the web, an
-app's runtime links only the parts the app imports, and the parts used only by code loaded with `import()` come with
-that code: an app that renders one `Button` no longer ships every component. Native builds, and apps whose root is
-Rust, link every part as before. This needs the NSH release after 0.8.0, which builds a UI set made of a module. The
+The UI set is made of parts, one per file that defines components or modules (`#[native_module]` on a module, a
+`#[part]` per file). On the web, an app's runtime links only the parts the app imports, and the parts used only by
+code loaded with `import()` come with that code: an app that renders one `Button` no longer ships every component.
+Native builds, and apps whose root is Rust, link every part as before. This needs the NSH release after 0.8.0, the
+first that builds a UI set made of a module: install the library in an app built with that CLI or a later one. The
 public API does not change.
 
 ### NSH 0.8
 
-The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
-app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
+The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`), and since the change above the release after
+0.8.0; an app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
 
 ### Breaking: Delete and Backspace no longer clear a `DatePicker`
 

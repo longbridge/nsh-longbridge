@@ -231,15 +231,18 @@ pub use crate::{
 };
 
 /// The library's UI set: what TSX imports from `nsh-longbridge`, one part
-/// per file that defines components or modules, named after the file
-/// (`docs/conventions.md`). A web app's runtime links only the parts the
-/// app imports, and loads those of code it imports later with that code.
+/// per file that defines components or modules, named after the file's
+/// path under `src/` without the `components/` and `foundation/` levels
+/// (`theme/scope.rs`: `theme_scope`; `docs/conventions.md`). A web app's
+/// runtime links only the parts the app imports, and loads those of code
+/// it imports later with that code.
 #[native_module("nsh-longbridge")]
 mod native {
     use super::*;
 
-    /// `Alert` and its parts.
-    pub fn alert(registry: &mut Registry) {
+    /// `Alert` and its family.
+    #[part]
+    fn alert(registry: &mut Registry) {
         registry
             .register::<Alert>()
             .register::<AlertAction>()
@@ -247,8 +250,9 @@ mod native {
             .register::<AlertTitle>();
     }
 
-    /// `AlertDialog` and its parts.
-    pub fn alert_dialog(registry: &mut Registry) {
+    /// `AlertDialog` and its family.
+    #[part]
+    fn alert_dialog(registry: &mut Registry) {
         registry
             .register::<AlertDialog>()
             .register::<AlertDialogAction>()
@@ -261,8 +265,9 @@ mod native {
             .register::<AlertDialogTitle>();
     }
 
-    /// `Avatar` and its parts.
-    pub fn avatar(registry: &mut Registry) {
+    /// `Avatar` and its family.
+    #[part]
+    fn avatar(registry: &mut Registry) {
         registry
             .register::<Avatar>()
             .register::<AvatarBadge>()
@@ -271,22 +276,26 @@ mod native {
     }
 
     /// `Badge`.
-    pub fn badge(registry: &mut Registry) {
+    #[part]
+    fn badge(registry: &mut Registry) {
         registry.register::<Badge>();
     }
 
     /// `Button`.
-    pub fn button(registry: &mut Registry) {
+    #[part]
+    fn button(registry: &mut Registry) {
         registry.register::<Button>();
     }
 
     /// `Calendar`.
-    pub fn calendar(registry: &mut Registry) {
+    #[part]
+    fn calendar(registry: &mut Registry) {
         registry.register::<Calendar>();
     }
 
-    /// `Card` and its parts.
-    pub fn card(registry: &mut Registry) {
+    /// `Card` and its family.
+    #[part]
+    fn card(registry: &mut Registry) {
         registry
             .register::<Card>()
             .register::<CardAction>()
@@ -298,37 +307,44 @@ mod native {
     }
 
     /// `Checkbox`.
-    pub fn checkbox(registry: &mut Registry) {
+    #[part]
+    fn checkbox(registry: &mut Registry) {
         registry.register::<Checkbox>();
     }
 
     /// `DataTable`.
-    pub fn data_table(registry: &mut Registry) {
+    #[part]
+    fn data_table(registry: &mut Registry) {
         registry.register::<DataTable>();
     }
 
     /// `DatePicker`.
-    pub fn date_picker(registry: &mut Registry) {
+    #[part]
+    fn date_picker(registry: &mut Registry) {
         registry.register::<DatePicker>();
     }
 
     /// `Combobox`.
-    pub fn combobox(registry: &mut Registry) {
+    #[part]
+    fn combobox(registry: &mut Registry) {
         registry.register::<Combobox>();
     }
 
     /// `Command` and `CommandDialog`.
-    pub fn command(registry: &mut Registry) {
+    #[part]
+    fn command(registry: &mut Registry) {
         registry.register::<Command>().register::<CommandDialog>();
     }
 
     /// `ContextMenu`.
-    pub fn context_menu(registry: &mut Registry) {
+    #[part]
+    fn context_menu(registry: &mut Registry) {
         registry.register::<ContextMenu>();
     }
 
-    /// `Dialog` and its parts.
-    pub fn dialog(registry: &mut Registry) {
+    /// `Dialog` and its family.
+    #[part]
+    fn dialog(registry: &mut Registry) {
         registry
             .register::<Dialog>()
             .register::<DialogClose>()
@@ -339,8 +355,9 @@ mod native {
             .register::<DialogTitle>();
     }
 
-    /// `DropdownMenu` and its parts.
-    pub fn dropdown_menu(registry: &mut Registry) {
+    /// `DropdownMenu` and its family.
+    #[part]
+    fn dropdown_menu(registry: &mut Registry) {
         registry
             .register::<DropdownMenu>()
             .register::<DropdownMenuCheckboxItem>()
@@ -355,8 +372,9 @@ mod native {
             .register::<DropdownMenuSubTrigger>();
     }
 
-    /// `Field` and its parts.
-    pub fn field(registry: &mut Registry) {
+    /// `Field` and its family.
+    #[part]
+    fn field(registry: &mut Registry) {
         registry
             .register::<Field>()
             .register::<FieldContent>()
@@ -371,17 +389,20 @@ mod native {
     }
 
     /// `Icon`.
-    pub fn icon(registry: &mut Registry) {
+    #[part]
+    fn icon(registry: &mut Registry) {
         registry.register::<Icon>();
     }
 
     /// `Input`.
-    pub fn input(registry: &mut Registry) {
+    #[part]
+    fn input(registry: &mut Registry) {
         registry.register::<Input>();
     }
 
-    /// `InputGroup` and its parts.
-    pub fn input_group(registry: &mut Registry) {
+    /// `InputGroup` and its family.
+    #[part]
+    fn input_group(registry: &mut Registry) {
         registry
             .register::<InputGroup>()
             .register::<InputGroupAddon>()
@@ -390,22 +411,26 @@ mod native {
     }
 
     /// `Kbd` and `KbdGroup`.
-    pub fn kbd(registry: &mut Registry) {
+    #[part]
+    fn kbd(registry: &mut Registry) {
         registry.register::<Kbd>().register::<KbdGroup>();
     }
 
     /// `Label`.
-    pub fn label(registry: &mut Registry) {
+    #[part]
+    fn label(registry: &mut Registry) {
         registry.register::<Label>();
     }
 
     /// `Pagination`.
-    pub fn pagination(registry: &mut Registry) {
+    #[part]
+    fn pagination(registry: &mut Registry) {
         registry.register::<Pagination>();
     }
 
-    /// `Popover` and its parts.
-    pub fn popover(registry: &mut Registry) {
+    /// `Popover` and its family.
+    #[part]
+    fn popover(registry: &mut Registry) {
         registry
             .register::<Popover>()
             .register::<PopoverDescription>()
@@ -414,24 +439,28 @@ mod native {
     }
 
     /// `Progress`.
-    pub fn progress(registry: &mut Registry) {
+    #[part]
+    fn progress(registry: &mut Registry) {
         registry.register::<Progress>();
     }
 
     /// `RadioGroup` and `RadioGroupItem`.
-    pub fn radio_group(registry: &mut Registry) {
+    #[part]
+    fn radio_group(registry: &mut Registry) {
         registry
             .register::<RadioGroup>()
             .register::<RadioGroupItem>();
     }
 
     /// `Select`.
-    pub fn select(registry: &mut Registry) {
+    #[part]
+    fn select(registry: &mut Registry) {
         registry.register::<Select>();
     }
 
-    /// `SelectionBar` and its parts.
-    pub fn selection_bar(registry: &mut Registry) {
+    /// `SelectionBar` and its family.
+    #[part]
+    fn selection_bar(registry: &mut Registry) {
         registry
             .register::<SelectionBar>()
             .register::<SelectionBarAction>()
@@ -439,12 +468,14 @@ mod native {
     }
 
     /// `Separator`.
-    pub fn separator(registry: &mut Registry) {
+    #[part]
+    fn separator(registry: &mut Registry) {
         registry.register::<Separator>();
     }
 
-    /// `Sheet` and its parts.
-    pub fn sheet(registry: &mut Registry) {
+    /// `Sheet` and its family.
+    #[part]
+    fn sheet(registry: &mut Registry) {
         registry
             .register::<Sheet>()
             .register::<SheetClose>()
@@ -456,32 +487,38 @@ mod native {
     }
 
     /// `Shimmer`.
-    pub fn shimmer(registry: &mut Registry) {
+    #[part]
+    fn shimmer(registry: &mut Registry) {
         registry.register::<Shimmer>();
     }
 
     /// `Skeleton`.
-    pub fn skeleton(registry: &mut Registry) {
+    #[part]
+    fn skeleton(registry: &mut Registry) {
         registry.register::<Skeleton>();
     }
 
     /// `Slider`.
-    pub fn slider(registry: &mut Registry) {
+    #[part]
+    fn slider(registry: &mut Registry) {
         registry.register::<Slider>();
     }
 
     /// `Spinner`.
-    pub fn spinner(registry: &mut Registry) {
+    #[part]
+    fn spinner(registry: &mut Registry) {
         registry.register::<Spinner>();
     }
 
     /// `Switch`.
-    pub fn switch(registry: &mut Registry) {
+    #[part]
+    fn switch(registry: &mut Registry) {
         registry.register::<Switch>();
     }
 
-    /// `Table` and its parts.
-    pub fn table(registry: &mut Registry) {
+    /// `Table` and its family.
+    #[part]
+    fn table(registry: &mut Registry) {
         registry
             .register::<Table>()
             .register::<TableBody>()
@@ -493,8 +530,9 @@ mod native {
             .register::<TableRow>();
     }
 
-    /// `Tabs` and its parts.
-    pub fn tabs(registry: &mut Registry) {
+    /// `Tabs` and its family.
+    #[part]
+    fn tabs(registry: &mut Registry) {
         registry
             .register::<Tabs>()
             .register::<TabsClose>()
@@ -504,34 +542,40 @@ mod native {
     }
 
     /// `Textarea`.
-    pub fn textarea(registry: &mut Registry) {
+    #[part]
+    fn textarea(registry: &mut Registry) {
         registry.register::<Textarea>();
     }
 
-    /// `ThemeScope` (`theme/scope.rs`).
-    pub fn scope(registry: &mut Registry) {
+    /// `ThemeScope`.
+    #[part]
+    fn theme_scope(registry: &mut Registry) {
         registry.register::<ThemeScope>();
     }
 
     /// `Toggle`.
-    pub fn toggle(registry: &mut Registry) {
+    #[part]
+    fn toggle(registry: &mut Registry) {
         registry.register::<Toggle>();
     }
 
     /// `ToggleGroup` and `ToggleGroupItem`.
-    pub fn toggle_group(registry: &mut Registry) {
+    #[part]
+    fn toggle_group(registry: &mut Registry) {
         registry
             .register::<ToggleGroup>()
             .register::<ToggleGroupItem>();
     }
 
     /// `Tooltip`.
-    pub fn tooltip(registry: &mut Registry) {
+    #[part]
+    fn tooltip(registry: &mut Registry) {
         registry.register::<Tooltip>();
     }
 
     /// `Toaster`, `ToasterOutlet` and the `Toasts` module.
-    pub fn toast(registry: &mut Registry) {
+    #[part]
+    fn toast(registry: &mut Registry) {
         registry
             .register::<Toaster>()
             .register::<ToasterOutlet>()
@@ -539,7 +583,8 @@ mod native {
     }
 
     /// The `Labels` module: the components' built-in strings.
-    pub fn labels(registry: &mut Registry) {
+    #[part]
+    fn labels(registry: &mut Registry) {
         registry.module::<crate::foundation::labels::Labels>();
     }
 }

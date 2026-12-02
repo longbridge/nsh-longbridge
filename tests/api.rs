@@ -641,82 +641,193 @@ fn tokens_are_named_for_their_component() {
     assert!(wrong.is_empty(), "tokens:\n{}", wrong.join("\n"));
 }
 
-/// The set is one part per file that defines components or modules, named
-/// after the file (`docs/conventions.md`): every component and module the
-/// set registers is in exactly one part, the part of the file that defines
-/// it, and the parts together are the set.
-#[test]
-fn every_export_is_in_the_part_of_its_file() {
-    // The file that defines a component: the last module of its type's
-    // path (`nsh_longbridge::components::date_picker::DatePicker`).
-    let file_of = |path: &str| path.rsplit("::").nth(1).unwrap_or_default().to_owned();
-    // The files under `src/` by name, for the modules, whose specs have
-    // their JS name only.
-    fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
+/// The part of the set the items of `file` (a path under `src/`) are in:
+/// its path without the `.rs`, the `components/` and `foundation/` levels
+/// and a last `mod`, the other directories joined with `_`
+/// (`components/date_picker.rs`: `date_picker`; `theme/scope.rs`:
+/// `theme_scope`; `docs/conventions.md`).
+fn part_of_file(file: &Path) -> String {
+    let mut names: Vec<String> = file
+        .with_extension("")
+        .iter()
+        .map(|c| c.to_string_lossy().into_owned())
+        .filter(|c| c != "components" && c != "foundation")
+        .collect();
+    if names.last().is_some_and(|n| n == "mod") {
+        names.pop();
+    }
+    names.join("_")
+}
+
+/// What `src/` defines that the set exports, read from the source rather
+/// than from the set: by export, the file under `src/` that defines it.
+/// Every public `#[component]` (an internal one, `fn` or `pub(crate) fn`,
+/// is a piece of another component, never registered), and every
+/// `#[module]` (its exports from the registry's specs: the module, or the
+/// functions of a flat one). An item the scan cannot read fails here,
+/// saying where, rather than passing unchecked.
+fn defined_exports() -> BTreeMap<String, std::path::PathBuf> {
+    fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
-                sources(&path, out);
+                files(&path, out);
             } else if path.extension().is_some_and(|e| e == "rs") {
-                let stem = path.file_stem().unwrap().to_string_lossy();
-                let name = if stem == "mod" {
-                    path.parent()
-                        .unwrap()
-                        .file_name()
-                        .unwrap()
-                        .to_string_lossy()
-                        .into_owned()
-                } else {
-                    stem.into_owned()
-                };
-                out.push((name, std::fs::read_to_string(&path).unwrap()));
+                out.push(path);
             }
         }
     }
-    let mut files = Vec::new();
-    sources(&root().join("src"), &mut files);
-    let defines = |file: &str, name: &str| {
-        files
-            .iter()
-            .any(|(f, code)| f == file && code.contains(&format!("struct {name};")))
-    };
-    let mut part_of: BTreeMap<String, &str> = BTreeMap::new();
+    let src = root().join("src");
+    let mut paths = Vec::new();
+    files(&src, &mut paths);
+    paths.sort();
+    let modules = nsh_longbridge::registry().module_specs();
+    let mut out = BTreeMap::new();
+    for path in paths {
+        let file = path.strip_prefix(&src).unwrap().to_owned();
+        let code = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = code.lines().collect();
+        for (at, line) in lines.iter().enumerate() {
+            let line = line.trim();
+            let module = line.starts_with("#[module]") || line.starts_with("#[module(");
+            if !(module || line.starts_with("#[component]") || line.starts_with("#[component(")) {
+                continue;
+            }
+            // `#[module(flat)]` goes on the module's `impl`, read with
+            // the struct.
+            if line.starts_with("#[module(flat") {
+                continue;
+            }
+            let item = lines[at + 1..]
+                .iter()
+                .map(|l| l.trim())
+                .find(|l| !l.starts_with("#[") && !l.starts_with("///"))
+                .unwrap_or_default();
+            let (public, rest) = match item.strip_prefix("pub ") {
+                Some(rest) => (true, rest),
+                None => (
+                    false,
+                    item.strip_prefix("pub(crate) ")
+                        .or_else(|| item.strip_prefix("pub(super) "))
+                        .unwrap_or(item),
+                ),
+            };
+            let name: String = rest
+                .strip_prefix("fn ")
+                .or_else(|| rest.strip_prefix("struct "))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "src/{}:{}: no `fn` or `struct` after the attribute, but {item:?}: teach this scan the item",
+                        file.display(),
+                        at + 1
+                    )
+                })
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            if !module {
+                if public {
+                    out.insert(name, file.clone());
+                }
+                continue;
+            }
+            // Its JS name: the struct's, or `#[module(name = "…")]`.
+            let js = line
+                .split_once("name = \"")
+                .map(|(_, rest)| rest.split('"').next().unwrap().to_owned())
+                .unwrap_or(name);
+            let spec = modules.iter().find(|m| m.name == js).unwrap_or_else(|| {
+                panic!(
+                    "src/{}:{}: the module {js} is not registered",
+                    file.display(),
+                    at + 1
+                )
+            });
+            if spec.flat {
+                for f in &spec.functions {
+                    out.insert(f.name.to_owned(), file.clone());
+                }
+            } else {
+                out.insert(js, file.clone());
+            }
+        }
+    }
+    out
+}
+
+/// The set is one part per file that defines components or modules, named
+/// after the file's path (`docs/conventions.md`): every component and
+/// module `src/` defines is registered, in the part of its file, and in no
+/// other. Read from the set's description, as the toolchain reads it.
+#[test]
+fn every_export_is_in_the_part_of_its_file() {
+    let set = nsh_core::element::description::SetDescription::of(&nsh_longbridge::registry())
+        .expect("a UI set");
+    let defined = defined_exports();
+    let files: Vec<String> = defined.values().map(|f| part_of_file(f)).collect();
     let mut wrong = Vec::new();
-    for (part, register) in nsh_longbridge::__nsh_native_part_table() {
-        let mut set = nsh_core::element::Registry::ui_set("nsh-longbridge");
-        register(&mut set);
-        let mut exports = Vec::new();
-        for spec in set.specs() {
-            if file_of(spec.name) != part {
+    let mut part_of: BTreeMap<&str, &str> = BTreeMap::new();
+    for part in &set.parts {
+        if !files.contains(&part.name) {
+            wrong.push(format!(
+                "the part {} is named after no file that defines an export",
+                part.name
+            ));
+        }
+        if part.exports.is_empty() {
+            wrong.push(format!("the part {} registers no export", part.name));
+        }
+        for export in &part.exports {
+            if let Some(other) = part_of.insert(export, &part.name) {
                 wrong.push(format!(
-                    "{} ({}) is in the part {part}",
-                    spec.export, spec.name
+                    "{export} is in the parts {other} and {}",
+                    part.name
                 ));
             }
-            exports.push(spec.export.clone());
         }
-        for spec in set.module_specs() {
-            if !defines(part, spec.name) {
-                wrong.push(format!(
-                    "the module {} is in the part {part}, whose file does not define it",
-                    spec.name
-                ));
-            }
-            exports.push(spec.name.to_owned());
+    }
+    for (export, file) in &defined {
+        let wanted = part_of_file(file);
+        match part_of.get(export.as_str()) {
+            None => wrong.push(format!(
+                "{export} (src/{}) is not registered: register it in the part {wanted}",
+                file.display()
+            )),
+            Some(part) if *part != wanted => wrong.push(format!(
+                "{export} (src/{}) is in the part {part}, not {wanted}",
+                file.display()
+            )),
+            Some(_) => {}
         }
-        assert!(!exports.is_empty(), "the part {part} registers nothing");
-        for export in exports {
-            if let Some(other) = part_of.insert(export.clone(), part) {
-                wrong.push(format!("{export} is in the parts {other} and {part}"));
-            }
+    }
+    for (export, part) in &part_of {
+        if !defined.contains_key(*export) {
+            wrong.push(format!(
+                "{export} is in the part {part}, but no public `#[component]` or `#[module]` under src/ defines it"
+            ));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    let whole = nsh_longbridge::registry();
-    let mut registered: Vec<String> = whole.specs().iter().map(|s| s.export.clone()).collect();
-    registered.extend(whole.module_specs().iter().map(|m| m.name.to_owned()));
-    registered.sort();
-    assert_eq!(part_of.keys().cloned().collect::<Vec<_>>(), registered);
+    // Every export of the set is some part's.
+    let exports: Vec<&str> = set.exports.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(part_of.keys().copied().collect::<Vec<_>>(), {
+        let mut sorted = exports.clone();
+        sorted.sort();
+        sorted
+    });
+}
+
+#[test]
+fn a_part_is_named_after_its_file_s_path() {
+    for (file, part) in [
+        ("components/date_picker.rs", "date_picker"),
+        ("foundation/icon.rs", "icon"),
+        ("foundation/labels.rs", "labels"),
+        ("theme/scope.rs", "theme_scope"),
+        ("theme/mod.rs", "theme"),
+    ] {
+        assert_eq!(part_of_file(Path::new(file)), part);
+    }
 }
 
 /// The exceptions are still needed: one that no longer applies is removed.
