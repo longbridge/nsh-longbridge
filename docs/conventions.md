@@ -151,7 +151,10 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.
-- **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration`; modals fade (and
+- **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration` (a `Tooltip`, whose
+  final side `nsh/base` does not report, fades and zooms from its center without a slide: its spec's "Motion"); only
+  their look moves: their place, which the core sets as they follow the trigger (a scroll, a resize), is no style and
+  changes at once; modals fade (and
   zoom their panel) over `dialog-duration`, a `Sheet`'s panel slides in from its edge over `sheet-duration`; nothing moves with reduced motion; `<component>-animate` 0 turns it off.
   A bottom sheet moves with `nsh/base`'s motion alone (a slide, the backdrop fading with it): its look carries no
   transition, which would restart on each frame of that motion and drag the panel behind it.

@@ -17,11 +17,16 @@ use std::{
 };
 
 use common::{bounds, length, light, radius, size, start};
-use nsh_core::{MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*};
+use nsh_core::{
+    MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     SelectItem, combobox,
-    components::combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    components::{
+        button::BUTTON_GHOST_HOVER,
+        combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    },
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
 };
 use nsh_testing::Headless;
@@ -225,6 +230,29 @@ fn an_empty_list_says_so() {
     let words = app.screen().span_style("text:No items found.").unwrap();
     assert_eq!(Some(words.color.0), light(COMBOBOX_EMPTY_FOREGROUND));
     assert_eq!(words.font_size.0, 14.0);
+}
+
+/// The empty words sit 12 from the surface's top and bottom edges (inside
+/// its edge), as Select's do: the same space above and below.
+#[test]
+fn the_empty_words_sit_12_from_the_surfaces_edges() {
+    let mut app = start::<Boxes>(true);
+    app.type_text("role:combobox[Framework]", "zzz").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let nodes = app.screen().layout_nodes();
+    let mut at = app.screen().id("text:No items found.").unwrap();
+    let popup = loop {
+        let parent = nodes.iter().find(|n| n.id == at).unwrap().parent;
+        let style = app.screen().view_style(&format!("view:{parent}")).unwrap();
+        if style.is_some_and(|s| s.background_color.is_some()) {
+            break bounds(&app, &format!("view:{parent}"));
+        }
+        at = parent;
+    };
+    let top = words.origin.y - popup.origin.y;
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    assert_eq!((top.0, bottom.0), (12.0 + 1.0, 12.0 + 1.0));
 }
 
 /// A combobox with an empty state of the app's.
@@ -875,4 +903,66 @@ fn a_choice_among_several_values_empties_the_query() {
         5,
         "every item again"
     );
+}
+
+/// The view a press on the `side` square button at the end of `name`'s
+/// field goes to (`nsh/base` places the library's button in a view of its
+/// own: the press goes to the button).
+fn end_button_id(app: &Headless, name: &str, side: f32) -> NodeId {
+    let field = field_id(app, name);
+    let nodes = app.screen().layout_nodes();
+    let wrapper = nodes
+        .iter()
+        .filter(|n| n.parent == field && !n.hidden)
+        .rfind(|n| n.bounds.size.width.0 == side && n.bounds.size.height.0 == side)
+        .unwrap_or_else(|| panic!("no {side} button in {name}"));
+    let inner = nodes
+        .iter()
+        .find(|n| n.parent == wrapper.id && n.bounds == wrapper.bounds)
+        .unwrap_or(wrapper);
+    app.screen()
+        .press_target(&format!("view:{}", inner.id))
+        .unwrap()
+        .unwrap()
+}
+
+/// Whether `node`'s last style scales it to a small control's sink.
+fn sinks(styles: &Arc<Mutex<HashMap<NodeId, ViewStyle>>>, node: NodeId) -> bool {
+    let styles = styles.lock().unwrap();
+    format!("{:?}", styles.get(&node).unwrap().transform).contains("0.9")
+}
+
+/// Held (the pressed state the platform reports), the chevron, the clear
+/// button and a chip's remove button show it: the chevron and the cross
+/// keep the hover's fill (a touch screen's only feedback), the remove
+/// button its full opacity, and all sink as small controls do.
+#[test]
+fn held_field_buttons_and_chip_removes_show_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = common::start_styled::<Boxes>(desktop);
+        let side = if desktop { 24.0 } else { 32.0 };
+        let chevron = end_button_id(&app, "Long", side);
+        let remove = app.screen().id("role:button[Remove Astro]").unwrap();
+        // The clear button, once a value is set.
+        open(&mut app, "Framework");
+        app.press("role:option[Remix]").unwrap();
+        app.wait_for("text:one:remix many:next+astro").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id("role:button[Clear]").unwrap();
+        for id in [chevron, remove, clear] {
+            app.engine().control().set_states(id, state::PRESSED);
+        }
+        app.run_for(Duration::from_millis(50)).unwrap();
+        for (what, id) in [("chevron", chevron), ("clear", clear)] {
+            assert_eq!(
+                common::fill(&app, &format!("view:{id}")),
+                light(BUTTON_GHOST_HOVER),
+                "{what}, desktop {desktop}"
+            );
+            assert!(sinks(&styles, id), "{what}, desktop {desktop}");
+        }
+        let held = styles.lock().unwrap().get(&remove).unwrap().opacity;
+        assert_eq!(held, 1.0, "remove, desktop {desktop}");
+        assert!(sinks(&styles, remove), "remove, desktop {desktop}");
+    }
 }

@@ -122,6 +122,7 @@ pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement
     provide_context(InTooltip);
     let animate = move || t.number(TOOLTIP_ANIMATE) != 0.0;
     let font_size = move || t.length(TOOLTIP_FONT_SIZE);
+    let covered = popup::covered();
     let root = base_tooltip()
         .placement(props.placement)
         .align(props.align)
@@ -136,7 +137,7 @@ pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement
         .default_open(props.default_open)
         // Hidden while a popup of the library is open, unless it is in one:
         // a trigger's tooltip would show over the popup it opened.
-        .disabled(move || props.disabled.get() || popup::covered())
+        .disabled(move || props.disabled.get() || covered())
         .starting_class(move || animate().then(|| SharedString::from(HIDDEN_LOOK)))
         .ending_class(move || animate().then(|| SharedString::from(HIDDEN_LOOK)))
         .on_open_change(move |e: &BaseEvent| {

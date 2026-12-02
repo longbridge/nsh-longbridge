@@ -13,7 +13,6 @@ use nsh_base::{
     submenu as base_submenu, terminal::is_terminal,
 };
 use nsh_core::{
-    PointerEvents,
     element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
@@ -26,7 +25,7 @@ use crate::{
         labels::{self, Label},
         menu::{
             MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND, MENU_ITEM_DESCRIPTION_FONT_SIZE,
-            MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND,
+            MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS,
             MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING,
             MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
             item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
@@ -190,6 +189,7 @@ pub(crate) fn DropdownMenuItems(
     _cx: Scope<NoEvent>,
 ) -> impl IntoElement {
     provide_text_color();
+    popup::inside();
     trigger::clear();
     field::clear();
     props.children
@@ -1065,27 +1065,41 @@ pub fn DropdownMenuSub(
         !disabled.get() && (within.get() || open.get().unwrap_or_else(|| own_open.get()))
     });
     provide_context(SubTriggerState { disabled, lit });
-    let trigger = props.trigger.get_untracked().map(|slot| slot.element());
-    base_submenu()
-        .element_ref(&root)
-        .open(props.open)
-        .disabled(props.disabled)
-        .offset(move || t.length(MENU_SUB_OFFSET))
-        .when_some(trigger, |s, trigger| s.trigger(trigger))
-        .back(back)
-        .on_open_change(move |e: &BaseSubmenuEvent| {
-            let BaseSubmenuEvent::OpenChange(open, reason) = e;
-            // Reported before the state changes.
-            cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
-            if props.open.get_untracked().is_none() {
-                own_open.set(*open);
-            }
+    // The slot's content is the app's and follows it (a TSX trigger that
+    // changes shows the new one); whether there is one decides whether
+    // `nsh/base`'s submenu gets a trigger slot, so a trigger given or taken
+    // away while the menu is open makes the submenu again (`nsh/base`
+    // keeps its menu's items in tree order).
+    let has_trigger = computed(move || props.trigger.get().is_some());
+    dynamic(move || {
+        let trigger = has_trigger
+            .get()
+            .then(|| untracked(|| props.trigger.get()))
+            .flatten()
+            .map(|slot| slot.element());
+        untracked(|| {
+            base_submenu()
+                .element_ref(&root)
+                .open(props.open)
+                .disabled(props.disabled)
+                .offset(move || t.length(MENU_SUB_OFFSET))
+                .when_some(trigger, |s, trigger| s.trigger(trigger))
+                .back(back.clone())
+                .on_open_change(move |e: &BaseSubmenuEvent| {
+                    let BaseSubmenuEvent::OpenChange(open, reason) = e;
+                    // Reported before the state changes.
+                    cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
+                    if props.open.get_untracked().is_none() {
+                        own_open.set(*open);
+                    }
+                })
+                .child(sub_content(
+                    props.content_class,
+                    props.content_style,
+                    props.children,
+                ))
         })
-        .child(sub_content(
-            props.content_class,
-            props.content_style,
-            props.children,
-        ))
+    })
 }
 
 /// A submenu's items in a column that takes the app's `contentClass` /
@@ -1191,22 +1205,32 @@ pub fn DropdownMenuSubTrigger(
     // the submenu's own, the first its keys focus on opening.
     // Lit while hovered: it shows itself hovered while its submenu says it
     // is lit, which the pointer over it makes it too (it takes the focus
-    // there). Disabled, it is dimmed and the pointer passes it by, so it
-    // never lights.
+    // there). Disabled, it is dimmed and never lights, but it keeps the
+    // pointer, as a disabled item does: its tooltip (why it is off) shows
+    // under it, and `nsh/base`'s submenu, disabled, neither opens nor
+    // takes the focus for it.
     let sub = use_context::<SubTriggerState>();
     let disabled = move || sub.is_some_and(|s| s.disabled.get());
     let el = view()
         .optional_label(props.accessibility_label)
         .disabled(disabled)
-        .pointer_events(move || {
+        .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
+    let el = row_look!(el, t, size, || false).hover(move |s| {
+        s.bg(move || {
             if disabled() {
-                PointerEvents::None
+                AdaptiveColor::TRANSPARENT
             } else {
-                PointerEvents::Auto
+                t.color(MENU_ITEM_FOCUS)
             }
         })
-        .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
-    let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
+        .text_color(move || {
+            if disabled() {
+                t.color(POPOVER_FOREGROUND)
+            } else {
+                t.color(MENU_ITEM_FOCUS_FOREGROUND)
+            }
+        })
+    });
     let el = item_grows(el, t, move || size.get()).child(leading(
         t,
         size,

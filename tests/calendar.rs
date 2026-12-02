@@ -4,14 +4,15 @@
 //! (through the item's named group and its `data-*` attributes); the
 //! names from the library's words; the user's first day of the week; one
 //! month in a narrow window; no fill inside a `Card`; a scope's and the
-//! dark appearance's tokens reaching the days.
+//! dark appearance's tokens reaching the days; the keyboard's day in sight
+//! with a pointer and on a touch screen.
 
 mod common;
 
 use common::{css, dark, light, start};
 use nsh_core::{
     Color, NodeId, Size as Viewport,
-    platform::{ColorScheme, Os, Weekday},
+    platform::{ColorScheme, Idiom, Os, Weekday},
     prelude::*,
 };
 use nsh_engine::EngineConfig;
@@ -19,7 +20,7 @@ use nsh_longbridge::{
     CalendarValue, Date, Matcher, ScopeTokens, Size, calendar, card, card_content,
     chrono::NaiveDate,
     components::{
-        button::BUTTON_GHOST_HOVER,
+        button::{BUTTON_GHOST_HOVER, BUTTON_RING},
         calendar::{
             CALENDAR_BACKGROUND, CALENDAR_OUTSIDE_FOREGROUND, CALENDAR_RANGE,
             CALENDAR_RANGE_FOREGROUND, CALENDAR_SELECTED, CALENDAR_SELECTED_FOREGROUND,
@@ -27,6 +28,7 @@ use nsh_longbridge::{
         },
     },
     labels::{self, Label},
+    theme::semantic::RING,
     theme_scope,
 };
 use nsh_testing::Headless;
@@ -212,6 +214,7 @@ fn compact_cells_stay_square() {
 struct Drawing {
     band_start: NodeId,
     band_end: NodeId,
+    square: NodeId,
     today: NodeId,
     hover: NodeId,
     selected: NodeId,
@@ -242,6 +245,7 @@ fn drawing(app: &Headless, iso: &str) -> Drawing {
     Drawing {
         band_start,
         band_end,
+        square,
         today: layers[0],
         hover: layers[1],
         selected: layers[2],
@@ -494,6 +498,31 @@ fn it_has_no_fill_inside_a_card() {
     assert_eq!(common::fill(&app, "id:carded"), None);
 }
 
+/// A calendar in a library `Popover`, which is its surface.
+#[component]
+fn InPopover() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        nsh_longbridge::popover()
+            .default_open(true)
+            .trigger(nsh_longbridge::button().child("Pick"))
+            .child(
+                calendar()
+                    .test_id("popped")
+                    .default_value(Date::Single(Some(d(2026, 7, 1)))),
+            ),
+    )
+}
+
+/// Inside an open `Popover` it has no fill of its own either: the popup's
+/// content knows it is in a popup, though `nsh/base` places it under its
+/// own popup rather than where it was made.
+#[test]
+fn it_has_no_fill_inside_a_popover() {
+    let mut app = start::<InPopover>(true);
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, "id:popped"), None);
+}
+
 /// Two months, Monday first, and a button that translates the names.
 #[component]
 fn Named() -> impl IntoElement {
@@ -558,4 +587,51 @@ fn a_narrow_window_shows_one_month() {
     // Previous and Next with the month and year toggles.
     assert!(narrow.shows("Oct"));
     assert!(narrow.shows("2026"));
+}
+
+/// The keyboard's day shows wherever there is a keyboard: the ring with a
+/// pointer; on a touch screen (a tablet's hardware keyboard), where no
+/// ring is drawn, an edge of `border-width` in `ring` around the square,
+/// which has no edge of its own to color.
+#[test]
+fn the_keyboards_day_shows_with_a_pointer_and_on_touch_screens() {
+    for desktop in [true, false] {
+        // A tablet's browser: a touch screen whose keyboard Tab moves
+        // among the controls.
+        let mut config = EngineConfig {
+            viewport: Viewport::new(px(800.0), px(600.0)),
+            clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+            ..EngineConfig::new(nsh_testing::windowed_root::<Picks>())
+        };
+        config.environment.os = if desktop { Os::MacOs } else { Os::Web };
+        config.environment.idiom = if desktop { Idiom::Desktop } else { Idiom::Pad };
+        let mut app = Headless::start(config).unwrap();
+        let styles = common::watch_styles(&mut app);
+        app.first_render().unwrap();
+        let side = if desktop { 32.0 } else { 44.0 };
+        assert_eq!(
+            common::size(&app, &day("2026-10-05")).1,
+            side,
+            "a touch screen's cells"
+        );
+        // The first calendar's stop of Tab: its selected day.
+        let square = drawing(&app, "2026-10-05").square;
+        assert!(common::focus_ring(&styles, square).is_none(), "{desktop}");
+        for _ in 0..4 {
+            app.press_key("Tab").unwrap();
+            app.run_for(std::time::Duration::from_millis(100)).unwrap();
+            if common::focus_ring(&styles, square).is_some() {
+                break;
+            }
+        }
+        let ring = common::focus_ring(&styles, square)
+            .unwrap_or_else(|| panic!("no focus look, desktop {desktop}"));
+        let (width, color) = if desktop {
+            (3.0, light(BUTTON_RING))
+        } else {
+            (1.0, light(RING))
+        };
+        assert_eq!(ring.spread.0, width, "desktop {desktop}");
+        assert_eq!(Some(ring.color.0), color, "desktop {desktop}");
+    }
 }

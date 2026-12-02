@@ -132,8 +132,8 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `multiple` the list closes as after a choice; with `multiple` it stays open and the query is emptied (reported by
   `onQueryChange({ query: "" })`, which an app that sets `query` follows), ready for the next one. The app adds the
   item (and, to choose it, its value) in `onCreate`.
-- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, centered, in
-  `combobox-empty-foreground` at 14, which the app's `empty` inherits (as Select's).
+- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, drawn by
+  `foundation::menu`'s empty state, as Select's (only the color token differs), which the app's `empty` inherits.
 - **Text styles and scope**: the popup resets inherited text styles and reads the `ThemeScope` around the
   `Combobox`, as Select's.
 - **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`),
@@ -227,8 +227,9 @@ No variants.
 - Height, text and padding are Input's tokens, so an Input, a Select and a Combobox of one `size` line up.
 - **The buttons** are squares of the field's height − 8, inset 4 from the field's end and centered (`md`: 24). Their
   corners are concentric with the field's: `input-radius − 4` (4 at `md`), clamped at 0. Hover fill
-  `button-ghost-hover` (the ghost button's), the icon `combobox-icon-foreground` (`muted-foreground`); pressed: no
-  fill. The input's end padding is 0 when a button follows (the button's inset is the gap).
+  `button-ghost-hover` (the ghost button's), the icon `combobox-icon-foreground` (`muted-foreground`); pressed: that
+  fill kept, sinking to 90% (`press`'s small controls; none with reduced motion), so a touch screen shows the press
+  too. The input's end padding is 0 when a button follows (the button's inset is the gap).
 - **Width**: as wide as its parent (`w-full min-w-0`, Input's), the app sets one with `class`: NSH's input has no
   intrinsic width to size it by.
 
@@ -238,7 +239,7 @@ No variants.
 |---|---|
 | Field | At least `input-height-<size>` tall, growing as chips wrap; while there are chips, padding 4 within the field (with its edge) at the start, top and bottom, the buttons' inset, so the chips sit centered beside the buttons and a one-row field keeps its size; chips and input `spacing × 1.5` (6) apart |
 | Chip | As tall as a button in the field (`input-height-<size>` − 8: 24 at `md`, 20 at `sm`; at least 16, its line of text), corners `input-radius − 4` (4), concentric with the field's like the buttons', fill `combobox-chip` (`muted`), text 12 (`text-xs`) `font-weight-medium` `combobox-chip-foreground` (`foreground`), padding `spacing × 1.5` (6) at the start, the title cut with an ellipsis |
-| Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer, no fill |
+| Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer and pressed (sinking to 90% while pressed, none with reduced motion), no fill |
 | Input | At least 64 wide, a chip's height, taking the room left |
 
 ### The list
@@ -251,8 +252,10 @@ weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below 
 `combobox-list-max-height` (348, its padding inside: about eight and a half rows at `md`, so a cut row shows there is
 more) and the room on its side; the popup shrinks with it.
 
-The empty state: padding 8 above and below, centered, 14, `combobox-empty-foreground` (`muted-foreground`); the app's
-`empty` inherits the color and size (Decisions 11).
+The empty state: Select's (`foundation::menu`'s, one drawing for both lists): the words centered, 14,
+`combobox-empty-foreground` (`muted-foreground`), `spacing × 3` (12) from the surface's top and bottom edges (the
+empty list's own padding counted), the rows' padding at the sides; the app's `empty` inherits the color and size
+(Decisions 11).
 
 **The matched part.** While the query has text, the first place it matches each title (as the filter matches:
 ignoring case) is drawn in `menu-item-match-font-weight` (`font-weight-semibold`, 600), the rest of the title in the
@@ -286,10 +289,12 @@ The field takes the field look's states (Input's table), its focus on the input 
 | Open | The input keeps the focus: the focus edge without the ring, so the 4 points to the list stay clear (Select's Decisions 2); the ring comes back when the list closes |
 | Placeholder | Input's placeholder color |
 | Button hover (pointer) | `button-ghost-hover` fill |
+| Button pressed (chevron, clear) | `button-ghost-hover` fill, sinking to 90% (none with reduced motion) |
 | Row highlighted, chosen, disabled, pressed on touch | Select's rows |
 | A title the query matches | The first match in `menu-item-match-font-weight`; the row's colors in every state |
 | Create row | A row as the others (highlight, press); the plus and the query's weight |
 | Chip remove hover | Icon at 100% |
+| Chip remove pressed | Icon at 100%, sinking to 90% (none with reduced motion) |
 | Chip active (the keys: Left, Right) | The field's focus ring around the chip (`ring-width` in `input-ring`); touch screens: an edge of `border-width` in `ring` (the chip has no edge of its own to color) |
 
 The field's colors, edge and ring transition over `duration` (the field look's); the rows' highlight changes at once.
@@ -559,7 +564,11 @@ Settled in the P3 review:
 1. **Options are data, the value a list** (`nsh/base`'s): as Select's Decisions 1; one value is `[value]`.
 2. **One popup look**: the popup surface and offset shared with Select, not a ring and a larger offset of the
    combobox's own.
-3. **The buttons are concentric with the field** (`input-radius − 4`): their corners follow the field's.
+3. **The buttons are concentric with the field** (`input-radius − 4`): their corners follow the field's. Pressed, the
+   chevron and the clear button keep the hover's fill and the chip's remove button its full opacity, all sinking as
+   small controls do (`press`, 0.9), as `Tabs`' close button. They used to show nothing of a press (the buttons lost
+   their fill, a web habit, and a touch screen, without hover, showed nothing at all: conventions.md, every state
+   visible).
 4. **A "popup" combobox** (a button-like trigger showing the value, the search field inside the popup) is not in P3:
    noted in [select.md](select.md)'s "Later" as a future `searchable` on `Select`.
 5. **No free-text mode.** Some web comboboxes keep typed text that matches no item; `nsh/base`'s chooses only
@@ -599,6 +608,9 @@ Added with the match highlight, the create row and recent items:
     library's do (and as Select's `empty` does), so `empty={<Text>No time zone matches.</Text>}` reads as the same
     quiet note, not as a row's text. A `<Text>` with its own color or size keeps them. Before, the app's words were the
     popup's foreground at the inherited size.
+    Its spacing is Select's too, from one drawing (`foundation::menu`): 12 from the surface's edges above and below.
+    It was 8 of its own, which the empty list's padding above made 16 over the words and 8 under them, so "No items
+    found." sat lower than in Select and the two popups differed in height.
 
 Added with the chips' keys:
 
