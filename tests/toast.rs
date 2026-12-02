@@ -11,7 +11,8 @@
 //! test ids name a toast and its buttons; the app's words for screen
 //! readers; a `ToasterOutlet` draws the stack in a modal of the app's own; a
 //! dialog with `toasts={false}` leaves it below; `onDismiss` reports a
-//! toast as its exit starts.
+//! toast as its exit starts; the "×" shows the focus ring, and a collapsed
+//! stack's back layers take no focus.
 
 mod common;
 
@@ -1578,4 +1579,55 @@ fn tsx_hears_on_dismiss() {
     app.run_for(Duration::from_millis(500)).unwrap();
     app.press("role:button[Undo]").unwrap();
     app.wait_for("text:log:archived:undo").unwrap();
+}
+
+/// The "×" reached with Tab shows the focus ring (`ring-width`, 3,
+/// outside it), as the dialog's.
+#[test]
+fn the_close_button_shows_the_focus_ring() {
+    let mut app = start::<TopCenter>(true);
+    let styles = Arc::new(Mutex::new(Vec::<(NodeId, nsh_core::ViewStyle)>::new()));
+    let seen = styles.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewStyle { id, style } = item {
+                seen.lock().unwrap().push((*id, (**style).clone()));
+            }
+        }
+    });
+    show(&mut app);
+    let close = app.screen().id("role:button[Close]").unwrap();
+    let ring = |styles: &Arc<Mutex<Vec<(NodeId, nsh_core::ViewStyle)>>>| {
+        let styles = styles.lock().unwrap();
+        let (_, style) = styles.iter().rev().find(|(id, _)| *id == close).unwrap();
+        style
+            .effects
+            .as_ref()
+            .and_then(|e| e.box_shadows.iter().find(|s| !s.inset && s.blur.0 == 0.0))
+            .map(|s| s.spread.0)
+    };
+    assert_eq!(ring(&styles), None, "at rest");
+    // Tab: "Show", "Dismiss", the toast's "Undo", its "×".
+    for _ in 0..4 {
+        app.press_key("Tab").unwrap();
+    }
+    assert_eq!(ring(&styles), Some(3.0), "focused from the keyboard");
+}
+
+/// Collapsed, a layer behind the newest is out of the Tab order: Tab
+/// does not stop on its unseen "Undo", so Return cannot press it.
+#[test]
+fn a_collapsed_stacks_back_layers_take_no_focus() {
+    let mut app = start::<Layered>(true);
+    show(&mut app);
+    show(&mut app);
+    // Tab: "Show", "Dismiss", then past the stack (the newest has no
+    // button; the older one's "Undo" is behind it).
+    for _ in 0..3 {
+        app.press_key("Tab").unwrap();
+    }
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Older"), "{:?}", app.screen().texts());
+    assert!(!app.shows("log:answer:undo"), "{:?}", app.screen().texts());
 }
