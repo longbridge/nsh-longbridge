@@ -29,8 +29,8 @@ use crate::{
         class::Classes,
         field::{
             self, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Kind, field_button_frame,
-            field_button_hover, field_button_radius, field_button_side, field_rest,
-            popup_field_focus,
+            field_button_hover, field_button_press, field_button_radius, field_button_side,
+            field_rest, popup_field_focus,
         },
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
@@ -39,6 +39,7 @@ use crate::{
             matched_title, title_text,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
+        press::{SMALL_SCALE, press},
         size::Size,
         text_match,
         typography::{font_weight, line_height, medium},
@@ -642,7 +643,7 @@ fn button(
         .style_with(move |s| field_button_frame(s, t, size()))
         .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size())))
         .hover(move |s| s.bg(move || t.color(BUTTON_GHOST_HOVER)))
-        .active(|s| s.bg(AdaptiveColor::TRANSPARENT))
+        .active(move |s| field_button_press(s, t))
         .child(
             icon_view(t, move || name, move || t.length(icon_size_token(size())))
                 .text_color(move || t.color(COMBOBOX_ICON_FOREGROUND))
@@ -736,6 +737,9 @@ fn chip_row(
                             .hit_slop(move || vertical_hit_slop(t, chip_height()))
                             .opacity(0.5)
                             .hover(|s| s.opacity(1.0))
+                            // Held: as under the pointer (a touch screen's
+                            // only feedback), with a small control's sink.
+                            .active(|s| press(s.opacity(1.0), SMALL_SCALE, || false))
                             .on_press(remove)
                             .child(
                                 icon_view(t, || IconName::X, move || t.length(TEXT_XS))
