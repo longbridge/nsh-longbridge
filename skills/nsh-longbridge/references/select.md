@@ -66,7 +66,8 @@ those entries' `group`; `onValueChange` is `onChange`.
 
 Not exposed, though `nsh/base` has them: `searchAccessibilityLabel` (the placeholder is the name, Decisions 8),
 `clearButton` / `clearButtonClass` / `clearButtonStyle` / `clearButtonAccessibilityLabel` (the library draws and names
-the button), `listClass`, `renderGroup` (the header is the group's title).
+the button), `listClass`, `renderGroup` (the header is the group's title), and the search field's query: `query`
+(controlled) / `defaultQuery` and `onQueryChange({ query })` (not taken yet: NSH gaps 8 and 9).
 
 ### Events
 

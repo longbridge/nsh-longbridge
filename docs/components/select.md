@@ -163,7 +163,8 @@ those entries' `group`; `onValueChange` is `onChange`.
 
 Not exposed, though `nsh/base` has them: `searchAccessibilityLabel` (the placeholder is the name, Decisions 8),
 `clearButton` / `clearButtonClass` / `clearButtonStyle` / `clearButtonAccessibilityLabel` (the library draws and names
-the button), `listClass`, `renderGroup` (the header is the group's title).
+the button), `listClass`, `renderGroup` (the header is the group's title), and the search field's query: `query`
+(controlled) / `defaultQuery` and `onQueryChange({ query })` (not taken yet: NSH gaps 8 and 9).
 
 ### Events
 
@@ -537,14 +538,16 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
    header part above the rows in `nsh/base`'s `Select`. Until then the placeholder ("Search") says what the field is.
 7. **No hit slop on the clear button**: it is `nsh/base`'s view, whose Rust props take classes and styles, and a hit
    slop is no style (Combobox's gap 9). On touch screens it takes presses in its own bounds (32 at `md`).
-8. **Escape cannot clear the query first**: the query is `nsh/base`'s own (Select takes no `query`), and Escape goes to
-   the popup's dismissal. Escape closes the list, and the next opening starts with an empty field (Decisions 7).
-9. **The rows cannot show the matched text**: the query is the search field's own inside `nsh/base` (Select takes no
-   `query`, reports no `onQueryChange`, and `renderItem` gets the item alone), so the library's rows never learn what
-   was typed. Combobox draws the part of a title its query matches in `menu-item-match-font-weight` through the shared
-   `foundation::menu` row (Combobox's Decisions 8); Select's rows would take the same row as soon as `nsh/base` gives
-   them the query, by either: a controlled `query` with `onQueryChange` on `Select` (as Combobox's), or the current
-   query passed to `renderItem` with the item. Until then Select's rows show their titles plain.
+8. **Escape closes the list, query and all**: Escape goes to `nsh/base`'s popup dismissal. `nsh/base`'s `Select` now
+   takes a controlled `query` (with `defaultQuery`) and reports `onQueryChange`, so the library could hold the query
+   and clear it on a first Escape; it does not take them yet (Decisions 7 says why it closes at once). The next
+   opening starts with an empty field.
+9. **The rows do not show the matched text yet**: `nsh/base`'s `Select` now takes a controlled `query` and reports
+   `onQueryChange` (as its `Combobox` does), which is what the rows need, but this library does not take them yet, so
+   its rows never learn what was typed (`renderItem` still gets the item alone). Combobox draws the part of a title
+   its query matches in `menu-item-match-font-weight` through the shared `foundation::menu` row (Combobox's
+   Decisions 8); Select's rows take the same row once the library holds the query, as Combobox does. Until then
+   Select's rows show their titles plain.
 10. **No test ids on the rows and the clear button**: `nsh/base` makes both (the `option` views of its list, the
     `button` over the trigger's end) and takes no id for them: `SelectItem` has no test id, and the clear button no
     `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
@@ -577,7 +580,8 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
 7. **Escape closes the list, even with a query typed**: the list is a popup, and every popup here closes on the first
    Escape (a menu with a search field, a command palette and a combobox's list do the same); a search field that is a
    page's own control clears on Escape, but this one only exists while the list is open, and each opening starts empty,
-   so nothing typed outlives the close. `nsh/base` owns both the query and Escape (NSH gaps 8).
+   so nothing typed outlives the close. `nsh/base` owns Escape; the library does not hold the query yet, though
+   `nsh/base` now lets it (NSH gaps 8).
 8. **The placeholder names the search field**: it is the only words the field shows, and what a screen reader would
    fall back to; an app that writes "Search countries" names the field and hints it at once. No separate
    `searchAccessibilityLabel`.
@@ -592,9 +596,9 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     and the trigger says the placeholder, which confirms the clear. A touch screen's focus stays, as a tap on a
     button's does.
 12. **No highlighting of the matched text in the rows yet**: Combobox's highlight is a shared `foundation::menu` row
-    that needs the query, which `nsh/base`'s Select keeps to itself (NSH gaps 9). The library reads no query any other
-    way (from the field's keys or text), so Select's rows wait for `nsh/base` and then take Combobox's row, its token
-    and its look unchanged.
+    that needs the query. `nsh/base`'s Select now gives it (a controlled `query`, `onQueryChange`), but the library
+    does not take it yet (NSH gaps 9), and it reads no query any other way (from the field's keys or text). Once it
+    holds the query, Select's rows take Combobox's row, its token and its look unchanged.
 13. **The empty words show in every empty list**, searchable or not: a select given no items used to open an empty
     surface, which reads as broken; it now says "No items found." (or the app's `empty`). No API changes.
 14. **The list grows past the trigger to its longest title**: a list as narrow as its trigger cut "Every hour
@@ -632,6 +636,6 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
 
 ## Later
 
-- **The matched text highlighted in the rows** while searching, as Combobox's, once `nsh/base` gives the rows the
-  query (NSH gaps 9, Decisions 12).
+- **The matched text highlighted in the rows** while searching, as Combobox's, once the library holds the query
+  `nsh/base`'s `Select` now takes (NSH gaps 9, Decisions 12).
 - **A search icon** at the field's start, once `nsh/base` gives the field a slot (NSH gaps 6).

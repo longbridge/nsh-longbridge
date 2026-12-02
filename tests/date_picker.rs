@@ -761,6 +761,48 @@ fn confirm_typed_fields_set_the_ends_and_return_applies() {
     assert!(app.shows("Oct 20, 2026 – Oct 25, 2026"));
 }
 
+/// A field half typed, or one whose text does not read, dims Apply while
+/// it is still focused: a press on Apply then commits nothing, not the
+/// last date that read.
+#[test]
+fn confirm_apply_waits_for_every_field_to_read() {
+    let mut app = start::<Confirmed>(true);
+    open(&mut app, "Period");
+    assert!(apply_enabled(&app));
+    app.type_text("label:End date", "Oct 1").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(!apply_enabled(&app), "a date half typed");
+    let _ = app.press("role:button[Apply]");
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(!app.screen().matches("text:/change:/").unwrap());
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
+    // A date that reads, then an end before the start, which reads but is
+    // not the pending end: dimmed before the field is left (and shows
+    // invalid only then).
+    app.press_key("tab").unwrap();
+    app.type_text("label:End date", "Oct 12, 2026").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(apply_enabled(&app));
+    app.press_key("tab").unwrap();
+    app.type_text("label:End date", "Oct 1, 2026").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "End date"), "Oct 1, 2026");
+    assert!(
+        !app.screen()
+            .accessibility_state("label:End date")
+            .unwrap()
+            .invalid
+    );
+    assert!(!apply_enabled(&app), "an end before the start");
+    app.press_key("tab").unwrap();
+    app.type_text("label:End date", "Oct 12, 2026").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(apply_enabled(&app));
+    app.press("role:button[Apply]").unwrap();
+    app.wait_for("text:/change:Some\\(2026-10-05\\)..Some\\(2026-10-12\\)/")
+        .unwrap();
+}
+
 #[test]
 fn confirm_refused_text_is_kept_and_shown_invalid_on_leaving() {
     let mut app = start::<Confirmed>(true);
