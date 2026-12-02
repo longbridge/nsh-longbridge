@@ -508,7 +508,9 @@ pub struct InputGroupButtonProps {
     /// muted color at rest.
     #[prop(default = ButtonVariant::Ghost)]
     pub variant: Prop<ButtonVariant>,
-    /// A square showing its icon alone; give it an `accessibilityLabel`.
+    /// A square showing its icon alone (`icon`; without it, its element
+    /// children: an icon of the app's own set); give it an
+    /// `accessibilityLabel`.
     #[prop(default)]
     pub icon_only: Prop<bool>,
     /// An icon before the content.
@@ -587,7 +589,13 @@ pub fn InputGroupButton(
             })
         }))
         .children_each(props.children, move |child, _| {
-            content_part(child, props.label_class, props.label_style, props.icon_only)
+            content_part(
+                child,
+                props.label_class,
+                props.label_style,
+                props.icon_only,
+                move || props.icon.get().is_some(),
+            )
         })
 }
 

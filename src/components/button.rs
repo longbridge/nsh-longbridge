@@ -154,7 +154,8 @@ pub struct ButtonProps {
     #[prop(default)]
     pub size: Prop<Size>,
     /// A square button showing its icon alone (`icon`, or the spinner while
-    /// loading); give it an `accessibilityLabel`. Its side is the height of
+    /// loading; without `icon`, its element children: an icon of the app's
+    /// own set); give it an `accessibilityLabel`. Its side is the height of
     /// its `size`.
     #[prop(default)]
     pub icon_only: Prop<bool>,
@@ -548,7 +549,13 @@ pub(crate) fn draw_with(
     });
     root.child(dynamic(leading))
         .children_each(props.children, move |child, _| {
-            content_part(child, props.label_class, props.label_style, props.icon_only)
+            content_part(
+                child,
+                props.label_class,
+                props.label_style,
+                props.icon_only,
+                move || props.loading.get() || props.icon.get().is_some(),
+            )
         })
         .children(words)
         .child(dynamic(move || {
@@ -562,12 +569,16 @@ pub(crate) fn draw_with(
 
 /// A child of a button (`Button`, `InputGroupButton`): a string in the
 /// `label` part, any other element as it is
-/// ([`label_or_as_is`]); an icon-only button shows neither.
+/// ([`label_or_as_is`]). An icon-only button shows no string; an element
+/// is its icon when it draws none of its own (`has_glyph`: `icon`, or the
+/// spinner while loading), so an icon of the app's own set makes the
+/// square too.
 pub(crate) fn content_part(
     child: Child,
     class: Prop<Option<SharedString>>,
     style: Prop<TextPartStyle>,
     icon_only: Prop<bool>,
+    has_glyph: impl Fn() -> bool + 'static,
 ) -> AnyElement {
     if child.is_text() {
         return label_or_as_is(child, || {
@@ -577,7 +588,7 @@ pub(crate) fn content_part(
                 .style_when(icon_only, |s| s.hidden())
         });
     }
-    dynamic(move || (!icon_only.get()).then_some(child)).into_element()
+    dynamic(move || (!icon_only.get() || !has_glyph()).then_some(child)).into_element()
 }
 
 /// The gap between a control's icon and its label (and between its parts):
