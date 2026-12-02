@@ -1150,7 +1150,8 @@ fn from_tsx_an_overlays_content_is_not_part_of_the_field_around_it() {
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(app.shows("Change the card"));
     assert!(app.screen().enabled("label:Dialog box").unwrap());
-    app.press_key("Escape").unwrap();
+    // Its field has the focus, as it opens (Escape would go to it).
+    app.press("role:button[Close]").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.shows("Change the card"));
 

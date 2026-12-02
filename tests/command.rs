@@ -612,3 +612,26 @@ fn in_the_dialog_the_command_has_no_surface_of_its_own() {
         "{panel:?} {inside:?}"
     );
 }
+
+/// From TSX the `Command` is made a commit after the dialog: the field
+/// still takes the focus as it opens, so typing goes to it at once, and
+/// the dialog is named.
+#[test]
+fn from_tsx_the_dialog_opens_with_the_field_focused() {
+    let mut app = common::start_tsx("tests/tsx/command_dialog.tsx", true);
+    for _ in 0..2 {
+        open(&mut app);
+        assert!(
+            app.screen()
+                .matches("role:dialog[Command palette]")
+                .unwrap()
+        );
+        app.press_key("b").unwrap();
+        settle(&mut app);
+        assert_eq!(app.screen().count("role:option").unwrap(), 1);
+        // Escape clears the query, then closes it.
+        app.press_keys(&["Escape", "Escape"]).unwrap();
+        app.run_for(Duration::from_millis(500)).unwrap();
+        assert!(!app.screen().matches("role:dialog").unwrap());
+    }
+}

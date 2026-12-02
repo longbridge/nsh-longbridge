@@ -478,6 +478,23 @@ fn from_tsx_a_button_trigger_opens_it() {
     }
 }
 
+/// From TSX the content is made a commit after the dialog: each opening,
+/// the first included, the dialog is named by its title and its first
+/// control has the focus (Return presses its `DialogClose`).
+#[test]
+fn from_tsx_it_opens_named_with_its_first_control_focused() {
+    let mut app = common::start_tsx("tests/tsx/dialog.tsx", true);
+    for _ in 0..2 {
+        open(&mut app);
+        assert!(
+            app.screen().matches("role:dialog[Profile]").unwrap(),
+            "named by its title"
+        );
+        app.press_key("Enter").unwrap();
+        gone(&mut app);
+    }
+}
+
 /// What the commits said about the animation graph: each view's last
 /// style and bindings, and each interpolation's outputs.
 #[derive(Default)]

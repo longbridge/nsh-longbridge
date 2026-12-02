@@ -393,6 +393,27 @@ fn from_tsx_a_button_trigger_opens_it() {
     }
 }
 
+/// From TSX the content is made a commit after the alert: each opening,
+/// the first included, it is named by its title and its Cancel has the
+/// focus (Return cancels).
+#[test]
+fn from_tsx_it_opens_named_with_cancel_focused() {
+    let mut app = common::start_tsx("tests/tsx/alert_dialog.tsx", true);
+    for _ in 0..2 {
+        app.press("role:button[Delete]").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(
+            app.screen()
+                .matches("role:alertdialog[Delete 3 files?]")
+                .unwrap(),
+            "named by its title"
+        );
+        app.press_key("Enter").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(!app.shows("Delete 3 files?"), "Return cancels");
+    }
+}
+
 /// An alert with no control focused as it opens, logging the focus its
 /// trigger and buttons take and the presses of its action.
 #[component]
