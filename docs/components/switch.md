@@ -143,7 +143,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Off | `switch` (light `input`; dark `input` 80%, `data-[state=unchecked]:bg-input dark:…bg-input/80`) | `switch-thumb` (light `background`; dark `foreground`) | Track shadow `switch-shadow` (1, `shadow-xs`) |
 | On | `switch-checked` (`bg-primary`) | `switch-checked-thumb` (light `background`; dark `primary-foreground`) | |
 | hover | none | | The track already says where it is |
-| active (held) | | Stretches to 1.25 times its width, from its left end while off and its right end while on (`group-active/nlb-switch`; as macOS and iOS switches do) | No stretch with reduced motion |
+| active (held) | | Stretches to 1.25 times its width, from its left end while off and its right end while on (`group-active/nlb-switch`; as macOS and iOS switches do; by `scale-x`, its round ends a little oval while held: Decisions) | No stretch with reduced motion |
 | focus-visible (pointer) | The border goes from transparent to `switch-border-focus` (`focus-visible:border-ring`) | | A ring outside the track: `ring-width` 3, color `switch-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | Border `switch-border-focus` | | No ring |
 | invalid | not supported | | |
@@ -282,6 +282,11 @@ view()
    `Switch` has no slot for its track, so this library hides `nsh/base`'s track and thumb and draws its own as the
    first child.
 5. **A view in the label keeps its one-line width.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 4.
+6. **The held thumb can only stretch by scaling.** The platforms' switches widen the thumb while held, its round
+   ends kept round. NSH transitions no width (no layout property animates), and a corner takes one radius, not an
+   ellipse's two, so a widened thumb would jump to its new width, and a thumb scaled wider cannot keep round ends.
+   A clip that grows over a wider thumb (`clip-path`, which transitions) would also cut away the thumb's shadow.
+   Kept as `scale-x` (Decisions).
 
 ## Decisions
 
@@ -290,3 +295,8 @@ view()
   `false`; an uncontrolled mode would need `checked` to become `boolean | null` (a breaking change, V1) or a
   `defaultChecked` that silently turns `checked` off. A switch's setting is the app's anyway (it takes effect at
   once). Usage shows the controlled pair first.
+- **The held thumb stretches by `scale-x`** (NSH gaps, 6). Of the ways NSH offers, it is the one that animates and
+  keeps a shadow the app gives the thumb (a `thumbClass` shadow, as the gallery's `shadow-md` example): a width
+  change would jump, and a growing clip would cut the shadow off. The cost is that the thumb's round ends stretch
+  with it, by a quarter, into a slight oval while it is held; on a thumb this small that is hard to see, and it
+  lasts only as long as the press.
