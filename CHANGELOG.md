@@ -96,6 +96,9 @@ Migration:
 
 ### Changed
 
+- `Toaster`: on the desktops, every toast's time stands still while the `Toaster`'s window does not have the keyboard
+  focus (`window_state().focused` is false: another window or app in front), as Radix's and Base UI's toast viewports
+  pause on `window` `blur`. A toast in a visible window that is not in front used to time out unread.
 - A `Kbd` inside a `Button` takes the button's colors, as one in a `Tooltip` takes the tooltip's: the button's text
   color (following its hover and press), and that color at `kbd-button-opacity` as its fill. It kept the muted cap,
   which read as a disabled hint on a filled button.
