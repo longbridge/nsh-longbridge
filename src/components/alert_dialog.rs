@@ -270,7 +270,10 @@ pub fn AlertDialogMedia(props: AlertDialogMediaProps, _cx: Scope<NoEvent>) -> im
     let t = theme();
     if let Some(HasMedia(media)) = use_context::<HasMedia>() {
         media.set(true);
-        cleanup(move || media.set(false));
+        // The alert may go first (taken down whole).
+        cleanup(move || {
+            media.try_set(false);
+        });
     }
     let side = move || t.length(ALERT_DIALOG_MEDIA_SIZE);
     provide_icon_side(move || t.length(ALERT_DIALOG_MEDIA_ICON_SIZE));
@@ -386,7 +389,13 @@ fn register_answer(answer: Answer) {
     if let Some(d) = dialog_context() {
         d.answers.update(|a| a.push(answer));
         let node = answer.node;
-        cleanup(move || d.answers.update(|a| a.retain(|a| a.node != node)));
+        cleanup(move || {
+            // The alert may go first (taken down whole).
+            if let Some(mut answers) = untracked(|| d.answers.try_get()) {
+                answers.retain(|a| a.node != node);
+                d.answers.try_set(answers);
+            }
+        });
     }
 }
 

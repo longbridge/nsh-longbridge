@@ -1309,8 +1309,9 @@ pub(crate) fn register_title() -> ElementRef {
     if let Some(d) = dialog_context() {
         d.title.set(Some(node));
         cleanup(move || {
-            if d.title.get_untracked() == Some(node) {
-                d.title.set(None);
+            // The dialog may go first (taken down whole).
+            if untracked(|| d.title.try_get()) == Some(Some(node)) {
+                d.title.try_set(None);
             }
         });
     }
@@ -1324,8 +1325,9 @@ pub(crate) fn register_description() -> ElementRef {
     if let Some(d) = dialog_context() {
         d.description.set(Some(node));
         cleanup(move || {
-            if d.description.get_untracked() == Some(node) {
-                d.description.set(None);
+            // The dialog may go first (taken down whole).
+            if untracked(|| d.description.try_get()) == Some(Some(node)) {
+                d.description.try_set(None);
             }
         });
     }

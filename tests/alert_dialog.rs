@@ -620,3 +620,23 @@ fn escape_in_a_field_leaves_it_first_and_closes_the_alert_next() {
     )
     .unwrap();
 }
+
+/// An open alert whose button takes its page away (a router's page
+/// change): its media tile and its answers leave it alone once it is gone.
+#[test]
+fn a_page_taken_down_with_its_open_alert_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/dialog_page.tsx", true);
+    for _ in 0..2 {
+        app.press("role:button[Delete]").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Delete 3 files?"));
+        app.press("id:leave-alert").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Another page"));
+        app.press("id:back").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    }
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
