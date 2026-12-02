@@ -247,7 +247,7 @@ The menu look (DropdownMenu's "The menu look"), with a select's own parts:
 | Part | Layout | Classes |
 |---|---|---|
 | Surface | The popup surface (`foundation::popup::surface`: `popover`, `popover-border`, `popover-radius`, `popover-shadow` 3, `md`); padding `menu-padding` (4) inside the scrolling list; at least as wide as the trigger, as `menu-min-width` (128) and as its widest title (with the check's room on the chosen row) and group heading (Decisions 14, 15) | `rounded-md border bg-popover shadow-md min-w-[8rem]`, viewport `p-1`, at least the trigger's width |
-| Row | Height `menu-item-height-<size>`; padding `menu-item-padding-x` (8) at the start; the title (one line, ellipsis) `flex: 1`; then, on the chosen row only, the `check` (`icon-size-<size>`), `menu-item-end-gap` (8) after the title (a row not chosen gives that room to the title, Decisions 15); and `menu-item-padding-x` before the end (32 with the check at `md`, `pr-8`); corners `menu-item-radius`; text `menu-item-font-size-<size>` | `py-1.5 pr-8 pl-2 text-sm rounded-sm`, the check `absolute right-2 size-3.5`, `CheckIcon size-4` |
+| Row | At least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the title's line) / 2 above and below its content (4 at `md`), so a `renderItem` taller than a line makes it taller (Decisions 18); padding `menu-item-padding-x` (8) at the start; the title (one line, ellipsis) `flex: 1`; then, on the chosen row only, the `check` (`icon-size-<size>`), `menu-item-end-gap` (8) after the title (a row not chosen gives that room to the title, Decisions 15); and `menu-item-padding-x` before the end (32 with the check at `md`, `pr-8`); corners `menu-item-radius`; text `menu-item-font-size-<size>` | `py-1.5 pr-8 pl-2 text-sm rounded-sm`, the check `absolute right-2 size-3.5`, `CheckIcon size-4` |
 | Check | `icon-size-<size>`, the row's text color | — |
 | Group header | Height `menu-item-height-<size>`, padding `menu-item-padding-x` at the sides, `menu-label-font-size` (12), `menu-label-foreground` (the menu family's) | `px-2 py-1.5 text-xs text-muted-foreground` |
 | Distance | `popover-offset` (4) from the trigger when on a side; none over it | `popper`: `translate-y-1` |
@@ -617,6 +617,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     share `foundation`'s field look"), and "who draws the frame" is the same question for every field (api-design.md,
     X4: one type for one thing). `unstyled` takes the frame's states with it, as Input's does, rather than keeping a
     focus ring around a frame it no longer draws.
+18. **A row is as tall as its content, at least the size's height**, as DropdownMenu's rows (its Decisions 10, the
+    same `foundation::menu` code): a fixed height let a `renderItem` of two lines (a title and a line under it) run
+    into the next row, which drew over it. A one-line row keeps `menu-item-height-<size>`; a taller one keeps a
+    one-line row's space above and below its content. The app's content still lays out its own text: a line it does
+    not let wrap stays one line. No API changes.
 
 ## Later
 

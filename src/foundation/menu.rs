@@ -11,7 +11,7 @@
 
 use std::rc::Rc;
 
-use nsh_base::{SelectEntry, SelectItem};
+use nsh_base::{SelectEntry, SelectItem, terminal::is_terminal};
 use nsh_core::{
     element::{
         Renderer, Style, StyleRefinement, TextPartStyle, horizontal_size_class, idiom, is_catalyst,
@@ -209,6 +209,30 @@ pub fn item_row<E: Styled>(el: E, t: Theme, size: impl Fn() -> Size + Copy + 'st
         .font_weight(FontWeight::NORMAL)
         .whitespace_nowrap()
         .cursor(Cursor::Default)
+}
+
+/// A row on `el` (one [`item_row`] made) at least
+/// `menu-item-height-<size>` tall, growing with what is taller than its
+/// label's line (a `description` under the label, an app's element: an
+/// avatar, a card, a `renderItem` of two lines): the space a one-line row
+/// keeps above and below its label stays as its padding, as shadcn/ui
+/// sizes an item by its padding (`py-1.5`). A one-line row is
+/// `menu-item-height-<size>` as before. A terminal's rows are left as they
+/// are.
+pub(crate) fn item_grows<E: Styled>(
+    el: E,
+    t: Theme,
+    size: impl Fn() -> Size + Copy + 'static,
+) -> E {
+    if is_terminal() {
+        return el;
+    }
+    let height = move || t.length(item_height_token(size()));
+    let pad = move || {
+        let line = line_height(t.length(item_font_size_token(size())));
+        ((height() - line) / 2.0).max(px(0.0))
+    };
+    el.style_with(move |s| s.h(auto()).min_h(height).py(pad))
 }
 
 /// `menu-item-radius`, between 0 and half a row `height` tall.
@@ -471,8 +495,9 @@ pub(crate) fn list_style(t: Theme, max_height: Option<Token<kind::Length>>) -> P
     }))
 }
 
-/// A list row's look: the menu row of `size`, its one child (the row's
-/// content) stretched across it; the app's `style` last.
+/// A list row's look: the menu row of `size`, growing with content taller
+/// than its line as a menu's rows do ([`item_grows`]), its one child (the
+/// row's content) stretched across it; the app's `style` last.
 pub(crate) fn list_item_style(
     t: Theme,
     size: Prop<Size>,
@@ -480,7 +505,8 @@ pub(crate) fn list_item_style(
 ) -> Prop<TextPartStyle> {
     Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
         let size = size.get();
-        let look = item_row(StyleRefinement::default(), t, move || size)
+        let look = item_row(StyleRefinement::default(), t, move || size);
+        let look = item_grows(look, t, move || size)
             .flex_col()
             .items_stretch()
             .justify_center();
