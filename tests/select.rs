@@ -785,6 +785,30 @@ fn a_search_that_matches_nothing_says_so() {
     assert!(app.shows("No items found."));
 }
 
+/// The empty words sit 12 from the search field's line and from the
+/// surface's bottom edge (inside its edge), as Combobox's do.
+#[test]
+fn the_empty_words_sit_12_below_the_search_and_above_the_edge() {
+    let mut app = start::<Filter>(true);
+    open(&mut app, "Fruit");
+    app.type_text("text:Search", "zzz").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let popup = bounds(
+        &app,
+        &format!("view:{}", popup_of(&app, "text:No items found.")),
+    );
+    // The search field: a band 32 tall, its line along its bottom.
+    let search = bounds(&app, "text:zzz");
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    // The popup's edge (1) under the words.
+    assert_eq!(bottom.0, 12.0 + 1.0);
+    assert_eq!(
+        (words.origin.y - search.origin.y - search.size.height).0,
+        12.0
+    );
+}
+
 #[test]
 fn escape_closes_the_list_and_the_next_opening_starts_empty() {
     let mut app = start::<Filter>(true);

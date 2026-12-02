@@ -226,6 +226,29 @@ fn an_empty_list_says_so() {
     assert_eq!(words.font_size.0, 14.0);
 }
 
+/// The empty words sit 12 from the surface's top and bottom edges (inside
+/// its edge), as Select's do: the same space above and below.
+#[test]
+fn the_empty_words_sit_12_from_the_surfaces_edges() {
+    let mut app = start::<Boxes>(true);
+    app.type_text("role:combobox[Framework]", "zzz").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let nodes = app.screen().layout_nodes();
+    let mut at = app.screen().id("text:No items found.").unwrap();
+    let popup = loop {
+        let parent = nodes.iter().find(|n| n.id == at).unwrap().parent;
+        let style = app.screen().view_style(&format!("view:{parent}")).unwrap();
+        if style.is_some_and(|s| s.background_color.is_some()) {
+            break bounds(&app, &format!("view:{parent}"));
+        }
+        at = parent;
+    };
+    let top = words.origin.y - popup.origin.y;
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    assert_eq!((top.0, bottom.0), (12.0 + 1.0, 12.0 + 1.0));
+}
+
 /// A combobox with an empty state of the app's.
 #[component]
 fn OwnEmpty() -> impl IntoElement {

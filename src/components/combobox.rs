@@ -35,8 +35,8 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
         menu::{
-            ListLook, MENU_ITEM_GAP, MENU_ITEM_MATCH_FONT_WEIGHT, list_look, list_row_with,
-            matched_title, title_text,
+            ListLook, MENU_ITEM_GAP, MENU_ITEM_MATCH_FONT_WEIGHT, empty_state, list_look,
+            list_row_with, matched_title, title_text,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
         size::Size,
@@ -46,7 +46,7 @@ use crate::{
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{FOREGROUND, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, TEXT_SM, TEXT_XS},
+        semantic::{FOREGROUND, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, TEXT_XS},
         theme,
     },
     tokens,
@@ -477,18 +477,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         root = root.prefix(chip_row(props.clone(), t, current, chips, report, disabled));
     }
     // The app's `empty` inherits the words' color and size, as Select's.
-    root = root.empty(
-        view()
-            .py(move || t.length(SPACING) * 2.0)
-            .items_center()
-            .text_size(move || t.length(TEXT_SM))
-            .line_height(move || line_height(t.length(TEXT_SM)))
-            .text_color(move || t.color(COMBOBOX_EMPTY_FOREGROUND))
-            .child(match props.empty.get_untracked() {
-                Some(_) => props.empty.place(|e| e).into_element(),
-                None => text(move || labels::text(Label::NoItems)).into_element(),
-            }),
-    );
+    root = root.empty(empty_state(t, COMBOBOX_EMPTY_FOREGROUND, props.empty));
     let input_style = move || {
         let s = StyleRefinement::default().flex_1();
         // Beside chips, a chip's height (the chips set the field's); else

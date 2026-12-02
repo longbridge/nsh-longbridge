@@ -124,8 +124,8 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `multiple` the list closes as after a choice; with `multiple` it stays open and the query is emptied (reported by
   `onQueryChange({ query: "" })`, which an app that sets `query` follows), ready for the next one. The app adds the
   item (and, to choose it, its value) in `onCreate`.
-- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, centered, in
-  `combobox-empty-foreground` at 14, which the app's `empty` inherits (as Select's).
+- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, drawn by
+  `foundation::menu`'s empty state, as Select's (only the color token differs), which the app's `empty` inherits.
 - **Text styles and scope**: the popup resets inherited text styles and reads the `ThemeScope` around the
   `Combobox`, as Select's.
 - **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`),
@@ -243,8 +243,10 @@ weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below 
 `combobox-list-max-height` (348, its padding inside: about eight and a half rows at `md`, so a cut row shows there is
 more) and the room on its side; the popup shrinks with it.
 
-The empty state: padding 8 above and below, centered, 14, `combobox-empty-foreground` (`muted-foreground`); the app's
-`empty` inherits the color and size (Decisions 11).
+The empty state: Select's (`foundation::menu`'s, one drawing for both lists): the words centered, 14,
+`combobox-empty-foreground` (`muted-foreground`), `spacing × 3` (12) from the surface's top and bottom edges (the
+empty list's own padding counted), the rows' padding at the sides; the app's `empty` inherits the color and size
+(Decisions 11).
 
 **The matched part.** While the query has text, the first place it matches each title (as the filter matches:
 ignoring case) is drawn in `menu-item-match-font-weight` (`font-weight-semibold`, 600), the rest of the title in the
@@ -585,3 +587,6 @@ Added with the match highlight, the create row and recent items:
     library's do (and as Select's `empty` does), so `empty={<Text>No time zone matches.</Text>}` reads as the same
     quiet note, not as a row's text. A `<Text>` with its own color or size keeps them. Before, the app's words were the
     popup's foreground at the inherited size.
+    Its spacing is Select's too, from one drawing (`foundation::menu`): 12 from the surface's edges above and below.
+    It was 8 of its own, which the empty list's padding above made 16 over the words and 8 under them, so "No items
+    found." sat lower than in Select and the two popups differed in height.
