@@ -36,7 +36,7 @@ library adds the trigger it draws, the look of the list, its rows and headers, a
 |---|---|
 | Value | `value` (controlled, `null` for none) / `defaultValue`, `onChange({ value })` only when it changes (choosing the chosen item again only closes the list) |
 | Presentation | Desktops: a popup at the trigger, at least as wide as the trigger and as wide as its longest title, never taller than the room on its side, its rows scrolling. On macOS it opens with the chosen row **over the trigger** (the system's pop-up button); elsewhere below it (Windows', Linux's and browsers' drop-down lists). Touch screens: a sheet at the bottom over a backdrop |
-| Trigger keys | Down, Up, Return, Space open it (Down / Return / Space on the first enabled item when nothing is chosen, Up on the last); letters and digits choose by typeahead **without opening it**, as a native select |
+| Trigger keys | Down, Up, Return, Space open it (Down / Return / Space on the first enabled item when nothing is chosen, Up on the last); letters and digits choose by typeahead **without opening it**, as a native select (a capital with Shift too; a Space while a string is being typed goes on it rather than opening the list) |
 | List keys | Up / Down (around the ends), Home / End, Page Up / Down by the rows in view, typeahead; Return or a press chooses and closes (`"select"`); Escape, back and a press outside close (`"cancel"`, `"pressOutside"`); Tab moves on and closes (`"focus"`) |
 | Pointer | Moving over a row highlights it; desktops choose on press down |
 | Highlight | The chosen row on opening, revealed; the row's `focus:` state while highlighted, `selected:` while chosen, `disabled:` |
@@ -559,12 +559,12 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer gave cleared as
     the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in `nsh/base`'s list, would
     close it. `Combobox` shares the list.
-12. **Typeahead takes letters and digits only, and a space ends it.** `nsh/base` binds typeahead to the keys `a`–`z`
-    and `0`–`9`: an accented letter, another script's letter or a key of another keyboard layout does not reach it.
-    A space in the middle of a title ("New Z…") is not added to what was typed: in the open list Space chooses the
-    highlighted row and closes the list, and on the closed trigger it opens the list. Typeahead from the text typed
-    (any printable character), with a space added to a typeahead under way rather than choosing or opening, in
-    `nsh/base`'s list and trigger would close it.
+12. **Typeahead takes the keys `a`–`z` and `0`–`9` only** (nsh#3991). Since longbridge/nsh#4010 (nsh after 0.8.0) a
+    capital typed with Shift goes to typeahead as its letter, and a Space typed while a string is under way (within
+    typeahead's one-second pause) goes on the string ("New Z…") instead of choosing the highlighted row or opening the
+    list; after the pause Space chooses or opens again. What is left: `nsh/base` binds typeahead to those key names,
+    so an accented letter, another script's letter or a key of another keyboard layout does not reach it. Typeahead
+    from the characters typed, in `nsh/base`'s list and trigger, would close it.
 13. **Up and Down go around the ends; Page Up and Page Down stop there** (Built on). A held Down runs from the last row
     back to the first, where native lists stop at the ends, and the two pairs of keys disagree. `nsh/base`'s list
     stopping the arrows at the ends (or a choice of it) would close it. `Combobox` shares the list.

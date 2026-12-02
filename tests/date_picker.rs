@@ -1,11 +1,11 @@
 //! `DatePicker` in a headless engine: the field opens the calendar and a
 //! day picks and closes it, controlled and uncontrolled, a range, the
-//! presets, the time row, Delete clearing; what screen readers get; the
-//! field's sizes on pointer and touch screens (a sheet on touch screens);
-//! joining a `Field`; a token changed while the popup is open reaching the
-//! popup, a day and a segment; the time field's focus edge and ring; the
-//! time label's color; the presets' rows drawn as a menu's; the popup in a
-//! dialog, with and without `confirm`.
+//! presets, the time row, Delete and Backspace clearing nothing; what
+//! screen readers get; the field's sizes on pointer and touch screens (a
+//! sheet on touch screens); joining a `Field`; a token changed while the
+//! popup is open reaching the popup, a day and a segment; the time field's
+//! focus edge and ring; the time label's color; the presets' rows drawn as
+//! a menu's; the popup in a dialog, with and without `confirm`.
 
 mod common;
 
@@ -264,14 +264,20 @@ fn screen_readers_get_a_combobox_with_the_value() {
     assert!(app.screen().matches("role:columnheader").unwrap());
 }
 
+/// Delete and Backspace on the closed field clear nothing: `nsh/base`
+/// clears with them only a `cleanable` picker, which the library's is not
+/// yet (NSH gaps 16).
 #[test]
-fn delete_on_the_closed_field_clears_it() {
+fn delete_and_backspace_do_not_clear_it() {
     let mut app = start::<Pickers>(true);
     // The first stop of Tab.
     app.press_key("tab").unwrap();
     app.press_key("delete").unwrap();
-    app.wait_for("text:/change:None/").unwrap();
-    assert!(app.shows("Pick a date"));
+    app.press_key("backspace").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Oct 5, 2026"));
+    assert!(app.shows("log:"), "nothing reported");
+    assert!(!app.screen().matches("text:/change:/").unwrap());
 }
 
 #[test]
@@ -934,8 +940,11 @@ fn confirm_keeps_the_fields_combobox_and_its_keys() {
     assert!(app.shows("Oct 5, 2026 – Oct 9, 2026"));
 }
 
+/// With `confirm`, Escape gives the focus back to the field, where Return
+/// opens it again; Delete and Backspace clear nothing there either, as
+/// on the default path (NSH gaps 16).
 #[test]
-fn confirm_escape_gives_the_focus_back_and_delete_clears() {
+fn confirm_escape_gives_the_focus_back_and_delete_does_not_clear() {
     let mut app = start::<Confirmed>(true);
     app.press_key("tab").unwrap();
     app.press_key("enter").unwrap();
@@ -943,9 +952,15 @@ fn confirm_escape_gives_the_focus_back_and_delete_clears() {
     app.press_key("escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.screen().matches("role:button[Apply]").unwrap());
-    // The focus is back on the field: Delete on the closed field clears it.
     app.press_key("delete").unwrap();
-    app.wait_for("text:/change:None..None/").unwrap();
+    app.press_key("backspace").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Oct 5, 2026 – Oct 9, 2026"));
+    assert!(!app.screen().matches("text:/change:/").unwrap());
+    // The focus is back on the field: Return opens it again.
+    app.press_key("enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
 }
 
 #[test]
