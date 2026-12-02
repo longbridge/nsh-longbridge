@@ -15,7 +15,8 @@
 | Confirm a destructive or irreversible action ("Delete 3 files?") | `AlertDialog`: no close by the overlay, the focus starts on Cancel |
 | The platform's own alert (an `NSAlert`, a `UIAlertController`), with no look of this library | `nsh/base`'s `AlertDialog.show({ … })` |
 | Content next to what opened it, that does not block the page | `Popover` |
-| A panel sliding from an edge, a bottom sheet with detents | `nsh/base`'s `Sheet` (this library's `Sheet` / `Drawer` come later) |
+| A panel sliding in from an edge of the window (navigation, filters, a row's details) | [`Sheet`](sheet.md) |
+| A bottom sheet the user drags between heights (detents) | `nsh/base`'s `Sheet` (this library's `Drawer` comes later) |
 | A message that needs no answer ("Saved") | `toast()` |
 | A full page on a phone (settings, a compose screen) | `nsh/base`'s `NavStack` page, or `nsh/base`'s `Dialog` with `presentation="pageSheet"` |
 

@@ -82,7 +82,7 @@ most often get wrong:
   `destructive`, `link`; each component has only those it needs); `size` is `xs`, `sm`, `md` (the default) or `lg`
   and sets height, type, icon and padding together. There is no height prop.
 - **Overlays take a `trigger` slot**: `<Dialog trigger={<Button>Edit</Button>}>`, the same for `AlertDialog`,
-  `Popover` and `DropdownMenu`; there is no `DialogTrigger` part.
+  `Sheet`, `Popover` and `DropdownMenu`; there is no `DialogTrigger` part.
 - **Controlled pairs, payloads as objects**: `value` + `onChange({ value })`, the field named after the prop
   (`checked`, `pressed`, `page`); `open` + `onOpenChange({ open, reason })`; `defaultValue` / `defaultOpen` where the
   component can keep its own state (`Checkbox`, `Switch` and `Toggle` are controlled only). Write
