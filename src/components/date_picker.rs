@@ -20,7 +20,8 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{
-        Renderer, Style, StyleRefinement, TextPartStyle, layout_rtl, locale_settings, safe_area,
+        Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl,
+        locale_settings, safe_area,
     },
     keymap::When,
     prelude::*,
@@ -965,13 +966,24 @@ fn typed(value: DateTime, at: usize, day: Option<NaiveDate>, time: NaiveTime) ->
     }
 }
 
-/// Today in UTC: the typed fields' example (a placeholder, where a day off
-/// around midnight does not matter).
+/// Today where the app runs (the engine's clock in the local time zone,
+/// as `nsh/base`'s calendar finds it): the typed fields' example, the day
+/// the calendar marks as today. On the web, today in UTC: the browser's
+/// offset is a host call only `nsh/base` can make (NSH gaps 17).
 fn example_day() -> NaiveDate {
     let ms = nsh_core::time::unix_ms();
-    chrono::DateTime::from_timestamp_millis(ms as i64)
-        .unwrap_or_default()
-        .date_naive()
+    let utc = chrono::DateTime::from_timestamp_millis(ms as i64).unwrap_or_default();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use chrono::TimeZone;
+        chrono::Local
+            .from_utc_datetime(&utc.naive_utc())
+            .date_naive()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        utc.date_naive()
+    }
 }
 
 /// The confirmed picker (`confirm`): nothing is committed until Apply.
@@ -1081,8 +1093,12 @@ fn confirmed(
         request(false, OpenChangeReason::Cancel);
     };
     // A typed field's text read: a date that reads becomes that end of the
-    // pending value; `false` when refused.
-    let take = move |at: usize, text: &str| -> bool {
+    // pending value; `false` when refused. While typing (`typing`), a start
+    // after the end waits (the field does not agree, Apply dims): "Oct 2"
+    // on the way to "Oct 25" must not drop the end, nor "Oct 25" on the
+    // way back to "Oct 5". Leaving the field or Return takes it, and the
+    // range starts again there.
+    let take = move |at: usize, text: &str, typing: bool| -> bool {
         let Ok(day) = read_typed(text, &date_format.get_untracked()) else {
             return false;
         };
@@ -1102,6 +1118,10 @@ fn confirmed(
         let Some(next) = typed(pending.get_untracked(), at, day, fallback) else {
             return false;
         };
+        let drops_end = at == 0 && next.end().is_none() && pending.get_untracked().end().is_some();
+        if typing && drops_end && props.range.get_untracked() {
+            return false;
+        }
         batch(|| {
             pending.set(next);
             shown.set(next.date());
@@ -1114,7 +1134,7 @@ fn confirmed(
         true
     };
     let changed = move |at: usize, text: String| {
-        let read = take(at, &text);
+        let read = take(at, &text, true);
         texts[at].set(text);
         if read {
             refused[at].set(false);
@@ -1124,7 +1144,7 @@ fn confirmed(
     // what does not stays as typed, shown refused.
     let left = move |at: usize| {
         let text = texts[at].get_untracked();
-        if take(at, &text) {
+        if take(at, &text, false) {
             texts[at].set(show(end_at(&pending.get_untracked(), at)));
             refused[at].set(false);
         } else {
@@ -1267,6 +1287,7 @@ fn confirmed(
     };
     // The typed fields (desktops): Start and End, or Date.
     let fields = move || {
+        let end_field = component_ref::<input::Input>();
         let field = move |at: usize, name: Label| {
             view()
                 .flex_col()
@@ -1297,9 +1318,22 @@ fn confirmed(
                         .on_change(move |text: &String| changed(at, text.clone()))
                         .on_submit(move |_: &String| {
                             left(at);
+                            // A range's start that reads, with no end yet:
+                            // on to End, rather than an Apply that waits.
+                            if at == 0
+                                && props.range.get_untracked()
+                                && !refused[0].get_untracked()
+                                && pending.get_untracked().end().is_none()
+                            {
+                                if let Some(end) = end_field.api::<input::InputApi>() {
+                                    end.focus();
+                                }
+                                return;
+                            }
                             apply();
                         })
-                        .on_blur(move || left(at)),
+                        .on_blur(move || left(at))
+                        .when(at == 1, |end| end.component_ref(&end_field)),
                 )
         };
         let range = props.range.get_untracked();
