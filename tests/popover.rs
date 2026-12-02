@@ -482,3 +482,52 @@ fn a_tooltip_inside_the_popover_shows() {
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Copy the link"));
 }
+
+/// A popover with a button inside, whose trigger and a "Notes" view log
+/// the focus they take; its `onCloseAutoFocus` logs "auto" and gives the
+/// focus to "Notes".
+#[component]
+fn CloseFocused() -> impl IntoElement {
+    let notes = element_ref();
+    let log = signal(String::from("log"));
+    let note = move |what: &str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(
+            popover()
+                .on_close_auto_focus(move || {
+                    note("auto");
+                    notes.focus();
+                })
+                .trigger(button().on_focus(move || note("trigger")).child("Open"))
+                .child(button().on_focus(move || note("inside")).child("Inside")),
+        )
+        .child(
+            view()
+                .element_ref(&notes)
+                .focusable(true)
+                .on_focus(move || note("notes"))
+                .w(px(100.0))
+                .h(px(40.0)),
+        )
+}
+
+/// Escape with the focus inside closes it, and the app gives the focus to
+/// another view instead of the trigger.
+#[test]
+fn escape_gives_the_focus_where_the_app_says() {
+    let mut app = start::<CloseFocused>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Inside"));
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:log trigger inside").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Inside"));
+    assert!(app.shows("log trigger inside auto notes"));
+}
