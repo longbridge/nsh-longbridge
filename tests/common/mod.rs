@@ -22,12 +22,19 @@ use nsh_testing::Headless;
 /// `C` on an 800 × 600 window of a Mac (`desktop`) or an iPhone, with a
 /// clock the test moves.
 pub fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
+    start_on::<C>(if desktop { Os::MacOs } else { Os::Ios })
+}
+
+/// `C` as [`start`] makes it, on `os`: for what differs between
+/// platforms, such as the keyboard's focus showing a tooltip, which it
+/// does not on macOS and iOS.
+pub fn start_on<C: Component<Props = ()>>(os: Os) -> Headless {
     let mut config = EngineConfig {
         viewport: Viewport::new(px(800.0), px(600.0)),
         clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
         ..EngineConfig::new(nsh_testing::windowed_root::<C>())
     };
-    config.environment.os = if desktop { Os::MacOs } else { Os::Ios };
+    config.environment.os = os;
     let mut app = Headless::start(config).unwrap();
     app.first_render().unwrap();
     app

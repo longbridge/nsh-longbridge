@@ -27,12 +27,12 @@ The library's first popup.
 |---|---|
 | Showing | After the pointer rests on the element for `delay` ms; leaving or pressing it hides the tooltip |
 | Reading along | When the pointer leaves an element **whose tooltip showed** and enters another within 300 ms, that one shows at once (the core's fixed grace period), so the tools of a toolbar can be swept in turn; a press or Escape ends the grace period |
-| Keyboard | Shows **at once** when the keyboard moves the focus to the element (Tab, an arrow, a shortcut, the app's `focus()` after a key) and hides when the focus leaves; focus from a click does not count (as `focus-visible:`), so the tooltip does not linger after a click; Escape hides it |
+| Keyboard | Except on macOS and iOS, whose tooltips follow only the pointer (AppKit's `toolTip`), shows **at once** when the keyboard moves the focus to the element (Tab, an arrow, a shortcut, the app's `focus()` after a key) and hides when the focus leaves; focus from a click does not count (as `focus-visible:`), so the tooltip does not linger after a click, and neither does a focus before any input (an `autoFocus` at launch); Escape hides it |
 | Position | On the element's `placement` side, flipped to the opposite side when only that one has room; aligned along the side by `align`; `offset` from the element and at least `margin` from the safe area's edges; above everything |
 | Out of the way | Takes no pointer events (`pointer-events: none`); the element stays pressable and hoverable |
 | Control | `open` / `defaultOpen` / `onOpenChange`, `disabled` |
 | Entrance and exit | `startingClass` / `endingClass`: shown, it transitions from the starting look to its look; hidden, to the ending look, then unmounts; transitions are skipped when the user asks for reduced motion |
-| Touch screens | No hover: it shows only when a hardware keyboard moves the focus to the element, otherwise only when the app sets `open` |
+| Touch screens | No hover: it shows only when a hardware keyboard moves the focus to the element (not on iOS), otherwise only when the app sets `open` |
 | Terminal | A line on the status line in the terminal's colors; this library's look does not apply |
 
 ### Why the trigger is a prop
@@ -199,7 +199,7 @@ No invalid / loading.
 
 | | Desktops (and desktop browsers) | Phones and tablets |
 |---|---|---|
-| Shows | After the pointer rests for `delay`; at once on keyboard focus | At once when a hardware keyboard moves the focus to it; otherwise only on the app's `open` |
+| Shows | After the pointer rests for `delay`; at once on keyboard focus, except on macOS | At once when a hardware keyboard moves the focus to it, except on iOS; otherwise only on the app's `open` |
 | Hides | Pointer leaves or presses; focus leaves; Escape | Focus leaves; Escape; the app sets `open=false` |
 | Long press | — | **Does not show it.** NSH does not do it, and neither do the iOS and Android system controls (Android's long-press hint on toolbar icons is system behavior the app does not draw); a long press means other things on touch screens (context menus, dragging) |
 | Form | A bubble | The same bubble, same size (it only shows with a keyboard attached, when the user sits about as far from the screen as at a desktop) |
@@ -212,7 +212,8 @@ again. Use `Popover` (P2) for that.
 
 ## Accessibility
 
-- The tooltip is no Tab stop and never takes the focus; Tab moves between triggers as usual, each showing its tooltip.
+- The tooltip is no Tab stop and never takes the focus; Tab moves between triggers as usual, each showing its tooltip
+  (except on macOS and iOS).
 - Escape hides the current tooltip (`onOpenChange` with `reason` `"cancel"`); the focus stays.
 - Screen readers: see "NSH gaps" 2. Until that is confirmed, this library requires **the trigger to carry its full
   accessible name** (an icon button's `accessibilityLabel`) and any extra explanation in `accessibilityHint`

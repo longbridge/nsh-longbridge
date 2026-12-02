@@ -12,8 +12,8 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, light, start};
-use nsh_core::{MountItem, NodeId, prelude::*};
+use common::{bounds, light, start, start_on};
+use nsh_core::{MountItem, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     ButtonVariant, PopoverEvent, ScopeTokens, ThemeAppearance, button, popover,
     popover_description, popover_header, popover_title, theme::semantic::POPOVER, theme_scope,
@@ -314,10 +314,11 @@ fn TippedTrigger() -> impl IntoElement {
 }
 
 /// The trigger's tooltip neither covers its open popover nor takes its
-/// Escape (the spec's NSH gap 1).
+/// Escape (the spec's NSH gap 1). On Windows, whose keyboard focus shows a
+/// tooltip: on macOS only the pointer does.
 #[test]
 fn a_triggers_tooltip_stays_out_of_its_open_popover() {
-    let mut app = start::<TippedTrigger>(true);
+    let mut app = start_on::<TippedTrigger>(Os::Windows);
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     let tip_on_focus = app.shows("Hint");
