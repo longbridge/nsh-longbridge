@@ -134,6 +134,9 @@ Particular to several lines:
 - **Text starts at the top left** (not centered vertically).
 - A height change is **not animated** (CSS's `field-sizing-content` is instant too), so reduced motion changes nothing.
 - Scroll bars: the host's default (overlay bars that show while scrolling on most platforms); this library sets none.
+- **No resize handle.** The box grows with its text instead (up to the app's `max-h`), so the user never has to drag
+  it taller; NSH's multi-line field has no handle on any platform, as the desktops' own text views have none. A box
+  the user sizes is the app's: a fixed `h-*` and a drag handle of its own.
 
 ## Pointer and touch
 

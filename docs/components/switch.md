@@ -10,6 +10,15 @@ Focus, disabled, invalid, the label and the hit area are handled as in [`Checkbo
 
 A switch: a setting that takes effect at once (notifications, dark mode, auto-renew).
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A switch given no `checked` stays off, and a
+press only reports what it asks for (Decisions):
+
+```tsx
+const notify = signal(true);
+
+<Switch checked={notify()} onChange={({ checked }) => notify.set(checked)}>Notifications</Switch>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -273,3 +282,11 @@ view()
    `Switch` has no slot for its track, so this library hides `nsh/base`'s track and thumb and draws its own as the
    first child.
 5. **A view in the label keeps its one-line width.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 4.
+
+## Decisions
+
+- **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Switch` keeps no value of its own, so
+  neither does this one. `checked` is a `boolean`, `false` when left out, so a switch cannot tell "not given" from
+  `false`; an uncontrolled mode would need `checked` to become `boolean | null` (a breaking change, V1) or a
+  `defaultChecked` that silently turns `checked` off. A switch's setting is the app's anyway (it takes effect at
+  once). Usage shows the controlled pair first.

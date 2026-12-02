@@ -12,6 +12,15 @@ in all three.
 A checkbox: accepting terms in a form, an item of a multiple selection, a "select all" row (indeterminate). The value
 takes effect when the form is submitted or confirmed.
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A checkbox given no `checked` stays unchecked,
+and a press only reports what it asks for (Decisions):
+
+```tsx
+const agreed = signal(false);
+
+<Checkbox checked={agreed()} onChange={({ checked }) => agreed.set(checked)}>Accept terms</Checkbox>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -318,3 +327,15 @@ view()
    gaps 6). The keys are `nsh/base`'s; nothing is worked around here. A checkbox and a radio leaving Return to what
    is around them, in `nsh/base`, would close it. That Space acts as it goes down is every pressable's
    ([Button](button.md)'s G9).
+
+## Decisions
+
+- **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Checkbox` keeps no value of its own, so
+  neither does this one. The type would not allow it either: `checked` is a `boolean`, `false` when left out, so a
+  checkbox cannot tell "not given" from `false`; an uncontrolled mode would need `checked` to become `boolean | null`
+  (a breaking change, V1) or a `defaultChecked` that silently turns `checked` off. Usage shows the controlled pair
+  first.
+- **The checked border wins over the invalid one** (States), the opposite of a radio's
+  ([RadioGroup](radio-group.md)'s Decisions): a checked box is filled, its edge the fill's color, and a red edge
+  around a filled box would read as another control. An invalid checkbox is nearly always an unchecked one (terms
+  not accepted), which shows the invalid edge.
