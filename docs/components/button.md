@@ -50,7 +50,7 @@ G4).
 |---|---|---|---|---|
 | `variant` | `variant` | `"default"` \| `"secondary"` \| `"outline"` \| `"ghost"` \| `"destructive"` \| `"link"` (`ButtonVariant`) | `"default"` | The look; see Variants |
 | `size` | `size` | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` (`Size`) | `"md"` | Height, type, icon and padding together; see Sizes |
-| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); children are not shown. Its side is the height of its `size`. Needs an `accessibilityLabel` |
+| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); string children are not shown. Without `icon`, its element children are the icon (one of the app's own set), until a spinner takes their place while loading. Its side is the height of its `size`. Needs an `accessibilityLabel` |
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
@@ -112,7 +112,9 @@ No `onPressDown` / `onPressUp`: the library draws the press feedback itself. The
 Each string child (or `Text`) gets its own `label`: its text takes the label's text styles
 (`labelClass="text-base underline"` works). An element child (the library's `Icon`, a badge) is placed as it is, beside
 the labels, `gap` apart and centered on the button, never in a label: a text's line height is its line's on every
-platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no children.
+platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no string children,
+and its element children only without `icon`: then they are its icon, centered in the square (an icon of the app's own
+set; the library's `Icon` takes the button's icon size and color by itself, another one is sized by the app).
 
 ## Variants and sizes
 
@@ -256,6 +258,8 @@ import { Button } from "nsh-longbridge";
 <Button variant="secondary" size="sm" iconEnd="chevron-down">Options</Button>
 <Button variant="destructive" icon="trash-2" onPress={remove}>Delete</Button>
 <Button variant="ghost" iconOnly icon="plus" accessibilityLabel="Add" />
+// An icon of the app's own set (`CheckCheck`, one of its components): the element child is the square's icon.
+<Button variant="ghost" iconOnly accessibilityLabel="Mark all as read"><CheckCheck size={14} /></Button>
 <Button loading={saving()} onPress={save}>Saving…</Button>
 <Button variant="link" onPress={showTerms}>Terms of use</Button>
 
@@ -355,6 +359,10 @@ button()
   `size` is foundation's four-step `Size` in every component; putting a shape into it would make its values differ
   by component. `iconOnly` is orthogonal: `<Button iconOnly size="sm">` is a small square, with the same height,
   icon and press area as a text button of that size, so they line up in a row.
+- **An icon-only button's icon may be the app's own.** `icon` names the library's few icons; an app with its own icon
+  set (or a design's own glyph) gives the icon as an element child, and the square is the same as with `icon`. Only
+  without `icon`: with both, `icon` is the icon and the children stay hidden, as before. String children stay hidden
+  either way: an icon-only button's name is its `accessibilityLabel`, not a label drawn beside the icon.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.
