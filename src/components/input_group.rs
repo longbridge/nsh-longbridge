@@ -33,14 +33,14 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press},
+        press::{PressEvent, Reports, press_by},
         size::Size,
         typography::{self, line_height, medium},
     },
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{BORDER_WIDTH, MUTED_FOREGROUND, OPACITY_DISABLED},
+        semantic::{BORDER_WIDTH, MUTED_FOREGROUND, OPACITY_DISABLED, SCALE_ACTIVE},
         theme,
     },
     tokens,
@@ -478,7 +478,7 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
             .text_color(move || if idle.get() { rest() } else { hover_text() })
         })
         .active(move |s| {
-            press(
+            press_by(
                 s.bg(move || {
                     if idle.get() {
                         rest_fill(t, variant.get())
@@ -486,7 +486,8 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
                         hover_fill(t, variant.get())
                     }
                 }),
-                BUTTON_SCALE,
+                t,
+                SCALE_ACTIVE,
                 move || idle.get(),
             )
         })

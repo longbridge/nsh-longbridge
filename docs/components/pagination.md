@@ -58,7 +58,7 @@ so here:
 
 - `#[component] fn Pagination` whose root is `nsh_base::pagination()`, every prop and `onChange` passed through.
 - **Items' look**: an `itemClass` generated from the resolved Button tokens, before the app's `itemClass`
-  (conventions, "Drawing": a part of an `nsh/base` component): the ghost look at rest, `hover:`, `active:` (with the press's `scale-[0.97]`, none with reduced
+  (conventions, "Drawing": a part of an `nsh/base` component): the ghost look at rest, `hover:`, `active:` (with the press's `scale-active`, 0.97, none with reduced
   motion), `selected:` the outline look (fill, edge, `xs` shadow, its own `hover:`), `focus-visible:` the ring and
   edge, `disabled:` `opacity-disabled` without hover; each appearance's color under `dark:`. The app's `itemClass`
   follows it (its classes win). Geometry (height, min width, radius, centered content, the text's size and weight)
@@ -129,7 +129,7 @@ icons 12 / 14 / 16 / 16. `size-9` (36) is `lg` here; `md` (32) is one density st
 |---|---|---|
 | Page at rest | Ghost: no fill | Pressable |
 | hover (pointer) | Ghost's hover fill; the current page the outline's | Cursor: the arrow (buttons, not links: the desktops' habit) |
-| active (pressed) | The hover fill and a sink to 0.97 (none with reduced motion) | — |
+| active (pressed) | The hover fill and a sink to `scale-active` (0.97; none with reduced motion) | — |
 | focus-visible | A `ring-width` ring of `button-ring` outside the item; the current page's edge `button-border-focus` | Keyboard focus only; on touch screens the edge only: the current page's edge turns `button-border-focus`, and a ghost item, which has none, takes a `border-width` edge of `button-border-focus` inside it (`inset-ring`, taking no room) |
 | current (`selected:`) | The outline look | Pressing it reports nothing (`nsh/base`) |
 | disabled (Previous at the first page, Next at the last, everything with `disabled`) | `opacity-disabled`, no hover, no sink | No press, no focus |

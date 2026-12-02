@@ -8,7 +8,7 @@
 mod common;
 
 use common::{assert_beside_words, assert_strut_fits_words};
-use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table, table_body,
@@ -216,6 +216,72 @@ fn a_scope_primary_reaches_the_default_fill() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, "role:button[Inside]"), blue);
     assert_ne!(fill(&app, "role:button[Outside]"), blue);
+}
+
+/// Buttons and checkboxes at the default sink, and in a scope whose
+/// `scale-active` is 1 (a design system whose controls do not move when
+/// pressed).
+#[component]
+fn Sinks() -> impl IntoElement {
+    view()
+        .child(button().child("Sinks"))
+        .child(nsh_longbridge::checkbox().accessibility_label("Small"))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 1))
+                .child(button().child("Still"))
+                .child(nsh_longbridge::checkbox().accessibility_label("Small still")),
+        )
+}
+
+/// The scale `selector`'s node (or its first descendant that has one) is
+/// given while it is held.
+fn held_scale(app: &mut Headless, styles: &common::Styles, selector: &str) -> f32 {
+    let root = app.screen().id(selector).unwrap();
+    app.engine().control().set_states(root, state::PRESSED);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    let scale = |id: NodeId| {
+        styles.lock().unwrap().get(&id).and_then(|style| {
+            style
+                .transform
+                .ops()
+                .iter()
+                .find(|op| op.kind == nsh_core::TransformKind::Scale)
+                .map(|op| op.value)
+        })
+    };
+    let nodes = app.screen().layout_nodes();
+    let inside = |mut at: NodeId| loop {
+        if at == root {
+            return true;
+        }
+        match nodes.iter().find(|n| n.id == at) {
+            Some(n) if n.parent != at => at = n.parent,
+            _ => return false,
+        }
+    };
+    let found = scale(root).or_else(|| {
+        nodes
+            .iter()
+            .filter(|n| inside(n.id))
+            .find_map(|n| scale(n.id))
+    });
+    app.engine().control().set_states(root, 0);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    found.unwrap_or(1.0)
+}
+
+#[test]
+fn the_press_sink_is_the_scale_active_token() {
+    let (mut app, styles) = common::start_styled::<Sinks>(true);
+    assert_eq!(held_scale(&mut app, &styles, "role:button[Sinks]"), 0.97);
+    assert_eq!(held_scale(&mut app, &styles, "role:button[Still]"), 1.0);
+    // A small control's sink follows it: 0.9 by default, none at 1.
+    assert!((held_scale(&mut app, &styles, "role:checkbox[Small]") - 0.9).abs() < 1e-4);
+    assert_eq!(
+        held_scale(&mut app, &styles, "role:checkbox[Small still]"),
+        1.0
+    );
 }
 
 /// A table row: a name, and a button in a cell of its own width.

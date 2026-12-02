@@ -171,7 +171,7 @@ The field's states drawn on the frame: the same table as [Input's](input.md#stat
 | Rest | `input-border`, `input-background`, `input-shadow` | Addons muted; ghost buttons muted |
 | Field focused | `input-border-focus` and the `input-ring` ring outside the frame (touch: the edge alone) | — |
 | A button focused (Tab) | As at rest | The button's own ring (Button's `focus-visible`) |
-| Button hover / press | — | Ghost: `button-ghost-hover` fill and its foreground; press sinks (0.97, none with reduced motion) |
+| Button hover / press | — | Ghost: `button-ghost-hover` fill and its foreground; press sinks (`scale-active`, 0.97; none with reduced motion) |
 | Invalid (the field's or its `Field`'s) | `input-border-invalid`; the ring `input-ring-invalid` while focused | — |
 | Read-only | As at rest | Buttons still work (Copy a read-only key) |
 | Disabled (the field's or its `Field`'s) | `opacity-disabled` over the whole group | Buttons and the toggle disabled (said to screen readers), addons do not focus the field; nothing dims twice |

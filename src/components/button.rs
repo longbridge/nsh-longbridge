@@ -14,7 +14,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press},
+        press::{PressEvent, Reports, press_by},
         shadow,
         size::{Size, hit_slop},
         trigger,
@@ -28,8 +28,8 @@ use crate::{
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
             DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY,
-            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SECONDARY,
-            SECONDARY_FOREGROUND,
+            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE,
+            SECONDARY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -467,7 +467,7 @@ pub(crate) fn draw_with(
                 })
         })
         .active(move |s| {
-            press(
+            press_by(
                 s.bg(move || {
                     if idle() {
                         rest_fill(t, variant())
@@ -475,7 +475,8 @@ pub(crate) fn draw_with(
                         hover_fill(t, variant())
                     }
                 }),
-                BUTTON_SCALE,
+                t,
+                SCALE_ACTIVE,
                 idle,
             )
         });

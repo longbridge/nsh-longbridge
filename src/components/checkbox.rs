@@ -21,7 +21,7 @@ use crate::{
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         motion,
-        press::{SMALL_SCALE, press},
+        press::press_by,
         shadow,
         size::{Size, pointer},
         typography::font_weight,
@@ -34,6 +34,7 @@ use crate::{
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, INPUT, OPACITY_DISABLED,
             PRIMARY, PRIMARY_FOREGROUND, RADIUS_SM, RING, RING_INVALID, RING_OPACITY,
+            SCALE_ACTIVE_SM,
         },
         theme,
     },
@@ -263,7 +264,7 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
         // field.
         .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
         .flex_shrink_0()
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .group_active_named(GROUP, move |s| press_by(s, t, SCALE_ACTIVE_SM, disabled))
         .transition_transform()
         .child(motion::timing(indicator, t));
     let indicator = motion::timing(indicator, t);

@@ -211,7 +211,7 @@ In classes (the list's `h-9` is `lg`):
 
 `TabsClose`: a square as large as the trigger's icon (16 at `md`), its "×" a size smaller (12 at `xs` / `sm` / `md`,
 14 at `lg`) in the tab's text color, corners `tabs-close-radius`, `tabs-close-hover` under the pointer and while held,
-when it also sinks to 0.9 (a small control's press, conventions; none with reduced motion).
+when it also sinks to `scale-active-sm` (0.9, a small control's press, conventions; none with reduced motion).
 
 ### Sizes
 
@@ -242,7 +242,7 @@ when it also sinks to 0.9 (a small control's press, conventions; none with reduc
 | State | Look |
 |---|---|
 | Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`; the selected tab unchanged |
-| Pressed | An unselected tab's text takes `tabs-trigger-hover-foreground` while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to 0.9 |
+| Pressed | An unselected tab's text takes `tabs-trigger-hover-foreground` while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to `scale-active-sm` (0.9) |
 | Selected | See Variants |
 | Panel focus-visible | A `TabsContent` with the keyboard's focus: a `ring-width` band of `ring` at `ring-opacity` inside its edge, over its content; on a touch screen a `border-width` line of `ring`. See Accessibility |
 | Focus-visible | Edge `tabs-trigger-border-focus` and a `ring-width` (3) ring in `tabs-trigger-ring` outside the trigger, taking no layout (`focus-visible:border-ring ring-[3px] ring-ring/50`; an extra `outline-1 outline-ring` would be the same edge drawn again and is not added). Touch: the edge only |
