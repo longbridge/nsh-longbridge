@@ -150,6 +150,10 @@ pub struct ComboboxProps {
     pub empty: Prop<Option<Slot>>,
     /// What screen readers call it (what the choice is about).
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The id UI tests find the text input by, as `nsh/base`'s (the host's
+    /// `testID` stays on the root). Read when the combobox is made.
+    #[prop(rename = "inputTestID")]
+    pub input_test_id: Prop<Option<SharedString>>,
     /// Tailwind classes of the text input.
     pub input_class: Prop<Option<SharedString>>,
     /// The inline style of the text input, over the library's look.
@@ -323,6 +327,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         .cleanable(props.cleanable)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
+        .input_test_id(props.input_test_id)
         .placement(props.placement)
         .align(props.align)
         .offset(move || t.length(POPOVER_OFFSET))

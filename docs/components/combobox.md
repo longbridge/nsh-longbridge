@@ -156,6 +156,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 | `renderItem` | `render_item` | `(entry: SelectEntry) => element` / `Renderer<SelectEntry>` | — | A row's content in place of its title (then no emphasis of the matched part); the library still draws the row and its check, and the create row |
 | `empty` | `empty` | element (slot) | "No items found." | What the list shows while no item does |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call it; set it even beside a label (Input's G1) |
+| `inputTestID` | `input_test_id` | `string` | — | The id UI tests find the text input by, `nsh/base`'s (`testID`, a host prop, stays on the root). Read when made |
 | `class` / `style` | `class` / `style` | | | The field (the root): width and layout (`w-[240px]`) |
 | `inputClass` / `inputStyle` | `input_class` / `input_style` | | | The text input; `inputStyle` merged after the library's |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The chevron and clear buttons' icons |
