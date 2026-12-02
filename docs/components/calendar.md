@@ -34,7 +34,7 @@ item and part on its behavior, which is not rewritten:
 | Value | `value` (controlled) / `defaultValue`; one date, or with `range` a start and an end. A press picks a day; with `range` the first press starts a range and the second ends it (an earlier day starts it again). `onChange({ value })` reports a complete value only; a half range shows until it completes |
 | Views | The days of `numberOfMonths` months side by side; the twelve months of the shown year (the month toggle) or a page of twenty years of `yearRange` (the year toggle); picking a month or a year goes back to the days, the focus on the days' stop when the pick had it. Previous and Next turn the month, or the page of years |
 | Disabled days | `disabledMatcher`: days of the week, before / after a date, a range, or a function, asked once per shown day |
-| Keys | The days are one Tab stop (the selected day, else today, else the first); arrows move a day or a week, Home / End to the week's ends, Page Up / Down a month (Shift: a year), Return and Space pick; disabled days are skipped; moving past the shown months turns them. Left and Right swap in a right-to-left layout |
+| Keys | The days are one Tab stop (the selected day, else today, else the first); arrows move a day or a week, Home / End to the week's ends, Page Up / Down a month (Shift: a year), Return and Space pick; disabled days are skipped; moving past the shown months turns them. The month and year views are one Tab stop each too (the shown month or year, else the page's first year): the arrows move one item or a row (3 months, 5 years; 4 in a terminal), Home / End to the row's ends, Page Up / Down a page of years (within `yearRange`), Return and Space pick; a move past the page of years turns it. Left and Right swap in a right-to-left layout |
 | States on each item | `selected:` (the date, every day of a range, the shown month or year, the open view's toggle), `disabled:`, `focus-visible:` (the day with the keyboard), and on the days the `data-*` attributes `data-range-start`, `data-range-end`, `data-range-middle`, `data-range-preview-start`, `-end`, `-middle` (a half range's start to the day under the pointer or the keyboard), `data-today`, `data-outside` |
 | Drawing | Each item's content is drawn once (`renderItem` from a `CalendarEntry`: what it is, never its state); the keys, the pointer and a pick draw nothing again; a turn of the months draws only the days it brings |
 | Layout | The grid fills the width it is given: the months share the body, the items of a row share it equally (`flex: 1`); in a popup that fits its content the items keep their own widths |
@@ -452,10 +452,11 @@ calendar()
    under a scope (`tests/calendar.rs`); the fallback (that state's look on the item itself, losing the band's
    rounding at the week's ends) is not needed.
 8. **String children** do not apply (the labels are the library's); `renderItem`'s elements follow Button's G0.
-9. **The month and year views have no arrow keys** (nsh#3999). In `nsh/base`'s month and year views each month or year
-   is a Tab stop of its own, with no arrows, Home / End or pages, where the days are one stop the arrows move in:
-   reaching a year on a page of twenty takes up to twenty Tabs. The views moving the focus with the arrows, as the
-   days do, in `nsh/base` would close it.
+9. **The month and year views move with the arrows (resolved by NSH).** Before longbridge/nsh#4011 (nsh after
+   0.8.0) each month or year of `nsh/base`'s month and year views was a Tab stop of its own, with no arrows, Home / End
+   or pages: reaching a year on a page of twenty took up to twenty Tabs. Now each view is one stop the arrows move in,
+   as the days are (Built on, Keys). Home and End go to the row's ends, as in the days; nsh#3999 (still open) asked
+   for the view's first and last item. The library adds nothing.
 10. **Picking a month or a year keeps the focus (resolved by NSH).** Since longbridge/nsh#4005 (nsh after 0.8.0) a
     month or a year picked with the keyboard (or pressed where a press takes the focus: Windows, Linux, the web) hands
     the focus to the days' stop as the view goes back to the days, so the next Tab goes on from the calendar; a press

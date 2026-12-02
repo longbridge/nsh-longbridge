@@ -39,7 +39,7 @@ matched part of each title emphasized), the create row (`creatable`) and `size` 
 | Value | `value: string[]` (controlled) / `defaultValue`; without `multiple` a choice replaces it and closes the list, with `multiple` it toggles the item and the list stays open; `onChange({ value })` on each change, `onConfirm({ value })` once as the list closes; Cmd+Return (Ctrl+Return off Apple's) confirms and closes |
 | Query | Typing filters the items by title (a case-insensitive substring, in order; a section without matches goes); each opening starts from `defaultQuery`, else empty; `query` / `onQueryChange({ query })` when the app filters itself |
 | The input | One value: shows the chosen title until the user types, selected when the input takes the focus (typing replaces it). Several: the query only |
-| Opening | Typing, Down or Up (Down on the first enabled item when none is chosen, Up on the last), a press on the input (not in a browser: NSH gaps 12) or on the chevron button opens it; desktops: Tab into the input does not; touch screens: the tap that focuses the input opens it once |
+| Opening | Typing, Down or Up (Down on the first enabled item when none is chosen, Up on the last), a press on the input (not in a browser: NSH gaps 12) or on the chevron button opens it, and a press on the input closes it again unless a typed query is showing (then it only places the caret); desktops: Tab into the input does not; touch screens: the tap that focuses the input opens it once |
 | List keys | Up / Down (around the ends), Home / End, Page Up / Down, Return chooses, Escape, back and a press outside close (`"cancel"`, `"pressOutside"`), Tab or Shift+Tab close (`"focus"`) and move on; a new query highlights its first enabled match. With the list closed, Escape in the input inside a `Dialog`, `Sheet` or `AlertDialog` closes the dialog (this library's: [Dialog](dialog.md)'s Decisions 14) |
 | Focus | The input keeps the keyboard focus while the list is open (the highlighted row is its active descendant); the clear and chevron buttons are no Tab stops |
 | Presentation | Desktops: a popup below the field (`placement`, `align`), at least as wide as it and as its longest title (the check's room counted on the chosen rows only, every row with `multiple`: Select's Decisions 15), never taller than the room on its side. Touch screens: a sheet at the bottom over a backdrop |
@@ -542,15 +542,16 @@ combobox()
     Down or Up and the chevron button open it as elsewhere, and a touch screen's browser opens it on the tap's focus.
     A press reported by the web host to a text field that listens for one (the field still placing the caret) would
     close it.
-13. **The list's highlight and its ends are `Select`'s**: the highlight stays where the pointer left it (on leaving
-    the list or reaching a disabled row) and Return chooses it ([Select](select.md)'s NSH gaps 11, nsh#3990); Up and
-    Down go around the ends while Page Up and Page Down stop there, `nsh/base`'s design ([Select](select.md)'s NSH
-    gaps 13, the same `nsh/base` list).
-14. **A press on the input while the list is open closes it and drops the query** (nsh#3992). `nsh/base`'s input opens
-    and closes the list on each press, and a close ends what was typed: the input shows the chosen title again and the
-    library resets the query (Implementation). So a press to place the caret in a typed query closes the list and
-    loses the query. On the web the press does not reach the input (gap 12); on the native desktops and touch screens
-    it does. The input's press keeping the list open while a query is typed, in `nsh/base`, would close it.
+13. **The list's highlight and its ends are `Select`'s**: a highlight the pointer gave goes as it leaves the row or
+    reaches a disabled one, while one the keys gave stays ([Select](select.md)'s NSH gaps 11, resolved by
+    longbridge/nsh#4004); Up and Down go around the ends while Page Up and Page Down stop there, `nsh/base`'s design
+    ([Select](select.md)'s NSH gaps 13, the same `nsh/base` list).
+14. **A press on the input keeps a typed query (resolved by NSH).** Before longbridge/nsh#4004 (nsh after 0.8.0)
+    `nsh/base`'s input opened and closed the list on each press, and a close ended what was typed (the input showed
+    the chosen title again and the library reset the query), so a press to place the caret in a typed query lost it.
+    Now a press on the input while the list is open with a typed query only places the caret; with nothing typed it
+    still opens and closes the list. On the web the press does not reach the input at all (gap 12). The library adds
+    nothing.
 15. **To be confirmed: the clear button may open the list on a touch screen.** `nsh/base`'s clear button focuses the
     input after clearing, on every platform (its chevron does so on the desktops only), and on a touch screen the
     input's focus opens a closed list. If the platform reports that focus as the input's, a tap on the clear button

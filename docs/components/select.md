@@ -38,7 +38,7 @@ library adds the trigger it draws, the look of the list, its rows and headers, a
 | Presentation | Desktops: a popup at the trigger, at least as wide as the trigger and as wide as its longest title, never taller than the room on its side, its rows scrolling. On macOS it opens with the chosen row **over the trigger** (the system's pop-up button); elsewhere below it (Windows', Linux's and browsers' drop-down lists). Touch screens: a sheet at the bottom over a backdrop |
 | Trigger keys | Down, Up, Return, Space open it (Down / Return / Space on the first enabled item when nothing is chosen, Up on the last); letters and digits choose by typeahead **without opening it**, as a native select (a capital with Shift too; a Space while a string is being typed goes on it rather than opening the list) |
 | List keys | Up / Down (around the ends), Home / End, Page Up / Down by the rows in view, typeahead; Return or a press chooses and closes (`"select"`); Escape, back and a press outside close (`"cancel"`, `"pressOutside"`); Tab moves on and closes (`"focus"`) |
-| Pointer | Moving over a row highlights it; desktops choose on press down |
+| Pointer | Moving over a row highlights it, and the highlight goes as the pointer leaves that row or reaches a disabled one (a highlight the keys gave stays, even as the pointer passes over it); desktops choose on press down |
 | Highlight | The chosen row on opening, revealed; the row's `focus:` state while highlighted, `selected:` while chosen, `disabled:` |
 | Focus | The trigger keeps the keyboard focus while the list is open (the highlighted row is its active descendant); closing gives it back to the trigger, except after a press outside or Tab |
 | Sections | Adjacent items with the same `group` show under a header with that title |
@@ -554,11 +554,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
     `role:button[Clear]`). A terminal's trigger is `nsh/base`'s too, so `triggerTestID` does not reach it there. An
     id field on `nsh/base`'s `SelectItem` and a `clearButtonTestID` on its `Select` would close it.
-11. **The highlight stays where the pointer left it** (nsh#3990). `nsh/base`'s rows set the highlight as the pointer
-    moves over them and never clear it: moving off the list, or onto a disabled row (which is never highlighted),
-    leaves the last row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer
-    gave cleared as the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in
-    `nsh/base`'s list, would close it. `Combobox` shares the list.
+11. **The pointer's highlight leaves with it (resolved by NSH).** Before longbridge/nsh#4004 (nsh after 0.8.0)
+    `nsh/base`'s rows set the highlight as the pointer moved over them and never cleared it, so moving off the list, or
+    onto a disabled row, left the last row highlighted and Return chose it. Now a highlight the pointer gave goes as the
+    pointer leaves its row or reaches a disabled row, and Return then chooses nothing; a highlight the keys gave stays,
+    even when the pointer passes over that row. The library adds nothing; `Combobox` shares the list.
 12. **Typeahead takes the keys `a`–`z` and `0`–`9` only** (nsh#3991). Since longbridge/nsh#4010 (nsh after 0.8.0) a
     capital typed with Shift goes to typeahead as its letter, and a Space typed while a string is under way (within
     typeahead's one-second pause) goes on the string ("New Z…") instead of choosing the highlighted row or opening the
