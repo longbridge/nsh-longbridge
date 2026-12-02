@@ -87,6 +87,9 @@ tokens! {
 /// How far the bar slides as it comes and goes.
 const SLIDE: f32 = 8.0;
 
+/// How long the count rests before screen readers hear it.
+const ANNOUNCE_DELAY: std::time::Duration = std::time::Duration::from_millis(350);
+
 /// Where a [`SelectionBar`] floats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
 pub enum SelectionBarPlacement {
@@ -111,6 +114,9 @@ struct BarContext {
     /// pointer or the keys, so a Return pressed again during the exit
     /// acts once.
     leaving: Memo<bool>,
+    /// Counts the actions' changes of label (and their coming): the widths
+    /// of the actions' forms the bar keeps are measured again.
+    relabeled: Signal<u32>,
 }
 
 /// The props of [`SelectionBar`].
@@ -196,6 +202,9 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
     let words = signal(untracked(words_now));
     let number = signal(untracked(|| props.count.get()));
     let first = stored(true);
+    // The count is heard once it rests: a selection grown row by row
+    // (Shift and the arrows) is heard at its end, not at each row.
+    let said = stored(0_u64);
     effect(move || {
         let now = words_now();
         let count = props.count.get();
@@ -214,7 +223,13 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
             // Heard as the bar appears and as the count changes; not for
             // a bar already there when the page is made.
             if !first.replace(false) || changed {
-                announce_for_accessibility(now.to_string());
+                let mine = said.get().wrapping_add(1);
+                said.replace(mine);
+                set_timeout(ANNOUNCE_DELAY, move || {
+                    if said.get() == mine && is_open.get_untracked() {
+                        announce_for_accessibility(now.to_string());
+                    }
+                });
             }
         });
     });
@@ -279,10 +294,27 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
         compact.get() && icons.get() > 0.0 && icons.get() > strip_room(head_words.get()) + 0.5
     });
     let leaving = computed(move || !is_open.get() || presence.closing.get());
+    // An action's label changed, or an action came, while a step was
+    // taken: what the actions need at full size (and with icons alone) is
+    // no longer known; forgetting it takes the step back for a layout,
+    // which measures it again.
+    let relabeled = signal(0_u32);
+    effect(move || {
+        relabeled.get();
+        untracked(|| {
+            if full.get_untracked() > 0.0 {
+                full.set(0.0);
+            }
+            if icons.get_untracked() > 0.0 {
+                icons.set(0.0);
+            }
+        });
+    });
     provide_context(BarContext {
         size,
         compact,
         leaving,
+        relabeled,
     });
 
     // Escape is an open menu's of the bar while it is open: its overlay,
@@ -679,6 +711,13 @@ pub fn SelectionBarAction(
     cx: Scope<SelectionBarActionEvent>,
 ) -> impl IntoElement {
     let bar = use_context::<BarContext>();
+    if let Some(bar) = bar {
+        let label = props.label;
+        effect(move || {
+            label.with(|_| ());
+            untracked(|| bar.relabeled.update(|n| *n = n.wrapping_add(1)));
+        });
+    }
     let outer = theme();
     let destructive = move || props.variant.get() == SelectionBarActionVariant::Destructive;
     // The destructive look is the button's ghost look in other colors.

@@ -52,7 +52,8 @@ the actions' look and size, the steps it takes as it runs out of room, and a dar
     ghost `Button`), a separator, and a horizontal scroll view with the app's actions (padded inside by
     `ring-width`, and drawn that much wider, so a focus ring at its edge is not clipped).
 - **The announcement**: NSH's `announceForAccessibility` with the count's words, as the bar appears and as they
-  change while it is shown; nothing as it goes, and nothing for a bar already shown when the page is made.
+  change while it is shown, once they have rested 350 ms (a newer change drops the one waiting); nothing as it goes,
+  and nothing for a bar already shown when the page is made.
 - **Escape**: the bar follows the keyboard focus coming into it and leaving it (an `ElementRef`'s `onFocusIn` /
   `onFocusOut`; a menu opened from the bar is inside it). While the focus is in the bar, an empty overlay of its own
   listens to `onCancel`: Escape reaches the top overlay listening, so a menu or popover opened from the bar takes
@@ -216,8 +217,9 @@ stays in the bar until it goes, so its actions and its "×" drop them, and a Ret
 - The bar is a `toolbar` named by the count's words ("3 selected"), or `accessibilityLabel`. Its actions and the "×"
   are `button`s; an icon-only action is named by its `label`. The arrow keys move between them without pressing
   (`nsh/base`'s toolbar).
-- The count is announced politely as it changes ("3 selected"), from the first selection on; clearing announces
-  nothing (the bar goes).
+- The count is announced politely as it changes ("3 selected"), from the first selection on, once it rests: a
+  selection grown row by row (Shift and the arrows, a range of boxes) is heard once, at its end, not at every row.
+  Clearing announces nothing (the bar goes).
 - Escape reports `onClear` while the keyboard focus is in the bar; a menu or popover opened from the bar takes it
   first. On a focused "×" (or icon-only action) whose tooltip shows, the first Escape hides the tooltip, the next is
   the bar's. Escape in the list or a field beside it is the app's: listen on the list (`onKeyDown` on a view around
@@ -362,11 +364,16 @@ selection_bar()
    float over the rows themselves.
 3. **No focus to give back.** When `onClear` from the keyboard removes the bar, the focus inside it goes with it;
    NSH tells a component neither which view had the focus before Tab brought it in nor lets it return it there, so
-   the app moves it (a `DataTable` ref's `focus()`).
+   the app moves it (a `DataTable` ref's `focus()`). NSH's give-back for popups (an element's focus back as a popup
+   closes) returns the focus to the popup's trigger, and notes where it was only for a popup a pointer opened; the
+   bar has no trigger, and Tab brings the focus in from the keyboard. A note of the focus a view's focus came from
+   (any input), or a way to give it back, in NSH would let the bar return it to the list.
 4. **Narrow steps measured, not declared.** NSH reports sizes after layout, so the bar learns that its actions do
    not fit one layout late (one frame per step on a narrow window). What a step measured in the form before it is
-   kept: actions added, or a count grown by a digit, while a step is taken are measured again once the bar is wide
-   enough to leave it.
+   kept, until an action's label changes or an action comes: then the step is taken back for a layout, which
+   measures the actions again (a frame at full size where they still do not fit). A count grown by a digit while a
+   step is taken is measured again once the bar is wide enough to leave it. ★ Headless test: actions whose labels
+   get short enough while they show their icons alone show their labels again. **Verified**.
 5. **String children** (Button's G0) — not met here: an action's words are a prop.
 6. **Back has no focus to go by.** Android's back reaches the top overlay listening to `onCancel`, so it clears the
    selection only while the keyboard focus is in the bar, which on a touch screen it hardly ever is. A contextual
