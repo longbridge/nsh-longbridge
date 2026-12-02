@@ -665,7 +665,12 @@ impl Toasts {
     }
 
     /// Closes the toast `id`, or every toast without one; their exits run.
-    pub(crate) fn dismiss_toast(id: Option<SharedString>) {
+    pub(crate) fn dismiss_toast(id: Option<SharedString>, cx: &mut ModuleCx) {
+        // An op (it takes the context), not a call run in the JS turn: the
+        // toasts are signals, which only the core reaches (a plain `fn`
+        // runs on the engine thread and panics there). It runs at the
+        // commit, in order with what JS did before it.
+        let _ = cx;
         dismiss_toast(id.as_deref());
     }
 }
