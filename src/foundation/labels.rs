@@ -177,6 +177,9 @@ pub enum Label {
     /// "Apply": the button that commits a pending choice (a date picker's
     /// `confirm`).
     Apply,
+    /// "Done": the button that closes a choice already made (a date
+    /// picker's popup with a time).
+    Done,
     /// "Search": a list's search field, its placeholder and name (a
     /// searchable select's).
     Search,
@@ -261,6 +264,7 @@ impl Label {
         Label::Date,
         Label::Cancel,
         Label::Apply,
+        Label::Done,
         Label::Search,
         Label::Create,
         Label::ShowPassword,
@@ -327,6 +331,7 @@ impl Label {
             Label::Date => "date",
             Label::Cancel => "cancel",
             Label::Apply => "apply",
+            Label::Done => "done",
             Label::Search => "search",
             Label::Create => "create",
             Label::ShowPassword => "show-password",
@@ -394,6 +399,7 @@ impl Label {
             Label::Date => "Date",
             Label::Cancel => "Cancel",
             Label::Apply => "Apply",
+            Label::Done => "Done",
             Label::Search => "Search",
             Label::Create => "Create “{query}”",
             Label::ShowPassword => "Show password",

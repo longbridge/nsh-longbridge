@@ -1037,3 +1037,78 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
         app.screen().id(&combobox(name)).unwrap()
     });
 }
+
+/// A date and time picker writing down what it reports, and a date one.
+#[component]
+fn Timed() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            date_picker()
+                .first_day_of_week(Some(0))
+                .time_precision(Some(TimePrecision::Minute))
+                .hour_cycle(Some(HourCycle::H23))
+                .default_value(DateTime::from(
+                    d(2026, 11, 26).and_hms_opt(9, 30, 0).unwrap(),
+                ))
+                .accessibility_label("Meeting")
+                .on_change(move |picked: &PickedDate| {
+                    note(format!(
+                        "change:{:?}",
+                        picked.value.start().map(|v| v.date())
+                    ));
+                })
+                .on_open_change(move |e: &DatePickerEvent| {
+                    if let DatePickerEvent::OpenChange(open, reason) = e {
+                        note(format!("open:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into())),
+        )
+        .child(
+            date_picker()
+                .default_value(DateTime::from(d(2026, 11, 26)))
+                .accessibility_label("Day"),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With a time on desktops, a pick keeps the popup open for the time and
+/// Done under it closes it as a choice: `select`, no cancel. A date alone
+/// closes on a pick and has no Done.
+#[test]
+fn with_a_time_done_closes_the_popup_as_a_choice() {
+    let mut app = start::<Timed>(true);
+    open(&mut app, "Meeting");
+    assert!(app.screen().matches("role:button[Done]").unwrap());
+    app.press(&day("2026-11-27")).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("log:open:true:TriggerPress,change:Some(2026-11-27)"));
+    assert!(
+        app.screen().matches("role:button[Done]").unwrap(),
+        "still open"
+    );
+    app.press("role:button[Done]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+    assert!(app.shows("log:open:true:TriggerPress,change:Some(2026-11-27),open:false:Select"));
+
+    open(&mut app, "Day");
+    assert!(app.screen().matches(&day("2026-11-27")).unwrap());
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+}
+
+/// On touch screens a tap on a day closes the sheet: no Done.
+#[test]
+fn with_a_time_the_sheet_has_no_done() {
+    let mut app = start::<Timed>(false);
+    open(&mut app, "Meeting");
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.screen().matches(&day("2026-11-27")).unwrap());
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+}
