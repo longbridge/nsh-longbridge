@@ -73,7 +73,7 @@ The distance to the trigger is the `popover-offset` token, not a prop, as Toolti
 | `onCloseAutoFocus` | `CloseAutoFocus` | — | The keyboard focus in it goes back as it closes (Escape or back, an item chosen, the app closing it; not a press outside): to the trigger, unless a ref's `focus()` here moves it elsewhere (see [Where the focus goes as it closes](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/dropdown-menu.md#where-the-focus-goes-as-it-closes)) |
 
 Passed through from `nsh/base`'s `Menu`, except `onCloseAutoFocus`, the library's (Radix's name, api-design.md A3;
-Decisions 13). `onCancel` and `onPosition` are not exposed in P2 (no need yet); they are added under these names when
+Decisions 16). `onCancel` and `onPosition` are not exposed in P2 (no need yet); they are added under these names when
 a need comes.
 
 ### `DropdownMenuItem`
