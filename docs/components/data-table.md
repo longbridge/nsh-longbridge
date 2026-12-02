@@ -67,6 +67,15 @@ its title, with the checked rows lit.
   the generated `rowClasses`, after the app's. Column indexes in events stay the app's: the library's column is
   removed from what it reports (`column` − 1, `order` without it, the columns of a range's cells − 1) and added to
   what the app sets (`selection`, `select`).
+- **A fit makes room for the cells' padding.** `nsh/base` fits a column (`fitColumn`, `autoFit`, a double press on
+  a title's edge) to its widest text plus the column's `fitPadding`; the cells' padding is the library's
+  (`table-cell-padding-x` at each side), so the library adds it to every column's `fitPadding` (the app's, if any,
+  kept: it is room for the app's icons or badges). An app that changes the cells' padding (`classes={{ cell: "px-4" }}`)
+  adds the difference to `fitPadding`.
+- **A Shift press on a row's box** reports `onCheckedChange` for each row of `data` from the box pressed before it to
+  this one (the anchor) whose box is not already at the value this one takes, after this box's own; the box pressed
+  is the next anchor. The library reads Shift from the box's press (`EventKind::Press`'s modifiers) beside its
+  change, whichever NSH delivers first. Without a pointer (Space on a focused box) a press is one row.
 - The table is a `Table`-look surface: the root takes the edge and the radius; its parts the rows' and cells' looks.
 - The ref (`DataTableApi`) forwards to `nsh/base`'s through an inner ref, column indexes shifted past the checkbox
   column; `dump` leaves that column out.
@@ -114,11 +123,14 @@ The checkbox column's boxes are controlled: the app owns `checkedRows`.
 
 | TSX | Rust (`DataTableEvent`) | Payload | When |
 |---|---|---|---|
-| `onCheckedChange` | `CheckedChange(u32, bool)` | `{ row, checked }` | A row's box was pressed: `row` is the data row (`onRowPress`'s number) |
+| `onCheckedChange` | `CheckedChange(u32, bool)` | `{ row, checked }` | A row's box was pressed: `row` is the data row (`onRowPress`'s number). A press with Shift held also reports each row between the box pressed before it and this one, one event per row (Implementation) |
 | `onCheckedAllChange` | `CheckedAllChange(bool)` | `{ checked }` | The title's box was pressed: `true` to check every row of `data`, `false` to uncheck them |
 
-The title's box is checked while every row of `data` is, and indeterminate while some are (with rows served page by
-page, the rows the app holds).
+The title's box is checked while every row of `data` is, and indeterminate while some are. With rows outside `data`
+(`rowCount` past it, or `dataStart` above 0: rows served page by page), it is never checked: every row of `data`
+checked leaves it indeterminate, as the rows not loaded are not known to be checked, and a press on it then reports
+`false` (unchecks), where a press on an indeterminate box otherwise asks for `true`. An app that checks every row of
+the whole table (not only those loaded) keeps that itself and says so beside the table ("All 1,000 rows selected").
 
 ### Parts
 
@@ -196,7 +208,7 @@ transition would show as a fade on the rows that scroll in. The cursor is the ar
 | Scroll bars | The platform's | The platform's indicators |
 | Resizing, moving columns | Drags of the title | `nsh/base`'s; usually off on phones (`resizableColumns={false}`) |
 | Context menu | A secondary press | A long press |
-| Checkbox column | The boxes at their pointer size | Touch size; the row is the target (a press on the row selects it, the box toggles only under the finger) |
+| Checkbox column | The boxes at their pointer size; Shift and a press checks or unchecks the rows from the box pressed before | Touch size; the row is the target (a press on the row selects it, the box toggles only under the finger); no Shift range |
 
 ## Accessibility
 
@@ -353,7 +365,10 @@ types are `nsh/base`'s, re-exported by this library, whose TypeScript declaratio
    a row's box reports `onCheckedChange` with the app's data row (not the table's selection), a sort keeps the boxes
    on the app's rows through `checkedRows`, the events' column indexes leave the library's column out, and the boxes
    are no Tab stops. **Verified** but the last: a box's press reports the data row, a sort keeps the boxes on the
-   app's rows, a row press reports the app's column. The boxes stay Tab stops (2): no fallback is known.
+   app's rows, a row press reports the app's column. The boxes stay Tab stops (2): no fallback is known. ★ Headless
+   test: the cells the library draws read as `nsh/base`'s own, the same table with and without `checkboxColumn`:
+   the table's `fontFamily`, a rise's and a fall's `positiveClass` / `negativeClass`, the text centered on the row
+   and aligned in its cell, and `fitColumn` giving the same width. **Verified**: they match.
 7. **The fixed columns' edge runs past the last row.** `nsh/base` draws the `fixedEdge` line twice: in each row, and
    once over the whole body, top to bottom, so in a table taller than its rows the line goes on through the room
    below the last row (the checkbox column's edge too, as that column is fixed). Both are the one `fixedEdge` part,
@@ -407,3 +422,10 @@ Settled in review.
    (`table-row-selected`); the table's own selection, which the arrows move, would take the same fill and look
    checked. It takes the selected cell's inset edge instead. Without the checkbox column nothing else is filled, and
    the selected row keeps its fill.
+8. **The title's box is not checked while rows are not loaded.** With `rowCount` past `data`, every loaded row
+   checked could read as the whole table checked; the box stays indeterminate, and its press unchecks (a check would
+   change nothing, and the box would seem stuck). Checking rows that are not loaded is the app's (a "Select all
+   1,000" link beside the table), as the library cannot report rows it does not hold.
+9. **A Shift press checks a range through `onCheckedChange`, one event per row**, not a new event: an app that
+   handles a row's change already handles a range. The anchor is the box pressed last, as in a mail list; rows
+   outside `data` are left out. A range from the keyboard waits for Space on the table (Decisions 3).

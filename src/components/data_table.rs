@@ -457,9 +457,15 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
     let inner = component_ref::<BaseDataTable>();
     cx.methods(DataTableApi { inner, shift });
 
-    // The checkbox column first, the app's columns after.
+    // The checkbox column first, the app's columns after. A fit makes room
+    // for the cells' padding, the library's, besides the app's own
+    // `fit_padding` (`nsh/base` measures the text alone).
     let columns = computed(move || {
+        let padding = t.length(TABLE_CELL_PADDING_X) * 2.0;
         let mut columns = props.columns.get();
+        for column in &mut columns {
+            column.fit_padding = Some(column.fit_padding.unwrap_or_default() + padding);
+        }
         if shift.get() {
             let mut select = DataTableColumn::default();
             select.key = CHECKBOX_COLUMN.into();
@@ -644,7 +650,7 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
         .on_load_more(move || cx.emit(DataTableEvent::LoadMore));
 
     let parts = root.__element().__props_mut();
-    let render_cell = cell_renderer(props.clone(), t, size, shift, cx);
+    let render_cell = cell_renderer(props.clone(), t, size, shift, signal(Boxes::default()), cx);
     let render_head = head_renderer(props.clone(), size, shift, cx);
     parts.render_cell = Prop::from(
         IntoReactive::<Option<Renderer<DataTableCell>>>::into_reactive(move || {
@@ -867,6 +873,29 @@ fn part_classes(t: Theme, app: DataTableClasses, checkboxes: bool) -> DataTableC
     c
 }
 
+/// The row boxes' presses: the anchor of a Shift press's range and the
+/// press under way.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Boxes {
+    /// The row whose box was last pressed.
+    anchor: Option<u32>,
+    /// A box's change heard before its press: the row and the value it
+    /// asked for (NSH does not promise which comes first).
+    change: Option<(u32, bool)>,
+    /// A box's press heard before its change: the row and whether Shift
+    /// was held.
+    press: Option<(u32, bool)>,
+}
+
+/// The rows of `data` from `anchor` to `row`, but `row`, whose box is not
+/// already `next` (`checked(row)`): a Shift press's range, by data row.
+fn range_to(anchor: u32, row: u32, next: bool, checked: impl Fn(u32) -> Option<bool>) -> Vec<u32> {
+    let (from, to) = (anchor.min(row), anchor.max(row));
+    (from..=to)
+        .filter(|&r| r != row && checked(r).is_some_and(|c| c != next))
+        .collect()
+}
+
 /// The cells, while the checkbox column is on or the app draws its own: a
 /// box in the checkbox column, the app's cell (its column counted as the
 /// app counts it), else the cell's text as the table would show it.
@@ -875,8 +904,31 @@ fn cell_renderer(
     t: Theme,
     size: Memo<Size>,
     shift: Memo<bool>,
+    boxes: Signal<Boxes>,
     cx: Scope<DataTableEvent>,
 ) -> Renderer<DataTableCell> {
+    // A row's box, by data row: `None` outside `data`.
+    let checked_at = move |row: u32| {
+        let start = props.data_start.get_untracked();
+        let len = props.data.with_untracked(DataTableRows::len) as u32;
+        (row >= start && row < start + len).then(|| {
+            props
+                .checked_rows
+                .with_untracked(|c| c.get((row - start) as usize).copied())
+                .unwrap_or(false)
+        })
+    };
+    // The box of `row` asked for `next`, Shift held or not: with Shift,
+    // the rows from the anchor to it take the same value; it is the anchor
+    // after.
+    let pressed = move |row: u32, next: bool, held: bool| {
+        if held && let Some(anchor) = boxes.get_untracked().anchor {
+            for r in range_to(anchor, row, next, checked_at) {
+                cx.emit(DataTableEvent::CheckedChange(r, next));
+            }
+        }
+        boxes.update(|b| b.anchor = Some(row));
+    };
     let _ = t;
     Renderer::new(move |cell: &DataTableCell| -> AnyElement {
         let row = cell.row;
@@ -899,9 +951,32 @@ fn cell_renderer(
                         .accessibility_label(move || {
                             Some(format!("{} {}", labels::text(Label::SelectRow), row + 1).into())
                         })
+                        // A Shift press needs the box's change and its
+                        // press's modifiers: whichever comes second acts.
                         .on_change(move |next: &bool| {
-                            cx.emit(DataTableEvent::CheckedChange(row, *next))
-                        }),
+                            cx.emit(DataTableEvent::CheckedChange(row, *next));
+                            match boxes.get_untracked().press {
+                                Some((r, held)) if r == row => {
+                                    boxes.update(|b| b.press = None);
+                                    pressed(row, *next, held);
+                                }
+                                _ => boxes.update(|b| b.change = Some((row, *next))),
+                            }
+                        })
+                        .__listen(
+                            EventKind::Press,
+                            Listener::from(move |payload: &EventPayload| {
+                                let held =
+                                    matches!(payload, EventPayload::Press(p) if p.modifiers.shift);
+                                match boxes.get_untracked().change {
+                                    Some((r, next)) if r == row => {
+                                        boxes.update(|b| b.change = None);
+                                        pressed(row, next, held);
+                                    }
+                                    _ => boxes.update(|b| b.press = Some((row, held))),
+                                }
+                            }),
+                        ),
                 )
                 .into_element();
         }
@@ -947,12 +1022,21 @@ fn head_renderer(
 ) -> Renderer<DataTableHeaderCell> {
     Renderer::new(move |head: &DataTableHeaderCell| -> AnyElement {
         if shift.get_untracked() && head.key == CHECKBOX_COLUMN {
+            // The rows of `data` checked, their number, and whether the
+            // table has rows outside `data` (served page by page), which
+            // the box cannot say are checked.
             let count = move || {
                 let len = props.data.with(DataTableRows::len);
                 let checked = props
                     .checked_rows
                     .with(|c| c.iter().take(len).filter(|&&c| c).count());
-                (checked, len)
+                let start = props.data_start.get() as usize;
+                let outside = start > 0
+                    || props
+                        .row_count
+                        .get()
+                        .is_some_and(|count| count as usize > start + len);
+                (checked, len, outside)
             };
             return view()
                 .flex_1()
@@ -963,16 +1047,21 @@ fn head_renderer(
                     checkbox()
                         .size(move || size.get())
                         .checked(move || {
-                            let (checked, len) = count();
-                            len > 0 && checked == len
+                            let (checked, len, outside) = count();
+                            len > 0 && checked == len && !outside
                         })
                         .indeterminate(move || {
-                            let (checked, len) = count();
-                            checked > 0 && checked < len
+                            let (checked, len, outside) = count();
+                            checked > 0 && (checked < len || outside)
                         })
                         .accessibility_label(move || Some(labels::text(Label::SelectAll)))
+                        // Every row of `data` checked, rows outside it: the
+                        // box is indeterminate, and a press unchecks (a
+                        // check would change nothing).
                         .on_change(move |next: &bool| {
-                            cx.emit(DataTableEvent::CheckedAllChange(*next))
+                            let (checked, len, _) = count();
+                            let next = *next && !(len > 0 && checked == len);
+                            cx.emit(DataTableEvent::CheckedAllChange(next))
                         }),
                 )
                 .into_element();
