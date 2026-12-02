@@ -27,6 +27,7 @@ use crate::{
     },
     foundation::{
         class::Classes,
+        debug,
         field::{self, Kind},
         labels, motion, shadow,
         size::pointer,
@@ -600,12 +601,20 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
     // The parts beside `nsh/base`'s slider ask for the column around it;
     // without them the root is `nsh/base`'s slider itself, as it always
     // was. Decided when the slider is made (its root cannot change kind).
-    let wrapped = !vertical
-        && untracked(|| {
-            !props.histogram.with(Vec::is_empty)
-                || !props.marks.with(Vec::is_empty)
-                || props.bubble.get() != SliderBubble::None
-        });
+    let parts_given = move || {
+        !props.histogram.with(Vec::is_empty)
+            || !props.marks.with(Vec::is_empty)
+            || props.bubble.get() != SliderBubble::None
+    };
+    let wrapped = !vertical && untracked(parts_given);
+    if !wrapped && !vertical {
+        debug::warn_once_when(
+            parts_given,
+            "a `Slider` made without a histogram, marks or a bubble was given one later: whether it has \
+             them is read when it is made, so it shows none. Give them from the start (zeros of the \
+             right length for counts that come later, `bubble` set)",
+        );
+    }
 
     // A plain horizontal track: its middle is its line (the track, taller
     // than a label on touch screens), for a label beside it.

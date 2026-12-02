@@ -7,6 +7,15 @@
 A checkbox: accepting terms in a form, an item of a multiple selection, a "select all" row (indeterminate). The value
 takes effect when the form is submitted or confirmed.
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A checkbox given no `checked` stays unchecked,
+and a press only reports what it asks for (Decisions):
+
+```tsx
+const agreed = signal(false);
+
+<Checkbox checked={agreed()} onChange={({ checked }) => agreed.set(checked)}>Accept terms</Checkbox>
+```
+
 ## When not to use
 
 | Case | Use instead |
