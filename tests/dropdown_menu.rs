@@ -16,8 +16,8 @@ use std::{
     time::Duration,
 };
 
-use common::{length, light, radius, start, start_styled};
-use nsh_core::{Checked, MountItem, NodeId, prelude::*};
+use common::{length, light, radius, start, start_on, start_styled};
+use nsh_core::{Checked, MountItem, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     ButtonVariant, DropdownMenuEvent, IconName, MenuItemVariant, ScopeTokens, Size,
     ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item,
@@ -935,10 +935,12 @@ fn TippedTrigger() -> impl IntoElement {
 }
 
 /// The trigger's tooltip stays hidden while its menu is open (the menu
-/// takes the focus, and its content counts among the open popups).
+/// takes the focus, and its content counts among the open popups). On
+/// Windows, whose keyboard focus shows a tooltip: on macOS only the pointer
+/// does, so Tab would show no tooltip to keep out.
 #[test]
 fn a_triggers_tooltip_stays_out_of_its_open_menu() {
-    let mut app = start::<TippedTrigger>(true);
+    let mut app = start_on::<TippedTrigger>(Os::Windows);
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Hint"), "the focused trigger's hint");
