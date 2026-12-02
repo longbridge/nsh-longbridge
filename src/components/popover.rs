@@ -6,6 +6,7 @@
 use nsh_base::{OpenChangeReason, PopoverEvent as BaseEvent, popover as base_popover};
 use nsh_core::{element::Style, prelude::*};
 
+use super::dialog::OpenState;
 use crate::{
     foundation::{
         icon::provide_text_color,
@@ -122,20 +123,19 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
     // The open state, the app's or its own: kept here (`nsh/base`'s
     // popover is controlled) so a library `Button` as the trigger, which
     // takes the press itself, can open it too.
-    let own_open = signal(props.default_open.get_untracked());
-    let is_open = move || props.open.get().unwrap_or_else(|| own_open.get());
+    // Each request is reported once, before the state changes (a second
+    // one before a controlling app answers is not).
+    let state = OpenState::new(props.open, props.default_open);
+    let is_open = move || state.get();
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
-        if props.open.get_untracked().is_none() {
-            own_open.set(open);
-        }
-        cx.emit(PopoverEvent::OpenChange(open, reason));
+        state.request(open, || cx.emit(PopoverEvent::OpenChange(open, reason)));
     };
     trigger::provide(
-        move || change(!untracked(is_open), OpenChangeReason::TriggerPress),
+        move || change(!state.get_untracked(), OpenChangeReason::TriggerPress),
         is_open,
     );
     base_popover()

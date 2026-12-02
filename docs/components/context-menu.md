@@ -87,7 +87,7 @@ There is no `placement` or `align`: the popup goes where the pointer is.
 
 | TSX | Rust (`ContextMenuEvents`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"contextMenu"`, `"longPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`) | The user asks to open or close it |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"contextMenu"`, `"longPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`) | The user asks to open or close it, before the state changes |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
 | `onCancel` | `Cancel` | — | The user tried to close it without choosing (Escape or back, a press outside or on the backdrop), whether or not it closed |

@@ -10,7 +10,7 @@ use nsh_core::{element::Style, prelude::*};
 use super::{
     button::{ButtonEvent, ButtonProps, draw as draw_button},
     dialog::{
-        DIALOG_FOOTER_GAP, DIALOG_HEADER_GAP, DIALOG_MAX_WIDTH, DIALOG_TITLE_FONT_SIZE,
+        Answer, DIALOG_FOOTER_GAP, DIALOG_HEADER_GAP, DIALOG_MAX_WIDTH, DIALOG_TITLE_FONT_SIZE,
         DialogCloseProps, Parts, RootEvent, RootProps, content, description, dialog_context,
         register_description, register_title, root, wide,
     },
@@ -380,12 +380,13 @@ pub fn AlertDialogFooter(props: AlertDialogFooterProps, _cx: Scope<NoEvent>) -> 
         .child(props.children)
 }
 
-/// Registers `node` as one of the current alert's answers (`cancel`: its
-/// Cancel) while it is there.
-fn register_answer(node: ElementRef, cancel: bool) {
+/// Registers `answer` as one of the current alert's answers while it is
+/// there.
+fn register_answer(answer: Answer) {
     if let Some(d) = dialog_context() {
-        d.answers.update(|a| a.push((node, cancel)));
-        cleanup(move || d.answers.update(|a| a.retain(|(n, _)| *n != node)));
+        d.answers.update(|a| a.push(answer));
+        let node = answer.node;
+        cleanup(move || d.answers.update(|a| a.retain(|a| a.node != node)));
     }
 }
 
@@ -396,7 +397,12 @@ fn register_answer(node: ElementRef, cancel: bool) {
 pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
     let node = element_ref();
-    register_answer(node, true);
+    register_answer(Answer {
+        node,
+        cancel: true,
+        disabled: props.disabled,
+        loading: props.loading,
+    });
     draw_button(props.button(), Some(node), cx, move |e| {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Cancel);
@@ -412,7 +418,12 @@ pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> imp
 pub fn AlertDialogAction(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
     let node = element_ref();
-    register_answer(node, false);
+    register_answer(Answer {
+        node,
+        cancel: false,
+        disabled: props.disabled,
+        loading: props.loading,
+    });
     draw_button(props, Some(node), cx, move |e| {
         if let Some(d) = &d {
             (d.close)(OpenChangeReason::Select);
