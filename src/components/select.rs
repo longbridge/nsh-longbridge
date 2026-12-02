@@ -44,9 +44,7 @@ use crate::{
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{
-            BORDER_WIDTH, INPUT, MUTED_FOREGROUND, OPACITY_DISABLED, POPOVER_FOREGROUND, TEXT_SM,
-        },
+        semantic::{BORDER_WIDTH, INPUT, MUTED_FOREGROUND, OPACITY_DISABLED, POPOVER_FOREGROUND},
         theme,
     },
     tokens,
@@ -403,32 +401,7 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
             .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get()),
     );
-    // The words sit `spacing × 3` from the search field's line and from
-    // the surface's edge: the empty list above keeps its padding (twice
-    // `menu-padding`), which the space above them counts. The app's
-    // `empty` inherits their color and size.
-    let empty_space = move || t.length(SPACING) * 3.0;
-    root = root.empty(
-        view()
-            .pt(move || {
-                let list = if menu::list_as_sheet() {
-                    t.length(MENU_SHEET_PADDING)
-                } else {
-                    t.length(MENU_PADDING)
-                };
-                (empty_space() - list * 2.0).max(px(0.0))
-            })
-            .pb(empty_space)
-            .px(move || t.length(MENU_ITEM_PADDING_X))
-            .items_center()
-            .text_size(move || t.length(TEXT_SM))
-            .line_height(move || line_height(t.length(TEXT_SM)))
-            .text_color(move || t.color(SELECT_EMPTY_FOREGROUND))
-            .child(match props.empty.get_untracked() {
-                Some(_) => props.empty.place(|e| e).into_element(),
-                None => text(move || labels::text(Label::NoItems)).into_element(),
-            }),
-    );
+    root = root.empty(menu::empty_state(t, SELECT_EMPTY_FOREGROUND, props.empty));
     list_look!(
         root,
         t,

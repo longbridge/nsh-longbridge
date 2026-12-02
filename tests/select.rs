@@ -20,8 +20,9 @@ use std::{
 use common::{bounds, css, drawn_over, light, size, start, start_on, start_styled};
 use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
 use nsh_longbridge::{
-    ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance, dialog,
-    dialog_content, dialog_title,
+    ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
+    components::button::BUTTON_GHOST_HOVER,
+    dialog, dialog_content, dialog_title,
     foundation::{field::INPUT_BORDER_FOCUS, menu::MENU_ITEM_FOCUS},
     select,
     theme::semantic::POPOVER,
@@ -786,6 +787,30 @@ fn a_search_that_matches_nothing_says_so() {
     assert!(app.shows("No items found."));
 }
 
+/// The empty words sit 12 from the search field's line and from the
+/// surface's bottom edge (inside its edge), as Combobox's do.
+#[test]
+fn the_empty_words_sit_12_below_the_search_and_above_the_edge() {
+    let mut app = start::<Filter>(true);
+    open(&mut app, "Fruit");
+    app.type_text("text:Search", "zzz").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let popup = bounds(
+        &app,
+        &format!("view:{}", popup_of(&app, "text:No items found.")),
+    );
+    // The search field: a band 32 tall, its line along its bottom.
+    let search = bounds(&app, "text:zzz");
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    // The popup's edge (1) under the words.
+    assert_eq!(bottom.0, 12.0 + 1.0);
+    assert_eq!(
+        (words.origin.y - search.origin.y - search.size.height).0,
+        12.0
+    );
+}
+
 #[test]
 fn escape_closes_the_list_and_the_next_opening_starts_empty() {
     let mut app = start::<Filter>(true);
@@ -845,6 +870,35 @@ fn the_clear_button_shows_with_a_value_and_clears_it() {
     app.press_key("ArrowDown").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.screen().matches("role:listbox").unwrap());
+}
+
+/// Held, the clear button keeps the hover's fill (a touch screen's only
+/// feedback) and sinks as a small control, as Combobox's buttons do.
+#[test]
+fn a_held_clear_button_shows_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = start_styled::<Filter>(desktop);
+        open(&mut app, "Fruit");
+        app.press("role:option[Carrot]").unwrap();
+        app.wait_for("text:/log:change:carrot/").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id(CLEAR).unwrap();
+        app.engine()
+            .control()
+            .set_states(clear, nsh_core::tailwind::state::PRESSED);
+        app.run_for(Duration::from_millis(50)).unwrap();
+        let held = styles.lock().unwrap().get(&clear).cloned().unwrap();
+        assert_eq!(
+            Some(held.background_color.0),
+            light(BUTTON_GHOST_HOVER),
+            "desktop {desktop}"
+        );
+        assert!(
+            format!("{:?}", held.transform).contains("0.9"),
+            "desktop {desktop}: {:?}",
+            held.transform
+        );
+    }
 }
 
 #[test]

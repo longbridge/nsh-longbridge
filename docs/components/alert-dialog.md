@@ -285,7 +285,7 @@ alert_dialog()
 ## NSH gaps
 
 Those of `Dialog` (dialog.md "NSH gaps", and focus not moved in a `Dialog`, which `AlertDialog` makes up for by
-focusing Cancel through context), and:
+focusing Cancel through context; Escape in a text field, gap 8, only matters for an alert with a field), and:
 
 1. **No `:has()`**: the header's layout with media is context (see "Look"), as `CardHeader`'s action.
 2. **An `auto` grid row next to a `1fr` one** (found on NSH 0.7.0): with `grid-template-rows: auto 1fr` and an item
