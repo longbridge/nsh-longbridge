@@ -219,6 +219,8 @@ pub fn Calendar(props: CalendarProps, cx: Scope<CalendarEvent>) -> impl IntoElem
                 item_style: props.item_style,
             },
             render_item: props.render_item,
+            // On its own a calendar moves nothing as its height changes.
+            six_weeks: false,
         },
     );
     let mut calendar = base_calendar()
@@ -329,6 +331,10 @@ pub(crate) struct LookConfig {
     pub(crate) parts: Parts,
     /// The app's drawing of a day's label.
     pub(crate) render_item: Prop<Option<Renderer<CalendarEntry>>>,
+    /// Each month as tall as six weeks, whatever its own count (four to
+    /// six): in a date picker's popup, whose edge away from its field would
+    /// move as the months turn (a popup above its field, a sheet).
+    pub(crate) six_weeks: bool,
 }
 
 /// The calendar look, as `nsh/base`'s calendar part props (a `Calendar`'s
@@ -363,6 +369,7 @@ pub(crate) fn look(t: Theme, config: LookConfig) -> Look {
         months,
         parts,
         render_item,
+        six_weeks,
     } = config;
     let cell = move || t.length(cell_size_token(size.get()));
     let header_style = bound_style(move || {
@@ -404,7 +411,16 @@ pub(crate) fn look(t: Theme, config: LookConfig) -> Look {
         Style::from(look).then(&parts.body_style.get())
     });
     let month_style = bound_style(move || {
-        let look = StyleRefinement::default().gap(t.length(CALENDAR_ROW_GAP));
+        let gap = t.length(CALENDAR_ROW_GAP);
+        let look = StyleRefinement::default().gap(gap);
+        // The weekdays' row and six weeks of cells, the rows `gap` apart:
+        // the weeks `nsh/base` hides leave their room empty.
+        let look = if six_weeks {
+            let weekdays = line_height(t.length(CALENDAR_WEEKDAY_FONT_SIZE));
+            look.min_h(weekdays + (cell() + gap) * 6.0)
+        } else {
+            look
+        };
         Style::from(look).then(&parts.month_style.get())
     });
     let row_style =
