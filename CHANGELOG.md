@@ -10,12 +10,30 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
 app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
 
+### Breaking: Delete and Backspace no longer clear a `DatePicker`
+
+`nsh/base`'s `DatePicker` now clears the value with Delete or Backspace on its closed trigger only when it is
+`cleanable`, as its clear button does, so a required date is no longer one stray key from empty. The library's
+`DatePicker` does not take `cleanable` yet (it comes with a clear button and its look), so these keys clear nothing,
+with or without `confirm`, and `onChange` no longer reports `null` for them (on the default path with the nsh release
+after 0.8.0, which has the change; with `confirm` at once). An exception to "the API only grows"
+within `0.1.x`, approved by the maintainer ([docs/api-design.md](docs/api-design.md), "Exceptions";
+[date-picker.md](docs/components/date-picker.md), NSH gaps 16).
+
+Migration: an app that relied on Backspace to clear a date gives the user a control of its own until `cleanable`
+lands, such as a button beside the field that sets `value` to `null`:
+
+```tsx
+<DatePicker value={due()} onChange={({ value }) => setDue(value)} />
+<Button variant="ghost" iconOnly icon="x" accessibilityLabel="Clear date" onPress={() => setDue(null)} />
+```
+
 ### Breaking: press events carry a `PressEvent`
 
 Every press event of the library passes the press, as NSH's elements pass theirs to `onPress`: `onPress(e)` with
 `{ position, pagePosition, modifiers, clickCount, pointerType }`. `clickCount` is 0 when no pointer made the press
 (Enter or Space while focused, an assistive technology's activation); `pointerType` is `"mouse"`, `"pen"` or
-`"touch"`, `null` without a pointer. This is the one exception to "the API only grows" within `0.1.x`
+`"touch"`, `null` without a pointer. This is an exception to "the API only grows" within `0.1.x`
 ([docs/api-design.md](docs/api-design.md), E4, E5 and "Exceptions").
 
 Changed: `Button`, `AlertDialogAction`, `AlertDialogCancel`, `DialogClose` (`ButtonEvent::Press`),

@@ -32,9 +32,9 @@ selection, resizing, moving, fixed columns, loading more, a keyboard cursor) dra
 | Virtualization | Only the rows and columns in view (and a few past each edge) are made, reused while scrolling; the cost of a scroll is the cells that change |
 | Scrolling | Its own, both ways, with the platform's scroll bars, inertia and wheel; the header stays above the rows and the fixed columns at their side (`fixed: true` / `"left"` / `"right"`) |
 | Columns | `width`, `minWidth`, `maxWidth`, `grow`, `autoFit`, `fitPadding`, `align`, resize by a drag of the title's edge (a double press fits), move by a drag of the title, group labels above them (`groups`) |
-| Sorting | A sort button in a `sortable` column's title; `onSortChange` reports the next sort (unsorted, ascending, descending), the app sorts its data and sets `sort` |
+| Sorting | A sort button in a `sortable` column's title, or Return / Space on a selected `sortable` column; `onSortChange` reports the next sort (unsorted, ascending, descending), the app sorts its data and sets `sort` |
 | Selection | One row, one column or one cell (`rowSelectable`, `columnSelectable`, `cellSelectable`, `selection`, `onSelectionChange`), or a rectangle of cells (`cellRangeSelectable`: a drag or a Shift press; `selection.range`); a row header of numbers; `selectOnModifierPress` off for the app's own selection of several |
-| Keyboard | One Tab stop; while it has the keyboard the arrows, Home, End, Page Up / Down and Tab move the selection, Return reports `onRowActivate`, Escape gives the keyboard back, the platform's copy shortcut copies |
+| Keyboard | One Tab stop; while it has the keyboard the arrows, Home, End and Page Up / Down move the selection; with `cellSelectable` Tab and Shift+Tab move along the row and on to the next, leaving the table past the last cell (and before the first), else Tab leaves it at once; Return reports `onRowActivate`; Escape clears the selection, a second Escape gives the keyboard and the focus back; the platform's copy shortcut copies |
 | Presses | `onRowPress`, `onColumnPress`, `onDoublePress`, `onContextMenu` (a secondary or long press, for the app's `Menu`); a press on a pressable view `renderCell` drew goes to that view first |
 | Cells | Text by default; `renderCell` / `renderHeaderCell` draw the app's own (only the cells in view); `rowClasses`, `cellClasses`, a column's `cellClass`, `headerClass`, `positiveClass`, `negativeClass` |
 | Ref | `scrollToRow`, `scrollToColumn`, `selection`, `select`, `visibleRows`, `visibleColumns`, `columnWidths`, `setColumnWidth`, `fitColumn`, `dump`, `copy`, `focus`, `blur`, `menuTarget`, `clearMenuTarget` |
@@ -345,7 +345,7 @@ types are `nsh/base`'s, re-exported by this library, whose TypeScript declaratio
 1. ★ **Parts styled only through `classes` / `styles`**: the look is generated classes (conventions, "Drawing").
    Headless test: a `ThemeScope` with another `table-row-selected` and a forced appearance reaches a selected row,
    and `classes={{ cell: "px-4" }}` wins over the library's padding. **Verified**: both pass.
-2. **Controls inside cells and the keyboard.** The table is one Tab stop and binds Tab while it has the keyboard; a
+2. **Controls inside cells and the keyboard.** The table is one Tab stop (binding Tab only between cells); a
    `Checkbox` drawn by `renderCell` is pressable, so on macOS and the web it is also a Tab stop. The library's boxes
    cannot be made not focusable: a component's root takes no `focusable` from its parent, and `nsh/base`'s `Checkbox`
    has no prop for it, so **the boxes are Tab stops** after the table (a `focusable` prop on `nsh/base`'s `Checkbox`
@@ -378,21 +378,17 @@ types are `nsh/base`'s, re-exported by this library, whose TypeScript declaratio
    would change what `fixedEdge` means and fight a selected cell's outline. Needs a separate part for the body's
    line (or a way to end it at the last row) in `nsh/base`. Until then a table that is mostly empty shows the line
    below its rows; a table whose rows fill it does not.
-8. **Tab moves between the cells, around the ends.** `nsh/base`'s table binds Tab and Shift+Tab to the cell moves while
-   it has the keyboard (a spreadsheet's habit), and `loopSelection` (true by default, passed on) takes them around
-   the ends, so Tab never leaves the table: the way out is Escape (clearing the selection), Escape again (giving up
-   the keyboard), then Tab, and nothing on screen says so. WAI-ARIA's grid leaves Tab to move out of it.
-   `loopSelection={false}` stops Tab at the last cell, still in the table. A choice in `nsh/base` between Tab moving
-   between the cells and Tab leaving the table would let a table that is not a spreadsheet leave on Tab.
-9. **No sorting from the keyboard.** `nsh/base`'s sort buttons in the header are no stops, and its keys have none
-   that sorts the selected column, so only the pointer sorts. A key on a selected column (or focusable sort buttons)
-   in `nsh/base` would close it; meanwhile an app that needs it offers sorting elsewhere (a `DropdownMenu` of
-   columns setting `sort`).
-10. **Escape with nothing selected leaves the platform's focus in the table.** `nsh/base` gives the keyboard up there
-    by turning its own focus flag off: its keys stop, but the platform's focus stays on the view inside the table, so
-    the root's focus look (Decisions 6, drawn from `focus-within:`) stays lit until Tab moves the focus on. `nsh/base`
-    giving the platform's focus up as well, or telling whether the table has the keyboard (the `focused` state of
-    gap 2), would let the look go out with it.
+8. **Tab leaves the table (resolved by NSH).** Since longbridge/nsh#4003 (nsh after 0.8.0) `nsh/base`'s table binds
+   Tab and Shift+Tab only with `cellSelectable`: there they move along the row and on to the next row's first cell (a
+   spreadsheet's habit), and past the last cell (or before the first) the focus leaves the table. With rows or columns
+   alone Tab moves out at once, as WAI-ARIA's grid. `loopSelection` takes only the arrows around the ends. The library
+   passes the props on and adds nothing.
+9. **Sorting from the keyboard (resolved by NSH).** Since longbridge/nsh#4003 (nsh after 0.8.0) Return or Space on a
+   selected `sortable` column (`columnSelectable`) sorts it as its sort button does, reported by `onSortChange`. The
+   sort buttons stay no Tab stops: the table is one.
+10. **The second Escape gives the platform's focus up (resolved by NSH).** Since longbridge/nsh#4003 (nsh after 0.8.0)
+    Escape with nothing selected also takes the platform's focus off the view inside the table, so the root's focus
+    look (Decisions 6, drawn from `focus-within:`) goes out with the keyboard, as a headless test checks.
 
 ## Decisions
 

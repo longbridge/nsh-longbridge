@@ -668,3 +668,26 @@ fn a_cut_value_ends_in_an_ellipsis() {
     );
     assert_eq!(cut(&format!("id:wraps >> {long}")).0, 0, "wraps, unclamped");
 }
+
+/// A table whose rows hold a popover, a menu, a select and a box, on a
+/// page the app swaps for another (a router's page change), and back: what
+/// is in the rows leaves the rows alone once they are gone.
+#[test]
+fn a_page_taken_down_with_its_table_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/table_page.tsx", true);
+    for _ in 0..4 {
+        app.press("id:swap").unwrap();
+        app.run_for(Duration::from_millis(50)).unwrap();
+    }
+    assert!(app.screen().matches("text:INV001").unwrap());
+    // One opened and left open as the page goes.
+    app.press("text:Note INV001").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("text:A note").unwrap());
+    app.press("id:swap").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("text:Another page").unwrap());
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}

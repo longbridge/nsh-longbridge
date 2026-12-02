@@ -228,12 +228,12 @@ pagination()
    `active:` style, pressable or not (the web's press chain), so a press on it fills it and sinks it as a page. `nsh/base`'s items take no hit slop from the library, so touch-screen items are their
    height (40 at `md`) and no slop is added below 44. An item kind variant, or a hit slop part prop, in `nsh/base`
    would allow both.
-5. **The number of items changes with the page.** `nsh/base`'s rule shows from 5 to 7 items between Previous and Next
-   at the default `visiblePages` (`1 2 3 … 10` on page 1, `1 2 3 4 … 10` on page 3, `1 … 3 4 5 … 10` on page 4), and
-   the row is centered, so Previous and Next move under the pointer as the page changes: pressing Next quickly from
-   page 1 can land on a page instead. Workaround: `class="justify-end"` keeps Next in place (`justify-start`,
-   Previous). A rule in `nsh/base` that keeps the count the same on every page (more pages beside the current one
-   near the ends) would close it.
+5. **The number of items changes with the page** (`nsh/base`'s rule). `nsh/base`'s rule shows from 5 to 7 items
+   between Previous and Next at the default `visiblePages` (`1 2 3 … 10` on page 1, `1 2 3 4 … 10` on page 3, `1 … 3 4
+   5 … 10` on page 4), and the row is centered, so Previous and Next move under the pointer as the page changes:
+   pressing Next quickly from page 1 can land on a page instead. The rule is a public function of `nsh/base`
+   (`pagination_items`), whose output nsh keeps; it keeps the items' views across pages. Workaround:
+   `class="justify-end"` keeps Next in place (`justify-start`, Previous).
 
 ## Decisions
 

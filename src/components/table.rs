@@ -131,7 +131,12 @@ pub(crate) fn register_cell_control() {
             holds.set(true);
         }
         count.update(|n| *n += 1);
-        cleanup(move || count.update(|n| *n = n.saturating_sub(1)));
+        cleanup(move || {
+            // The cell may go first (a page taken down whole).
+            if let Some(n) = untracked(|| count.try_get()) {
+                count.try_set(n.saturating_sub(1));
+            }
+        });
     }
 }
 

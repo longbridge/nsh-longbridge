@@ -37,10 +37,10 @@ is `nsh/base`'s:
 |---|---|
 | Presentation | Desktops and an iPad in a regular width: a popup at the trigger (`placement`, `align`), on the side where it fits whole, never taller than the room on its side (its items scroll, without a scroll bar). Phones, other tablets, an iPad in a compact width: a sheet at the bottom over a backdrop, below the status bar at most |
 | Opening | A press on the trigger opens it with no item focused; Return, Space or Down on the focused trigger opens it on its first enabled item, Up on its last (WAI-ARIA's menu button) |
-| Keys | Up / Down (around the ends), Home / End, Page Up / Page Down a view at a time, the item reached scrolled into view; letters and digits by typeahead on the items' text (or `accessibilityLabel`); Return / Space choose; Escape closes |
+| Keys | Up / Down (around the ends), Home / End, Page Up / Page Down a view at a time, the item reached scrolled into view; letters and digits by typeahead on the items' text (or `accessibilityLabel`); Return / Space choose; Escape closes; Tab and Shift+Tab close every level (`"focus"`), the focus back on the trigger (NSH gaps 16) |
 | Pointer | Moving over an item gives it the keyboard focus (`focus:` is the highlight), so the keys go on from it |
 | Choosing | An item's press reports `onSelect` and closes the menu (`"select"`) unless `closeOnSelect` is false |
-| Submenus | Desktop popups cascade beside their trigger item, its first item level with it, on hover, press, Right / Return / Space; Left or Escape go back with the focus on the trigger. In a sheet a submenu replaces its menu's items, with a back row first; Escape and back go up a level |
+| Submenus | Desktop popups cascade beside their trigger item, its first item level with it, on hover (once the pointer rests on the trigger; one heading toward an open submenu keeps it: NSH gaps 14), press, Right / Return / Space; Left or Escape go back with the focus on the trigger. In a sheet a submenu replaces its menu's items, with a back row first; Escape and back go up a level |
 | Dismissal | A press outside (desktops: it goes on to what is under the pointer; touch screens: a transparent overlay takes it), Escape, Android's back; the focus goes back to the trigger as it closes (not after a press outside) |
 | Control | `open` / `defaultOpen` / `onOpenChange({ open, reason })`, `onOpen`, `onClose` (`popup.rs`'s `OpenState`, shared by every popup) |
 | Entrance and exit | The popup's starting and ending looks (`popupStartingClass` / `popupEndingClass`), skipped under reduced motion; the sheet's own motion (`SheetMotion`) |
@@ -688,33 +688,32 @@ dropdown_menu()
     children, but where it goes, and what spacing it has, is `nsh/base`'s to change. The library places the indicator
     box itself, as the row's last child in its end lane, after a shortcut; headless tests check that it ends the row
     and that the label starts as a plain row's.
-14. **A submenu opens and closes under the pointer at once.** `nsh/base`'s `Submenu` opens as the pointer enters its
-    trigger, and a `MenuItem` closes the open submenu of its level as soon as the pointer enters the item, with no
-    delay and no allowance for a pointer on its way to the submenu. So a pointer moving diagonally from a submenu's
-    trigger toward the submenu, across the item below the trigger, closes the submenu and highlights that item; a
-    pointer running down a column of submenu triggers opens and closes each one, each with its entrance. The hover
-    is `nsh/base`'s; nothing is worked around here. A grace for a pointer heading toward the open submenu (the
-    triangle from the pointer to the submenu's near edge, or a short delay before closing) and a short delay before a
-    hover opens one, in `nsh/base`'s `Submenu`, would close it.
-15. **No press-and-release choosing.** The trigger opens the menu on a press, which completes as the button comes
-    up (`nsh/base`'s trigger listens to the press), and an item chooses on its own press, which has to start on it.
-    So holding the button down on the trigger, moving onto an item and letting go chooses nothing, where a desktop's
-    native menus choose that item; and the menu appears only as the button comes up. `nsh/base` opening the menu as
-    the button goes down and choosing the item under a release that did not start on it (past a small move, so the
-    release that opened the menu chooses nothing) would close it.
-16. **Tab moves through the items and out, the menu left open.** `nsh/base`'s menu binds no Tab, and its items are
-    stops like any pressable: in an open menu Tab moves the focus (and the highlight) to the next item and, past the
-    last, out of the menu to the window's next stop, while the menu stays open with nothing highlighted; Shift+Tab
-    comes back into it. Checked headless on macOS, Windows and Linux: in a menu of two items opened from the keys,
-    the first Tab focused the second item, the second Tab a button of the page, and the menu stayed open. WAI-ARIA's
-    menu closes on Tab, the focus going on from the trigger. Tab closing the menu in `nsh/base` (reason `"focus"`,
-    as `Select`'s list closes) would close it; nothing is worked around here.
+14. **A submenu waits for the pointer (resolved by NSH).** Since longbridge/nsh#4008 (nsh after 0.8.0) `nsh/base`'s
+    `Submenu` opens once the pointer rests on its trigger (120 ms; leaving the trigger sooner opens nothing, so a
+    pointer running down a column of submenu triggers opens none of them), and a `MenuItem` the pointer enters closes
+    the open submenu of its level only after a short delay (300 ms), dropped if the pointer reaches the submenu or
+    comes back to its trigger: a pointer moving diagonally from the trigger toward the submenu, across the item below,
+    keeps it open. The keys and presses still open and close at once. The library adds nothing: the hover is
+    `nsh/base`'s.
+15. **No press-and-release choosing** (`nsh/base`'s decision). The trigger opens the menu on a press, which completes
+    as the button comes up (`nsh/base`'s trigger listens to the press), and an item chooses on its own press, which
+    has to start on it. So holding the button down on the trigger, moving onto an item and letting go chooses nothing,
+    where a desktop's native menus choose that item; and the menu appears only as the button comes up. nsh keeps it
+    so: a press, a move and a release followed across the trigger and the items, with exceptions per platform (a
+    Windows context menu opens as the button comes up), cost more than the gesture gives.
+16. **Tab closes the menu on its trigger, and stops there** (nsh#3989). Since longbridge/nsh#4008 (nsh after 0.8.0)
+    Tab and Shift+Tab in an open menu close every level (reason `"focus"`, as `Select`'s list closes) and the focus
+    goes back to the trigger, as on Escape (`onCloseAutoFocus` as for any close with the focus in the menu). What is
+    left: the key stops on the trigger, where WAI-ARIA's menu button goes on to the stop after (or before) it in the
+    same press, so leaving takes a second Tab. `nsh/base` moving the focus on from the trigger would close it; nothing
+    is worked around here.
 17. **The pointer over a disabled submenu's trigger leaves another row's submenu open.** A `MenuItem` the pointer
-    enters closes the open submenu of its level, a disabled one too, but a `Submenu`'s trigger does so only while
-    it is enabled (its hover asks to open it, and a disabled one asks nothing): so a pointer moving from an open
-    submenu's trigger onto a disabled submenu's trigger keeps the first submenu open, where it moving onto a disabled
-    item closes it. The trigger row keeps the pointer (its tooltip shows, "States"); `nsh/base`'s disabled
-    `Submenu` closing the other submenus of its level on hover, as a disabled `MenuItem` does, would close this.
+    enters closes the open submenu of its level (after the grace of 14), a disabled one too, but a `Submenu`'s trigger
+    does so only while it is enabled (its hover asks to open it, and a disabled one asks nothing): so a pointer moving
+    from an open submenu's trigger onto a disabled submenu's trigger keeps the first submenu open, where it moving
+    onto a disabled item closes it. The trigger row keeps the pointer (its tooltip shows, "States"); `nsh/base`'s
+    disabled `Submenu` closing the other submenus of its level on hover, as a disabled `MenuItem` does, would close
+    this.
 18. **Where the focus goes as it closes is `nsh/base`'s, privately.** `PopupPresence::focus_back_on_close` and the
     trigger it gives the focus to are in `nsh-base`'s private `popup` module, and NSH's events cannot be cancelled.
     The library follows the focus in its own view around the items and the close requests' reasons, and emits

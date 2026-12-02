@@ -209,13 +209,14 @@ context_menu()
 3. **The scale's origin follows the side only**: `onPosition` reports whether the popup went below or above the
    pointer, not whether it was moved along the edge to fit, so near the window's end edge the zoom still starts at
    the popup's start corner.
-4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9, 11 and 14 (no grace for a pointer heading toward a
-   submenu, which opens and closes at once under it) apply unchanged.
-5. **No press-and-release choosing.** Holding the secondary button down on the trigger, moving onto an item and
-   letting go chooses nothing: an item chooses on its own press, which has to start on it. A desktop's native context
-   menus choose the item under that release. [DropdownMenu](dropdown-menu.md)'s gap 15; `nsh/base` choosing the item
-   under a release that did not start on it would close both.
-6. **Tab moves through the items and out, the menu left open**: [DropdownMenu](dropdown-menu.md)'s gap 16.
+4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9 and 11 apply unchanged; its 14 holds here too (a
+   submenu waits for a pointer heading toward it, `nsh/base`'s since longbridge/nsh#4008 (nsh after 0.8.0)).
+5. **No press-and-release choosing** (`nsh/base`'s decision). Holding the secondary button down on the trigger, moving
+   onto an item and letting go chooses nothing: an item chooses on its own press, which has to start on it. A
+   desktop's native context menus choose the item under that release (not Windows', which opens as the button comes
+   up). [DropdownMenu](dropdown-menu.md)'s gap 15 says why nsh keeps it.
+6. **Tab closes the menu, and stops where the focus goes back** (nsh#3989): [DropdownMenu](dropdown-menu.md)'s gap
+   16. The focus goes back as on Escape (opened by a pointer: where it was before the menu opened).
 7. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18, with
    the same `onCloseAutoFocus`.
 
