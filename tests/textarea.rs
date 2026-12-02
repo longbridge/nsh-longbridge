@@ -253,3 +253,36 @@ fn a_ring_inset_class_draws_the_ring_within_the_edge() {
         app.screen().id(&format!("label:{name}")).unwrap()
     });
 }
+
+/// A text area made without `value`, given one later (`Load`).
+#[component]
+fn LateValue() -> impl IntoElement {
+    let loaded = signal(None::<SharedString>);
+    view()
+        .child(
+            textarea()
+                .value(move || loaded.get())
+                .accessibility_label("Late"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| loaded.set(Some("Notes".into())))
+                .child("Load"),
+        )
+}
+
+/// Whether a text area is controlled is read when it is made, as an
+/// `Input`'s: debug builds warn of a `value` given later.
+#[test]
+fn a_value_given_later_is_warned_about() {
+    common::warnings();
+    let mut app = common::start::<LateValue>(true);
+    assert!(!common::warned(
+        "a `Textarea`'s `value` went from unset to set"
+    ));
+    app.press("text:Load").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(common::warned(
+        "a `Textarea`'s `value` went from unset to set"
+    ));
+}

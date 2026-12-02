@@ -32,7 +32,8 @@ As Input: NSH's host element `Input`, with `multiline` on (natively UITextView, 
 
 ### Props
 
-These are [Input's props](input.md#props), with the same meaning, type and default: `value`, `defaultValue`,
+These are [Input's props](input.md#props), with the same meaning, type and default (and `value` and `variant` read when
+made, as there): `value`, `defaultValue`,
 `placeholder`, `size`, `variant`, `disabled`, `readonly`, `invalid`, `autoCapitalize`, `autoCorrect`, `maxLength`, `autoFocus`,
 `pasteBehavior`, `pasteMaxSize`, `accessibilityLabel`, `class`, `style`.
 

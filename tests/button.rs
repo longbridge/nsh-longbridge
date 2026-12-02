@@ -623,3 +623,154 @@ fn a_ring_inset_class_draws_the_ring_within_the_edge() {
         app.screen().id(&format!("role:button[{name}]")).unwrap()
     });
 }
+
+/// A button whose `variant` the app switches between `ghost` and `link`
+/// (`Switch` flips it), made as a ghost.
+#[component]
+fn Switching() -> impl IntoElement {
+    let link = signal(false);
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(20.0))
+        .child(
+            button()
+                .variant(move || {
+                    if link.get() {
+                        ButtonVariant::Link
+                    } else {
+                        ButtonVariant::Ghost
+                    }
+                })
+                .accessibility_label("Docs")
+                .child("Docs"),
+        )
+        .child(
+            button()
+                .on_press(move |_: &_| link.update(|l| *l = !*l))
+                .child("Switch"),
+        )
+}
+
+fn underlined(app: &Headless, selector: &str) -> bool {
+    app.screen()
+        .span_style(selector)
+        .unwrap()
+        .decoration
+        .underline
+}
+
+fn cursor(app: &Headless, styles: &common::Styles, selector: &str) -> Cursor {
+    common::style(app, styles, selector).cursor
+}
+
+/// A `link` underlines under the pointer and shows the pointing hand; the
+/// other variants neither. Both follow a `variant` changed after the
+/// button is made.
+#[test]
+fn the_links_underline_and_cursor_follow_the_variant() {
+    let (mut app, styles) = common::start_styled::<Switching>(true);
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(!underlined(&app, "text:Docs"));
+
+    app.press("text:Switch").unwrap();
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Pointer);
+    assert!(
+        underlined(&app, "text:Docs"),
+        "a link underlines under the pointer"
+    );
+
+    app.press("text:Switch").unwrap();
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
+    assert!(!underlined(&app, "text:Docs"));
+}
+
+/// A ghost button and a link in a disabled `nsh/base` `Toolbar`: the
+/// toolbar disables them, whatever their own `disabled`.
+#[component]
+fn InADisabledToolbar() -> impl IntoElement {
+    view()
+        .p(px(20.0))
+        .child(
+            nsh_base::toolbar().accessibility_label("Edit").child(
+                button()
+                    .variant(ButtonVariant::Ghost)
+                    .accessibility_label("Redo")
+                    .child("Redo"),
+            ),
+        )
+        .child(
+            nsh_base::toolbar()
+                .disabled(true)
+                .accessibility_label("Format")
+                .child(
+                    button()
+                        .variant(ButtonVariant::Ghost)
+                        .accessibility_label("Undo")
+                        .child("Undo"),
+                )
+                .child(
+                    button()
+                        .variant(ButtonVariant::Link)
+                        .accessibility_label("Help")
+                        .child("Help"),
+                ),
+        )
+}
+
+/// Disabled by its toolbar, a button shows no hover: no fill, no
+/// underline, as one disabled by its own prop (NSH matches no `hover:` or
+/// `active:` style on a disabled view, whoever disabled it).
+#[test]
+fn a_button_disabled_by_its_toolbar_shows_no_hover() {
+    let mut app = common::start::<InADisabledToolbar>(true);
+    // Enabled, it does (the pointer reaches a toolbar's items).
+    app.hover("role:button[Redo]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(
+        app.screen()
+            .view_style("role:button[Redo]")
+            .unwrap()
+            .unwrap()
+            .background_color
+            .is_some()
+    );
+    assert!(
+        app.screen()
+            .accessibility_state("role:button[Undo]")
+            .unwrap()
+            .disabled
+    );
+    let rest = app
+        .screen()
+        .view_style("role:button[Undo]")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    app.hover("role:button[Undo]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    let hovered = app
+        .screen()
+        .view_style("role:button[Undo]")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    eprintln!(
+        "DBG rest={rest:?} hovered={hovered:?} states={:?}",
+        app.screen()
+            .view_style("role:button[Undo]")
+            .unwrap()
+            .unwrap()
+    );
+    assert_eq!(hovered, rest, "no hover fill");
+    app.hover("role:button[Help]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(!underlined(&app, "text:Help"), "no underline");
+}
