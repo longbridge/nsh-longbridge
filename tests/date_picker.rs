@@ -1041,6 +1041,76 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
     });
 }
 
+/// A confirmed range with three presets.
+#[component]
+fn PresetKeysPicker() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        date_picker()
+            .range(true)
+            .confirm(true)
+            .first_day_of_week(Some(0))
+            .default_value(DateTime::from((d(2026, 10, 5), d(2026, 10, 9))))
+            .presets(vec![
+                DateRangePreset::range("First week", d(2026, 11, 1), d(2026, 11, 7)),
+                DateRangePreset::range("Second week", d(2026, 11, 8), d(2026, 11, 14)),
+                DateRangePreset::range("Third week", d(2026, 11, 15), d(2026, 11, 21)),
+            ])
+            .accessibility_label("Period"),
+    )
+}
+
+/// The presets are one stop of Tab (Shift+Tab from Start reaches them,
+/// Tab leaves them at once); the arrows, Home and End move among them and
+/// Return presses the one with the focus, filling the pending value.
+#[test]
+fn confirm_presets_are_one_stop_with_arrow_keys() {
+    let (mut app, styles) = start_styled::<PresetKeysPicker>(true);
+    open(&mut app, "Period");
+    app.press_key("shift+tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    // The keyboard's preset shows the ring.
+    let first = app.screen().id("role:button[First week]").unwrap();
+    assert!(common::focus_ring(&styles, first).is_some());
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, first).is_none());
+    let second = app.screen().id("role:button[Second week]").unwrap();
+    assert!(common::focus_ring(&styles, second).is_some());
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 15, 2026");
+    assert!(
+        app.screen()
+            .accessibility_state("role:button[Third week]")
+            .unwrap()
+            .selected
+    );
+    // Home, Up at the first stays, End.
+    app.press_key("Home").unwrap();
+    app.press_key("ArrowUp").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 1, 2026");
+    app.press_key("End").unwrap();
+    app.press_key("ArrowUp").unwrap();
+    app.press_key("Space").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 8, 2026");
+    // Tab leaves the presets at once: on to Start, whose text the keys
+    // replace (it selects its text as it takes the focus).
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "x");
+    // Back from Start, the lit preset is the stop.
+    app.press_key("shift+tab").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 8, 2026");
+}
+
 /// Typing a start after the end only waits (the field does not agree,
 /// Apply dims): the end stays while the user types on, and typing back to
 /// a start before it keeps the range. Leaving the field takes the start

@@ -307,6 +307,7 @@ The field takes the field look's states (Input's table): rest, focus-visible (`i
 | Open (`expanded:`) | Edge `input-border-focus`, no ring, even while focus-visible (Select's Decisions 2) |
 | A half range | The calendar shows its start and the preview (Calendar's states); closing drops it, the value unchanged |
 | Preset hover / press | A menu row's highlight, `menu-item-focus` (outline hover in the sheet); touch: the press as hover |
+| Preset focus-visible (`confirm`) | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
 | Segment edited | `date-picker-segment-focus` fill and its foreground |
 | Pending (`confirm`) | The calendar, the fields and the lit preset show the pending value; the field still shows the committed one |
 | Nothing to apply (`confirm`) | Apply disabled (`opacity-disabled`): no date, a range without its end, or a field shown invalid |
@@ -342,7 +343,10 @@ description and error describe the trigger ([Field](field.md)).
 With `confirm`: the typed fields are text fields named "Start date" and "End date" ("Date"), `invalid` while refused;
 each preset is a button named by its label, its dates its hint, `selected` while its value is the pending one; Cancel
 and Apply are buttons, Apply `disabled` while there is nothing to apply. Tab goes from the fields to the calendar's stop
-day and its arrows, then Cancel and Apply (the presets are not Tab stops, as `nsh/base`'s). In the sheet, the pending
+day and its arrows, then Cancel and Apply. The presets are one stop of Tab before the fields (the lit preset, else
+the first): Up and Down (Left and Right, mirrored right to left) move the focus to the one before or after, Home and
+End to the first or last, Return and Space press it; leaving and coming back returns to the lit preset (without
+`confirm` the presets are `nsh/base`'s, not Tab stops). In the sheet, the pending
 value line is read before the buttons. The field's combobox is the library's there, so its value is the range as the
 field shows it (`value-range`).
 
@@ -643,3 +647,10 @@ Settled in the interaction review (typed fields):
 23. **The fields' example is the local today.** It was today in UTC, a day off near midnight in most of the world,
     while the calendar under it marks the local today. It is found as `nsh/base`'s calendar finds today (the engine's
     clock in the local time zone), on every platform but the web (NSH gaps 17).
+
+Settled in the interaction review (the presets from the keyboard):
+
+24. **With `confirm`, the presets are one stop of Tab with arrow keys**, a list of choices' habit (a toolbar's, a radio
+    group's): reaching the fields, the calendar and the footer does not take a Tab per preset, and the presets are not
+    out of the keyboard's reach. The stop is the lit preset, so coming back lands on the pending value's preset. The
+    default path's presets are `nsh/base`'s and stay out of Tab's order.
