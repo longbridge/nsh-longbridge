@@ -111,7 +111,7 @@ form; this is the full one.
 | NSH element | `nsh/base`'s `Dialog` (the core's `Modal`), with the library's own motion and closing, as `nsh/base`'s `Sheet` | The core's overlay, through the `nsh/base` component (`Popover`, `Menu`, `Select`, `Tooltip`), whose presence (`popupStartingClass` / `popupEndingClass`) runs the motion |
 | Blocks the page | Yes: the overlay dims it and takes its presses; focus and screen readers stay inside | No: Tab goes on past it (its content follows its trigger in the Tab order); on the desktops a press outside closes it and goes on to what is under the pointer |
 | Surface | `dialog` fill (`background`), `border`, `radius-lg`, shadow 4 (`lg`) | `popover` fill, `border`, `radius-md`, shadow 3 (`md`); owned by `Popover`'s tokens (see [popover.md](popover.md)) |
-| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150) |
+| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150). A `Tooltip` fades and zooms from its center, without a slide (tooltip.md "Motion") |
 
 **Stacking**, bottom to top, each layer above the ones opened before it:
 
@@ -165,7 +165,10 @@ token (`dialog-shadow`, `popover-shadow`, `toast-shadow`), drawn by `foundation`
 `cubic-bezier(0.4, 0, 0.2, 1)`); a popup's over `duration` (150), a modal's over `dialog-duration` (200, `duration-200`:
 a larger layer moves a little longer), a sheet's slide over `sheet-duration` (300). With reduced motion every overlay shows and goes at once (the conventions' rule;
 `nsh/base`'s presence skips the states). Each component's `<component>-animate` token (1 / 0) turns its motion off, as
-`tooltip-animate` does.
+`tooltip-animate` does. A popup's transitions are of its look (opacity, scale, the slide, colors): its place, which
+the core sets as the popup follows its trigger (a scroll, a resize), is not a style, so a popup moves with its trigger
+at once rather than trailing it (NSH transitions no layout; on the web the popup's `left` / `top` are not among the
+transitioned properties).
 
 **Touch screens.** A layer keeps its form unless the platform's habit differs and `nsh/base` already does it: menus
 and `Select`'s list become bottom sheets (`nsh/base`); a `Popover` stays anchored (`nsh/base`); a `Dialog` stays a
