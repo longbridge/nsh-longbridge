@@ -75,8 +75,8 @@ An endless animation keeps the display's clock running, so the pulse runs only w
 own loops can read it in a binding too.
 
 `set_loops_paused` and `loops_paused` are Rust only, with no TSX counterpart (api-design.md X3): they take and read a
-binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate`, `spinner-animate`, `progress-animate` and `shimmer-animate`
-tokens, in its theme or in a `ThemeScope`.
+binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate`, `spinner-animate`,
+`progress-animate` and `shimmer-animate` tokens, in its theme or in a `ThemeScope`.
 
 ## Pointer and touch
 

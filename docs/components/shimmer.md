@@ -27,13 +27,21 @@ moves back by as much, so the copy stays over the words and only the band moves 
 and a mask cannot be animated: see "NSH gaps"). Both moves are one animated value, run by NSH's animation graph with
 no app code per frame.
 
-Because the words are drawn twice, they are one string, not elements.
+The copy is laid out one point wider than the words' frame, the point at their end: a frame is rounded to device
+pixels, which can leave it a little narrower than the words, and a copy laid out in exactly that width could wrap a
+word the words keep on their line. Text aligned to its start (the natural alignment) lies exactly over the words;
+centered text is off by at most half a point.
+
+Because the words are drawn twice, they are one string, not elements: a `string` prop named `children`, which NSH
+fills with the JSX child (`<Shimmer>Thinking…</Shimmer>`, `<Shimmer>{status()}</Shimmer>`). Words mixed with
+expressions are one template string: `` <Shimmer>{`Searching ${n} sources…`}</Shimmer> ``, since
+`<Shimmer>Searching {n} sources…</Shimmer>` passes several children, which a `string` does not take.
 
 ## API
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `children` | `children` | `string` | Required | The words: one string (`<Shimmer>Thinking…</Shimmer>`, `.children("Thinking…")`), which may change |
+| `children` | `children` | `string` | Required | The words: one string (`<Shimmer>Thinking…</Shimmer>`, `.children("Thinking…")`; words and values as one template string), which may change |
 | `class` / `style` | `class` / `style` | | | The root: the type (`text-sm font-medium`), which both the words and the highlight take; the words' color (`text-…`, over `shimmer-foreground`); layout |
 
 No events, no parts, no slots, no ref methods.
@@ -42,8 +50,10 @@ Each name is checked against [api-design.md](../api-design.md):
 
 - `Shimmer`: X1, X2 (`Shimmer`, `ShimmerElement`, `shimmer()`, `ShimmerProps`, no events: `NoEvent`). A3: the name
   of the same component in shadcn/ui's AI elements.
-- `children`: L3 (the content), D1 (required: the component means nothing without its words). A string rather than
-  `Children`, because the words are drawn twice (see "Built on").
+- `children`: D1 (required: the component means nothing without its words). **Deviates from L3 (A4)**: L3 makes
+  `children` a `Prop<Children>` and wraps a string child in a `label` part (conventions.md "API"); here it is a
+  `string` and there is no `label` part, because the words are drawn twice and NSH places an app's child elements
+  once (see "Built on" and "Decisions"). The name stays `children`, so TSX writes the words as a child.
 - `class` / `style`: P1 (NSH's host props on the root, not declared).
 - Tokens: K1 (`shimmer-*`).
 
@@ -54,13 +64,15 @@ Each name is checked against [api-design.md](../api-design.md):
 
 ### Look
 
-In classes: `w-fit text-muted-foreground`, with the highlight over the words.
+In classes: `w-fit text-muted-foreground`, with the highlight over the words. The words' color is one class for the
+appearance shown (not a light class and a `dark:` one, which would go over an app's plain `text-…` in the dark
+appearance), made again when the appearance changes.
 
 | | Value |
 |---|---|
 | The words | `shimmer-foreground` (`muted-foreground`); a `text-…` class on the root goes over it. Type from around it or from `class` |
 | The highlight | The words in `shimmer-highlight-foreground` (`foreground`), seen through a band `shimmer-highlight-width` (64) wide, opaque in its middle and fading out to both edges |
-| Motion | The band goes from fully before the words to fully past them, in the reading direction (right to left in a right-to-left layout), at a constant speed, in `shimmer-duration` (2000 ms), then again at once, endlessly |
+| Motion | The band goes from fully before the words to fully past them, in the reading direction (right to left in a right-to-left app; the app's direction, not a `direction` set on a part of the screen), at a constant speed, in `shimmer-duration` (2000 ms), then again at once, endlessly |
 | On Windows | NSH draws no masks there, so the band's edges cannot fade: the highlight covers the whole text instead and pulses, its opacity 0 → 1 → 0 over `shimmer-duration` on `cubic-bezier(0.4, 0, 0.6, 1)` (Tailwind's `animate-pulse` curve) |
 
 The band's width is a length, not a share of the words: a long line keeps a narrow highlight. A sweep takes
@@ -77,7 +89,10 @@ A multi-line text shimmers on every line at once: the band is as tall as the wor
   library's loops (`foundation::motion::set_loops_paused`, Rust); it sweeps again, from the start, when that ends.
   [Skeleton](skeleton.md)'s "Pausing" has the whole table.
 - **`shimmer-animate` 0**: still, for the app or for a `ThemeScope`.
-- **The words change** (`Thinking…` → `Searching…`): the highlight follows their new width and starts its sweep again.
+- **Nothing to sweep across**: no loop while the words are empty (`""`) or, where it sweeps, `shimmer-highlight-width`
+  is 0; an app can keep `<Shimmer>{status()}</Shimmer>` in place with an empty status at no cost.
+- **The words change** (`Thinking…` → `Searching…`): the highlight follows their new width and starts its sweep
+  again.
 - No hover / active / focus / disabled.
 
 ## Pointer and touch
@@ -143,13 +158,20 @@ shimmer()
 3. **No masks on Windows and GPUI.** `maskImage` is not drawn there. Workaround on Windows: the highlight pulses over
    the whole text (see "Look"). The GPUI backend reports the OS it runs on (macOS, Windows or Linux), so the library
    cannot tell it from that OS's own backend: there the band shows with hard edges (it is clipped, so it is still a
-   band, not the whole copy). A way to ask whether masks are drawn would let it pulse there too.
-4. **A view scrolled out of sight keeps animating**: as [Skeleton](skeleton.md)'s NSH gaps. Workaround: the app
+   band, not the whole copy). The terminal backend reports macOS too, and draws the band in its cells the same way.
+   A way to ask whether masks are drawn would let it pulse there too.
+4. **A direction set on a part of the screen is not read.** The sweep follows the app's layout direction
+   (`layout_rtl()`), as `Switch`'s thumb and `Progress`'s indicator do; a component cannot read a `direction` an
+   ancestor view sets. In right-to-left words inside a left-to-right app, the band goes left to right.
+5. **A view scrolled out of sight keeps animating**: as [Skeleton](skeleton.md)'s NSH gaps. Workaround: the app
    says so (`motion::set_loops_paused`, or `shimmer-animate: 0` in a scope).
 
 ## Decisions
 
-- The words are a string, not elements: they are drawn twice (NSH places an app's child elements once).
+- The words are a string, not elements, and there is no `label` part: they are drawn twice (NSH places an app's
+  child elements once). This deviates from api-design.md L3 and conventions.md's `label` rule (A4).
+- The words' string child needs NSH's typed `children` prop, which NSH has had since 0.7.0; the TSX test
+  (`tests/tsx/shimmer.tsx`) checks a literal child and a signal's value.
 - Still with reduced motion, unlike `Spinner`: the words say the app is waiting; the motion adds nothing to that.
 - No `size` and no `variant`: it is text, and takes its type from where it is.
 - A constant speed and no rest between sweeps: a light passing over the words, not a gesture.

@@ -19,7 +19,7 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `children` | `children` | `string` | Required | The words: one string (`<Shimmer>Thinking…</Shimmer>`, `.children("Thinking…")`), which may change |
+| `children` | `children` | `string` | Required | The words: one string (`<Shimmer>Thinking…</Shimmer>`, `.children("Thinking…")`; words and values as one template string), which may change |
 | `class` / `style` | `class` / `style` | | | The root: the type (`text-sm font-medium`), which both the words and the highlight take; the words' color (`text-…`, over `shimmer-foreground`); layout |
 
 No events, no parts, no slots, no ref methods.
@@ -28,8 +28,10 @@ Each name is checked against [api-design.md](https://github.com/longbridge/nsh-l
 
 - `Shimmer`: X1, X2 (`Shimmer`, `ShimmerElement`, `shimmer()`, `ShimmerProps`, no events: `NoEvent`). A3: the name
   of the same component in shadcn/ui's AI elements.
-- `children`: L3 (the content), D1 (required: the component means nothing without its words). A string rather than
-  `Children`, because the words are drawn twice (see "Built on").
+- `children`: D1 (required: the component means nothing without its words). **Deviates from L3 (A4)**: L3 makes
+  `children` a `Prop<Children>` and wraps a string child in a `label` part (conventions.md "API"); here it is a
+  `string` and there is no `label` part, because the words are drawn twice and NSH places an app's child elements
+  once (see "Built on" and "Decisions"). The name stays `children`, so TSX writes the words as a child.
 - `class` / `style`: P1 (NSH's host props on the root, not declared).
 - Tokens: K1 (`shimmer-*`).
 

@@ -1,7 +1,7 @@
 // The Shimmer page: an assistant thinking, status lines, type sizes, a
 // wrapped line, and a scope that stills it.
 
-import { signal, Text, View } from "nsh";
+import { effect, signal, Text, untracked, View } from "nsh";
 import { Button, Card, CardContent, Shimmer, Spinner, ThemeScope } from "nsh-longbridge";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -65,13 +65,16 @@ export function ShimmerPage() {
 /** An assistant that thinks, searches and writes, then answers; again on Ask again. */
 function AssistantDemo() {
   const step = signal(0);
-  const run = () => {
-    step.set(0);
-    setTimeout(() => step.set(1), 2400);
-    setTimeout(() => step.set(2), 4800);
-    setTimeout(() => step.set(3), 7200);
-  };
-  run();
+  const round = signal(0);
+  // Each round's timers go with it: Ask again starts over, and leaving the
+  // page stops them.
+  effect(() => {
+    round();
+    untracked(() => step.set(0));
+    const timers = [1, 2, 3].map((n) => setTimeout(() => step.set(n), n * 2400));
+    return () => timers.forEach(clearTimeout);
+  });
+  const run = () => round.set(round() + 1);
   return (
     <View class="w-full max-w-[440px] gap-4">
       <View class="self-end rounded-lg bg-secondary px-3 py-2">

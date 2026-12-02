@@ -59,11 +59,18 @@ pub fn Shimmer(props: ShimmerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         t.number(SHIMMER_ANIMATE) != 0.0 && !reduce_motion() && !motion::loops_paused()
     });
     let sweeps = sweeps();
+    // Nothing to sweep across (no words, or a band of no width): no loop,
+    // which would keep the clock running for nothing on screen.
+    let runs = computed(move || {
+        moves.get()
+            && frame.get().is_some_and(|f| f.size.width.0 > 0.0)
+            && (!sweeps || t.length(SHIMMER_HIGHLIGHT_WIDTH).0 > 0.0)
+    });
     // The highlight's offset from the words' start (sweeping) or its
     // opacity (pulsing).
     let at = animated_value(0.0);
     effect(move || {
-        let Some(frame) = frame.get().filter(|_| moves.get()) else {
+        let Some(frame) = frame.get().filter(|_| runs.get()) else {
             at.stop();
             return;
         };
@@ -87,20 +94,25 @@ pub fn Shimmer(props: ShimmerProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             );
         }
     });
-    let shown = move || moves.get() && frame.get().is_some();
     view()
         // As wide as the words where a column stretches its children; the
-        // resting color as a class, so the app's `text-…` goes over it.
+        // resting color as a class, so the app's `text-…` goes over it:
+        // one class for the appearance shown, as a `dark:` one would go
+        // over the app's plain class in the dark appearance.
         .app_class(move || {
+            let color = t.color(SHIMMER_FOREGROUND);
+            let shown = if dark() { color.dark } else { color.light };
             Some(
                 Classes::new()
                     .push("w-fit")
-                    .color("", "text", t.color(SHIMMER_FOREGROUND))
+                    .push(&format!("text-[{}]", shown.to_hex()))
                     .build(),
             )
         })
         .child(text(move || words.get()).on_layout(move |b: &Bounds<Points>| frame.set(Some(*b))))
-        .child(highlight(t, words, frame, at, sweeps).style_when(move || !shown(), |s| s.hidden()))
+        .child(
+            highlight(t, words, frame, at, sweeps).style_when(move || !runs.get(), |s| s.hidden()),
+        )
 }
 
 /// Whether the highlight sweeps (NSH draws the mask that fades its edges)
@@ -120,6 +132,12 @@ fn sweep(width: f32, band: f32) -> (f32, f32) {
     }
 }
 
+/// How much wider than the words their copy is laid out, at their end: a
+/// frame is rounded to device pixels, which can make the words' frame a
+/// little narrower than the words, and the copy, laid out in that width,
+/// would wrap a word the words keep on their line.
+const SLACK: f32 = 1.0;
+
 /// The highlight over the words: a copy of them in
 /// `shimmer-highlight-foreground`, seen through a band that moves by `at`
 /// while the copy moves back by as much, so the copy stays over the words
@@ -133,11 +151,13 @@ fn highlight(
     sweeps: bool,
 ) -> View {
     let width = move || frame.get().map_or(0.0, |f| f.size.width.0);
+    // The slack goes at the words' end, so text aligned to their start
+    // (the natural alignment) lies exactly over them.
     let copy = text(move || words.get())
         .absolute()
         .top(px(0.0))
-        .left(px(0.0))
-        .w(move || px(width()))
+        .left(move || px(if layout_rtl() { -SLACK } else { 0.0 }))
+        .w(move || px(width() + SLACK))
         .text_color(move || t.color(SHIMMER_HIGHLIGHT_FOREGROUND))
         // The words are read once, from the text under it.
         .accessible(false)
