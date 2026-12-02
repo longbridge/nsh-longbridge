@@ -67,7 +67,7 @@ The distance to the trigger is the `popover-offset` token, not a prop, as Toolti
 
 | TSX | Rust (`DropdownMenuEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it: once per request, before the state changes |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
 

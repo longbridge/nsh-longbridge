@@ -119,7 +119,8 @@ motion is the library's look (`popover-animate: 0` turns it off).
 All are `nsh/base`'s, passed on: `onOpenChange({ open, reason })` (`"triggerPress"`, `"pressOutside"`, `"cancel"`),
 `onOpen`, `onClose`, `onCancel`, `onPosition({ placement, bounds, available })`. Rust: `PopoverEvent` with
 `OpenChange(bool, OpenChangeReason)`, `Open`, `Close`, `Cancel`, `Position(Placement, Bounds<Points>,
-Size<Points>)`.
+Size<Points>)`. Each request is reported once, before the state changes (a library `Button` trigger's press too, and
+a second request before a controlling app answers is not reported again), as `Dialog`'s.
 
 ### Parts
 

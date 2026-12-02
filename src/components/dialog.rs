@@ -347,12 +347,40 @@ pub(crate) struct DialogContext {
     pub(crate) title: Signal<Option<ElementRef>>,
     /// The `DialogDescription`'s text, its accessible description.
     pub(crate) description: Signal<Option<ElementRef>>,
-    /// The buttons an `AlertDialog` focuses as it opens: its cancel
-    /// (`true`), else its first action.
-    pub(crate) answers: Signal<Vec<(ElementRef, bool)>>,
+    /// The buttons an `AlertDialog` focuses as it opens: its cancel, else
+    /// its first action.
+    pub(crate) answers: Signal<Vec<Answer>>,
     /// Where the pointer pressed the trigger that asked to open it, until
     /// the panel takes it as it is made (it grows from there).
     pub(crate) pressed: Stored<Option<Point<Points>>>,
+}
+
+/// One of an `AlertDialog`'s buttons, as it picks the one to focus.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Answer {
+    pub(crate) node: ElementRef,
+    /// Its `AlertDialogCancel`.
+    pub(crate) cancel: bool,
+    pub(crate) disabled: Prop<bool>,
+    pub(crate) loading: Prop<bool>,
+}
+
+impl Answer {
+    /// Whether it can take the focus now: neither disabled nor loading.
+    fn ready(&self) -> bool {
+        !self.disabled.get_untracked() && !self.loading.get_untracked()
+    }
+}
+
+/// The button an alert focuses as it opens: its Cancel, the choice that
+/// loses nothing; without one, its first action that can take the focus.
+/// None while its Cancel cannot take it (disabled or loading): the focus
+/// never goes to an action past a Cancel.
+fn alert_focus(answers: &[Answer]) -> Option<ElementRef> {
+    match answers.iter().find(|a| a.cancel) {
+        Some(cancel) => cancel.ready().then_some(cancel.node),
+        None => answers.iter().find(|a| a.ready()).map(|a| a.node),
+    }
 }
 
 impl DialogContext {
@@ -416,7 +444,7 @@ pub(crate) fn root(
     let presence = Presence::new(move || open.get(), t);
     let title = signal(None::<ElementRef>);
     let description = signal(None::<ElementRef>);
-    let answers = signal(Vec::<(ElementRef, bool)>::new());
+    let answers = signal(Vec::<Answer>::new());
     let pressed = stored(None::<Point<Points>>);
     // The title's text, read once the content is there.
     let title_text = signal(None::<SharedString>);
@@ -440,23 +468,19 @@ pub(crate) fn root(
                 }
                 if alert {
                     // An alert dialog focuses its Cancel, else its first
-                    // action: the choice that loses nothing. Not with
-                    // `autoFocus` false: then no control has the focus.
+                    // action, once (the modal focuses nothing itself). Not
+                    // with `autoFocus` false: then no control has the focus.
                     let answers = answers.get_untracked();
-                    let target = answers
-                        .iter()
-                        .find(|(_, cancel)| *cancel)
-                        .or_else(|| answers.first());
-                    match target {
-                        Some((target, _)) => {
-                            if auto_focus.get_untracked() {
-                                target.focus();
-                            }
+                    if answers.is_empty() {
+                        if cfg!(debug_assertions) {
+                            log::warn!(
+                                "nsh-longbridge: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
+                            );
                         }
-                        None if cfg!(debug_assertions) => log::warn!(
-                            "nsh-longbridge: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
-                        ),
-                        None => {}
+                    } else if auto_focus.get_untracked()
+                        && let Some(target) = alert_focus(&answers)
+                    {
+                        target.focus();
                     }
                 }
                 emit_open(RootEvent::Open);
@@ -564,7 +588,10 @@ pub(crate) fn root(
                 .animation(ModalAnimation::None)
                 .close_on_escape(false)
                 .close_on_swipe(false)
-                .auto_focus(auto_focus)
+                // An alert focuses its answer itself, once it is there:
+                // NSH's first control would take the focus a commit before
+                // (an action placed first, a field in the body).
+                .auto_focus(move || !alert && auto_focus.get())
                 .on_cancel(move || {
                     // None on its way out: the modal hears Escape until it
                     // is gone.
