@@ -5,6 +5,11 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### NSH 0.8
+
+The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
+app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
+
 ### Breaking: press events carry a `PressEvent`
 
 Every press event of the library passes the press, as NSH's elements pass theirs to `onPress`: `onPress(e)` with
