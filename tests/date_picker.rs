@@ -744,10 +744,13 @@ fn confirm_escape_drops_the_pending_value() {
 fn confirm_typed_fields_set_the_ends_and_return_applies() {
     let mut app = start::<Confirmed>(true);
     open(&mut app, "Period");
-    // An ISO date reads; a start after the end drops the end.
+    // An ISO date reads; a start after the end drops the end once the
+    // field is left.
     app.type_text("label:Start date", "2026-10-20").unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(field_text(&app, "Start date"), "2026-10-20");
+    app.press_key("tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(field_text(&app, "End date"), "");
     assert!(!apply_enabled(&app));
     // The field's format reads, in any case.
@@ -1036,4 +1039,95 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         app.screen().id(&combobox(name)).unwrap()
     });
+}
+
+/// Typing a start after the end only waits (the field does not agree,
+/// Apply dims): the end stays while the user types on, and typing back to
+/// a start before it keeps the range. Leaving the field takes the start
+/// and drops the end.
+#[test]
+fn confirm_typing_a_start_after_the_end_keeps_the_end_until_left() {
+    let mut app = start::<Confirmed>(true);
+    open(&mut app, "Period");
+    let retype = |app: &mut Headless, text: &str| {
+        app.clear("label:Start date").unwrap();
+        app.type_text("label:Start date", text).unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    };
+    retype(&mut app, "Oct 20, 2026");
+    assert_eq!(field_text(&app, "End date"), "Oct 9, 2026");
+    assert!(!apply_enabled(&app));
+    // Back to a start before the end: the range as it was, with it.
+    retype(&mut app, "Oct 6, 2026");
+    assert_eq!(field_text(&app, "End date"), "Oct 9, 2026");
+    assert!(apply_enabled(&app));
+    retype(&mut app, "Oct 20, 2026");
+    app.press_key("tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Oct 20, 2026");
+    assert_eq!(field_text(&app, "End date"), "");
+    assert!(!apply_enabled(&app));
+}
+
+/// Return in Start with no end yet moves on to End (Apply would wait);
+/// with an end it applies.
+#[test]
+fn confirm_return_in_start_without_an_end_moves_to_end() {
+    let mut app = start::<Confirmed>(true);
+    open(&mut app, "Period");
+    app.type_text("label:Start date", "Oct 20, 2026").unwrap();
+    app.submit("label:Start date").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "End date"), "");
+    assert!(
+        app.screen().matches("role:button[Apply]").unwrap(),
+        "still open"
+    );
+    // The keys type into End now.
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "End date"), "x");
+    assert_eq!(field_text(&app, "Start date"), "Oct 20, 2026");
+}
+
+/// The typed field's example is today where the app runs, not in UTC: at
+/// an hour where the two are different days.
+#[test]
+fn confirm_the_example_date_is_the_local_today() {
+    use nsh_longbridge::chrono::{Local, TimeZone, Utc};
+    let now = Utc::now();
+    let east = Local
+        .offset_from_utc_datetime(&now.naive_utc())
+        .local_minus_utc() as i64;
+    let midnight = now.date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc();
+    // Half the offset from the UTC day's end (east) or start (west): the
+    // local day is the next one, or the one before.
+    let at = if east >= 0 {
+        midnight + chrono_secs(86_400 - east / 2 - 1)
+    } else {
+        midnight + chrono_secs(-east / 2)
+    };
+    let mut app = start::<Confirmed>(true);
+    app.set_system_time(std::time::SystemTime::from(at))
+        .unwrap();
+    open(&mut app, "Due");
+    let local = Local.from_utc_datetime(&at.naive_utc()).date_naive();
+    let shown = local.format("%b %-d, %Y").to_string();
+    assert!(
+        app.screen()
+            .matches(&format!("label:Date >> text:{shown}"))
+            .unwrap()
+            || app.screen().matches(&format!("text:{shown}")).unwrap(),
+        "{shown} (UTC {})",
+        at.date_naive()
+    );
+    if east != 0 {
+        let utc = at.date_naive().format("%b %-d, %Y").to_string();
+        assert_ne!(utc, shown);
+        assert!(!app.screen().matches(&format!("text:{utc}")).unwrap());
+    }
+}
+
+fn chrono_secs(s: i64) -> nsh_longbridge::chrono::TimeDelta {
+    nsh_longbridge::chrono::TimeDelta::try_seconds(s).unwrap()
 }
