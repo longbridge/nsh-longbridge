@@ -53,8 +53,12 @@ motion is the library's look (`popover-animate: 0` turns it off).
 All are `nsh/base`'s, passed on: `onOpenChange({ open, reason })` (`"triggerPress"`, `"pressOutside"`, `"cancel"`),
 `onOpen`, `onClose`, `onCancel`, `onPosition({ placement, bounds, available })`. Rust: `PopoverEvent` with
 `OpenChange(bool, OpenChangeReason)`, `Open`, `Close`, `Cancel`, `Position(Placement, Bounds<Points>,
-Size<Points>)`. Each request is reported once, before the state changes (a library `Button` trigger's press too, and
-a second request before a controlling app answers is not reported again), as `Dialog`'s.
+Size<Points>)`. And the library's `onCloseAutoFocus` (`CloseAutoFocus`, no payload): the keyboard focus in the
+popover goes back as it closes (Escape or back, a choice in it, the app closing it; not a press outside), to the
+trigger unless a ref's `focus()` here moves it elsewhere; desktops only, where `nsh/base` gives the focus back. The
+rules are [DropdownMenu](dropdown-menu.md)'s "Where the focus goes as it closes". Each request is reported once,
+before the state changes (a library `Button` trigger's press too, and a second request before a controlling app
+answers is not reported again), as `Dialog`'s.
 
 ### Parts
 

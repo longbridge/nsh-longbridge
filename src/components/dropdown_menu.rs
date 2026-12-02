@@ -13,7 +13,7 @@ use nsh_base::{
     submenu as base_submenu, terminal::is_terminal,
 };
 use nsh_core::{
-    element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
+    element::{ElementRef, Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
 
@@ -31,7 +31,9 @@ use crate::{
             item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
             separator, shortcut,
         },
-        popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
+        popup::{
+            self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
+        },
         size::Size,
         trigger,
         typography::{line_height, medium},
@@ -93,6 +95,15 @@ pub enum DropdownMenuEvent {
     Open,
     /// It is gone, after its exit (whoever closed it).
     Close,
+    /// The keyboard focus in it goes back as it closes (Escape or back, an
+    /// item chosen, the app closing it; not a press outside, which put the
+    /// focus where it pressed), to the trigger unless the app moves it
+    /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
+    /// with `preventDefault()`: a trigger the choice disabled, a field to
+    /// go on in. An item that moved the focus itself (opened a dialog)
+    /// keeps it. Not heard once a choice removed the menu (that item gives
+    /// the focus itself), nor from a sheet, which gives no focus back.
+    CloseAutoFocus,
 }
 
 /// A dropdown menu: a list of commands and settings its
@@ -114,13 +125,20 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     // one before a controlling app answers is not).
     let state = OpenState::new(props.open, props.default_open);
     let is_open = move || state.get();
+    // A sheet gives no focus back (`nsh/base`'s menu does, as a popup).
+    let close_focus = CloseFocus::new(is_open, move || {
+        if !menu_as_sheet() {
+            cx.emit(DropdownMenuEvent::CloseAutoFocus);
+        }
+    });
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
         state.request(open, || {
-            cx.emit(DropdownMenuEvent::OpenChange(open, reason))
+            cx.emit(DropdownMenuEvent::OpenChange(open, reason));
+            close_focus.request(open, reason);
         });
     };
     trigger::provide(
@@ -167,9 +185,17 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     root.child(dynamic(move || {
         untracked(|| {
             popup::hold_open();
-            dropdown_menu_items().child(props.children)
+            menu_content(close_focus.content(), props.children)
         })
     }))
+}
+
+/// A menu's items in the view `content` names, whose focus is the menu's
+/// ([`CloseFocus`]).
+pub(crate) fn menu_content(content: ElementRef, children: Prop<Children>) -> impl IntoElement {
+    view()
+        .element_ref(&content)
+        .child(dropdown_menu_items().child(children))
 }
 
 /// The props of [`DropdownMenuItems`].
