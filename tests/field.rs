@@ -984,6 +984,58 @@ fn a_popovers_input_opened_from_a_group_draws_its_own_frame() {
     );
 }
 
+/// A radio group in a field with a description, and one with an error.
+#[component]
+fn RadiosDescribed() -> impl IntoElement {
+    let plan = signal(None::<SharedString>);
+    view()
+        .p(px(20.0))
+        .w(px(400.0))
+        .child(
+            field()
+                .child(field_label().child(text("Plan")))
+                .child(
+                    radio_group()
+                        .value(plan)
+                        .on_change(move |v: &SharedString| plan.set(Some(v.clone())))
+                        .accessibility_label("Plan")
+                        .child(radio_group_item().value("free").accessibility_label("Free"))
+                        .child(radio_group_item().value("pro").accessibility_label("Pro")),
+                )
+                .child(field_description().child(text("Billed monthly."))),
+        )
+        .child(
+            field()
+                .invalid(true)
+                .child(field_label().child(text("Region")))
+                .child(
+                    radio_group()
+                        .accessibility_label("Region")
+                        .child(radio_group_item().value("eu").accessibility_label("EU")),
+                )
+                .child(field_error().child(text("Pick a region."))),
+        )
+}
+
+#[test]
+fn a_radio_groups_items_are_described_by_its_field() {
+    let app = start::<RadiosDescribed>(true);
+    for (radio, words) in [
+        ("role:radio[Free]", "Billed monthly."),
+        ("role:radio[Pro]", "Billed monthly."),
+        ("role:radio[EU]", "Pick a region."),
+    ] {
+        assert_eq!(
+            app.screen()
+                .accessibility_description(radio)
+                .unwrap()
+                .as_deref(),
+            Some(words),
+            "{radio}"
+        );
+    }
+}
+
 /// From TSX, as from Rust: a dialog opened from a disabled set is not
 /// disabled, and a popover's input in an invalid field is not its control.
 #[test]

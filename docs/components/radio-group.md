@@ -91,9 +91,9 @@ not `onValueChange`.
 
 A [Field](field.md) around the group hands it its `invalid` and `disabled` (or'ed with its own); its `FieldLabel`
 presses no item. A `RadioGroupItem` that is a choice card's control (a `Field` inside a `FieldLabel`) takes that
-field's `disabled`, and a press on the card checks it. The field's description is not read with the group:
-`nsh/base`'s `RadioGroup` takes no `accessibilityDescribedBy` ([Field's NSH gaps](field.md#nsh-gaps)). Outside a
-`Field` nothing changes.
+field's `disabled`, and a press on the card checks it. The field's error while it shows, else its description,
+describes the group: it goes to `nsh/base`'s `RadioGroup` as its `accessibilityDescribedBy`, which screen readers read
+after each item's name as it takes the focus. Outside a `Field` nothing changes.
 
 ### Parts
 
@@ -186,8 +186,8 @@ All of it is `nsh/base`'s, except the group's `disabled`, which this library pas
   `Change(true)`. Both pairs of arrows work in a row and in a column. Space checks the focused item.
 - Screen readers: the group has role `radiogroup`, named by `accessibilityLabel` and read on entering it; each item has
   role `radio` and states both checked and selected (screen readers read one or the other); `disabled` reads as
-  dimmed; an item's name is the text of its `children`, else its `accessibilityLabel`. `invalid` is not announced
-  (NSH gaps, 1).
+  dimmed; an item's name is the text of its `children`, else its `accessibilityLabel`. Inside a `Field`, the field's
+  error or description is read after each item's name (Inside a `Field`). `invalid` is not announced (NSH gaps, 1).
 - The focus ring is drawn on the circle (States); with a pointer only when the keyboard moved the focus there
   (`focus-visible`).
 
@@ -275,12 +275,12 @@ radio_group()
 
 ## NSH gaps
 
-1. **`Radio` and `RadioGroup` have no `invalid` or `accessibilityDescribedBy`.** `nsh/base`'s `Checkbox` has both;
-   `Radio` and `RadioGroup` have neither (and `Radio` has no `accessibilityHint`). This library's `invalid` is a look
-   only: screen readers do not hear it, and an error line cannot be attached. No accessibility state is set on
-   `nsh/base`'s element from outside: it would replace the checked / selected state `nsh/base` gives it. Workaround:
-   the app shows the error next to the group and announces it when it appears (P3's `Field` will). `nsh/base` needs
-   `invalid` and `accessibilityDescribedBy` on `RadioGroup` (WAI-ARIA puts both on the radiogroup).
+1. **`Radio` and `RadioGroup` have no `invalid`.** `nsh/base`'s `Checkbox` has it; `Radio` and `RadioGroup` do not
+   (and `Radio` has no `accessibilityHint`). This library's `invalid` is a look only: screen readers do not hear it.
+   No accessibility state is set on `nsh/base`'s element from outside: it would replace the checked / selected state
+   `nsh/base` gives it. Workaround: a `Field` around the group, whose `FieldError` announces itself and describes the
+   group (`nsh/base`'s `RadioGroup` takes `accessibilityDescribedBy`, read after each radio's name). `nsh/base` needs
+   `invalid` on `RadioGroup` (WAI-ARIA puts it on the radiogroup).
 2. **`RadioGroup` holds no value and has no `disabled`.** This library adds both through its own context (Built on, States).
    Not a defect; noted so nobody expects `nsh/base` to handle them.
 3. **The parts do not follow focus-visible or active.** As `Checkbox`'s NSH gap 1; `Radio` has no indicator part at all
