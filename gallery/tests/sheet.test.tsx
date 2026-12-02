@@ -1,6 +1,7 @@
 // The Sheet page in a browser: a trigger opens its sheet with the focus in
-// the panel, Tab keeps it there, Escape and the "×" close it and give the
-// focus back to the trigger, and each side's panel sits at its edge.
+// the panel, Tab keeps it there, Escape (one, from a field too) and the "×"
+// close it and give the focus back to the trigger, and each side's panel
+// sits at its edge.
 
 import { describe, expect, test } from "nsh/test";
 import type { App } from "nsh/test";
@@ -93,6 +94,17 @@ describe("Sheet", () => {
     // The trigger has the focus: Return opens the sheet again.
     await app.keyboard.press("enter");
     await app.waitFor(panel("Share this page"));
+  });
+
+  test("one Escape closes it from a focused field", async () => {
+    const app = await openPage("Sheet");
+    await app.press("role:button[Right]");
+    await app.waitFor(panel("Edit profile"));
+    // Typed into Name, which has the focus then.
+    await app.type(NAME, "z");
+    await app.keyboard.press("escape");
+    await app.waitFor("role:dialog", { state: "gone" });
+    expect(app.shows("text:Profile saved")).toBe(false);
   });
 
   test("the × closes it and the focus goes back to the trigger", async () => {
