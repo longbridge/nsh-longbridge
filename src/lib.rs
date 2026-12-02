@@ -62,6 +62,11 @@ pub use crate::{
             Checkbox, CheckboxApi, CheckboxElement, CheckboxEvent, CheckboxProps, checkbox,
         },
         combobox::{Combobox, ComboboxElement, ComboboxEvent, ComboboxProps, combobox},
+        command::{
+            Command, CommandApi, CommandDialog, CommandDialogElement, CommandDialogProps,
+            CommandElement, CommandEntry, CommandEvent, CommandItem, CommandProps, command,
+            command_dialog,
+        },
         context_menu::{
             ContextMenu, ContextMenuElement, ContextMenuEvents, ContextMenuProps, context_menu,
         },
@@ -241,6 +246,8 @@ fn native(registry: &mut Registry) {
         .register::<DataTable>()
         .register::<DatePicker>()
         .register::<Combobox>()
+        .register::<Command>()
+        .register::<CommandDialog>()
         .register::<ContextMenu>()
         .register::<Dialog>()
         .register::<DialogClose>()
