@@ -107,7 +107,8 @@ component cannot read its children's props. So:
   under the pointer as the query narrows it; and it opens on a side of the trigger unless the app sets `cover`
   (Decisions 6).
 - **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's "No items found." (`labels`, as
-  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits.
+  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits; drawn by
+  `foundation::menu`'s empty state, which Combobox's list shares, so the two lists' empty states are one height.
 - **The clear button** (`cleanable`): `nsh/base`'s button, a sibling after the trigger in the root. The library places
   it over the trigger's end (absolute, `end` and `top` inset 4, logical so it follows a right-to-left layout), a square
   of the trigger's height less 8 with concentric corners, the ghost button's hover fill as a class made from the tokens
@@ -303,7 +304,7 @@ The trigger takes the field look's states (Input's table): rest, focus-visible (
 | Row disabled | `opacity-disabled`, never highlighted | `data-[disabled]:opacity-50` |
 | Row pressed on touch (`active:`) | As highlighted | — |
 | Clear button under the pointer | Fill `button-ghost-hover` (the cross unchanged) | `hover:bg-accent` |
-| Clear button pressed | No fill | — |
+| Clear button pressed | Fill `button-ghost-hover` kept, sinking to 90% (`press`'s small controls; none with reduced motion): the press shows on a touch screen too, which has no hover (Decisions 19) | — |
 | Clear button, select disabled | Dimmed with the trigger (`opacity-disabled`), no hover, no press | — |
 | Search matches nothing | The empty words in place of the rows | — |
 
@@ -647,6 +648,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     into the next row, which drew over it. A one-line row keeps `menu-item-height-<size>`; a taller one keeps a
     one-line row's space above and below its content. The app's content still lays out its own text: a line it does
     not let wrap stays one line. No API changes.
+19. **A held clear button shows the press**: the hover's fill stays and the button sinks as a small control does
+    (`press`, 0.9), as Combobox's chevron and clear button, and as `Tabs`' close button. It used to lose its fill while
+    pressed (a web habit: a press that looked like the pointer leaving), and on a touch screen, without hover,
+    showed nothing at all (conventions.md: every state visible). The look is classes made from the tokens, as its
+    hover is (`nsh/base` knows the button's states): `active:` with the fill, `motion-safe:active:` with the scale.
 
 ## Later
 
