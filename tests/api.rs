@@ -7,7 +7,11 @@
 //! (`docs/api-design.md`, "Exceptions"). A new exception is a decision of
 //! the pull request's review, not of its author alone.
 
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, btree_map::Entry},
+    path::Path,
+    sync::Arc,
+};
 
 use nsh_core::element::{ComponentSpec, HOST_PROPS};
 
@@ -665,15 +669,19 @@ struct Scanned {
     /// Its public `#[component]`s, by name, with their lines (from 1).
     components: Vec<(String, usize)>,
     /// Its `#[module]`s, by JS name (`#[module(name = "…")]` on the
-    /// `impl`, or the struct's), with the lines of their structs.
+    /// `impl`, or the struct's), with the lines of their `#[module]`
+    /// attributes.
     modules: Vec<(String, usize)>,
 }
 
 /// Reads `code` (the file `file`, for what a failure says) for what
 /// [`Scanned`] holds. `#[component]` goes on a function; `#[module]` on a
 /// struct, and `#[module]` or `#[module(...)]` (`flat`, `default`,
-/// `name = "…"`) on its `impl` in the same file. An item the scan cannot
-/// read fails here, saying where, rather than passing unchecked.
+/// `name = "…"`) on its `impl` in the same file, by its name or a path to
+/// it (`impl crate::x::Labels`). An item the scan cannot read fails here,
+/// saying where, rather than passing unchecked. It does not evaluate
+/// `cfg`s: one name defined twice in a file under `cfg`s that exclude each
+/// other (one per target) reads as defined twice, which `src/` does not do.
 fn scan(file: &str, code: &str) -> Scanned {
     let lines: Vec<&str> = code.lines().map(str::trim).collect();
     // The attribute that starts at line `at`, whole (over several lines
@@ -725,7 +733,12 @@ fn scan(file: &str, code: &str) -> Scanned {
                 Some(generics) => generics.split_once('>').map_or("", |(_, r)| r).trim_start(),
                 None => rest,
             };
-            let name = ident(rest);
+            // `impl crate::x::Labels`: the last segment of the path.
+            let path: String = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == ':')
+                .collect();
+            let name = path.rsplit("::").next().unwrap_or_default().to_owned();
             if let Some((_, js)) = attr.split_once("name = \"") {
                 renamed.insert(name, js.split('"').next().unwrap().to_owned());
             }
@@ -766,7 +779,8 @@ fn scan(file: &str, code: &str) -> Scanned {
 /// is a piece of another component, never registered), and every
 /// `#[module]` (its exports from the registry's specs: the module, or the
 /// functions of a flat one). What is wrong, a name defined twice or a
-/// module not registered, goes to `wrong`.
+/// module not registered, goes to `wrong`; a name defined twice keeps its
+/// first file, so the parts are checked against that one alone.
 fn defined_exports(wrong: &mut Vec<String>) -> BTreeMap<String, std::path::PathBuf> {
     fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         for entry in std::fs::read_dir(dir).unwrap() {
@@ -784,14 +798,16 @@ fn defined_exports(wrong: &mut Vec<String>) -> BTreeMap<String, std::path::PathB
     paths.sort();
     let modules = nsh_longbridge::registry().module_specs();
     let mut out: BTreeMap<String, std::path::PathBuf> = BTreeMap::new();
-    let mut define = |name: String, file: &Path, wrong: &mut Vec<String>| {
-        if let Some(other) = out.insert(name.clone(), file.to_owned()) {
-            wrong.push(format!(
-                "{name} is defined in src/{} and src/{}",
-                other.display(),
-                file.display()
-            ));
+    let mut define = |name: String, file: &Path, wrong: &mut Vec<String>| match out.entry(name) {
+        Entry::Vacant(entry) => {
+            entry.insert(file.to_owned());
         }
+        Entry::Occupied(first) => wrong.push(format!(
+            "{} is defined in src/{} and src/{}",
+            first.key(),
+            first.get().display(),
+            file.display()
+        )),
     };
     for path in paths {
         let file = path.strip_prefix(&src).unwrap().to_owned();
@@ -866,6 +882,13 @@ pub(crate) struct Flat;
 
 #[module(flat)]
 impl Flat {}
+
+/// One renamed by an `impl` of its path.
+#[module]
+pub struct Pathed;
+
+#[module(name = "probePathed")]
+impl crate::probe::Pathed {}
 "#;
     let scanned = scan("src/probe.rs", code);
     let names = |items: &[(String, usize)]| -> Vec<String> {
@@ -874,9 +897,9 @@ impl Flat {}
     assert_eq!(names(&scanned.components), ["Gauge", "Meter"]);
     assert_eq!(
         names(&scanned.modules),
-        ["Plain", "Defaults", "probeRenamed", "Flat"]
+        ["Plain", "Defaults", "probeRenamed", "Flat", "probePathed"]
     );
-    // The lines of the structs' attributes.
+    // The lines of the structs' `#[module]` attributes.
     assert_eq!(scanned.modules[0].1, 15);
 }
 
