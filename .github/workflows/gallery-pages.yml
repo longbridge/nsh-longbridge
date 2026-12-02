@@ -170,6 +170,20 @@ jobs:
         with:
           install-dependencies: true
 
+      # The runner forbids the unprivileged user namespaces Chrome's sandbox
+      # is built on, so Chrome aborts as it starts ("No usable sandbox!").
+      # Start this job's Chrome without it, through a script in the job's own
+      # temporary folder, rather than change the shared runner's settings.
+      - id: browser
+        if: github.event_name == 'pull_request'
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          wrapper="$RUNNER_TEMP/chrome-no-sandbox"
+          printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$CHROME" > "$wrapper"
+          chmod +x "$wrapper"
+          echo "path=$wrapper" >> "$GITHUB_OUTPUT"
+
       # Each test opens the gallery's development page in the browser and
       # acts on it as a user does: every page in light and dark, and the
       # newest components' behavior. The screenshots they take are kept below.
@@ -178,7 +192,7 @@ jobs:
         working-directory: gallery
         env:
           AR_wasm32_unknown_unknown: llvm-ar
-          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          CHROME: ${{ steps.browser.outputs.path }}
         run: nsh test --target web --browser "$CHROME"
 
       - name: Keep the screenshots
