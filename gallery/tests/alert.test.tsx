@@ -24,7 +24,13 @@ describe("Alert", () => {
   });
 
   test("screen readers get the text and the action, not the icon", async () => {
-    const tree = nodes(app.accessibility());
+    // The page's nodes: those after the sidebar's last entry (the filter
+    // shows "Alert" and "Alert Dialog"). The site's header and sidebar
+    // before them draw glyphs of their own.
+    const all = nodes(app.accessibility());
+    const sidebarEnd = all.findIndex((n) => n.role === "button" && n.name === "Alert Dialog");
+    expect(sidebarEnd).toBeGreaterThan(-1);
+    const tree = all.slice(sidebarEnd + 1);
     // The action is a named button.
     expect(tree.some((n) => n.role === "button" && n.name === "Update")).toBe(true);
     // No node stands for an icon: no image, nothing named after one.

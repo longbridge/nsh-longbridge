@@ -29,12 +29,15 @@ export async function openGallery(options: Options = {}): Promise<App> {
 
 /**
  * Shows the page named `label` (the sidebar's name for it, and the page's
- * title): typed into the sidebar's filter, Return opens the first match.
+ * title): typed into the sidebar's filter, then its entry pressed. Return
+ * would open the first match, which for some labels is another page
+ * ("Dialog" lists "Alert Dialog" first, "Table" lists "Data Table").
  */
 export async function show(app: App, label: string): Promise<void> {
   await app.clear(FILTER);
   await app.type(FILTER, label);
-  await app.submit(FILTER);
+  // The sidebar comes before the page: its entry is the first such button.
+  await app.press(`role:button[${label}] >> nth=0`);
   // The sidebar's entry and the page's title.
   await app.waitUntil(() => app.count(`text:${label}`) >= 2);
 }

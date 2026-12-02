@@ -15,11 +15,17 @@ const EMPTY = "text:No items found.";
 
 const rows = ["Calendar", "Search Emoji", "Calculator", "Profile", "Billing", "Settings"];
 
-/** The rows of `list` that wear the highlight's fill. */
+/** The palette's own search field (the hero's has the same placeholder). */
+const PALETTE_FIELD = `${PALETTE} >> ${FIELD}`;
+
+/**
+ * The rows of `list` that wear the highlight's fill. A transparent row has
+ * no `backgroundColor`: `undefined` headless, `null` in a browser.
+ */
 function highlighted(app: App, list = LIST): string[] {
   return rows.filter((row) => {
     const selector = `${list} >> role:option[${row}]`;
-    return app.shows(selector) && app.viewStyle(selector)?.backgroundColor !== undefined;
+    return app.shows(selector) && app.viewStyle(selector)?.backgroundColor != null;
   });
 }
 
@@ -45,7 +51,9 @@ describe("Command", () => {
   });
 
   test("the arrow keys move the highlight, past the disabled row", async () => {
-    await app.press(FIELD);
+    // The field takes the focus. A browser's input is not pressed as a view
+    // is (`press` finds none to press), so typing nothing focuses it.
+    await app.type(FIELD, "");
     expect(highlighted(app)).toEqual(["Calendar"]);
     await app.keyboard.press("down");
     expect(highlighted(app)).toEqual(["Search Emoji"]);
@@ -68,35 +76,47 @@ describe("Command", () => {
   });
 
   describe("CommandDialog", () => {
-    beforeEach(async () => {
-      await app.press("role:button[/^Search…/]");
-      await app.waitFor(PALETTE);
-    });
+    describe("opened by a press on its button", () => {
+      beforeEach(async () => {
+        await app.press("role:button[/^Search…/]");
+        await app.waitFor(PALETTE);
+      });
 
-    test("opens from its button with the search field focused, and Return chooses the highlighted row", async () => {
-      // The field has the focus: the keys go to it.
-      await app.keyboard.press("b");
-      await app.waitUntil(() => app.value(FIELD) === "b");
-      await app.type(FIELD, "ill");
-      await app.waitUntil(() => app.count(`${PALETTE} >> role:option`) === 1);
-      await app.keyboard.press("enter");
-      await app.waitFor(PALETTE, { state: "gone" });
-      await app.waitFor("text:Ran: billing");
-    });
+      test("opens with the search field focused, and Return chooses the highlighted row", async () => {
+        // The field has the focus: the keys go to it.
+        await app.keyboard.press("b");
+        await app.waitUntil(() => app.value(PALETTE_FIELD) === "b");
+        await app.type(PALETTE_FIELD, "ill");
+        await app.waitUntil(() => app.count(`${PALETTE} >> role:option`) === 1);
+        await app.keyboard.press("enter");
+        await app.waitFor(PALETTE, { state: "gone" });
+        await app.waitFor("text:Ran: billing");
+      });
 
-    test("the arrow keys and Return choose another row", async () => {
-      await app.keyboard.press("down");
-      expect(highlighted(app, PALETTE)).toEqual(["Search Emoji"]);
-      await app.keyboard.press("enter");
-      await app.waitFor(PALETTE, { state: "gone" });
-      await app.waitFor("text:Ran: emoji");
+      test("the arrow keys and Return choose another row", async () => {
+        // The keys go to the field (focused here whether or not opening
+        // focused it: the test above checks that).
+        await app.type(PALETTE_FIELD, "");
+        await app.keyboard.press("down");
+        expect(highlighted(app, PALETTE)).toEqual(["Search Emoji"]);
+        await app.keyboard.press("enter");
+        await app.waitFor(PALETTE, { state: "gone" });
+        await app.waitFor("text:Ran: emoji");
+      });
     });
 
     test("Escape clears the query first, then closes it, and the focus goes back to the button", async () => {
-      await app.type(FIELD, "pro");
+      // Opened from the keyboard: a press does not give a button the focus
+      // (as on macOS), so the button has it to get back only then. It is
+      // the next stop after the hero's field.
+      await app.type(FIELD, "");
+      await app.keyboard.press("tab");
+      await app.keyboard.press("enter");
+      await app.waitFor(PALETTE);
+      await app.type(PALETTE_FIELD, "pro");
       await app.waitUntil(() => app.count(`${PALETTE} >> role:option`) === 1);
       await app.keyboard.press("escape");
-      await app.waitUntil(() => app.value(FIELD) === "");
+      await app.waitUntil(() => app.value(PALETTE_FIELD) === "");
       expect(app.shows(PALETTE)).toBe(true);
       expect(app.count(`${PALETTE} >> role:option`)).toBe(6);
       await app.keyboard.press("escape");

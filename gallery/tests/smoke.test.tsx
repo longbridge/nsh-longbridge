@@ -39,6 +39,9 @@ for (const scheme of ["light", "dark"] as const) {
             await show(app, label);
             if (shots.includes(label)) await app.screenshot(`${SHOTS}/${fileName(label)}-${scheme}.png`);
           } catch (e) {
+            // What the page shows then: an app that stopped on a panic
+            // shows its message over the page, which the steps cannot read.
+            await app.screenshot(`${SHOTS}/failed-${scheme}.png`).catch(() => {});
             throw new Error(`${label} (${scheme}): ${e instanceof Error ? e.message : String(e)}`);
           }
         }
