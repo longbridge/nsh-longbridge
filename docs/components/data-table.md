@@ -63,7 +63,9 @@ its title, with the checked rows lit.
   draws it through `renderCell` / `renderHeaderCell` (calling the app's for every other column, or, without one,
   drawing the cell's text as the table would, in Rust: `nsh/base`'s renderer is the whole table's, NSH gaps 6): a
   library `Checkbox` of the table's `size`, named "Select row" / "Select all" (`labels`). The box's column is centered
-  in a column `data-table-checkbox-width` wide (fixed at that width). Checked rows take `table-row-selected` through
+  in a column `data-table-checkbox-width` wide (fixed at that width). What the app's `renderCell` returns takes the
+  cell's width and its own height, centered on the row by `nsh/base`'s cell (a column centering its content); the
+  text the library draws is `nsh/base`'s own text's form, the cell's whole box with its one line as tall as the row. Checked rows take `table-row-selected` through
   the generated `rowClasses`, after the app's. Column indexes in events stay the app's: the library's column is
   removed from what it reports (`column` − 1, `order` without it, the columns of a range's cells − 1) and added to
   what the app sets (`selection`, `select`).

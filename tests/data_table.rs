@@ -22,9 +22,9 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_longbridge::{
-    DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn, DataTableEvent,
-    DataTablePress, DataTableRows, DataTableSelection, DataTableSort, DataTableSortDirection,
-    ScopeTokens, ThemeAppearance,
+    DataTableCell, DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn,
+    DataTableEvent, DataTablePress, DataTableRows, DataTableSelection, DataTableSort,
+    DataTableSortDirection, ScopeTokens, ThemeAppearance,
     components::{
         data_table::{DATA_TABLE_RESIZE_HANDLE_HOVER, DATA_TABLE_SELECTION_OUTLINE},
         table::{TABLE_ROW_HOVER, TABLE_ROW_SELECTED},
@@ -678,13 +678,14 @@ fn a_shift_press_checks_the_rows_between() {
 fn quote_table(
     label: &'static str,
     boxed: bool,
+    own: bool,
     api: ComponentRef<nsh_longbridge::DataTable>,
 ) -> impl IntoElement {
     let mut change = column("change", "Change");
     change.positive_class = Some("text-green-600".into());
     change.negative_class = Some("text-red-600".into());
     change.align = nsh_longbridge::DataTableAlign::End;
-    data_table()
+    let table = data_table()
         .component_ref(&api)
         .app_class(Some("h-[160px]".into()))
         .accessibility_label(label)
@@ -695,7 +696,14 @@ fn quote_table(
             DataTableRows::new(2)
                 .texts("symbol", ["AAPL-LONGER-NAME", "MSFT"])
                 .numbers("change", [1.25, -0.5]),
-        )
+        );
+    if own {
+        table.render_cell(|cell: &DataTableCell| {
+            text(cell.text.clone()).number_of_lines(1).into_element()
+        })
+    } else {
+        table
+    }
 }
 
 #[component]
@@ -705,8 +713,9 @@ fn Quotes() -> impl IntoElement {
     let fitted = signal(String::new());
     view()
         .w(px(700.0))
-        .child(quote_table("Plain quotes", false, plain))
-        .child(quote_table("Boxed quotes", true, boxed))
+        .child(quote_table("Plain quotes", false, false, plain))
+        .child(quote_table("Boxed quotes", true, false, boxed))
+        .child(quote_table("Own quotes", true, true, component_ref()))
         .child(
             nsh_longbridge::button()
                 .on_press(move |_: &nsh_longbridge::PressEvent| {
@@ -749,6 +758,28 @@ fn the_librarys_cells_read_as_the_tables_own() {
             )
         });
         assert_eq!(pa, pb, "{text}: placed alike in its cell");
+    }
+    // The line's middle on the row's (the label's top and half its line
+    // height): `nsh/base`'s text, the library's, and an app's `renderCell`.
+    for g in ["Plain quotes", "Boxed quotes", "Own quotes"] {
+        let c = bounds(&app, &cell(g, "MSFT"));
+        let t = bounds(&app, &label(g, "MSFT"));
+        // No line height set: the line is the text's own height.
+        let line = match app
+            .screen()
+            .span_style(&label(g, "MSFT"))
+            .unwrap()
+            .line_height
+            .0
+        {
+            0.0 => t.size.height.0,
+            line => line,
+        };
+        let off = t.origin.y.0 + line / 2.0 - (c.origin.y.0 + c.size.height.0 / 2.0);
+        assert!(
+            off.abs() <= 0.5,
+            "{g}: the line {off} from the row's middle ({t:?} in {c:?})"
+        );
     }
     let rise = app
         .screen()

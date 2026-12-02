@@ -929,7 +929,6 @@ fn cell_renderer(
         }
         boxes.update(|b| b.anchor = Some(row));
     };
-    let _ = t;
     Renderer::new(move |cell: &DataTableCell| -> AnyElement {
         let row = cell.row;
         if shift.get_untracked() && cell.key == CHECKBOX_COLUMN {
@@ -984,10 +983,13 @@ fn cell_renderer(
         if let Some(column) = from_base(cell.column, shift.get_untracked()) {
             cell.column = column;
         }
+        // The cell is a column centering its content across the row
+        // (`nsh/base`'s): the content takes the cell's width and its own
+        // height, so it sits on the row's middle, not stretched to its top.
         if let Some(render) = props.render_cell.get() {
             return render
                 .render(format!("cell:{row}:{}", cell.column), cell)
-                .flex_1()
+                .w_full()
                 .min_w(px(0.0))
                 .into_element();
         }
@@ -998,10 +1000,18 @@ fn cell_renderer(
                 .map(|c| c.align)
                 .unwrap_or_default()
         });
+        // As `nsh/base`'s own text: the cell's whole box, its one line as
+        // tall as the row, so it is centered on whole points.
+        let row_height = props
+            .row_height
+            .get()
+            .unwrap_or_else(|| t.length(row_height_token(size.get())));
         let label = text(cell.text.clone())
             .number_of_lines(1)
-            .flex_1()
-            .min_w(px(0.0));
+            .w_full()
+            .h_full()
+            .min_w(px(0.0))
+            .line_height(nsh_core::LineHeight::from(row_height));
         match align {
             DataTableAlign::Start => label.text_left(),
             DataTableAlign::Center => label.text_center(),
