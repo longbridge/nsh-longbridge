@@ -26,6 +26,12 @@ pub use chrono;
 
 pub use crate::{
     components::{
+        alert::{
+            Alert, AlertAction, AlertActionElement, AlertActionProps, AlertDescription,
+            AlertDescriptionElement, AlertDescriptionProps, AlertElement, AlertProps, AlertTitle,
+            AlertTitleElement, AlertTitleProps, AlertVariant, alert, alert_action,
+            alert_description, alert_title,
+        },
         alert_dialog::{
             AlertDialog, AlertDialogAction, AlertDialogActionElement, AlertDialogCancel,
             AlertDialogCancelElement, AlertDialogContent, AlertDialogContentElement,
@@ -220,6 +226,10 @@ pub use crate::{
 #[native_module("nsh-longbridge")]
 fn native(registry: &mut Registry) {
     registry
+        .register::<Alert>()
+        .register::<AlertAction>()
+        .register::<AlertDescription>()
+        .register::<AlertTitle>()
         .register::<AlertDialog>()
         .register::<AlertDialogAction>()
         .register::<AlertDialogCancel>()

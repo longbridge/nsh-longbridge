@@ -243,6 +243,7 @@ const kindColors = (): Record<Kind, string> =>
 const kinds: Kind[] = ["Actions", "Forms", "Overlays", "Display"];
 
 const about: Record<string, [Kind, string]> = {
+  alert: ["Display", "A notice in the page, with an icon."],
   "alert-dialog": ["Overlays", "Confirms what can't be undone."],
   avatar: ["Display", "A face or initials, alone or grouped."],
   badge: ["Display", "A small pill for a status or a count."],

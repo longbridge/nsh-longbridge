@@ -15,7 +15,7 @@
 |---|---|
 | An answer is required before going on | `AlertDialog` |
 | An error tied to a field or a form | The field's error line (P3's `Field`) |
-| A persistent state of the page (offline, read-only) | A notice in the page (the later `Alert`) or a `Badge` |
+| A persistent state of the page (offline, read-only) | A notice in the page ([`Alert`](alert.md)) or a `Badge` |
 | A system notification outside the app's window | NSH's notifications module, not this |
 | Information the user must not miss: toasts go by themselves and are easy to miss | Put it in the interface |
 
