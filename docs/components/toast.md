@@ -328,6 +328,8 @@ Swipe direction: right for `*Right`, left for `*Left`, down for
 | Entering / exiting / swiped | "Motion" |
 | Expanded stack | `nsh/base`'s layout; timeouts paused |
 | "×" hover | Fill `accent`, icon `toast-foreground` (pointer only) |
+| "×" focus-visible | Icon `toast-foreground` and the focus ring (`ring` at `ring-width` and `ring-opacity`, outside it), as the dialog's "×" |
+| Behind the newest, collapsed | Content hidden (NSH gaps 6); its buttons and "×" out of the Tab order and, with its text, hidden from screen readers |
 | Buttons | `Button`'s states |
 | Loading | The spinning icon; no timeout until changed to another kind, so no remaining-time bar |
 | Time running | The remaining-time bar shrinks (toasts with a button, or `timer`) |
@@ -357,7 +359,10 @@ matches them.
   again with the same words, it is not read again (nothing changed on screen); moved into or out of a dialog, it is
   not read again either.
 - Its buttons are reachable by Tab where the stack's overlay is in the Tab order (after the page's content, or the
-  dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3).
+  dialog's). A hotkey to jump to the toasts is not offered (NSH gaps 3). While the stack is collapsed only the
+  newest toast's buttons are: those of the layers behind it, whose content is hidden, are out of the Tab order and
+  hidden from screen readers with their text, so Tab never stops on a button nobody sees and Return never presses
+  one. They come back as the stack spreads out under the pointer or the toasts in front go (NSH gaps 8).
 - The "×" is a `button` named "Close" (`labels`, shared with `Dialog`).
 - A toast with an action stays long enough to reach: an action toast's default `duration` is still 4000;
   apps give important actions `Infinity` or a longer time. Once reached, it stays: every toast's time stands still
@@ -512,6 +517,11 @@ spawn(async move {
    manager's is (when the toast is fully in, while the stack is collapsed), started over when the toast is shown
    again by `id`; a test checks that the bar runs out as the toast goes. A `remaining(id)` (and the total) on the
    manager would remove the second count.
+8. **The stack does not expand for the keyboard.** `nsh/base`'s stack expands under the pointer or a finger only,
+   and takes no `expanded` from the app, so the keyboard focus in it cannot spread it out. Workaround: the layers
+   behind the newest take no focus while it is collapsed (States), so a keyboard reaches the newest toast's buttons
+   only. An `expanded` prop on the stack (or its expanding while the focus is in it) would let the keyboard reach
+   every toast.
 
 ## Decisions
 
