@@ -9,6 +9,8 @@
 //! `TimeField`, as `nsh/base`'s `DatePicker` has no place for typed fields
 //! or a footer: [`confirmed`]. API: `docs/components/date-picker.md`.
 
+use std::rc::Rc;
+
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
 use nsh_base::{
     CalendarValue, Date, DatePickerEvent as BaseDatePickerEvent, OpenChangeReason,
@@ -17,7 +19,9 @@ use nsh_base::{
     terminal::is_terminal, time_field as base_time_field,
 };
 use nsh_core::{
-    element::{Renderer, Style, StyleRefinement, TextPartStyle, locale_settings, safe_area},
+    element::{
+        Renderer, Style, StyleRefinement, TextPartStyle, layout_rtl, locale_settings, safe_area,
+    },
     keymap::When,
     prelude::*,
 };
@@ -31,7 +35,7 @@ use crate::{
         button::{
             BUTTON_HEIGHT_SM, BUTTON_OUTLINE, BUTTON_OUTLINE_BORDER, BUTTON_OUTLINE_FOREGROUND,
             BUTTON_OUTLINE_HOVER, BUTTON_OUTLINE_HOVER_FOREGROUND, BUTTON_PADDING_X_SM,
-            BUTTON_RADIUS, ButtonVariant, button,
+            BUTTON_RADIUS, BUTTON_RING, ButtonVariant, button,
         },
         calendar::{self, CALENDAR_PADDING, CalendarEntry, LookConfig, Matcher, Parts, YearRange},
         dropdown_menu::sheet_look,
@@ -46,6 +50,7 @@ use crate::{
             INPUT_RING, INPUT_RING_WIDTH, INPUT_SHADOW, Joined, Kind, popup_field_look,
         },
         field_ref::FieldRef,
+        focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
@@ -63,7 +68,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER, BORDER_WIDTH, FONT_SIZE_XS, MUTED_FOREGROUND, OPACITY_DISABLED, OVERLAY,
-            POPOVER_FOREGROUND, RADIUS_XS, TEXT_SM,
+            POPOVER_FOREGROUND, RADIUS_XS, RING, TEXT_SM,
         },
         theme,
     },
@@ -1321,9 +1326,13 @@ fn confirmed(
             if presets.is_empty() {
                 return None;
             }
+            let keys = PresetKeys::new(&presets, props.range, pending);
             let buttons = presets
                 .into_iter()
-                .map(|p| confirm_preset(looks, t, format, pending, p, sheet, choose))
+                .enumerate()
+                .map(|(at, p)| {
+                    confirm_preset(looks, t, format, pending, p, sheet, choose, keys, at)
+                })
                 .collect::<Vec<_>>();
             Some(
                 view()
@@ -1635,6 +1644,82 @@ struct PresetLooks {
     description_style: Prop<TextPartStyle>,
 }
 
+/// The confirmed picker's presets as one stop of Tab: the preset whose
+/// value is pending (else the first) is the stop; while one has the focus,
+/// Up and Down (Left and Right, mirrored right to left) move it to the one
+/// before or after, Home and End to the first or last; Return and Space
+/// press it (it is a button). `nsh/base`'s presets are no stops at all.
+#[derive(Clone, Copy)]
+struct PresetKeys {
+    /// The preset that is the stop of Tab.
+    stop: Signal<usize>,
+    /// The preset with the keyboard focus.
+    focused: Signal<Option<usize>>,
+    /// Each preset's view, to move the focus to.
+    refs: Memo<Rc<[ElementRef]>>,
+}
+
+impl PresetKeys {
+    fn new(presets: &[DateRangePreset], range: Prop<bool>, pending: Signal<DateTime>) -> Self {
+        let count = presets.len();
+        let values: Rc<[DateTime]> = presets.iter().map(|p| p.value).collect();
+        let refs: Rc<[ElementRef]> = (0..count).map(|_| element_ref()).collect();
+        let keys = PresetKeys {
+            stop: signal(0),
+            focused: signal(None),
+            refs: computed(move || refs.clone()),
+        };
+        // Out of the presets, the stop is the lit one.
+        effect(move || {
+            let lit = values
+                .iter()
+                .position(|v| pending.get().date() == shaped(*v, range.get()).date());
+            if keys.focused.get().is_none() {
+                untracked(|| keys.stop.set(lit.unwrap_or(0)));
+            }
+        });
+        effect(move || {
+            let Some(at) = keys.focused.get() else {
+                return;
+            };
+            let last = count.saturating_sub(1);
+            let (back, forth) = if layout_rtl() {
+                ("right", "left")
+            } else {
+                ("left", "right")
+            };
+            let moves = [
+                ("up", at.saturating_sub(1)),
+                (back, at.saturating_sub(1)),
+                ("down", (at + 1).min(last)),
+                (forth, (at + 1).min(last)),
+                ("home", 0),
+                ("end", last),
+            ];
+            for (key, to) in moves {
+                on_key_with(
+                    key,
+                    KeyOptions {
+                        when: When::NotEditing,
+                        repeat: true,
+                        for_focus: true,
+                        ..Default::default()
+                    },
+                    move |_| keys.move_to(to),
+                );
+            }
+        });
+        keys
+    }
+
+    fn move_to(self, at: usize) {
+        self.stop.set(at);
+        if let Some(r) = self.refs.with_untracked(|refs| refs.get(at).copied()) {
+            r.focus();
+        }
+    }
+}
+
 /// A preset of the confirmed picker: a button that fills the pending
 /// value; on desktops its dates under its label (the field's format,
 /// muted), lit while its value is the pending one.
@@ -1646,8 +1731,11 @@ fn confirm_preset(
     preset: DateRangePreset,
     sheet: bool,
     choose: impl Fn(DateTime) + Copy + 'static,
+    keys: PresetKeys,
+    at: usize,
 ) -> AnyElement {
     let value = preset.value;
+    let me = keys.refs.with_untracked(|refs| refs[at]);
     let range = props.range;
     // A range of one day shows as that day.
     let dates = move || {
@@ -1667,8 +1755,27 @@ fn confirm_preset(
         .role(AccessibilityRole::Button)
         .label(preset.label.clone())
         .optional_hint(dates)
-        // Not a stop of Tab, as `nsh/base`'s presets.
-        .focusable(false)
+        // One stop of Tab for the presets (`PresetKeys`).
+        .element_ref(&me)
+        .focusable(move || keys.stop.get() == at)
+        .on_focus(move || {
+            keys.stop.set(at);
+            keys.focused.set(Some(at));
+        })
+        .on_blur(move || {
+            if keys.focused.get_untracked() == Some(at) {
+                keys.focused.set(None);
+            }
+        })
+        // The keyboard's preset: the ring outside it (over its neighbours)
+        // beside the calendar; in the sheet, its edge in `ring`.
+        .focus_visible(move |s| {
+            if sheet {
+                s.border_color(move || t.color(RING))
+            } else {
+                focus_ring(s.z_index(10), t, move || t.color(BUTTON_RING), None)
+            }
+        })
         .accessibility_state(move || AccessibilityState {
             selected: lit(),
             ..AccessibilityState::default()
