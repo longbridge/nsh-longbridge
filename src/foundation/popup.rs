@@ -213,8 +213,12 @@ pub(crate) fn covered() -> impl Fn() -> bool + Copy + 'static {
 pub(crate) struct CloseFocus {
     /// The view the popup's content is in.
     content: ElementRef,
-    /// Why the user last asked to close it, until it closes.
+    /// Why the user last asked to close it, until it closes or the app
+    /// refuses.
     closed_by: Stored<Option<OpenChangeReason>>,
+    /// Open, as last seen.
+    was: Stored<bool>,
+    owner: Owner,
 }
 
 impl CloseFocus {
@@ -243,7 +247,12 @@ impl CloseFocus {
                 untracked(&tell);
             }
         });
-        Self { content, closed_by }
+        Self {
+            content,
+            closed_by,
+            was,
+            owner: Owner::current(),
+        }
     }
 
     /// The ref the view holding the popup's content carries.
@@ -251,9 +260,23 @@ impl CloseFocus {
         self.content
     }
 
-    /// The user asks to open or close it, with why.
+    /// The user asks to open or close it, with why. A close the app
+    /// refuses (it keeps the popup open: a press outside asks to confirm
+    /// first) drops its reason once the app answered, as `nsh/base`'s
+    /// `OpenState` does, or the app's own close later would read it.
     pub(crate) fn request(self, open: bool, reason: OpenChangeReason) {
         self.closed_by.replace((!open).then_some(reason));
+        if open {
+            return;
+        }
+        let (closed_by, was) = (self.closed_by, self.was);
+        self.owner.run(|| {
+            after_answer(move || {
+                if was.get() {
+                    closed_by.replace(None);
+                }
+            })
+        });
     }
 }
 

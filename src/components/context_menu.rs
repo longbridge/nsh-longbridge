@@ -90,7 +90,8 @@ pub enum ContextMenuEvents {
     /// with `preventDefault()`: a list whose rows take no focus (one Tab
     /// stop with a cursor of its own). An item that moved the focus itself
     /// (opened a dialog) keeps it. Not heard once a choice removed the menu
-    /// (its trigger's row deleted): that item gives the focus itself.
+    /// (its trigger's row deleted): that item gives the focus itself. Nor
+    /// from a sheet, which gives no focus back.
     CloseAutoFocus,
 }
 
@@ -112,7 +113,12 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
     // holding the menu stays lit while it is open.
     let own_open = signal(false);
     let is_open = move || props.open.get().unwrap_or_else(|| own_open.get());
-    let close_focus = CloseFocus::new(is_open, move || cx.emit(ContextMenuEvents::CloseAutoFocus));
+    // A sheet gives no focus back (`nsh/base`'s menu does, as a popup).
+    let close_focus = CloseFocus::new(is_open, move || {
+        if !menu_as_sheet() {
+            cx.emit(ContextMenuEvents::CloseAutoFocus);
+        }
+    });
     trigger::report_open(is_open);
     let mut root = base_context_menu()
         .open(props.open)

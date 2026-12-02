@@ -101,8 +101,8 @@ pub enum DropdownMenuEvent {
     /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
     /// with `preventDefault()`: a trigger the choice disabled, a field to
     /// go on in. An item that moved the focus itself (opened a dialog)
-    /// keeps it. Not heard once a choice removed the menu: that item gives
-    /// the focus itself.
+    /// keeps it. Not heard once a choice removed the menu (that item gives
+    /// the focus itself), nor from a sheet, which gives no focus back.
     CloseAutoFocus,
 }
 
@@ -125,7 +125,12 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     // one before a controlling app answers is not).
     let state = OpenState::new(props.open, props.default_open);
     let is_open = move || state.get();
-    let close_focus = CloseFocus::new(is_open, move || cx.emit(DropdownMenuEvent::CloseAutoFocus));
+    // A sheet gives no focus back (`nsh/base`'s menu does, as a popup).
+    let close_focus = CloseFocus::new(is_open, move || {
+        if !menu_as_sheet() {
+            cx.emit(DropdownMenuEvent::CloseAutoFocus);
+        }
+    });
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
