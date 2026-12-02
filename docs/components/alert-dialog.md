@@ -18,7 +18,7 @@ shared overlay rules settled there ("Overlays: what every layer shares").
 | A form, or a dialog the user may dismiss by pressing outside | `Dialog` |
 | The platform's own alert (`NSAlert`, `UIAlertController`, Android's `AlertDialog`) with its look and placement | `nsh/base`'s `AlertDialog.show({ title, description, actions })` |
 | An undoable action: delete and offer "Undo" | Do it, then `toast("Deleted", { action: { id: "undo", label: "Undo" } })` |
-| A warning that needs no answer | A notice in the page (the later `Alert`) or a `toast()` |
+| A warning that needs no answer | A notice in the page ([`Alert`](alert.md)) or a `toast()` |
 
 `nsh/base` exports a module named `AlertDialog` (the system's alert). This library's `AlertDialog` is a component;
 an app using both renames one (`import { AlertDialog as SystemAlert } from "nsh/base"`).

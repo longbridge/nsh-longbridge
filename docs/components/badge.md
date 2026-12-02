@@ -62,8 +62,8 @@ With NSH 0.7.0, write a string child inside `<Text>` for now (`Button`'s G0).
   left is "transparent fill, foreground text" and "transparent fill, `primary` text", which `outline` with
   `class="border-transparent"` or a text color `class` gives. Not worth a variant each.
 - No `success` / `warning` / `info`. The semantic `success` tokens and their kin are there for scoped
-  tokens or `class="bg-success text-success-foreground"`. Decided in review: not added; status colors are revisited with
-  Alert in P2.
+  tokens or `class="bg-success text-success-foreground"`. Decided in review: not added. `Alert` has none either, for the
+  same open question ([alert.md](alert.md)'s Open questions 1).
 - **No `size`** (none of `xs` / `sm` / `md` / `lg`): one size. A badge marks content and does not line up with
   control heights.
 
@@ -176,7 +176,7 @@ The count badge (`px-1 tabular-nums`) is a `class`, not a variant; the least wid
 ## Decisions
 
 1. No `href` (link badges).
-2. No `success` / `warning` / `info` variants; revisited with Alert in P2.
+2. No `success` / `warning` / `info` variants; `Alert` left them open too ([alert.md](alert.md)).
 3. As wide as its content through `w-fit` (`width: fit-content`), not `align-self: flex-start`: an `align-self` of its
    own would override the cross-axis alignment of a row it sits in, so a badge beside a two-line name would sit at the
    top instead of the middle.
