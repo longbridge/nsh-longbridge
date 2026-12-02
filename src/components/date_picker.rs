@@ -1045,7 +1045,17 @@ fn confirmed(
             });
         }
     });
-    let can_apply = move || complete(&pending.get()) && !refused[0].get() && !refused[1].get();
+    // Each field says its end of the pending value: a text half typed, one
+    // that does not read, or one the pending value refused (an end before
+    // the start, a disabled day) dims Apply until it reads as that end,
+    // not only once the field is left.
+    let agrees = move |at: usize| {
+        let end = end_at(&pending.get(), at).map(|v| v.date());
+        texts[at].with(|text| read_typed(text, &date_format.get()) == Ok(end))
+    };
+    let can_apply = move || {
+        complete(&pending.get()) && !refused[0].get() && !refused[1].get() && agrees(0) && agrees(1)
+    };
     let apply = move || {
         if !untracked(can_apply) {
             return;
