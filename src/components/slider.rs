@@ -17,6 +17,7 @@ use nsh_core::{
         TsTypes, layout_rtl,
     },
     geometry::Axis,
+    platform::InputModality,
     prelude::*,
 };
 
@@ -837,8 +838,12 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
     let root_ref = element_ref();
     root_ref.on_focus_in(move || {
         focused.set(true);
-        // Focused by the keyboard, not by a pointer's press.
-        if !pressed.get_untracked() && hovered.get_untracked().is_none() {
+        // Focused by the keyboard, not by a pointer's press: not while one
+        // is held or over a thumb, nor after the last input was a pointer's
+        // (a host that moves the focus once a tap has ended, as a phone's
+        // browser does).
+        let pointer = untracked(input_modality) == Some(InputModality::Pointer);
+        if !pressed.get_untracked() && hovered.get_untracked().is_none() && !pointer {
             keyboard.set(true);
         }
     });

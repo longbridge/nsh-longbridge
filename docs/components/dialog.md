@@ -56,7 +56,7 @@ Dialog                        root: the open state, a view holding the trigger (
    └─ DialogContent           the overlay and the panel
       ├─ overlay              inset 0, `dialog-overlay` fill; presses: a close attempt ("backdropPress")
       └─ layer                inset 0, centered, pointer-events box-none, bottom padded by the software keyboard
-         └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button
+         └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button; no taller than the window's room
             └─ close          the "×" button at the top right (`showCloseButton`)
    └─ toasts                  the toast stack, while this is the topmost library dialog (toast.md, "Above dialogs")
 ```
@@ -111,7 +111,7 @@ form; this is the full one.
 | NSH element | `nsh/base`'s `Dialog` (the core's `Modal`), with the library's own motion and closing, as `nsh/base`'s `Sheet` | The core's overlay, through the `nsh/base` component (`Popover`, `Menu`, `Select`, `Tooltip`), whose presence (`popupStartingClass` / `popupEndingClass`) runs the motion |
 | Blocks the page | Yes: the overlay dims it and takes its presses; focus and screen readers stay inside | No: Tab goes on past it (its content follows its trigger in the Tab order); on the desktops a press outside closes it and goes on to what is under the pointer |
 | Surface | `dialog` fill (`background`), `border`, `radius-lg`, shadow 4 (`lg`) | `popover` fill, `border`, `radius-md`, shadow 3 (`md`); owned by `Popover`'s tokens (see [popover.md](popover.md)) |
-| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150) |
+| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150). A `Tooltip` fades and zooms from its center, without a slide (tooltip.md "Motion") |
 
 **Stacking**, bottom to top, each layer above the ones opened before it:
 
@@ -165,7 +165,10 @@ token (`dialog-shadow`, `popover-shadow`, `toast-shadow`), drawn by `foundation`
 `cubic-bezier(0.4, 0, 0.2, 1)`); a popup's over `duration` (150), a modal's over `dialog-duration` (200, `duration-200`:
 a larger layer moves a little longer), a sheet's slide over `sheet-duration` (300). With reduced motion every overlay shows and goes at once (the conventions' rule;
 `nsh/base`'s presence skips the states). Each component's `<component>-animate` token (1 / 0) turns its motion off, as
-`tooltip-animate` does.
+`tooltip-animate` does. A popup's transitions are of its look (opacity, scale, the slide, colors): its place, which
+the core sets as the popup follows its trigger (a scroll, a resize), is not a style, so a popup moves with its trigger
+at once rather than trailing it (NSH transitions no layout; on the web the popup's `left` / `top` are not among the
+transitioned properties).
 
 **Touch screens.** A layer keeps its form unless the platform's habit differs and `nsh/base` already does it: menus
 and `Select`'s list become bottom sheets (`nsh/base`); a `Popover` stays anchored (`nsh/base`); a `Dialog` stays a
@@ -270,7 +273,7 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 |---|---|---|
 | overlay | `fixed inset-0 z-50 bg-black/50` | `inset-0`, fill `dialog-overlay` (`overlay`, black at 50%) |
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
-| panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
+| panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; no taller than the window's room (see "Long content"), what it holds past that cut at its edge (`overflow: hidden`); corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
 | close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer and while focused; corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
 | `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640; beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
@@ -288,15 +291,44 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 - It is read as the panel is laid out, so an app may switch it while the dialog is open (a panel that goes
   full screen on a narrow window: `placement={narrow() ? "fullScreen" : "center"}`); the entrance is chosen as the
   dialog opens.
-- At the top, the panel's `class` / `style` still set its width and a `max-h`; the dialog does not limit its height
-  (see below). A software keyboard takes the layer's bottom, not the panel's top.
+- At the top, the panel's `class` / `style` still set its width and a smaller `max-h`; the dialog holds its height to
+  the room below its top (see "Long content"). A software keyboard takes the layer's bottom, not the panel's top.
 - Full screen, the overlay is covered, so `closeOnBackdropPress` has nothing to press; keep the "×"
   (`showCloseButton`) or a `DialogClose` on touch devices other than Android, which have no back button.
 
 - `sm:` is the window's width, as NSH's Tailwind breakpoints are (NSH supports `sm:` in classes; the library reads
   the window's width in a binding with the same 640).
-- The panel's content is not scrolled by the dialog: a tall form puts its body in a `Scroll`
-  with a `max-h`. A panel taller than the window is cut at the window's edges.
+
+### Long content
+
+The panel is never taller than the room the window leaves it, so its header, its "×" and its footer stay on the
+screen on a short window, a phone held sideways or above a software keyboard:
+
+| Placement | The panel's greatest height |
+|---|---|
+| `center` | The window above a software keyboard, less `dialog-margin` (16) beyond the safe area at the top and beyond the keyboard (else the bottom safe area) at the bottom, as the layer centers it there: twice the shorter of the two half-heights, so it stays centered |
+| `top` | The window below `dialog-top-offset` (96, below the top safe area) and above the keyboard (else the bottom safe area), less `dialog-margin` at the bottom |
+| `fullScreen` | The layer's whole box (it fills it) |
+
+It follows the window, the keyboard and the safe area as they change. What the panel holds past that height is cut at
+its edge (`overflow: hidden`, inside its corners) rather than drawn past it. A body that can be long is the app's
+`Scroll` with `flex-auto` between the header and the footer: it shrinks to the room they leave and scrolls, while the
+header and the footer, which do not shrink, stay where they are (as a [`Sheet`](sheet.md)'s long body). A control the
+keyboard reaches in it (Tab, or `focus()`) scrolls into view: NSH brings a focused stop into view in the scroll views
+around it. A panel with a `max-h-*` class keeps the smaller of the two, as its own class wins over the dialog's height
+(the panel's own height, not a window's room, is then the app's to keep on the screen).
+
+```tsx
+<DialogContent>
+  <DialogHeader>…</DialogHeader>
+  <Scroll class="flex-auto" contentClass="gap-4">{/* a long form */}</Scroll>
+  <DialogFooter>…</DialogFooter>
+</DialogContent>
+```
+
+The dialog does not wrap its children in a scroll view itself: the header and the footer are the app's children
+among the others, and only the app knows which of them is the body. Without a `Scroll` a body taller than the room is
+cut at the panel's bottom, the footer with it.
 
 ### Motion
 
@@ -351,7 +383,7 @@ The panel has no hover, focus or disabled state. The trigger is `expanded` while
 | Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide |
 | Close | Escape, the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square); the look unchanged |
-| Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`) |
+| Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`), no taller than that room less its margins ("Long content") |
 | Swipe | — | None (a centered panel is not swiped away on either platform; `nsh/base`'s `Sheet` is) |
 
 The buttons in the footer take `control-height-touch-*` on touch screens by themselves.
@@ -455,6 +487,15 @@ const open = signal(false);
   <DialogContent placement="top" showCloseButton={false} class="p-0">
     <Input placeholder="Search…" />
     {/* results */}
+  </DialogContent>
+</Dialog>
+
+// A long form: the body scrolls between the header and the footer.
+<Dialog trigger={<Button variant="outline">Preferences</Button>}>
+  <DialogContent>
+    <DialogHeader>…</DialogHeader>
+    <Scroll class="flex-auto" contentClass="gap-4">{/* the fields */}</Scroll>
+    <DialogFooter>…</DialogFooter>
   </DialogContent>
 </Dialog>
 

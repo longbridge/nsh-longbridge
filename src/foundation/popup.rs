@@ -158,13 +158,12 @@ struct OpenPopups(u32);
 pub(crate) struct InPopup;
 
 /// Counts the current popup's content among the surface's open popups
-/// while it is mounted, and tells what is inside it so (call it where the
-/// content is made, on each opening). While one is open, a library
-/// `Tooltip` outside every open popup stays hidden: the trigger's own would
-/// otherwise show over the popup it opened (NSH shows a focused element's
-/// hint whatever popup it opened).
+/// while it is mounted (call it where the content is made, on each
+/// opening). While one is open, a library `Tooltip` outside every open
+/// popup stays hidden: the trigger's own would otherwise show over the
+/// popup it opened (NSH shows a focused element's hint whatever popup it
+/// opened).
 pub(crate) fn hold_open() {
-    provide_context(InPopup);
     global::<OpenPopups>().update(|n| n.0 += 1);
     cleanup(|| {
         if let Some(open) = try_global::<OpenPopups>() {
@@ -173,17 +172,32 @@ pub(crate) fn hold_open() {
     });
 }
 
+/// Tells what is inside the current component that it is the content of
+/// a library popup: a `Tooltip` there still shows, a `Calendar` drops its
+/// fill. Call it in the body of the component `nsh/base` places in the
+/// popup (its panel, its items): content placed in a popup takes the
+/// context of where it is placed, under `nsh/base`'s popup, not of the
+/// code that made it, so a context provided where [`hold_open`] runs
+/// reaches nothing inside.
+pub(crate) fn inside() {
+    provide_context(InPopup);
+}
+
 /// Whether the current component is inside the content of a library
 /// popup (a `Calendar` there drops its fill).
 pub(crate) fn in_popup() -> bool {
     use_context::<InPopup>().is_some()
 }
 
-/// Whether a library popup is open on this surface and the current
-/// component is not inside one (tracked): a `Tooltip` here stays hidden.
-pub(crate) fn covered() -> bool {
-    use_context::<InPopup>().is_none()
-        && try_global::<OpenPopups>().is_some_and(|open| open.get().0 > 0)
+/// Whether a library popup is open on this surface while the current
+/// component is not inside one: a `Tooltip` here stays hidden. Call it
+/// where the component is made, whose context says whether it is inside a
+/// popup; the closure it returns tracks the open popups wherever it runs
+/// (a binding runs outside the component's context, where none would be
+/// found and a tooltip inside a popup would stay hidden too).
+pub(crate) fn covered() -> impl Fn() -> bool + Copy + 'static {
+    let inside = use_context::<InPopup>().is_some();
+    move || !inside && try_global::<OpenPopups>().is_some_and(|open| open.get().0 > 0)
 }
 
 /// Gives `el`'s popup (an `nsh/base` popup component's `popupStyle`) the
