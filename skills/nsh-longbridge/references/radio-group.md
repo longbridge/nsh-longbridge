@@ -66,9 +66,9 @@ not `onValueChange`.
 
 A [Field](field.md) around the group hands it its `invalid` and `disabled` (or'ed with its own); its `FieldLabel`
 presses no item. A `RadioGroupItem` that is a choice card's control (a `Field` inside a `FieldLabel`) takes that
-field's `disabled`, and a press on the card checks it. The field's description is not read with the group:
-`nsh/base`'s `RadioGroup` takes no `accessibilityDescribedBy` ([Field's NSH gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/field.md#nsh-gaps)). Outside a
-`Field` nothing changes.
+field's `disabled`, and a press on the card checks it. The field's error while it shows, else its description,
+describes the group: it goes to `nsh/base`'s `RadioGroup` as its `accessibilityDescribedBy`, which screen readers read
+after each item's name as it takes the focus. Outside a `Field` nothing changes.
 
 ### Parts
 

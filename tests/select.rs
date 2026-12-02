@@ -17,8 +17,8 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, css, light, size, start, start_styled};
-use nsh_core::{MountItem, NodeId, ViewKind, prelude::*};
+use common::{bounds, css, light, size, start, start_on, start_styled};
+use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
 use nsh_longbridge::{
     ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
     foundation::{field::INPUT_BORDER_FOCUS, menu::MENU_ITEM_FOCUS},
@@ -580,10 +580,12 @@ fn Tipped() -> impl IntoElement {
     )
 }
 
-/// The trigger's tooltip stays hidden while its list is open.
+/// The trigger's tooltip stays hidden while its list is open. On Windows,
+/// whose keyboard focus shows a tooltip: on macOS only the pointer does, so
+/// Tab would show no tooltip to keep out.
 #[test]
 fn a_triggers_tooltip_stays_out_of_its_open_list() {
-    let mut app = start::<Tipped>(true);
+    let mut app = start_on::<Tipped>(Os::Windows);
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Hint"), "the focused trigger's hint");

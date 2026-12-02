@@ -113,6 +113,14 @@ Migration:
 - `Alert`, `AlertTitle`, `AlertDescription`, `AlertAction` (new): a notice in the page, with `variant`
   (`AlertVariant`: `"default"`, `"destructive"`), `icon` (`IconName`), `role` (`"alert"` by default) and the `icon`
   part (`iconClass` / `iconStyle`); the `alert-*` tokens.
+- `Command` (Rust `command()`), a command palette on `nsh/base`'s `Command`: a search bar over `items`
+  (`CommandItem`, `nsh/base`'s: `{ id, label, keywords?, group?, shortcut?, disabled?, checked? }`) in groups,
+  filtered as the user types, the menu's rows with the matched part, the shortcut and a check; `onSelect({ id })`,
+  `onHighlightChange({ highlighted })`, `onQueryChange({ query })`, `onCancel`; a `CommandRef` with `focus()`,
+  `highlight(id)`, `matchedCount()`. `CommandDialog` (Rust `command_dialog()`), a `Command` in a `Dialog` at the
+  window's top that closes on a choice (`closeOnSelect`). Label `command-palette` ("Command palette"); tokens
+  `command-icon-foreground`, `command-empty-foreground`, `command-list-max-height`, `command-search-padding-y`,
+  `command-dialog-search-padding-y`, `command-shadow`.
 
 ### Changed
 

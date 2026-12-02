@@ -1,14 +1,16 @@
 //! `Progress` in a headless engine: what screen readers get, the track's
 //! size, the indicator's width (moved, not resized), the moving segment
 //! and its still form with reduced motion, the indicator's corners, the
-//! app's classes and a scope's tokens reaching the look.
+//! app's classes and a scope's tokens reaching the look, the segment's
+//! direction right to left, and the value shown at once as the bar stops
+//! being indeterminate.
 
 mod common;
 
 use std::time::Duration;
 
 use common::{bounds, light, radius, start, start_styled};
-use nsh_core::{NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{NodeId, Size as Viewport, TransformKind, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ScopeTokens, components::progress::PROGRESS_INDICATOR, progress, theme_scope,
@@ -223,4 +225,109 @@ fn a_scope_stills_its_indeterminate_bars() {
     app.press("id:show").unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(segment(&app, "Behind"), (400.0, 8.0));
+}
+
+/// `Bars` on a desktop, left to right or right to left, with every style
+/// the host gets kept.
+fn start_bars(rtl: bool) -> (Headless, common::Styles) {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Bars>())
+    };
+    config.environment.os = Os::MacOs;
+    config.environment.rtl = rtl;
+    let mut app = Headless::start(config).unwrap();
+    let styles = common::watch_styles(&mut app);
+    app.first_render().unwrap();
+    (app, styles)
+}
+
+/// The translation along x the host last got for `node`.
+fn shift(styles: &common::Styles, node: NodeId) -> f32 {
+    let style = styles.lock().unwrap()[&node].clone();
+    style
+        .transform
+        .ops()
+        .iter()
+        .find(|o| o.kind == TransformKind::TranslateX)
+        .map_or(0.0, |o| o.value)
+}
+
+/// The segment runs from the track's start to its end: left to right, and
+/// right to left in a right-to-left layout, where it sits at the right.
+#[test]
+fn the_indeterminate_segment_runs_from_the_start_in_rtl() {
+    for rtl in [false, true] {
+        let (mut app, styles) = start_bars(rtl);
+        let (track, segment) = parts(&app, "Connecting");
+        let track = bounds(&app, &format!("view:{track}"));
+        let at = bounds(&app, &format!("view:{segment}"));
+        // Before its first pass: back past the start.
+        assert_eq!(shift(&styles, segment), if rtl { 160.0 } else { -160.0 });
+        if rtl {
+            assert_eq!(
+                at.origin.x.0 + at.size.width.0,
+                track.origin.x.0 + track.size.width.0
+            );
+        } else {
+            assert_eq!(at.origin.x, track.origin.x);
+        }
+        // Crossing: out past the end.
+        app.run_for(Duration::from_millis(300)).unwrap();
+        assert_eq!(shift(&styles, segment), if rtl { -400.0 } else { 400.0 });
+    }
+}
+
+/// A bar that a press takes from indeterminate to 50, and another to 80.
+#[component]
+fn Settling() -> impl IntoElement {
+    let indeterminate = signal(true);
+    let value = signal(50.0_f32);
+    view()
+        .w(px(400.0))
+        .child(
+            progress()
+                .indeterminate(indeterminate)
+                .value(value)
+                .accessibility_label("Import"),
+        )
+        .child(
+            view()
+                .test_id("known")
+                .w(px(40.0))
+                .h(px(40.0))
+                .on_press(move || indeterminate.set(false)),
+        )
+        .child(
+            view()
+                .test_id("more")
+                .w(px(40.0))
+                .h(px(40.0))
+                .on_press(move || value.set(80.0)),
+        )
+}
+
+/// The transition's length the host last got for `node`.
+fn transition_ms(styles: &common::Styles, node: NodeId) -> f32 {
+    let style = styles.lock().unwrap()[&node].clone();
+    style.transition.map_or(0.0, |t| t.duration)
+}
+
+/// Once the size is known the bar shows the value at once, not sliding
+/// back from where the segment was; the next value moves as usual.
+#[test]
+fn the_value_shows_at_once_when_the_bar_stops_being_indeterminate() {
+    let (mut app, styles) = start_styled::<Settling>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let (_, indicator) = parts(&app, "Import");
+    assert_eq!(shift(&styles, indicator), 400.0, "the segment crossing");
+    app.press("id:known").unwrap();
+    app.run_for(Duration::from_millis(16)).unwrap();
+    assert_eq!(shift(&styles, indicator), -200.0);
+    assert_eq!(transition_ms(&styles, indicator), 0.0);
+    app.press("id:more").unwrap();
+    app.run_for(Duration::from_millis(16)).unwrap();
+    assert!((shift(&styles, indicator) + 80.0).abs() < 0.01);
+    assert!(transition_ms(&styles, indicator) > 0.0);
 }

@@ -4,7 +4,8 @@
 //! size `sm` is 320 wide with two equal buttons; the media sits above the
 //! title or beside it, its icon 32 square; the description 8 below the
 //! title; on its way out the action takes no keys and Escape is not
-//! another cancel.
+//! another cancel; the focus goes to Cancel once, and never to the
+//! action past a Cancel that cannot take it.
 
 mod common;
 
@@ -461,6 +462,84 @@ fn without_auto_focus_it_waits_for_tab() {
     gone(&mut app);
     app.wait_for("text:focus trigger cancel open cancel trigger")
         .unwrap();
+}
+
+/// An alert whose action comes first in its footer (`action_first`), its
+/// Cancel `cancel_disabled` or `cancel_loading`, logging the focus its
+/// buttons take and the presses of its action.
+fn focusing(action_first: bool, cancel_disabled: bool, cancel_loading: bool) -> impl IntoElement {
+    let presses = signal(0);
+    let log = signal(String::from("focus"));
+    let note = move |what: &'static str| log.update(|l| *l = format!("{l} {what}"));
+    let cancel = alert_dialog_cancel()
+        .disabled(cancel_disabled)
+        .loading(cancel_loading)
+        .on_focus(move || note("cancel"))
+        .child("Cancel");
+    let action = alert_dialog_action()
+        .variant(ButtonVariant::Destructive)
+        .on_focus(move || note("delete"))
+        .on_press(move |_: &PressEvent| presses.update(|n| *n += 1))
+        .child("Delete all");
+    let footer = if action_first {
+        alert_dialog_footer().child(action).child(cancel)
+    } else {
+        alert_dialog_footer().child(cancel).child(action)
+    };
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || format!("presses:{}", presses.get())))
+        .child(text(move || log.get()))
+        .child(
+            alert_dialog().trigger(button().child("Delete")).child(
+                alert_dialog_content()
+                    .child(alert_dialog_header().child(alert_dialog_title().child(QUESTION)))
+                    .child(footer),
+            ),
+        )
+}
+
+#[component]
+fn ActionFirst() -> impl IntoElement {
+    focusing(true, false, false)
+}
+
+#[component]
+fn CancelDisabled() -> impl IntoElement {
+    focusing(false, true, false)
+}
+
+#[component]
+fn CancelLoading() -> impl IntoElement {
+    focusing(false, false, true)
+}
+
+/// With its action first in the footer, the focus goes to Cancel at once:
+/// never to the action on the way.
+#[test]
+fn it_focuses_cancel_once_wherever_it_is() {
+    let mut app = start::<ActionFirst>(true);
+    open(&mut app);
+    app.wait_for("text:focus cancel").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("focus cancel"), "{:?}", app.screen().texts());
+}
+
+/// A Cancel that cannot take the focus (disabled, loading) leaves no
+/// control focused: the focus never falls to the action, so Return acts
+/// on nothing.
+#[test]
+fn a_cancel_that_cannot_take_the_focus_leaves_none_focused() {
+    for mut app in [start::<CancelDisabled>(true), start::<CancelLoading>(true)] {
+        open(&mut app);
+        app.press_key("Enter").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        assert!(app.shows("presses:0"), "{:?}", app.screen().texts());
+        assert!(app.shows("focus"), "{:?}", app.screen().texts());
+        assert!(app.shows(QUESTION));
+    }
 }
 
 /// Escape pressed twice faster than the modal `selector` goes: two close

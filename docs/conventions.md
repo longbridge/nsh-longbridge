@@ -134,12 +134,15 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **Dismissal**: Escape and back go to the topmost layer; a popup closes on a press outside, a modal on its overlay
   (never an `AlertDialog`). Every request is reported once as `onOpenChange({ open, reason })` with `nsh/base`'s
   reasons, before the state changes; a controlled layer waits for the app's `open`.
+- **Context**: an overlay's content is not part of what it was opened from. At the root of its content it ends its
+  trigger (`trigger::clear`) and any `Field`, `FieldSet` and `InputGroup` around it (`field::clear`), so a control in
+  it takes none of their state.
 - **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` (or a scope a
   component provides, `provide_theme_scope`) around a `Dialog`, `Popover` or trigger reaches its layer.
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
 - **Surfaces**: modal panels take `radius-lg` and shadow tier 4; popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
-  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, later `Command`) share `foundation::menu` and the `menu-*`
+  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, `Command`) share `foundation::menu` and the `menu-*`
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.

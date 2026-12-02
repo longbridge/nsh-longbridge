@@ -39,6 +39,7 @@ use super::{
 use crate::{
     foundation::{
         class::Classes,
+        focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         labels::{self, Label},
         motion, shadow,
@@ -50,7 +51,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             ACCENT, BORDER, BORDER_WIDTH, MUTED_FOREGROUND, POPOVER, POPOVER_FOREGROUND, PRIMARY,
-            RADIUS_LG, RADIUS_SM,
+            RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
         },
         theme,
     },
@@ -1235,6 +1236,15 @@ fn veiled<E: Styled>(el: E, behind: Memo<bool>) -> E {
         .duration(400.0)
 }
 
+/// A button of a toast, hidden and out of the Tab order while its toast is
+/// `behind` the front layer: a stop Tab would land on unseen, where Return
+/// would press what the user cannot see. The stack expands for the
+/// pointer only (`nsh/base`'s), so those buttons wait for the pointer or
+/// for the toasts in front to go.
+fn veiled_button<E: Styled + ComponentBuilder>(el: E, behind: Memo<bool>) -> E {
+    veiled(el, behind).focusable(move || !behind.get())
+}
+
 /// A toast's icon: the spinner's arc when `spins` (a loading toast), its
 /// kind's icon otherwise (the app's `renderIcon` for it when given). `id`
 /// names the toast.
@@ -1335,7 +1345,11 @@ fn boxed(
             ))
         })
         .app_class(props.toast_class)
-        .inline_style(move || props.toast_style.get());
+        .inline_style(move || props.toast_style.get())
+        // A layer behind the front one shows no content: screen readers
+        // skip its text and buttons as the eye does (the toast keeps its
+        // announcement, `nsh/base`'s label).
+        .accessibility_elements_hidden(move || behind.get());
     el.child(when(
         move || countdown.with(Option::is_some),
         move || vec![timer(t, props, behind, countdown).into_element()],
@@ -1396,7 +1410,7 @@ fn boxed(
                 move || {
                     let id = cancel_id.clone();
                     vec![
-                        with_test_id(veiled(button(), behind), &cancel_test_id)
+                        with_test_id(veiled_button(button(), behind), &cancel_test_id)
                             .size(Size::Xs)
                             .variant(ButtonVariant::Secondary)
                             .on_press(move |_: &_| {
@@ -1417,7 +1431,7 @@ fn boxed(
                 move || {
                     let id = action_id.clone();
                     vec![
-                        with_test_id(veiled(button(), behind), &action_test_id)
+                        with_test_id(veiled_button(button(), behind), &action_test_id)
                             .size(Size::Xs)
                             .on_press(move |_: &_| {
                                 let answer = untracked(toast).options.action.map(|a| a.id);
@@ -1606,10 +1620,20 @@ fn close(
             s.bg(move || t.color(ACCENT))
                 .text_color(move || t.color(TOAST_FOREGROUND))
         })
+        // The ring outside it, as the dialog's "×".
+        .focus_visible(move |s| {
+            focus_ring(
+                s.text_color(move || t.color(TOAST_FOREGROUND)),
+                t,
+                move || t.color(RING).opacity(t.number(RING_OPACITY)),
+                None,
+            )
+        })
         .app_class(props.close_class)
         .inline_style(move || props.close_style.get())
         .on_press(move || dismiss_with(&id, None))
         .opacity(move || if behind.get() { 0.0_f32 } else { 1.0 })
+        .focusable(move || !behind.get())
         .child(icon_view(t, || IconName::X, || px(14.0)));
     motion::transition_all(el, t)
 }

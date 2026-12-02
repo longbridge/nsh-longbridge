@@ -11,8 +11,8 @@ mod common;
 
 use std::time::Duration;
 
-use common::{bounds, dark, light, start, start_dark, stroke};
-use nsh_core::{Command, NodeId, prelude::*};
+use common::{bounds, dark, light, start, start_dark, start_on, stroke};
+use nsh_core::{Command, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, SelectionBarActionVariant, SelectionBarPlacement, Size,
     ThemeAppearance, button,
@@ -188,9 +188,11 @@ fn the_arrows_move_between_the_actions_without_pressing() {
     assert!(log(&app).contains("archive:None"), "{}", log(&app));
 }
 
+/// On Windows, whose keyboard focus shows a tooltip, so the first Escape
+/// has one to hide: on macOS only the pointer does.
 #[test]
 fn escape_in_the_bar_asks_to_clear() {
-    let mut app = start::<Window>(true);
+    let mut app = start_on::<Window>(Os::Windows);
     select(&mut app, 2);
     app.press_key("Tab").unwrap();
     app.press_key("Tab").unwrap();

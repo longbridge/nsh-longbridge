@@ -72,8 +72,12 @@ components (DatePicker) take it before the Field parts exist.
   `FieldState`: its `invalid` and `disabled` (its own, or an enclosing `FieldSet`'s `disabled`), and three registers
   filled while their parts are mounted: its control (the host node, as `foundation::field_ref` keys it), its
   description's element and its error's element (`register_description`, `register_error`). Parts read it with
-  `field::current()` (`None` outside a `Field`). `FieldSet` provides its `disabled` (`field::provide_set`); an overlay's
-  content placed in a field ends it (`field::clear`). The component layer adds the `orientation` (responsive resolved
+  `field::current()` (`None` outside a `Field`). `FieldSet` provides its `disabled` (`field::provide_set`). An
+  overlay's content is not part of the field, set or `InputGroup` it was opened from: each overlay of this library
+  (`Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `ContextMenu`, `DatePicker`'s confirmed panel) ends all three
+  at the root of its content, where it ends its trigger (`field::clear`), so a control in a dialog opened from a
+  disabled set is enabled, and an input in a popover inside an invalid field is neither invalid nor the field's
+  control. The component layer adds the `orientation` (responsive resolved
   to vertical or horizontal), `FieldGroup`'s measured width and the choice card, which reads its field's control's
   checked state through `FieldRef`.
 - **Layout the control reads.** `Field` tells its `FieldState` two facts of its layout, which a control reads from its
@@ -94,8 +98,9 @@ components (DatePicker) take it before the Field parts exist.
     cannot re-enable a control the app disabled).
   - The described-by target goes on the element screen readers reach where the library can set it: Input's and
     Textarea's host field, Select's trigger (the view `nsh/base` makes the combobox), Checkbox's root through
-    `nsh/base`'s `accessibilityDescribedBy`, DatePicker's trigger; a control's own `accessibilityDescribedBy`, where it
-    has one, wins. Switch, RadioGroup, ToggleGroup, Combobox and Slider cannot carry it (NSH gaps 5).
+    `nsh/base`'s `accessibilityDescribedBy`, RadioGroup's root through `nsh/base`'s `RadioGroup`'s (read after each
+    radio's name), ToggleGroup's root, DatePicker's trigger; a control's own `accessibilityDescribedBy`, where it has
+    one, wins. Switch, Combobox and Slider do not carry it yet (NSH gaps 5).
   - `kind` says what a label's press does: `Focus` (Input, Textarea, Select's trigger, DatePicker's trigger),
     `Activate` (Checkbox, Switch, a RadioGroupItem: the control's own press, reporting its `onChange`) or `Inert` (a
     RadioGroup, ToggleGroup, Slider, and Combobox, whose input `nsh/base` gives no handle on: NSH gaps 7; a label's
@@ -451,14 +456,13 @@ field_group()
    field, a `Field` in a label, a checkbox group in a set) is told through context instead; `FieldSet`'s tighter gap
    around a checkbox or radio group is the app's `class="gap-3"`; `FieldDescription`'s and `FieldError`'s pull toward
    the part above is the same wherever they stand (`first:` drops it), so no `nth-last-` is needed.
-5. **Controls of `nsh/base` without a described-by prop.** The element screen readers reach is `nsh/base`'s in
-   `Switch` and `RadioGroup` (their root), `ToggleGroup` (its root), `Combobox` (its input) and `Slider` (its thumbs),
-   and those components take no `accessibilityDescribedBy` (only `Checkbox` does); a described-by set on a component
-   from outside does not reach its root (verified headless). Inside a `Field` they join for `invalid`, `disabled` and
-   the label's press as above, but screen readers do not read the field's description or error with them.
-   Workaround: none; the description is still read in reading order, and `FieldError` announces itself. The prop on
-   `nsh/base`'s `Switch`, `RadioGroup`, `ToggleGroup`, `Combobox` and `Slider`, passed to that element, would close
-   it.
+5. **Controls that do not pass the described-by target on yet.** The element screen readers reach is `nsh/base`'s in
+   `Switch` (its root), `Combobox` (its input) and `Slider` (its thumbs); a described-by set on a component from
+   outside does not reach that element (verified headless). `nsh/base`'s `Switch`, `Combobox` and `Slider` now take
+   `accessibilityDescribedBy`, as `Checkbox` and `RadioGroup` do (which this library passes on), but this library
+   does not pass it to them yet. Inside a `Field` they join for `invalid`, `disabled` and the label's press as above,
+   but screen readers do not read the field's description or error with them. Workaround: none; the description is
+   still read in reading order, and `FieldError` announces itself.
 6. **String children** (Button's G0) in TSX until NSH's fix is released.
 7. **No handle on `nsh/base`'s `Combobox` input** (Combobox's NSH gaps): no ref, no focus method. So there is no
    `ComboboxRef`, a `FieldLabel`'s press does not reach a combobox (it joins as `Inert`), and a `Label`'s `htmlFor`

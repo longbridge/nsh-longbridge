@@ -14,7 +14,7 @@
 | Need | Use instead |
 |---|---|
 | Choosing a value a form submits, shown in the trigger | [Select](select.md) (its trigger shows the value; the menu's does not) |
-| Searching many commands | Command (later) or `Combobox` |
+| Searching many commands | [Command](command.md) |
 | A menu opened by the secondary button or a held finger | [ContextMenu](context-menu.md), with these items |
 | Content that is not a list of commands (a form, a preview) | `Popover` |
 | The system's own menu (native look, drawn by the OS) | `nsh/base`'s `MenuButton` (iOS and Android draw the system menu; desktops the platform's context menu) |
@@ -67,7 +67,7 @@ The distance to the trigger is the `popover-offset` token, not a prop, as Toolti
 
 | TSX | Rust (`DropdownMenuEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it: once per request, before the state changes |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
 
