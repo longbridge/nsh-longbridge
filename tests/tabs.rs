@@ -1166,13 +1166,8 @@ fn a_held_close_shows_the_press() {
 fn Appearing() -> impl IntoElement {
     let shown = signal(false);
     let value = signal(Some(SharedString::from("two")));
-    let button = |id: &'static str, f: Box<dyn Fn()>| {
-        view()
-            .test_id(id)
-            .w(px(40.0))
-            .h(px(20.0))
-            .on_press(move || f())
-    };
+    let button =
+        |id: &'static str, f: Box<dyn Fn()>| view().test_id(id).w(px(40.0)).h(px(20.0)).on_press(f);
     view()
         .items_start()
         .child(button("show", Box::new(move || shown.set(true))))
@@ -1350,8 +1345,7 @@ fn a_panel_is_a_stop_of_tab_with_a_ring_inside() {
         .screen()
         .layout_nodes()
         .into_iter()
-        .filter(|n| n.parent == panel)
-        .last()
+        .rfind(|n| n.parent == panel)
         .unwrap();
     assert_eq!(ring_view.bounds, bounds(&app, "role:tabpanel"), "over it");
     let id = ring_view.id;
@@ -1379,8 +1373,7 @@ fn a_panel_is_a_stop_of_tab_with_a_ring_inside() {
         .screen()
         .layout_nodes()
         .into_iter()
-        .filter(|n| n.parent == results)
-        .last()
+        .rfind(|n| n.parent == results)
         .unwrap();
     common::tab(&mut app);
     common::tab(&mut app);
