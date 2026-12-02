@@ -265,7 +265,7 @@ Decisions in the look:
 |---|---|
 | Pointer over a thumb | That thumb's, until the pointer leaves it |
 | Pointer or finger dragging | The dragged thumb's, from the press (a single thumb; a range's once the drag has moved it: NSH gaps 4) until the release |
-| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it. A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
+| Keyboard focus | The focused thumb's while it has the focus; not after a pointer's press focused it, nor when the last input was a pointer's (a phone's browser moves the focus once a tap has ended, after the press). A range's: none on the focus coming, then the thumb a key moves (NSH gaps 8) |
 
 The ring transitions over `duration` (the thumb's shadows only), none with reduced motion. The thumb and the range
 follow the value with no transition (pointer-driven motion, and the keys move them at once). The cursor is the arrow
