@@ -152,10 +152,11 @@ The border's precedence with a pointer (the order of the classes in Tailwind 4):
 > focus-visible > rest. On touch there is no ring, so the focus border wins over the checked one and yields only to
 invalid.
 
-Transitions: only the ring transitions (`transition-shadow`, over `duration`); fill, border and mark change
-with the value at once (the indicator is `transition-none`). The press's sink changes at once too: NSH takes one
-set of transitioned properties per view (the last `transition-*` wins), and shadow and transform together come only
-with colors (`transition`).
+Transitions: the ring (`transition-shadow`) and the press's sink (`transition-transform`) ease over `duration`;
+fill, border and mark change with the value at once. NSH takes one set of transitioned properties per view (the
+last `transition-*` wins), and shadow and transform together come only with colors (`transition`), so the sink is
+on a layer of its own around the box: `indicatorClass` and `indicatorStyle` still style the box, and a
+`transition-*` in them changes the box's set, not the sink's.
 
 Cursor: always the default arrow, disabled too.
 

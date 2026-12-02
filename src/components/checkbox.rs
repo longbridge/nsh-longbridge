@@ -218,9 +218,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     let indicator = view()
         .w(side)
         .h(side)
-        // Centered on its label's first line, or on the text beside it in a
-        // field.
-        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
         .flex_shrink_0()
         .items_center()
         .justify_center()
@@ -250,7 +247,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
             )
             .border_color(move || focus_border(t, on(), invalid()))
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
         .transition_shadow()
         .app_class(props.indicator_class)
         .inline_style(move || {
@@ -258,6 +254,17 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
                 .then(&props.indicator_style.get())
         })
         .child(dynamic(mark));
+    // The press's sink, on a layer of its own: NSH transitions one set of
+    // properties per view, the box's ring takes `transition-shadow` and this
+    // layer `transition-transform`, so both ease.
+    let indicator = view()
+        // Centered on its label's first line, or on the text beside it in a
+        // field.
+        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
+        .flex_shrink_0()
+        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .transition_transform()
+        .child(motion::timing(indicator, t));
     let indicator = motion::timing(indicator, t);
 
     base_checkbox()
