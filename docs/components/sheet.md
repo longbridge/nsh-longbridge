@@ -368,8 +368,8 @@ sheet()
 ## NSH gaps
 
 `Sheet` shares `Dialog`'s (dialog.md "NSH gaps": the name read from the title, the focus moved in, the private popup
-machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press). None
-of its own.
+machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press,
+Escape in a text field leaving the field before it closes the sheet). None of its own.
 
 ## Decisions
 
