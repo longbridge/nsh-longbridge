@@ -704,6 +704,9 @@ pub fn Slider(props: SliderProps, cx: Scope<SliderEvent>) -> impl IntoElement {
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
         .start_accessibility_label(props.start_accessibility_label)
+        // A `Field`'s error while it shows, else its description: read
+        // after each thumb's name.
+        .accessibility_described_by(move || joined.described_by())
         .indicator_class(props.track_class)
         .range_class(props.range_class)
         .thumb_class(thumb_class)

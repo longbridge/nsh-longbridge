@@ -55,8 +55,8 @@ hit area and the press feedback.
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The view around `children`; not made without `children` |
 
 Controlled only: no `defaultChecked`. No `invalid` (decided in review): a switch takes effect at once, so there is
-nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has neither `invalid`
-nor `accessibilityDescribedBy`. An option that needs validating is a `Checkbox`.
+nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has no `invalid`. An option that
+needs validating is a `Checkbox`.
 
 ### Events
 
@@ -73,9 +73,10 @@ while `disabled`). A [Label](label.md)'s `htmlFor` takes it: a press on the labe
 
 ### Inside a `Field`
 
-A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. Its
-description is not read with it: `nsh/base`'s `Switch` takes no `accessibilityDescribedBy` ([Field's NSH
-gaps](field.md#nsh-gaps)). Outside a `Field` nothing changes.
+A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. The field's
+`FieldError` while it shows, else its `FieldDescription`, describes it: it goes to `nsh/base`'s `Switch` as its
+`accessibilityDescribedBy`, which screen readers read after the switch's name ([Field's NSH
+gaps](field.md#nsh-gaps), 5). Outside a `Field` nothing changes.
 
 ### Parts
 
@@ -174,7 +175,8 @@ All of it is `nsh/base`'s:
 
 - Focus: a stop of the keyboard focus; Space / Return toggles. While `disabled`, no presses and no press feedback.
 - Screen readers: role `switch`, on / off; `disabled` reads as dimmed; the name is the text of `children`, else
-  `accessibilityLabel`; `accessibilityHint` is passed through. No invalid state and no described-by (NSH gaps, 3).
+  `accessibilityLabel`; `accessibilityHint` is passed through; in a `Field`, its description or error after the name
+  (Inside a `Field`). No invalid state (NSH gaps, 3).
 - The focus ring is drawn on the track (States); with a pointer only when the keyboard moved the focus there
   (`focus-visible`).
 
@@ -264,9 +266,9 @@ view()
 1. **The parts do not follow focus-visible.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 1; `Switch` projects
    active already and lacks only focus-visible. Worked around with `group/nlb-switch`, verified.
 2. **The projected `checked:` does not hold while disabled.** As `Checkbox`; the colors are bindings.
-3. **No `invalid` / `accessibilityDescribedBy`.** `nsh/base`'s `Switch` has neither (`Checkbox` has both). This
-   library has no invalid switch, so there is nothing to work around; one later would need them in `nsh/base` for
-   screen readers.
+3. **No `invalid`.** `nsh/base`'s `Switch` has none (`Checkbox` has it). This library has no invalid switch, so there
+   is nothing to work around; one later would need it in `nsh/base` for screen readers. Its
+   `accessibilityDescribedBy` carries a `Field`'s description and error (Inside a `Field`).
 4. **`nsh/base`'s part styles take a fixed style in Rust.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 3.
    `Switch` has no slot for its track, so this library hides `nsh/base`'s track and thumb and draws its own as the
    first child.

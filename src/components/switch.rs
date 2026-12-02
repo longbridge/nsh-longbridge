@@ -270,6 +270,9 @@ pub fn Switch(props: SwitchProps, cx: Scope<SwitchEvent>) -> impl IntoElement {
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
         .accessibility_hint(props.accessibility_hint)
+        // A `Field`'s error while it shows, else its description: read
+        // after the switch's name.
+        .accessibility_described_by(move || joined.described_by())
         .hit_slop(move || {
             props
                 .hit_slop

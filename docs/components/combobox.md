@@ -128,8 +128,10 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `combobox-empty-foreground` at 14, which the app's `empty` inherits (as Select's).
 - **Text styles and scope**: the popup resets inherited text styles and reads the `ThemeScope` around the
   `Combobox`, as Select's.
-- **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`).
-  A label's press reaches nothing: `nsh/base` gives no handle on its input (NSH gaps 8).
+- **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`),
+  and the field's `FieldError` while it shows, else its `FieldDescription`, describes the input through `nsh/base`'s
+  `accessibilityDescribedBy` (NSH gaps 6). A label's press reaches nothing: `nsh/base` gives no handle on its input
+  (NSH gaps 8).
 
 ## API
 
@@ -493,7 +495,8 @@ combobox()
 4. **No Backspace to remove the last chip**, no arrow keys between chips (web comboboxes often have both):
    `nsh/base`'s combobox has neither. Chips are removed by their buttons or by choosing the item again in the list.
 5. **No separators in the list** (Select's NSH gaps 3).
-6. **No described-by** on `nsh/base`'s combobox (Field's NSH gaps 5).
+6. **The described-by goes through `nsh/base`'s prop**: the input is `nsh/base`'s, so a field's description and error
+   reach it through its `Combobox`'s `accessibilityDescribedBy` (Field's NSH gaps 5).
 7. **The list's maximum height** goes on `nsh/base`'s list part (the scroll view of the rows). The headless test
    passes: the popup shrinks to the capped list (350 with its edges) rather than keeping the room's height, and to its
    rows for a short list.
