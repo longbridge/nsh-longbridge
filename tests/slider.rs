@@ -811,3 +811,36 @@ fn crowded_mark_labels_keep_the_ends_and_drop_the_ones_between_that_touch() {
         );
     }
 }
+
+/// A slider made with no histogram, marks or bubble, given a bubble later
+/// (`Show`).
+#[component]
+fn LateParts() -> impl IntoElement {
+    let bubble = signal(SliderBubble::None);
+    view()
+        .w(px(300.0))
+        .child(
+            slider()
+                .default_value(SliderValue::Single(50.0))
+                .bubble(move || bubble.get())
+                .accessibility_label("Late"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| bubble.set(SliderBubble::Always))
+                .child("Show"),
+        )
+}
+
+/// Whether a slider has its parts is read when it is made: debug builds
+/// warn of parts given later, which it does not show.
+#[test]
+fn parts_given_later_are_warned_about() {
+    common::warnings();
+    let mut app = start::<LateParts>(true);
+    let words = "a `Slider` made without a histogram, marks or a bubble was given one later";
+    assert!(!common::warned(words));
+    app.press("text:Show").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(common::warned(words));
+}

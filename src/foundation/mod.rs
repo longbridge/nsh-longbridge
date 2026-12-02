@@ -7,6 +7,7 @@
 
 pub mod choice;
 pub mod class;
+pub(crate) mod debug;
 pub mod field;
 pub mod field_ref;
 pub mod focus;
