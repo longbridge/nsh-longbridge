@@ -175,7 +175,9 @@ Panel, overlay and motion: `Dialog`'s (dialog.md "Look" and "Motion"), except:
 
 ## States
 
-As `Dialog` (entering, exiting). The buttons have `Button`'s states. No close button.
+As `Dialog` (entering, exiting). The buttons have `Button`'s states. No close button. On its way out its buttons take
+no presses, from the pointer or the keys, so a Return pressed again during the exit answers once (dialog.md
+"Motion").
 
 ## Pointer and touch
 

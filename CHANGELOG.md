@@ -45,6 +45,10 @@ Migration:
 
 ### Added
 
+- `DataTable`: `cellRangeSelectable` (`nsh/base`'s, passed through): with `cellSelectable`, a drag or a Shift press
+  selects a rectangle of cells, reported and set as `selection.range` in the app's columns; the library draws it
+  (`selectionFill`, `selectionOutline`, `rowHeaderHighlighted`). `DataTableCellRange` and `DataTableCellPosition`
+  (`nsh/base`'s) at the crate root.
 - `Input`: `submitBehavior` (`"blurAndSubmit"`, the default and the behavior until now, or `"submit"`): whether Return
   keeps the focus in the field after `onSubmit`, as `Textarea`'s and `nsh/base`'s.
 - `PressEvent` and `PointerType` (`"mouse" | "pen" | "touch"`), at the crate root.

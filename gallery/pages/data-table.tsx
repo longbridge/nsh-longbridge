@@ -1,5 +1,6 @@
 // The DataTable page: payments with boxes and a sort, ten thousand rows,
-// fixed columns with stripes and row numbers, the empty and loading states.
+// fixed columns with stripes and row numbers, a range of cells, the empty
+// and loading states.
 
 import { signal, Text, View } from "nsh";
 import {
@@ -117,6 +118,26 @@ export function DataTablePage() {
         <Demo class="items-stretch">
           <View class="w-full max-w-[640px] self-center">
             <DataTable class="h-[300px]" accessibilityLabel="Quotes, wide" columns={quoteColumns} data={wideRows} stripe rowHeader />
+          </View>
+        </Demo>
+      </Section>
+
+      <Section
+        title="Ranges of cells"
+        description="With cellSelectable and cellRangeSelectable, a drag or a Shift press selects a rectangle of cells: a tint over them, an edge around them, their rows' numbers lit."
+      >
+        <Demo class="items-stretch">
+          <View class="w-full max-w-[640px] self-center">
+            <DataTable
+              class="h-[240px]"
+              accessibilityLabel="Quotes, cells"
+              columns={quoteColumns}
+              data={wideRows}
+              rowHeader
+              cellSelectable
+              cellRangeSelectable
+              selection={{ row: 1, column: 1, range: { start: { row: 1, column: 1 }, end: { row: 3, column: 3 } } }}
+            />
           </View>
         </Demo>
       </Section>
