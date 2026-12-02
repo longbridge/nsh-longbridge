@@ -80,6 +80,10 @@ root view and a dialog is a native layer above the page's. So the stack is drawn
   with its scope captured, and the outlet provides that scope again. A test opens a dialog in another scope, shows a
   toast from it and checks that the toast is drawn inside the modal, once, in the `Toaster`'s scope, and that it
   moves back to the page as the dialog closes.
+- Unmounting the `Toaster` while a modal draws the stack: the modal's outlet drops the stack (`ToasterSlot.draw` is
+  `None`); the queue (a surface global) keeps its toasts; a `Toaster` mounted again draws them in the topmost modal.
+  The stack's cleanup can run after the `Toaster`'s owner is disposed, so it clears the `Toaster`-owned `focused`
+  signal with `try_set`. Test: `a_toaster_taken_down_under_a_dialog_takes_its_stack_without_a_panic`.
 - A modal the app draws itself (`nsh/base`'s `Dialog` or `Sheet` with the app's own content, a panel of its own
   design) places a `ToasterOutlet` in its content and takes the stack the same way: the outlet joins the same list of
   open modals, and while it is the newest it draws the stack (in the `Toaster`'s scope) and the `Toaster`'s own
