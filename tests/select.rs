@@ -1196,3 +1196,27 @@ fn an_unstyled_select_draws_no_frame_and_keeps_its_behavior() {
     app.press_key("Enter").unwrap();
     app.wait_for("text:/chosen:banana/").unwrap();
 }
+
+/// Two of them: one as it is, one with `ring-inset` in its `triggerClass`
+/// (which draws the trigger's focus ring inside its edge).
+#[component]
+fn FocusRings() -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap(px(8.0))
+        .child(select().items(fruits()).accessibility_label("Outside"))
+        .child(
+            select()
+                .items(fruits())
+                .accessibility_label("Inside")
+                .trigger_class(Some("ring-inset".into())),
+        )
+}
+
+#[test]
+fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
+    let (mut app, styles) = start_styled::<FocusRings>(true);
+    common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
+        app.screen().id(&format!("role:combobox[{name}]")).unwrap()
+    });
+}

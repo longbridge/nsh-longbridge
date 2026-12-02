@@ -734,3 +734,32 @@ fn tests_find_the_input_by_its_id() {
     assert_eq!(screen.count("role:option").unwrap(), 1);
     assert!(screen.matches("role:option[Nuxt.js]").unwrap());
 }
+
+/// Two of them: one as it is, one with `ring-inset` in its class (which
+/// draws its focus ring inside its edge).
+#[component]
+fn FocusRings() -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap(px(8.0))
+        .child(
+            combobox()
+                .items(frameworks())
+                .accessibility_label("Outside"),
+        )
+        .child(
+            combobox()
+                .items(frameworks())
+                .accessibility_label("Inside")
+                .app_class(Some("ring-inset".into())),
+        )
+}
+
+#[test]
+fn a_ring_inset_class_draws_the_fields_ring_within_its_edge() {
+    let (mut app, styles) = common::start_styled::<FocusRings>(true);
+    // The field around the input draws the look.
+    common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
+        common::parent_of(app, &format!("role:combobox[{name}]"))
+    });
+}
