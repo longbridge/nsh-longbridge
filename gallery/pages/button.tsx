@@ -14,6 +14,7 @@ import {
   type Size,
   Tooltip,
 } from "nsh-longbridge";
+import { Bold, Glyph, Italic, Strikethrough, Underline } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
@@ -91,6 +92,18 @@ export function ButtonPage() {
                 <Text>Sort</Text>
               </Button>
             </View>
+          </Demo>
+          <Demo row label="Icons of the app's own set: the element child is the square's icon">
+            {[
+              { icon: Bold, label: "Bold" },
+              { icon: Italic, label: "Italic" },
+              { icon: Underline, label: "Underline" },
+              { icon: Strikethrough, label: "Strikethrough" },
+            ].map((t) => (
+              <Button variant="ghost" size="sm" iconOnly accessibilityLabel={t.label}>
+                <Glyph icon={t.icon} size={14} />
+              </Button>
+            ))}
           </Demo>
           <Demo row label="Leading and trailing icons">
             <Button variant="outline" icon="plus">
