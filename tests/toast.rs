@@ -1582,7 +1582,8 @@ fn tsx_hears_on_dismiss() {
 }
 
 /// TSX's `dismissToast` closes a toast from a press, a timer and an
-/// effect: it runs with the UI, where the toasts are, not in the JS call.
+/// effect: it runs with the UI, where the toasts are, not in the JS call;
+/// and after a `toast()` called just before it, which shows its toast.
 #[test]
 fn tsx_dismisses_from_a_press_a_timer_and_an_effect() {
     let mut app = common::start_tsx("tests/tsx/toast_dismiss.tsx", true);
@@ -1590,10 +1591,22 @@ fn tsx_dismisses_from_a_press_a_timer_and_an_effect() {
     assert!(app.shows("pressed"), "{:?}", app.screen().texts());
     app.press("role:button[Dismiss]").unwrap();
     app.wait_for("text:gone:pressed:null").unwrap();
+    // Closing one `id` leaves the others (the timer's may have run by now).
+    assert!(app.shows("gone:watched:no"), "{:?}", app.screen().texts());
     app.run_for(Duration::from_millis(1000)).unwrap();
     app.wait_for("text:gone:timed:null").unwrap();
+    assert!(app.shows("gone:watched:no"), "{:?}", app.screen().texts());
     app.press("role:button[Close]").unwrap();
     app.wait_for("text:gone:watched:null").unwrap();
+    assert!(app.shows("gone:other:no"), "{:?}", app.screen().texts());
+    // Right after `toast()` in the same handler: the close comes after the
+    // show, by its `id` and with none (which takes the others too).
+    app.press("role:button[Again]").unwrap();
+    app.wait_for("text:gone:again:null").unwrap();
+    assert!(app.shows("gone:other:no"), "{:?}", app.screen().texts());
+    app.press("role:button[All]").unwrap();
+    app.wait_for("text:gone:last:null").unwrap();
+    app.wait_for("text:gone:other:null").unwrap();
 }
 
 /// The "×" reached with Tab shows the focus ring (`ring-width`, 3,

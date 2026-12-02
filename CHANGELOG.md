@@ -152,7 +152,8 @@ Migration:
 - `dismissToast()` from TSX closes the toast, from an event handler, an effect or a timer. It threw ("no reactive
   runtime: signals are used on the engine thread, while components run") wherever it was called, and the toast
   stayed: it ran in the JS call, where the toasts' state cannot be reached. It now runs with the UI's next update, in
-  order with what the app did before it; its signature is unchanged (`void`).
+  order with what the app did before it (a `toast()` called just before it in the same handler shows first, so it is
+  closed too); its signature is unchanged (`void`).
 - `Button` in an overlay's `trigger` slot (`DropdownMenu`, `Popover`, `Dialog`, `DatePicker`) wrapped in a view of the
   app's (a badge over it): screen readers announce the button as opening a popup, expanded while it is open. The
   state was given only to the slot's element, the wrapping view, which has no role, so the button said neither.

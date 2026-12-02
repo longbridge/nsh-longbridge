@@ -1,7 +1,12 @@
 // `dismissToast` from TSX: from a press, a timer and an effect, each
-// closes its toast, whose `toast()` promise then resolves.
+// closes its toast, whose `toast()` promise then resolves; closing one
+// `id` leaves the others. A `dismissToast` right after a `toast()` in the
+// same handler closes the toast that call shows: by its `id`, and with
+// no `id` along with every other one.
 import { effect, mount, signal, Text, View } from "nsh";
 import { Button, Toaster, dismissToast, toast } from "nsh-longbridge";
+
+const IDS = ["pressed", "timed", "watched", "again", "other", "last"];
 
 function App() {
   const gone = signal<Record<string, string>>({});
@@ -12,6 +17,7 @@ function App() {
     show("pressed");
     show("timed");
     show("watched");
+    show("other");
     setTimeout(() => dismissToast("timed"), 1000);
   }, 0);
   effect(() => {
@@ -19,11 +25,27 @@ function App() {
   });
   return (
     <View style={{ flex: 1 }}>
-      <Text>{`gone:pressed:${gone().pressed ?? "no"}`}</Text>
-      <Text>{`gone:timed:${gone().timed ?? "no"}`}</Text>
-      <Text>{`gone:watched:${gone().watched ?? "no"}`}</Text>
+      {IDS.map((id) => (
+        <Text>{`gone:${id}:${gone()[id] ?? "no"}`}</Text>
+      ))}
       <Button onPress={() => dismissToast("pressed")}>Dismiss</Button>
       <Button onPress={() => closing.set(true)}>Close</Button>
+      <Button
+        onPress={() => {
+          show("again");
+          dismissToast("again");
+        }}
+      >
+        Again
+      </Button>
+      <Button
+        onPress={() => {
+          show("last");
+          dismissToast();
+        }}
+      >
+        All
+      </Button>
       <Toaster />
     </View>
   );

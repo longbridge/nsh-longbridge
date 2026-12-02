@@ -27,7 +27,7 @@
 |---|---|---|---|
 | `Toaster` | `<Toaster />` | `toaster()` | Draws the toasts; place it once, at the app's root |
 | `toast` | `toast(title, options?)` | `toast(title)…show()` | Shows a toast; resolves once it is gone, with the button that closed it |
-| `dismissToast` | `dismissToast(id?)` | `dismiss_toast(id)` | Closes the toast `id`, or every toast without one; its exit runs. From TSX it takes effect with the UI's next update, in order with what the app did before it, wherever it is called (a handler, an effect, a timer) |
+| `dismissToast` | `dismissToast(id?)` | `dismiss_toast(id)` | Closes the toast `id`, or every toast without one; its exit runs. From TSX it takes effect with the UI's next update, in order with what the app did before it (a `toast()` just before it shows first, then is closed), wherever it is called (a handler, an effect, a timer) |
 | `ToasterOutlet` | `<ToasterOutlet />` | `toaster_outlet()` | Where a modal of the app's own draws the toasts while it is open; place it once in the modal's content ("Above dialogs") |
 
 ### `toast(title, options?)`
