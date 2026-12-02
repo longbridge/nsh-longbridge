@@ -15,7 +15,8 @@ use nsh_base::{
     command as base_command, terminal::is_terminal,
 };
 use nsh_core::{
-    element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, component_ref},
+    element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, component_ref, os},
+    platform::Os,
     prelude::*,
 };
 
@@ -280,6 +281,14 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
     };
     let select_modal = modal.clone();
     let cancel_modal = modal;
+    // In a `CommandDialog` the field focuses itself as it is made, where
+    // NSH gives an opening dialog's first control the focus (the desktops
+    // and the web): from TSX the command is made a commit after the
+    // dialog's panel, which then has no control to give it to.
+    let focused_in_dialog = in_dialog.is_some() && {
+        let os = os();
+        os.is_desktop() || os == Os::Web
+    };
     let mut root = base_command()
         .component_ref(&inner)
         .items(props.items)
@@ -289,7 +298,7 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
         .placeholder(move || Some(placeholder()))
         .search_accessibility_label(move || Some(placeholder()))
         .accessibility_label(props.accessibility_label)
-        .auto_focus(props.auto_focus)
+        .auto_focus(move || props.auto_focus.get() || focused_in_dialog)
         .loading(props.loading)
         .separator(props.separator)
         .on_select(move |id: &SharedString| {

@@ -50,16 +50,21 @@ wired to the modal's name and description, the layout parts.
 ### Structure
 
 ```
-Dialog                        root: the open state, a view holding the trigger (as `nsh/base`'s `Popover`), the modal while open
+Dialog                        root: the open state, a view holding the trigger (as `nsh/base`'s `Popover`), the children while open
 ├─ trigger                    the app's element (a slot): pressing it opens the dialog
-└─ modal (nsh/base Dialog)    made while open or closing; animation none, closeOnEscape false, closeOnSwipe false
-   └─ DialogContent           the overlay and the panel
+└─ DialogContent              made while open or closing
+   └─ modal (nsh/base Dialog) made by the content; animation none, closeOnEscape false, closeOnSwipe false
       ├─ overlay              inset 0, `dialog-overlay` fill; presses: a close attempt ("backdropPress")
-      └─ layer                inset 0, centered, pointer-events box-none, bottom padded by the software keyboard
-         └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button; no taller than the window's room
-            └─ close          the "×" button at the top right (`showCloseButton`)
-   └─ toasts                  the toast stack, while this is the topmost library dialog (toast.md, "Above dialogs")
+      ├─ layer                inset 0, centered, pointer-events box-none, bottom padded by the software keyboard
+      │  └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button; no taller than the window's room
+      │     └─ close          the "×" button at the top right (`showCloseButton`)
+      └─ toasts               the toast stack, while this is the topmost library dialog (toast.md, "Above dialogs")
 ```
+
+The content makes the modal, not the root: children passed from TSX are made a commit after the place that holds
+them, and NSH moves the focus to a dialog's first control in the commit its modal is made (see "Accessibility"). Made
+with its content, the modal has that control from Rust and from TSX alike. The dialog opens (`onOpen`, an alert's
+focus, its name read from its title) once its content is there.
 
 `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter` and `DialogClose` are parts the app places in
 `DialogContent`, in its order. `DialogContent` (and `AlertDialogContent`) outside a dialog draws its panel in place,

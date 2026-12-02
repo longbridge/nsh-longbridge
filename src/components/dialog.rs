@@ -414,6 +414,10 @@ pub(crate) struct DialogContext {
     /// Where the pointer pressed the trigger that asked to open it, until
     /// the panel takes it as it is made (it grows from there).
     pub(crate) pressed: Stored<Option<Point<Points>>>,
+    /// The contents (`DialogContent`, `SheetContent`, …) there now.
+    contents: Signal<u32>,
+    /// The modal around a content's overlay and panel.
+    modal: Rc<dyn Fn(AnyElement) -> AnyElement>,
 }
 
 /// One of an `AlertDialog`'s buttons, as it picks the one to focus.
@@ -450,6 +454,26 @@ impl DialogContext {
     /// answers nothing twice.
     pub(crate) fn leaving(&self) -> bool {
         !self.open.get_untracked() || self.presence.closing.get_untracked()
+    }
+
+    /// A content's overlay and panel (`layers`) in the dialog's modal,
+    /// counted as its content while it is there.
+    ///
+    /// The content makes the modal, not the root: children passed from
+    /// TSX are made a commit after the place that holds them, and NSH
+    /// gives a dialog's first control the focus in the commit its modal
+    /// is made. Made with its content, the modal finds that control
+    /// whichever side made it; the dialog opens (`onOpen`, an alert's
+    /// focus, its name read from its title) once a content is there.
+    pub(crate) fn in_modal(&self, layers: AnyElement) -> AnyElement {
+        let contents = self.contents;
+        contents.update(|n| *n += 1);
+        cleanup(move || {
+            if let Some(n) = untracked(|| contents.try_get()) {
+                contents.try_set(n.saturating_sub(1));
+            }
+        });
+        (self.modal)(layers)
     }
 }
 
@@ -518,6 +542,7 @@ pub(crate) fn root_moving(
     let description = signal(None::<ElementRef>);
     let answers = signal(Vec::<Answer>::new());
     let pressed = stored(None::<Point<Points>>);
+    let contents = signal(0u32);
     // The title's text, read once the content is there.
     let title_text = signal(None::<SharedString>);
     {
@@ -526,7 +551,9 @@ pub(crate) fn root_moving(
         let label = p.accessibility_label;
         let auto_focus = p.auto_focus;
         lifecycle(
-            move || presence.mounted.get(),
+            // Open once a content is there too: from TSX it comes a commit
+            // after the dialog.
+            move || presence.mounted.get() && contents.get() > 0,
             move || {
                 if let Some(title) = title.get_untracked() {
                     spawn(async move {
@@ -587,72 +614,14 @@ pub(crate) fn root_moving(
         let change = change.clone();
         Rc::new(move |reason| change(false, reason))
     };
-    provide_context(DialogContext {
-        close,
-        cancel,
-        backdrop,
-        presence,
-        open,
-        title,
-        description,
-        answers,
-        pressed,
-    });
-    // A library `Button` as the trigger takes the press itself.
-    let one = trigger::OnePress::new();
-    let toggle = change.clone();
-    // A press that asks to open it leaves where the pointer went down on
-    // the trigger, for the panel to grow from.
-    let down = PointerDown::new();
-    let press = move || {
-        let at = down.take();
-        if !open.get_untracked() {
-            pressed.replace(at);
-        }
-    };
-    trigger::provide(
-        move || {
-            if one.first() {
-                press();
-                toggle(!open.get_untracked(), OpenChangeReason::TriggerPress)
-            }
-        },
-        move || open.get(),
-    );
-    let trigger_change = change.clone();
-    let escape_change = change;
-    let escape_emit = emit;
-    let label = p.accessibility_label;
-    let close_on_escape = p.close_on_escape;
-    let auto_focus = p.auto_focus;
-    let toasts = p.toasts;
-    let children = p.children;
-    view()
-        // Pointers going down on the trigger or inside it (a `Button` there
-        // takes the press itself), heard here, around the trigger slot: in
-        // the nsh releases apps build with (0.7.0), a slot filled from TSX
-        // hears no touches until it is placed again, so the first press
-        // would find none.
-        .on_touch(move |e: &TouchEvent| down.hear(e))
-        .child(p.trigger.place(move |trigger| {
-            let change = trigger_change.clone();
-            trigger
-                .accessibility_state(move || AccessibilityState {
-                    expanded: Some(open.get()),
-                    has_popup: true,
-                    ..AccessibilityState::default()
-                })
-                .on_press(move || {
-                    if one.first() {
-                        press();
-                        change(!open.get_untracked(), OpenChangeReason::TriggerPress)
-                    }
-                })
-        }))
-        .child(when(presence.mounted, move || {
-            trigger::clear();
-            field::clear();
-            let (change, emit) = (escape_change.clone(), escape_emit.clone());
+    let modal: Rc<dyn Fn(AnyElement) -> AnyElement> = {
+        let (change, emit) = (change.clone(), emit.clone());
+        let label = p.accessibility_label;
+        let close_on_escape = p.close_on_escape;
+        let auto_focus = p.auto_focus;
+        let toasts = p.toasts;
+        Rc::new(move |layers: AnyElement| {
+            let (change, emit) = (change.clone(), emit.clone());
             let modal = base_modal()
                 .optional_label(move || label.get().or_else(|| title_text.get()))
                 .accessibility_described_by(move || description.get())
@@ -675,19 +644,83 @@ pub(crate) fn root_moving(
                         change(false, OpenChangeReason::Cancel);
                     }
                 })
-                .child(children)
+                .child(layers)
                 // Toasts show above the topmost dialog, unless it keeps them
                 // below it.
                 .child(when(
                     move || toasts.get(),
                     crate::components::toast::modal_outlet,
                 ));
-            let modal = if alert {
-                modal.role(AccessibilityRole::AlertDialog)
+            if alert {
+                modal.role(AccessibilityRole::AlertDialog).into_element()
             } else {
-                modal
-            };
-            vec![modal.into_element()]
+                modal.into_element()
+            }
+        })
+    };
+    provide_context(DialogContext {
+        close,
+        cancel,
+        backdrop,
+        presence,
+        open,
+        title,
+        description,
+        answers,
+        pressed,
+        contents,
+        modal,
+    });
+    // A library `Button` as the trigger takes the press itself.
+    let one = trigger::OnePress::new();
+    let toggle = change.clone();
+    // A press that asks to open it leaves where the pointer went down on
+    // the trigger, for the panel to grow from.
+    let down = PointerDown::new();
+    let press = move || {
+        let at = down.take();
+        if !open.get_untracked() {
+            pressed.replace(at);
+        }
+    };
+    trigger::provide(
+        move || {
+            if one.first() {
+                press();
+                toggle(!open.get_untracked(), OpenChangeReason::TriggerPress)
+            }
+        },
+        move || open.get(),
+    );
+    let children = p.children;
+    view()
+        // Pointers going down on the trigger or inside it (a `Button` there
+        // takes the press itself), heard here, around the trigger slot: in
+        // the nsh releases apps build with (0.7.0), a slot filled from TSX
+        // hears no touches until it is placed again, so the first press
+        // would find none.
+        .on_touch(move |e: &TouchEvent| down.hear(e))
+        .child(p.trigger.place(move |trigger| {
+            let change = change.clone();
+            trigger
+                .accessibility_state(move || AccessibilityState {
+                    expanded: Some(open.get()),
+                    has_popup: true,
+                    ..AccessibilityState::default()
+                })
+                .on_press(move || {
+                    if one.first() {
+                        press();
+                        change(!open.get_untracked(), OpenChangeReason::TriggerPress)
+                    }
+                })
+        }))
+        // The content while open (or going): it makes the modal it shows
+        // in (`DialogContext::in_modal`).
+        .child(when(presence.mounted, move || {
+            trigger::clear();
+            field::clear();
+            vec![children.into_element()]
         }))
 }
 
@@ -1002,7 +1035,7 @@ fn content_placed(
                 move || close(t, parts, Some(cancel.clone())),
             )),
         );
-    view().child(overlay_part).child(layer).into_element()
+    d.in_modal(view().child(overlay_part).child(layer).into_element())
 }
 
 /// Whether a modal's parts take presses: not on its way out.

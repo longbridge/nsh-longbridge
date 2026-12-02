@@ -248,7 +248,7 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
                     move || close(t, close_parts, side, true, Some(cancel.clone())),
                 )),
         );
-    view().child(dim).child(layer).into_element()
+    d.in_modal(view().child(dim).child(layer).into_element())
 }
 
 /// The panel's translation as the presence's `fade` runs 0 → 1: from

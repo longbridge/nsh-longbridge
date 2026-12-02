@@ -61,15 +61,15 @@ takes the edge panel's behavior, not its detents: those are the later `Drawer`'s
 ### Structure
 
 ```
-Sheet                         root: `Dialog`'s root (the open state, the trigger slot, the modal while open)
+Sheet                         root: `Dialog`'s root (the open state, the trigger slot, the children while open)
 ├─ trigger                    the app's element (a slot): pressing it opens the sheet
-└─ modal (nsh/base Dialog)    made while open or closing; animation none, closeOnEscape false, closeOnSwipe false
-   └─ SheetContent            the overlay and the panel
+└─ SheetContent               made while open or closing
+   └─ modal (nsh/base Dialog) made by the content, as `Dialog`'s; animation none, closeOnEscape false, closeOnSwipe false
       ├─ overlay              inset 0, `sheet-overlay` fill, fades; presses: a close attempt ("backdropPress")
-      └─ layer                inset 0, pointer-events box-none
-         └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button
-            └─ close          the "×" button at the top right (`showCloseButton`)
-   └─ toasts                  the toast stack, while this is the topmost library modal
+      ├─ layer                inset 0, pointer-events box-none
+      │  └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button
+      │     └─ close          the "×" button at the top right (`showCloseButton`)
+      └─ toasts               the toast stack, while this is the topmost library modal
 ```
 
 `SheetHeader`, `SheetTitle`, `SheetDescription`, `SheetFooter` and `SheetClose` are parts the app places in
