@@ -1948,3 +1948,106 @@ fn from_tsx_a_sub_trigger_follows_the_app_while_the_menu_is_open() {
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Email"), "it opens its submenu");
 }
+
+/// A menu whose trigger and a "Notes" view log the focus they take (and
+/// "Notes" its presses); its `onCloseAutoFocus` logs "auto" and, once
+/// "Move" was chosen, gives the focus to "Notes".
+#[component]
+fn CloseFocused() -> impl IntoElement {
+    let notes = element_ref();
+    let moved = signal(false);
+    let log = signal(String::from("log"));
+    let note = move |what: &str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(
+            dropdown_menu()
+                .on_close_auto_focus(move || {
+                    note("auto");
+                    if moved.get_untracked() {
+                        notes.focus();
+                    }
+                })
+                .trigger(button().on_focus(move || note("trigger")).child("Open"))
+                .child(
+                    dropdown_menu_item()
+                        .on_select(move || moved.set(true))
+                        .child("Move"),
+                )
+                .child(dropdown_menu_item().child("Stay")),
+        )
+        .child(
+            view()
+                .test_id("notes")
+                .element_ref(&notes)
+                .focusable(true)
+                .on_focus(move || note("notes"))
+                .on_press(move || note("pressed"))
+                .w(px(100.0))
+                .h(px(40.0)),
+        )
+}
+
+/// The trigger focused, Down opens the menu on its first item.
+fn open_from_the_keyboard() -> Headless {
+    let mut app = start::<CloseFocused>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Move"));
+    app
+}
+
+/// Escape closes it: `onCloseAutoFocus` hears it, and the trigger gets
+/// the focus back as the app leaves it alone.
+#[test]
+fn escape_gives_the_focus_back_to_the_trigger_unless_the_app_moves_it() {
+    let mut app = open_from_the_keyboard();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    assert!(app.shows("log trigger auto trigger"));
+}
+
+/// A choice closes it and the app gives the focus to another view.
+#[test]
+fn a_choice_gives_the_focus_where_the_app_says() {
+    let mut app = open_from_the_keyboard();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    assert!(app.shows("log trigger auto notes"));
+}
+
+/// A press outside keeps the focus where it pressed: no `onCloseAutoFocus`.
+#[test]
+fn a_press_outside_tells_no_close_auto_focus() {
+    let mut app = start::<CloseFocused>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press("id:notes").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Move"));
+    app.wait_for("text:/pressed/").unwrap();
+    assert!(!app.screen().texts().iter().any(|t| t.contains("auto")));
+}
+
+/// From TSX, `onCloseAutoFocus` gives the focus to another view as Escape
+/// closes the menu.
+#[test]
+fn from_tsx_the_app_gives_the_focus_elsewhere_as_it_closes() {
+    let mut app = common::start_tsx("tests/tsx/dropdown_menu_close_focus.tsx", true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Profile"));
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Profile"));
+    assert!(app.shows("log auto notes"));
+}

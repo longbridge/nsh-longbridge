@@ -31,7 +31,9 @@ use crate::{
             item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
             separator, shortcut,
         },
-        popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
+        popup::{
+            self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
+        },
         size::Size,
         trigger,
         typography::{line_height, medium},
@@ -93,6 +95,15 @@ pub enum DropdownMenuEvent {
     Open,
     /// It is gone, after its exit (whoever closed it).
     Close,
+    /// The keyboard focus in it goes back as it closes (Escape or back, an
+    /// item chosen, the app closing it; not a press outside, which put the
+    /// focus where it pressed), to the trigger unless the app moves it
+    /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
+    /// with `preventDefault()`: a trigger the choice disabled, a field to
+    /// go on in. An item that moved the focus itself (opened a dialog)
+    /// keeps it. Not heard once a choice removed the menu: that item gives
+    /// the focus itself.
+    CloseAutoFocus,
 }
 
 /// A dropdown menu: a list of commands and settings its

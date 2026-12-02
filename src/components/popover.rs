@@ -97,6 +97,12 @@ pub enum PopoverEvent {
     /// view and the room on that side.
     #[args(placement, bounds, available)]
     Position(Placement, Bounds<Points>, Size<Points>),
+    /// The keyboard focus in it goes back as it closes (Escape or back, a
+    /// choice in it, the app closing it; not a press outside, which put the
+    /// focus where it pressed), to the trigger unless the app moves it
+    /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
+    /// with `preventDefault()`. Desktops only, where the focus goes back.
+    CloseAutoFocus,
 }
 
 /// Rich content in a floating panel next to the element that opened it:

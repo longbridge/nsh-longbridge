@@ -83,6 +83,15 @@ pub enum ContextMenuEvents {
     /// sheet.
     #[args(placement, bounds, available)]
     Position(Placement, Bounds<Points>, Extent<Points>),
+    /// The keyboard focus in it goes back as it closes (Escape or back, an
+    /// item chosen, the app closing it; not a press outside, which put the
+    /// focus where it pressed), to the trigger unless the app moves it
+    /// elsewhere now with a ref's `focus()`, as Radix's `onCloseAutoFocus`
+    /// with `preventDefault()`: a list whose rows take no focus (one Tab
+    /// stop with a cursor of its own). An item that moved the focus itself
+    /// (opened a dialog) keeps it. Not heard once a choice removed the menu
+    /// (its trigger's row deleted): that item gives the focus itself.
+    CloseAutoFocus,
 }
 
 /// A context menu: the commands of what its `trigger` shows (a row, a
