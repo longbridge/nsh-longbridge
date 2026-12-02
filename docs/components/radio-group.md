@@ -14,10 +14,10 @@ A radio group: exactly one of a small set of options, all visible (a plan, a sor
 
 | Case | Use instead |
 |---|---|
-| Many options (about five or more), or little room | `Select` (P2) |
+| Many options (about five or more), or little room | `Select` |
 | Several options, or none | `Checkbox`, or a later `ToggleGroup` |
 | One setting on or off | `Switch` |
-| Switching pages or views | `Tabs` (P2) |
+| Switching pages or views | `Tabs` |
 | One of two or more as buttons (a segmented control) | A later `ToggleGroup` / segmented control; this component has no button variant |
 | A whole card that is the option | `RadioGroupItem` inside a [Field](field.md)'s choice card; this component has no card variant |
 

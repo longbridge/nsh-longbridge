@@ -342,6 +342,7 @@ pub(crate) struct DialogContext {
     /// A press on the overlay.
     pub(crate) backdrop: Rc<dyn Fn()>,
     pub(crate) presence: Presence,
+    pub(crate) open: OpenState,
     /// The `DialogTitle`'s text, its accessible name.
     pub(crate) title: Signal<Option<ElementRef>>,
     /// The `DialogDescription`'s text, its accessible description.
@@ -352,6 +353,15 @@ pub(crate) struct DialogContext {
     /// Where the pointer pressed the trigger that asked to open it, until
     /// the panel takes it as it is made (it grows from there).
     pub(crate) pressed: Stored<Option<Point<Points>>>,
+}
+
+impl DialogContext {
+    /// Closed, or on its way out: its buttons take no more presses, from
+    /// the pointer or the keys, so a Return pressed again during the exit
+    /// answers nothing twice.
+    pub(crate) fn leaving(&self) -> bool {
+        !self.open.get_untracked() || self.presence.closing.get_untracked()
+    }
 }
 
 /// The dialog the current component is in.
@@ -457,6 +467,9 @@ pub(crate) fn root(
     let cancel: Rc<dyn Fn()> = {
         let (emit, change) = (emit.clone(), change.clone());
         Rc::new(move || {
+            if !open.get_untracked() {
+                return;
+            }
             emit(RootEvent::Cancel);
             change(false, OpenChangeReason::Cancel);
         })
@@ -483,6 +496,7 @@ pub(crate) fn root(
         cancel,
         backdrop,
         presence,
+        open,
         title,
         description,
         answers,
@@ -552,6 +566,11 @@ pub(crate) fn root(
                 .close_on_swipe(false)
                 .auto_focus(auto_focus)
                 .on_cancel(move || {
+                    // None on its way out: the modal hears Escape until it
+                    // is gone.
+                    if !open.get_untracked() {
+                        return;
+                    }
                     emit(RootEvent::Cancel);
                     if close_on_escape.get_untracked() {
                         change(false, OpenChangeReason::Cancel);
@@ -1234,12 +1253,16 @@ impl DialogCloseProps {
 }
 
 /// A `Button` (`outline` by default) that closes its dialog: a press asks
-/// to close it (`reason` `"select"`), then reaches `onPress`.
+/// to close it (`reason` `"select"`), then reaches `onPress`. On the
+/// dialog's way out it takes no presses.
 #[component]
 pub fn DialogClose(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
     draw_button(props.button(), None, cx, move |e| {
         if let Some(d) = &d {
+            if d.leaving() {
+                return;
+            }
             (d.close)(OpenChangeReason::Select);
         }
         cx.emit(ButtonEvent::Press(e));

@@ -3,7 +3,8 @@
 //! close it; Cancel, the action and Escape close it with their reasons;
 //! size `sm` is 320 wide with two equal buttons; the media sits above the
 //! title or beside it, its icon 32 square; the description 8 below the
-//! title.
+//! title; on its way out the action takes no keys and Escape is not
+//! another cancel.
 
 mod common;
 
@@ -164,6 +165,29 @@ fn without_cancel_the_focus_is_on_the_action() {
     app.press_key("Enter").unwrap();
     gone(&mut app);
     app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press:0,close")
+        .unwrap();
+}
+
+/// Return pressed again on the action while the alert goes (its exit
+/// runs 200) does not act again: `onPress` hears one press.
+#[test]
+fn on_its_way_out_the_action_takes_no_keys() {
+    let mut app = start::<ActionOnly>(true);
+    open(&mut app);
+    app.press_keys(&["Enter", "Enter"]).unwrap();
+    gone(&mut app);
+    app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press:0,close")
+        .unwrap();
+}
+
+/// Escape pressed again while the alert goes is not another `onCancel`.
+#[test]
+fn escape_on_its_way_out_is_not_another_cancel() {
+    let mut app = start::<Basic>(true);
+    open(&mut app);
+    escape_twice(&mut app, &format!("role:alertdialog[{QUESTION}]"));
+    gone(&mut app);
+    app.wait_for("text:log:change:true:TriggerPress,open,cancel,change:false:Cancel,close")
         .unwrap();
 }
 
@@ -437,4 +461,20 @@ fn without_auto_focus_it_waits_for_tab() {
     gone(&mut app);
     app.wait_for("text:focus trigger cancel open cancel trigger")
         .unwrap();
+}
+
+/// Escape pressed twice faster than the modal `selector` goes: two close
+/// requests, the second while it is on its way out (a test step finishes
+/// the exit's motion before the next, and ends a batch of keys typed ahead
+/// at an Escape that closes a modal).
+fn escape_twice(app: &mut Headless, selector: &str) {
+    let modal = app.screen().id(selector).unwrap();
+    let control = app.engine().control();
+    let reason = nsh_core::EventPayload::Map(vec![(
+        "reason",
+        nsh_core::PayloadValue::Str("cancel".into()),
+    )]);
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
+    app.settle();
 }
