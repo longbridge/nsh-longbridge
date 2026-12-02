@@ -5,8 +5,9 @@
 //! the app's data row, the boxes follow `checkedRows` through a sort, the
 //! "select all" box, column indexes as the app counts them), the empty
 //! state centered under the titles, figures of one width; the keyboard's
-//! focus ring, the selected row told from the checked ones, a selected
-//! column's cells, a range of cells drawn in the app's columns; the
+//! focus ring (out after the second Escape), the selected row told from
+//! the checked ones, a selected column's cells, a range of cells drawn in
+//! the app's columns; the
 //! title's box with rows not loaded, a Shift press's range of boxes, and
 //! the library's cells read as the table's own (font, rise and fall,
 //! place, a fit's width with the cells' padding).
@@ -398,6 +399,24 @@ fn the_keyboards_focus_shows_on_the_table_with_nothing_selected() {
         fill_up(&app, &row_of(&app, "Lone", "Ben")),
         light(TABLE_ROW_SELECTED)
     );
+}
+
+/// Escape with nothing selected gives the keyboard and the platform's
+/// focus up, so the ring drawn from `focus-within:` goes out with it (NSH
+/// gaps 10).
+#[test]
+fn the_second_escape_takes_the_focus_ring_away() {
+    let (mut app, styles) = start_styled::<Lone>(true);
+    let grid = "role:grid[Lone]";
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(ring(&app, &styles, grid).is_some(), "the first keeps it");
+    app.press_key("Escape").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(ring(&app, &styles, grid), None, "the second takes it");
+    assert_ne!(Some(edge(&app, &styles, grid)), light(RING));
 }
 
 /// A checkbox column with Ada's row checked; a table whose columns select.

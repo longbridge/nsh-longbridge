@@ -5,8 +5,9 @@
 //! shadow reach the popup, a scope around the menu reaches it, row sizes
 //! with a pointer and on touch screens (a sheet), the highlight, the rows'
 //! corners concentric in the popup's, submenus (their trigger lit while
-//! focused and while open), and the popup's zoom from where it lines up with
-//! its trigger.
+//! focused and while open, closing after a grace as the pointer leaves),
+//! Tab closing every level, and the popup's zoom from where it lines up
+//! with its trigger.
 
 mod common;
 
@@ -620,7 +621,8 @@ fn sub_row(label: &str) -> String {
 
 /// The pointer lights a submenu's trigger as it does any row (it takes
 /// the focus there and opens the submenu), and the light goes with the
-/// focus as the pointer moves on to another row; a press anywhere on the
+/// focus as the pointer moves on to another row and the submenu closes
+/// after `nsh/base`'s grace; a press anywhere on the
 /// trigger row opens the submenu. A disabled submenu's trigger never
 /// lights under the pointer.
 #[test]
@@ -648,8 +650,13 @@ fn the_pointer_lights_a_sub_trigger_only_while_it_has_the_focus() {
         chevron_color(&app, "Share"),
         common::dark(MENU_ITEM_FOCUS_FOREGROUND)
     );
+    // Another row closes it once the pointer stays there past `nsh/base`'s
+    // grace (300), which keeps it for a pointer on its way to the submenu.
     app.hover("role:menuitem[Profile]").unwrap();
-    app.run_for(Duration::from_millis(300)).unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("Email"), "kept while the pointer may head to it");
+    assert_eq!(common::fill(&app, "role:menuitem[Profile]"), lit);
+    app.run_for(Duration::from_millis(600)).unwrap();
     assert!(!app.shows("Email"), "another row closes it");
     assert_eq!(common::fill(&app, "role:menuitem[Profile]"), lit);
     assert_eq!(common::fill(&app, &sub_row("Share")), None);
@@ -2111,4 +2118,73 @@ fn a_refused_press_outside_leaves_the_apps_close_heard() {
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.shows("Done"));
     assert!(app.shows("log pressed auto"));
+}
+
+/// A menu with a submenu whose trigger logs the focus it takes, writing
+/// down the menu's open changes and `onCloseAutoFocus`, with a button after
+/// it.
+#[component]
+fn TabOut() -> impl IntoElement {
+    let log = signal(String::from("log"));
+    let note = move |what: String| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(
+            dropdown_menu()
+                .on_open_change(move |e: &DropdownMenuEvent| {
+                    if let DropdownMenuEvent::OpenChange(open, reason) = e {
+                        note(format!("open:{open}:{reason:?}"));
+                    }
+                })
+                .on_close_auto_focus(move || note("auto".into()))
+                .trigger(
+                    button()
+                        .on_focus(move || note("trigger".into()))
+                        .child("Open"),
+                )
+                .child(dropdown_menu_item().child("Profile"))
+                .child(
+                    dropdown_menu_sub()
+                        .trigger(dropdown_menu_sub_trigger().child("Share"))
+                        .child(dropdown_menu_item().child("Email"))
+                        .child(dropdown_menu_item().child("Link")),
+                ),
+        )
+        .child(
+            button()
+                .on_focus(move || note("after".into()))
+                .child("After"),
+        )
+}
+
+/// Tab and Shift+Tab in an open menu, from inside its submenu, close
+/// every level (`"focus"`) and give the focus back to the trigger, with
+/// `onCloseAutoFocus` (NSH gaps 16); the next Tab goes on from there.
+#[test]
+fn tab_from_a_submenu_closes_every_level_and_the_focus_goes_to_the_trigger() {
+    for key in ["Tab", "Shift+Tab"] {
+        let mut app = start::<TabOut>(true);
+        app.press_key("Tab").unwrap();
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        app.press_key("ArrowDown").unwrap();
+        app.press_key("ArrowRight").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        assert!(app.shows("Email"), "{key}: the submenu is open");
+        assert!(highlighted(&app, "role:menuitem[Email]"), "{key}");
+        app.press_key(key).unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(!app.shows("Email"), "{key}: the submenu closed");
+        assert!(!app.shows("Profile"), "{key}: the menu closed");
+        assert!(
+            app.shows("log trigger open:true:TriggerPress open:false:Focus auto trigger"),
+            "{key}: {:?}",
+            app.screen().texts()
+        );
+        app.press_key("Tab").unwrap();
+        app.wait_for("text:/ after$/").unwrap();
+    }
 }

@@ -556,11 +556,11 @@ dialog()
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
 2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
    inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
-   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `de08d56fa`, until the next 0.8.x release) it counts the overlay
-   this library draws the panel in, so `Dialog` needs no code of its own: its first enabled control takes the focus.
-   With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab enters the dialog. The app still
-   picks another control with a ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its
-   `AlertDialogCancel` through context (alert-dialog.md).
+   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `395a4adb9`, until the next 0.8.x
+   release) it counts the overlay this library draws the panel in, so `Dialog` needs no code of its own: its first
+   enabled control takes the focus. With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab
+   enters the dialog. The app still picks another control with a ref's `focus()` in `onOpen` or an `Input`'s
+   `autoFocus`; `AlertDialog` focuses its `AlertDialogCancel` through context (alert-dialog.md).
 3. **`nsh/base`'s popup machinery is private.** `OpenState`, `lifecycle`, `PopupPresence`, `keyboard_lift` and
    `focus_back` (hidden) live in `nsh-base`'s private `popup` module. The library re-implements a small open state
    (controlled or not, `request` with the reason), the presence (mounted while open or exiting) and its lifecycle
@@ -584,9 +584,9 @@ dialog()
    go back), so Escape never takes the user away from what they are typing. The same holds for `Sheet` and
    `AlertDialog`. A popup is not a place left this way: a `Popover` with the same field closes on the first Escape.
    The library adds no binding of its own: it follows NSH's order, and a binding would also report `onCancel` a
-   second time. The headless driver does not yet leave the field on Escape (a field keeps the focus, so a dialog
-   there never closes from the keyboard while a field has the focus); a fix to match the platforms is being made in
-   NSH.
+   second time. NSH's headless driver does the same since longbridge/nsh#4021 (the field reports the key and gives
+   up the focus; the next Escape is the dialog's), so headless tests of `Dialog`, `Sheet` and `AlertDialog` check
+   the order: the first Escape keeps the modal open, the second closes it with one `onCancel`.
 
 ## Decisions
 
