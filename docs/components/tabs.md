@@ -444,12 +444,12 @@ tabs()
    could get less than its label (a long one lost most of its padding). Workaround: triggers grow from their content
    (`flex: 1 1 auto`): in a list as wide as its content each label has `tabs-trigger-padding-x` on both sides; in a
    wider list they share the extra room equally, where a browser makes them nearer to equal widths.
-6. **Automatic activation only.** `nsh/base`'s `Tabs` reports a press for the tab the arrows move the focus to; it has
-   no manual mode, where the arrows move the focus and Space or Return selects. So the arrows across five tabs select
-   each, and `TabsContent`, which makes its panel anew on each change (Decisions 4), makes and drops a panel per tab
-   on the way: what was typed in one is lost, a panel that loads starts loading. An activation mode (`"automatic" |
-   "manual"`) on `nsh/base`'s `Tabs` would allow it; the library would pass it on. Until then a panel that is costly
-   to make or holds unsaved input keeps its state in the app.
+6. **Automatic activation only** (`nsh/base`'s design). `nsh/base`'s `Tabs` reports a press for the tab the arrows
+   move the focus to, as it documents and as the platforms' tab controls do by default; it has no manual mode, where
+   the arrows move the focus and Space or Return selects, and nsh adds no activation mode now. So the arrows across
+   five tabs select each, and `TabsContent`, which makes its panel anew on each change (Decisions 4), makes and drops
+   a panel per tab on the way: what was typed in one is lost, a panel that loads starts loading. A panel that is
+   costly to make or holds unsaved input keeps its state in the app.
 7. **No Home or End with `role="radiogroup"`** (Accessibility): the list is `nsh/base`'s `RadioGroup` then, whose keys
    are the arrows only ([RadioGroup](radio-group.md)'s NSH gaps 7).
 8. **A focus the app (or `nsh/base`'s roving) moves does not scroll into view on every platform.** macOS scrolls a

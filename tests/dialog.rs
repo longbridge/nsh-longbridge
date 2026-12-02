@@ -8,7 +8,8 @@
 //! buttons take no keys and Escape is not another cancel; a drag between
 //! the overlay and the panel closes nothing; a press dragged off the
 //! trigger leaves no point to grow from; a held "×" shows the press; a
-//! long panel stays in the window's room and its body scrolls.
+//! long panel stays in the window's room and its body scrolls; Escape in
+//! a field leaves the field before it closes the dialog.
 
 mod common;
 
@@ -29,7 +30,7 @@ use nsh_core::{
 use nsh_longbridge::{
     ButtonVariant, DialogEvent, DialogPlacement, ScopeTokens, ThemeAppearance, button,
     components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
-    dialog_footer, dialog_header, dialog_title, popover, theme_scope,
+    dialog_footer, dialog_header, dialog_title, input, popover, theme_scope,
 };
 use nsh_testing::{Headless, TouchAction, TouchPointer};
 
@@ -1101,6 +1102,63 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
     app.settle();
+}
+
+/// A dialog holding a field, writing down the field's Escape and blur and
+/// the dialog's events.
+#[component]
+fn WithField() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            dialog()
+                .trigger(button().child("Open"))
+                .on_open_change(move |e: &DialogEvent| {
+                    if let DialogEvent::OpenChange(open, reason) = e {
+                        note(format!("change:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into()))
+                .on_close(move || note("close".into()))
+                .child(
+                    dialog_content()
+                        .child(dialog_header().child(dialog_title().child("Rename")))
+                        .child(
+                            input()
+                                .accessibility_label("Name")
+                                .on_key_press(move |key: &String| note(format!("key:{key}")))
+                                .on_blur(move || note("blur".into())),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With the focus in a field, the first Escape only leaves the field (it
+/// hears the key and gives up the focus) and the dialog stays open; the
+/// second closes it, one `onCancel` (NSH's order; NSH gaps 8).
+#[test]
+fn escape_in_a_field_leaves_it_first_and_closes_the_dialog_next() {
+    let mut app = start::<WithField>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Rename"), "the first Escape keeps the dialog");
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"), "the second closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
 }
 
 /// An open dialog whose button takes its page away (a router's page

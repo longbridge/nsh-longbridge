@@ -76,7 +76,7 @@
 | `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment of the time (hours, minutes, seconds, AM / PM) |
 
 Not exposed in P3, though `nsh/base` has them: `cleanable` and its clear button (as Select's: added later with a
-look; Delete and Backspace on the trigger clear the value), `timeLabel` (the library's "Time"),
+look; until then nothing clears the value from the keyboard, NSH gaps 16), `timeLabel` (the library's "Time"),
 `renderSegment`, the calendar's `headerClass` … `rowStyle` (the calendar look; `calendarClass` and `itemClass`
 reach what an app restyles), `popupStartingClass` / `popupEndingClass` (the library's motion; `popover-animate` 0 turns
 it off), `backdropClass` (the `overlay` token), `offset` / `margin` (the `popover-offset` / `popover-margin`
@@ -91,7 +91,7 @@ again by the library's declarations; in Rust `DateTime`, `DatePickerValue`, `Pic
 
 | TSX | Rust (`DatePickerEvent`) | Payload | When |
 |---|---|---|---|
-| `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time, Delete / Backspace; with `confirm`, only Apply (and Delete / Backspace) |
+| `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time; with `confirm`, only Apply |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close it (`"triggerPress"`, `"select"`, `"pressOutside"`, `"cancel"`) |
 | `onOpen` / `onClose` | `Open` / `Close` | — | The popup is all there / all gone |
 | `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop; with `confirm`, Cancel too |

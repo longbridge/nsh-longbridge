@@ -289,7 +289,7 @@ pub struct DatePickerProps {
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum DatePickerEvent {
     /// The user changed the value (a day, a range's end, a preset, the
-    /// time, Delete / Backspace on the field): what the app makes `value`.
+    /// time): what the app makes `value`.
     #[args(value)]
     Change(PickedDate),
     /// The user asks to open or close the popup, with why: set `open` to
@@ -1490,8 +1490,9 @@ fn confirmed(
     };
 
     // The field's keys while it has the focus, as `nsh/base`'s `DatePicker`
-    // binds them: Return opens and closes, Delete and Backspace clear the
-    // closed picker.
+    // binds them: Return opens and closes. Delete and Backspace clear only
+    // a `cleanable` picker there, which this one is not (no `cleanable`
+    // yet), so they are not bound.
     let focused = signal(false);
     effect(move || {
         if !focused.get() || disabled() {
@@ -1507,29 +1508,6 @@ fn confirmed(
             },
             move |_| request(!untracked(is_open), OpenChangeReason::TriggerPress),
         );
-        for key in ["delete", "backspace"] {
-            on_key_with(
-                key,
-                KeyOptions {
-                    when: When::NotEditing,
-                    repeat: false,
-                    ..Default::default()
-                },
-                move |_| {
-                    if untracked(is_open) {
-                        return;
-                    }
-                    let none = shaped(DateTime::Single(None), props.range.get_untracked());
-                    if props.value.get_untracked() == DatePickerValue::Uncontrolled {
-                        own.set(none);
-                    }
-                    let mut picked = PickedDate::default();
-                    picked.value = none;
-                    picked.time_precision = props.time_precision.get_untracked();
-                    cx.emit(DatePickerEvent::Change(picked));
-                },
-            );
-        }
     });
 
     // The field (or the app's trigger) as `nsh/base`'s `DatePicker` makes
