@@ -20,6 +20,7 @@ use nsh_core::{
 
 use crate::{
     foundation::{
+        field,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
@@ -188,6 +189,7 @@ pub(crate) fn DropdownMenuItems(
 ) -> impl IntoElement {
     provide_text_color();
     trigger::clear();
+    field::clear();
     props.children
 }
 

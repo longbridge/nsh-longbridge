@@ -18,6 +18,7 @@ use nsh_core::{
 use super::button::{ButtonEvent, ButtonProps, ButtonVariant, draw as draw_button};
 use crate::{
     foundation::{
+        field,
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         labels::{self, Label},
@@ -554,6 +555,7 @@ pub(crate) fn root(
         }))
         .child(when(presence.mounted, move || {
             trigger::clear();
+            field::clear();
             let (change, emit) = (escape_change.clone(), escape_emit.clone());
             let modal = base_modal()
                 .optional_label(move || label.get().or_else(|| title_text.get()))

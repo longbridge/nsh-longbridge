@@ -8,6 +8,7 @@ use nsh_core::{element::Style, prelude::*};
 
 use crate::{
     foundation::{
+        field,
         icon::provide_text_color,
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
         trigger,
@@ -196,6 +197,7 @@ fn PopoverPanel(props: PopoverPanelProps, _cx: Scope<NoEvent>) -> impl IntoEleme
     let t = theme();
     let look = use_context::<PanelLook>().expect("a popover's panel is in a popover");
     trigger::clear();
+    field::clear();
     popup::surface(view(), t)
         .flex_col()
         .w(move || t.length(POPOVER_WIDTH))
