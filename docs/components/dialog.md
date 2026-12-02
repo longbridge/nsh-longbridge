@@ -132,7 +132,9 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
   not another attempt.
 - A press outside: a popup closes (`closeOnPressOutside`), on the desktops letting the press go on, on touch
   screens taking it (`nsh/base`'s transparent backdrop). A modal's overlay press closes it (`closeOnBackdropPress`,
-  default true; false and not a prop in `AlertDialog`).
+  default true; false and not a prop in `AlertDialog`). A popup closes as the pointer goes down outside it (the
+  core's press outside); a modal's overlay only on a press, the pointer going down and coming up on the overlay
+  (Decisions 13): a drag from the panel out onto the overlay, or from the overlay into the panel, closes nothing.
 - The app closes any layer by its `open` prop at any time; its exit runs.
 - Every request is reported once, as `onOpenChange({ open, reason })` with `nsh/base`'s `OpenChangeReason`
   (`"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, …), before the state changes; a
@@ -271,7 +273,7 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | overlay | `fixed inset-0 z-50 bg-black/50` | `inset-0`, fill `dialog-overlay` (`overlay`, black at 50%) |
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
 | panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
-| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer and while focused; corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
+| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to 0.9 then, "States"); corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
 | `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640; beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
@@ -324,7 +326,10 @@ it animates back from where it is, and neither `onClose` nor `onOpen` fires. `di
 of the point it pressed, as a window grows out of what opened it, so the eye follows it from there. The dialog's own
 view around the trigger slot hears the pointer go down on the trigger or inside it (`onTouch`, which desktops report
 the mouse through, so a library `Button` there, which takes the press itself, counts too) and keeps where, in the
-window; the press that opens the dialog within a second takes it. It listens around the slot, not on it: in the nsh
+window, and when it comes up; the press that opens the dialog takes it if that pointer is still down (within a
+second of going down) or came up a moment ago (250 ms: a pointer's press comes as it comes up). A pointer that went
+down on the trigger and came up off it pressed nothing, so the keyboard's press after it, even within the second,
+finds no point; the system taking the touch over (a scroll) forgets it. It listens around the slot, not on it: in the nsh
 releases apps build with (0.7.0), a slot filled from TSX hears no touches until it is placed again, so the first press
 would find no point. The panel then moves by that point less its place (the middle of the window above a
 software keyboard, where the layer centers it) times `1 − fade`, before it is scaled, so its center runs straight from
@@ -339,7 +344,7 @@ taken as the panel is made: it closes back into the same point, even if the wind
 | Entering / exiting | See "Motion" |
 | Close button hover | Opacity 1 (pointer only) |
 | Close button focus-visible | Opacity 1 and the focus ring |
-| Close button pressed | Opacity 1; no scale (it is an icon, not a button look) |
+| Close button pressed | Opacity 1, and it sinks to 0.9 (`foundation`'s `press`, a small control's scale; none with reduced motion): a touch screen, with no hover to light it first, shows the press too |
 
 The panel has no hover, focus or disabled state. The trigger is `expanded` while the dialog is open: a library
 `Button` keeps its hover fill then (button.md, "States"), and screen readers hear it expanded.
@@ -581,3 +586,11 @@ Settled in review.
     opens, the choice that loses nothing; `false` turns that off with the modal's focus, for an alert that content
     the user does not control can open (a web page asking to open a link), where the focus must stay where it is
     until the user moves it in.
+
+13. **The overlay closes on a press, not as the pointer goes down.** A press on the overlay is the pointer going down
+    and coming up on it, as any press; a popup's press outside acts as the pointer goes down, because it goes on to
+    what is under the pointer and the popup holds nothing the user was working on. A dialog holds a form: a drag that
+    starts in a field (selecting its text) and ends past the panel's edge, or a press that starts on the overlay and
+    is dragged back into the panel, is no request to close it and lose what was typed. Closing as the pointer goes
+    down would throw the form away on the first of those drags. `Sheet` and `AlertDialog` (whose overlay press is a
+    close attempt it does not act on) share the overlay, and so the rule.

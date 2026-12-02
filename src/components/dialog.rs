@@ -22,7 +22,9 @@ use crate::{
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         labels::{self, Label},
-        motion, shadow,
+        motion,
+        press::{SMALL_SCALE, press},
+        shadow,
         size::{Size, hit_slop},
         trigger,
         typography::{line_height, reset_inherited, semibold},
@@ -109,34 +111,77 @@ const EASE: Easing = Easing::Bezier(0.4, 0.0, 0.2, 1.0);
 /// The panel's scale as it starts to come from its center (`zoom-in-95`).
 const ZOOM_FROM: f32 = 0.95;
 
-/// How long after a pointer went down on the trigger a press on it is
-/// that pointer's (a press from the keyboard later is not).
+/// How long after a pointer went down on the trigger a press on it, while
+/// that pointer is still down, is that pointer's (a press from the
+/// keyboard later is not).
 const POINTER_PRESS: Duration = Duration::from_millis(1000);
 
-/// Where the pointer last went down on a trigger, in the window, and when.
+/// How long after the pointer came up a press is that pointer's: a
+/// pointer's press comes as it comes up, so a press later than this is
+/// another one (the keyboard's), even within [`POINTER_PRESS`].
+const RELEASED: Duration = Duration::from_millis(250);
+
+/// A pointer that went down on a trigger: where, in the window, when, and
+/// when it came up.
 #[derive(Clone, Copy)]
-struct PointerDown(Stored<Option<(Point<Points>, Instant)>>);
+struct Down {
+    at: Point<Points>,
+    down: Instant,
+    up: Option<Instant>,
+}
+
+/// Where the pointer last went down on a trigger, and when it went down
+/// and came up.
+#[derive(Clone, Copy)]
+struct PointerDown(Stored<Option<Down>>);
 
 impl PointerDown {
     fn new() -> Self {
         Self(stored(None))
     }
 
-    /// Hears a pointer (the mouse, a finger, a pen) go down.
+    /// Hears a pointer (the mouse, a finger, a pen) go down, come up, or
+    /// be taken over by the system (no press then: it is forgotten).
     fn hear(self, e: &TouchEvent) {
-        if e.phase != TouchPhase::Start {
-            return;
-        }
-        if let Some(point) = e.points.iter().find(|p| p.changed) {
-            self.0.replace(Some((point.page, nsh_core::time::now())));
+        let now = nsh_core::time::now();
+        match e.phase {
+            TouchPhase::Start => {
+                if let Some(point) = e.points.iter().find(|p| p.changed) {
+                    self.0.replace(Some(Down {
+                        at: point.page,
+                        down: now,
+                        up: None,
+                    }));
+                }
+            }
+            TouchPhase::End => {
+                if let Some(down) = self.0.get() {
+                    self.0.replace(Some(Down {
+                        up: Some(now),
+                        ..down
+                    }));
+                }
+            }
+            TouchPhase::Cancel => {
+                self.0.replace(None);
+            }
+            TouchPhase::Move => {}
         }
     }
 
     /// Where the pointer that makes the press now went down: none when the
-    /// press is from the keyboard or an assistive technology.
+    /// press is from the keyboard or an assistive technology, which is
+    /// also the case of a press that comes well after the pointer came up
+    /// (one that went down on the trigger and came up off it pressed
+    /// nothing, and the next press is another's).
     fn take(self) -> Option<Point<Points>> {
-        let (point, at) = self.0.replace(None)?;
-        (nsh_core::time::now().saturating_duration_since(at) < POINTER_PRESS).then_some(point)
+        let down = self.0.replace(None)?;
+        let now = nsh_core::time::now();
+        let fresh = match down.up {
+            Some(up) => now.saturating_duration_since(up) < RELEASED,
+            None => now.saturating_duration_since(down.down) < POINTER_PRESS,
+        };
+        fresh.then_some(down.at)
     }
 }
 
@@ -1135,6 +1180,10 @@ pub(crate) fn close_button(
         .hit_slop(move || hit_slop(t, side()))
         .cursor(Cursor::Default)
         .hover(|s| s.opacity(1.0))
+        // Held: opaque, and sunk as a small control is (none with reduced
+        // motion), so a press shows on a touch screen too, which has no
+        // hover to light it first.
+        .active(|s| press(s.opacity(1.0), SMALL_SCALE, || false))
         .focus_visible(move |s| {
             focus_ring(
                 s.opacity(1.0),
