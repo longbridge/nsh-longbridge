@@ -27,8 +27,8 @@ use crate::{
             MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND,
             MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING,
             MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
-            item_font_size_token, item_height_token, item_row, menu_as_sheet, menu_size,
-            provide_menu_look, row_icon_color, separator, shortcut,
+            item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
+            separator, shortcut,
         },
         popup::{self, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
         size::Size,
@@ -483,24 +483,6 @@ fn description_text(t: Theme, words: SharedString, sub_trigger: bool) -> Text {
     })
 }
 
-/// A row on `el` at least `menu-item-height-<size>` tall, growing with
-/// what is taller than its label's line (a `description` under the label,
-/// an app's element: an avatar, a card): the space a one-line row keeps
-/// above and below its label stays as its padding, as shadcn/ui sizes an
-/// item by its padding (`py-1.5`). A one-line row is
-/// `menu-item-height-<size>` as before.
-fn grows<E: Styled>(el: E, t: Theme, size: Memo<Size>) -> E {
-    if is_terminal() {
-        return el;
-    }
-    let height = move || t.length(item_height_token(size.get()));
-    let pad = move || {
-        let line = line_height(t.length(item_font_size_token(size.get())));
-        ((height() - line) / 2.0).max(px(0.0))
-    };
-    el.style_with(move |s| s.h(auto()).min_h(height).py(pad))
-}
-
 /// The props of [`DropdownMenuItem`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DropdownMenuItemProps {
@@ -577,7 +559,7 @@ pub fn DropdownMenuItem(
         .accessibility_description(props.accessibility_description)
         .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
-    let el = grows(row(el, t, size, destructive), t, size).child(leading(
+    let el = item_grows(row(el, t, size, destructive), t, move || size.get()).child(leading(
         t,
         size,
         props.icon,
@@ -753,7 +735,7 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = grows(row(el, t, size, || false), t, size).child(leading(
+    let el = item_grows(row(el, t, size, || false), t, move || size.get()).child(leading(
         t,
         size,
         icon,
@@ -1220,7 +1202,7 @@ pub fn DropdownMenuSubTrigger(
         })
         .project_hovered(move || sub.is_some_and(|s| s.lit.get()));
     let el = row_look!(el, t, size, || false).hover(move |s| highlight(s, t, || false));
-    let el = grows(el, t, size).child(leading(
+    let el = item_grows(el, t, move || size.get()).child(leading(
         t,
         size,
         props.icon,

@@ -2,11 +2,11 @@
 //! chooses, controlled and uncontrolled, what screen readers get, the
 //! check on the chosen row, the highlight from the tokens (and a scope's),
 //! group headers and disabled items, the popup surface, the trigger's
-//! states, pointer and touch sizes (a sheet), the app's `renderItem`, the
-//! search field (filtering, its keys, the empty state, a list of thousands)
-//! and the clear button (its place, Delete and Backspace, disabled), the
-//! list's width against its titles and the trigger, and no focus ring while
-//! the list is open.
+//! states, pointer and touch sizes (a sheet), the app's `renderItem` (a
+//! row growing with it), the search field (filtering, its keys, the empty
+//! state, a list of thousands) and the clear button (its place, Delete and
+//! Backspace, disabled), the list's width against its titles and the
+//! trigger, and no focus ring while the list is open.
 
 mod common;
 
@@ -497,6 +497,51 @@ fn the_apps_rows_keep_the_check() {
     assert!(app.shows("★ Apple"));
     assert_eq!(check_opacity(&app, "Apple"), 1.0);
     assert_eq!(check_opacity(&app, "Banana"), 0.0);
+}
+
+/// A select whose `renderItem` draws a second line under one title.
+#[component]
+fn TwoLines() -> impl IntoElement {
+    select()
+        .items(fruits())
+        .cover(Some(false))
+        .render_item(|entry: &SelectEntry| {
+            let row = view().flex_col().child(text(entry.title.clone()));
+            if entry.value == "banana" {
+                row.child(text("Ripe in a week").test_id("second-line"))
+            } else {
+                row
+            }
+        })
+        .accessibility_label("Lines")
+}
+
+/// A row the app draws taller than a line grows with it, keeping a
+/// one-line row's space above and below (4 at `md`) as its padding, and
+/// pushes the next row down instead of running into it; a one-line row
+/// stays `menu-item-height-md`.
+#[test]
+fn a_row_grows_with_taller_content() {
+    let mut app = start::<TwoLines>(true);
+    open(&mut app, "Lines");
+    assert_eq!(size(&app, "role:option[Apple]").1, 28.0);
+    let row = bounds(&app, "role:option[Banana]");
+    assert_eq!(
+        row.size.height.0, 48.0,
+        "two lines of 20, 4 above and below"
+    );
+    let line = bounds(&app, "id:second-line");
+    assert_eq!(
+        (row.origin.y + row.size.height - (line.origin.y + line.size.height)).0,
+        4.0,
+        "the second line inside the row"
+    );
+    let next = bounds(&app, "role:option[Grapes]");
+    assert!(
+        next.origin.y >= row.origin.y + row.size.height,
+        "the next row starts below it"
+    );
+    assert_eq!(next.size.height.0, 28.0);
 }
 
 /// TSX apps' declarations name the item types (`nsh/base`'s, declared by
