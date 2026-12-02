@@ -111,10 +111,11 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
         .trigger(props.trigger.place(|slot| slot))
         .on_open_change(move |e: &BaseEvents| {
             if let BaseEvents::OpenChange(open, reason) = e {
+                // Reported before the state changes, as `nsh/base` does.
+                cx.emit(ContextMenuEvents::OpenChange(*open, *reason));
                 if props.open.get_untracked().is_none() {
                     own_open.set(*open);
                 }
-                cx.emit(ContextMenuEvents::OpenChange(*open, *reason));
             }
         })
         .on_open(move || cx.emit(ContextMenuEvents::Open))

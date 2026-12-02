@@ -1611,6 +1611,7 @@ struct ConfirmPanelProps {
 #[component]
 fn ConfirmPanel(props: ConfirmPanelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     trigger::clear();
+    field::clear();
     view().flex_col().child(props.children)
 }
 

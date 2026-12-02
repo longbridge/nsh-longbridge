@@ -140,6 +140,9 @@ pub fn RadioGroup(props: RadioGroupProps, cx: Scope<RadioGroupEvent>) -> impl In
     });
     base_radio_group()
         .accessibility_label(props.accessibility_label)
+        // A `Field`'s error while it shows, else its description: read
+        // after each item's name as it takes the focus.
+        .accessibility_described_by(move || joined.described_by())
         .flex_col()
         .gap(move || t.length(RADIO_GROUP_GAP))
         .child(props.children)

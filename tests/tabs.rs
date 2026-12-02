@@ -4,7 +4,8 @@
 //! sizes, the variants' looks (the selected segment concentric in the
 //! list, a `line` tab underlined in a row and filled in a column), the
 //! indicator travelling to the selected tab, a scope's tokens reaching
-//! them, and a trigger's own presses and focus.
+//! them, a trigger's own presses and focus, the focus kept in the list as
+//! the focused tab closes, a refused value not kept, and a held "×".
 
 mod common;
 
@@ -15,11 +16,12 @@ use nsh_core::{
     Checked, NodeId,
     geometry::{Axis, Bounds},
     prelude::*,
+    tailwind::state,
 };
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
-        TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_INDICATOR,
+        TABS_CLOSE_HOVER, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_INDICATOR,
         TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_PADDING,
         TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
     },
@@ -1026,4 +1028,130 @@ fn a_tabs_close_takes_presses_around_it_without_growing() {
     );
     app.press("role:button[Close wide]").unwrap();
     app.wait_for("text:closed:wide").unwrap();
+}
+
+/// Closable tabs whose app, on a close, selects the next tab, else the one
+/// before (the habit of tab strips), and notes which tab takes the focus.
+#[component]
+fn Closing() -> impl IntoElement {
+    let open = signal(vec!["a", "b", "c"]);
+    let tab = signal(SharedString::from("b"));
+    let closed = signal(Vec::<&'static str>::new());
+    let focus = signal("none");
+    tabs()
+        .value(move || Some(tab.get()))
+        .on_change(move |value: &SharedString| tab.set(value.clone()))
+        .child(tabs_list().accessibility_label("Files").child(each(
+            move || open.get(),
+            |v: &&'static str| *v,
+            move |v, _| {
+                let v = v.get_untracked();
+                tabs_trigger()
+                    .value(v)
+                    .on_focus(move || focus.set(v))
+                    .on_close(move || {
+                        let list = open.get_untracked();
+                        let at = list.iter().position(|x| *x == v).unwrap_or(0);
+                        if tab.get_untracked() == v {
+                            let next = list
+                                .get(at + 1)
+                                .or_else(|| at.checked_sub(1).map(|i| &list[i]));
+                            if let Some(next) = next {
+                                tab.set(SharedString::from(*next));
+                            }
+                        }
+                        closed.update(|c| c.push(v));
+                        open.update(|o| o.retain(|x| *x != v));
+                    })
+                    .child(v)
+                    .child(tabs_close())
+            },
+        )))
+        .child(text(move || {
+            format!(
+                "tab:{} closed:{} focus:{}",
+                tab.get(),
+                closed.get().join(","),
+                focus.get()
+            )
+        }))
+}
+
+/// Delete on the focused tab closes it and the keyboard stays in the
+/// list, on the tab the app selected: the next one, else the one before;
+/// so Delete again closes that one.
+#[test]
+fn closing_the_focused_tab_keeps_the_focus_in_the_list() {
+    let mut app = start::<Closing>(true);
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:tab:b closed: focus:b").unwrap();
+    app.press_key("Delete").unwrap();
+    app.wait_for("text:tab:c closed:b focus:c").unwrap();
+    // The last tab: the one before takes the selection and the focus.
+    app.press_key("Delete").unwrap();
+    app.wait_for("text:tab:a closed:b,c focus:a").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:tab:a closed:b,c,a focus:a").unwrap();
+    assert_eq!(app.screen().count("role:tab").unwrap(), 0);
+}
+
+/// Controlled tabs whose app takes no change, and lets go of `value` on a
+/// press of "Let go".
+#[component]
+fn Rejecting() -> impl IntoElement {
+    let value = signal(Some(SharedString::from("one")));
+    view()
+        .items_start()
+        .child(
+            view()
+                .test_id("let-go")
+                .on_press(move || value.set(None))
+                .child("Let go"),
+        )
+        .child(
+            tabs()
+                .value(move || value.get())
+                .default_value(Some(SharedString::from("one")))
+                .child(
+                    tabs_list()
+                        .accessibility_label("Rejecting")
+                        .child(tabs_trigger().value("one").child("One"))
+                        .child(tabs_trigger().value("two").child("Two")),
+                )
+                .child(tabs_content().value("one").child("Panel one"))
+                .child(tabs_content().value("two").child("Panel two")),
+        )
+}
+
+/// A value the app did not take while controlled is not kept: once the
+/// app lets go of `value`, `defaultValue` holds, not the refused tab.
+#[test]
+fn a_refused_value_is_not_kept_for_later() {
+    let mut app = start::<Rejecting>(true);
+    app.press("role:tab[Two]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("Panel one"));
+    app.press("id:let-go").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("Panel one"), "defaultValue holds");
+    assert!(!app.shows("Panel two"));
+}
+
+/// A held "×" (the pressed state the platform reports) shows it: the hover's fill (a touch screen has no hover) and
+/// a small control's sink.
+#[test]
+fn a_held_close_shows_the_press() {
+    let (mut app, styles) = start_styled::<Folder>(false);
+    let close = "role:button[Close Notes]";
+    assert_eq!(fill(&app, close), None);
+    let id = app.screen().id(close).unwrap();
+    app.engine().control().set_states(id, state::PRESSED);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(fill(&app, close), light(TABS_CLOSE_HOVER));
+    let held = common::style(&app, &styles, close);
+    assert!(
+        format!("{:?}", held.transform).contains("0.9"),
+        "sinks: {:?}",
+        held.transform
+    );
 }
