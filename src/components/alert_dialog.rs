@@ -391,8 +391,8 @@ fn register_answer(answer: Answer) {
 }
 
 /// A `Button` (`outline` by default) that closes the alert without acting:
-/// a press asks to close it (`reason` `"cancel"`), then reaches `onPress`.
-/// The alert opens with the focus on it, unless its `autoFocus` is false.
+/// a press asks to close it (`reason` `"cancel"`), then reaches `onPress`;
+/// on the alert's way out it takes no presses. The alert opens with the focus on it, unless its `autoFocus` is false.
 #[component]
 pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
@@ -405,6 +405,9 @@ pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> imp
     });
     draw_button(props.button(), Some(node), cx, move |e| {
         if let Some(d) = &d {
+            if d.leaving() {
+                return;
+            }
             (d.close)(OpenChangeReason::Cancel);
         }
         cx.emit(ButtonEvent::Press(e));
@@ -413,7 +416,8 @@ pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> imp
 
 /// A `Button` (`default` by default; `destructive` for a delete) that
 /// answers the alert: a press asks to close it (`reason` `"select"`), then
-/// reaches `onPress`, where the app acts.
+/// reaches `onPress`, where the app acts. On the alert's way out it takes
+/// no presses, so a Return pressed again acts once.
 #[component]
 pub fn AlertDialogAction(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
@@ -426,6 +430,9 @@ pub fn AlertDialogAction(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl Int
     });
     draw_button(props, Some(node), cx, move |e| {
         if let Some(d) = &d {
+            if d.leaving() {
+                return;
+            }
             (d.close)(OpenChangeReason::Select);
         }
         cx.emit(ButtonEvent::Press(e));

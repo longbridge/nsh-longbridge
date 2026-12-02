@@ -4,7 +4,8 @@
 //! reaches its panel; Escape closes a popover inside it before it; the
 //! panel's width and its layout on narrow and wide windows; a controlled
 //! dialog waits for its app; `dialog-animate: 0`; pressed open (from Rust
-//! and TSX), the panel grows out of the point pressed.
+//! and TSX), the panel grows out of the point pressed; on its way out its
+//! buttons take no keys and Escape is not another cancel.
 
 mod common;
 
@@ -717,4 +718,113 @@ fn without_auto_focus_it_waits_for_tab() {
     assert!(!app.shows("Open this link?"));
     app.wait_for("text:focus trigger cancel open cancel trigger")
         .unwrap();
+}
+
+/// A dialog whose only control is its `DialogClose` ("Done", counting its
+/// presses), or with `close_button` its "×" alone, writing down its events.
+fn counted(close_button: bool) -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let content = dialog_content()
+        .show_close_button(close_button)
+        .child(dialog_header().child(dialog_title().child("Counted")));
+    let content = if close_button {
+        content
+    } else {
+        content.child(
+            dialog_footer().child(
+                dialog_close()
+                    .on_press(move |_: &_| log.update(|l| l.push("press".into())))
+                    .child("Done"),
+            ),
+        )
+    };
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            dialog()
+                .trigger(button().child("Open"))
+                .on_open_change(move |e: &DialogEvent| {
+                    if let DialogEvent::OpenChange(open, reason) = e {
+                        let entry = format!("change:{open}:{reason:?}");
+                        log.update(|l| l.push(entry));
+                    }
+                })
+                .on_cancel(move || log.update(|l| l.push("cancel".into())))
+                .on_close(move || log.update(|l| l.push("close".into())))
+                .child(content),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+#[component]
+fn CountedClose() -> impl IntoElement {
+    counted(false)
+}
+
+#[component]
+fn CountedX() -> impl IntoElement {
+    counted(true)
+}
+
+/// Opens a counted dialog, its one control focused.
+fn open_counted(app: &mut Headless) {
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Counted"));
+}
+
+/// Return pressed again while the dialog goes (its exit runs 200) does
+/// not reach `DialogClose` again: its `onPress` hears one press.
+#[test]
+fn on_its_way_out_dialog_close_takes_no_keys() {
+    let mut app = start::<CountedClose>(true);
+    open_counted(&mut app);
+    app.press_keys(&["Enter", "Enter"]).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Counted"));
+    app.wait_for("text:log:change:true:TriggerPress,change:false:Select,press,close")
+        .unwrap();
+}
+
+/// Return pressed again on the "×" while the dialog goes cancels nothing
+/// twice.
+#[test]
+fn on_its_way_out_the_close_button_takes_no_keys() {
+    let mut app = start::<CountedX>(true);
+    open_counted(&mut app);
+    app.press_keys(&["Enter", "Enter"]).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Counted"));
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
+}
+
+/// Escape pressed again while the dialog goes is not another `onCancel`.
+#[test]
+fn escape_on_its_way_out_is_not_another_cancel() {
+    let mut app = start::<CountedClose>(true);
+    open_counted(&mut app);
+    escape_twice(&mut app, "role:dialog[Counted]");
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Counted"));
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
+}
+
+/// Escape pressed twice faster than the modal `selector` goes: two close
+/// requests, the second while it is on its way out (a test step finishes
+/// the exit's motion before the next, and ends a batch of keys typed ahead
+/// at an Escape that closes a modal).
+fn escape_twice(app: &mut Headless, selector: &str) {
+    let modal = app.screen().id(selector).unwrap();
+    let control = app.engine().control();
+    let reason = nsh_core::EventPayload::Map(vec![(
+        "reason",
+        nsh_core::PayloadValue::Str("cancel".into()),
+    )]);
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
+    app.settle();
 }
