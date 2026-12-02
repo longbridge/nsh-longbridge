@@ -376,7 +376,8 @@ pub(crate) struct RootProps {
     /// `None`: an alert's overlay never closes it.
     pub(crate) close_on_backdrop_press: Option<Prop<bool>>,
     /// Opening it gives the keyboard focus to its first control (NSH's,
-    /// on the desktops and the web).
+    /// on the desktops and the web); an alert's to its Cancel. False: no
+    /// control has it until Tab.
     pub(crate) auto_focus: Prop<bool>,
     pub(crate) accessibility_label: Prop<Option<SharedString>>,
     /// Toasts show above it while it is the topmost (`Dialog`'s `toasts`).
@@ -412,6 +413,7 @@ pub(crate) fn root(
         let emit_open = emit.clone();
         let emit_close = emit.clone();
         let label = p.accessibility_label;
+        let auto_focus = p.auto_focus;
         lifecycle(
             move || presence.mounted.get(),
             move || {
@@ -427,14 +429,19 @@ pub(crate) fn root(
                 }
                 if alert {
                     // An alert dialog focuses its Cancel, else its first
-                    // action: the choice that loses nothing.
+                    // action: the choice that loses nothing. Not with
+                    // `autoFocus` false: then no control has the focus.
                     let answers = answers.get_untracked();
                     let target = answers
                         .iter()
                         .find(|(_, cancel)| *cancel)
                         .or_else(|| answers.first());
                     match target {
-                        Some((target, _)) => target.focus(),
+                        Some((target, _)) => {
+                            if auto_focus.get_untracked() {
+                                target.focus();
+                            }
+                        }
                         None if cfg!(debug_assertions) => log::warn!(
                             "nsh-longbridge: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
                         ),

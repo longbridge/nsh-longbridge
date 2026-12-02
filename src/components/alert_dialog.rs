@@ -1,6 +1,7 @@
 //! `AlertDialog`: an alert dialog, a `Dialog` with an alert's
 //! rules (role `alertdialog`, the overlay never closes it, no "×", the
-//! focus on Cancel as it opens), drawn by `Dialog`'s parts. API:
+//! focus on Cancel as it opens unless `autoFocus` is false), drawn by
+//! `Dialog`'s parts. API:
 //! `docs/components/alert-dialog.md`.
 
 use nsh_base::OpenChangeReason;
@@ -60,6 +61,14 @@ pub struct AlertDialogProps {
     /// way `onCancel` hears them.
     #[prop(default = true)]
     pub close_on_escape: Prop<bool>,
+    /// Opening it gives the keyboard focus to its Cancel, else its first
+    /// action (default true). False opens it with no control focused, until
+    /// Tab moves the focus in: for a confirmation that content the user does
+    /// not control can open (a web page asking to open a link), so a key the
+    /// user was pressing for that content answers nothing. Closing still
+    /// gives the focus back.
+    #[prop(default = true)]
+    pub auto_focus: Prop<bool>,
     /// Its name for screen readers, when it has no `AlertDialogTitle`;
     /// else the title's text.
     pub accessibility_label: Prop<Option<SharedString>>,
@@ -77,7 +86,8 @@ pub enum AlertDialogEvent {
     /// it. Not when the app changes `open`.
     #[args(open, reason)]
     OpenChange(bool, OpenChangeReason),
-    /// It is all there, the focus on its Cancel (else its first action).
+    /// It is all there, the focus on its Cancel (else its first action)
+    /// unless `autoFocus` is false.
     Open,
     /// It is all gone, after its exit (whoever closed it).
     Close,
@@ -99,7 +109,8 @@ impl From<RootEvent> for AlertDialogEvent {
 
 /// A modal dialog that asks an important question and waits for the
 /// answer: a title, a sentence, a Cancel and an action. Only its buttons,
-/// Escape and back close it; it opens with the focus on Cancel.
+/// Escape and back close it; it opens with the focus on Cancel (unless
+/// `autoFocus` is false).
 #[component]
 pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl IntoElement {
     root(
@@ -109,8 +120,9 @@ pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl
             trigger: props.trigger,
             close_on_escape: props.close_on_escape,
             close_on_backdrop_press: None,
-            // It focuses its Cancel itself as it opens.
-            auto_focus: Prop::new(true),
+            // It focuses its Cancel itself as it opens; false turns both
+            // that and the modal's focus off.
+            auto_focus: props.auto_focus,
             accessibility_label: props.accessibility_label,
             toasts: Prop::new(true),
             children: props.children,
@@ -379,7 +391,7 @@ fn register_answer(node: ElementRef, cancel: bool) {
 
 /// A `Button` (`outline` by default) that closes the alert without acting:
 /// a press asks to close it (`reason` `"cancel"`), then reaches `onPress`.
-/// The alert opens with the focus on it.
+/// The alert opens with the focus on it, unless its `autoFocus` is false.
 #[component]
 pub fn AlertDialogCancel(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();

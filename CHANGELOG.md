@@ -102,6 +102,8 @@ Migration:
   emitted when a toast's exit starts, before `toast()` resolves; Sonner's names.
 - `Dialog`: `autoFocus` (default `true`, the behavior until now), `nsh/base`'s: `false` opens it with no control
   focused until Tab moves the focus in, for a confirmation that content the user does not control can open.
+- `AlertDialog`: `autoFocus` (default `true`: the focus on Cancel as it opens, the behavior until now), as
+  `Dialog`'s: `false` opens it with no control focused, not even Cancel, until Tab moves the focus in.
 - `Select`: `triggerTestID`, the id UI tests find the trigger (the `combobox`) by, and `searchTestID` (`nsh/base`'s),
   the search field's; `Combobox`: `inputTestID` (`nsh/base`'s), its text input's. `testID` stays on the root.
 
