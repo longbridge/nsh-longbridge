@@ -40,7 +40,7 @@ say.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `value` | `value` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | The selected tab's value (controlled): the app sets it in `onChange` |
+| `value` | `value` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | The selected tab's value (controlled): the app sets it in `onChange`. A value it does not take is not kept: left out later, the tabs go back to `defaultValue` |
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `orientation` | `orientation` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | The list's direction and keys; the layout: the list above the panels (horizontal) or beside them (vertical). Read when made |
 | `children` | `.child(..)` | `TabsList`, `TabsContent`, elements | — | |
@@ -84,7 +84,10 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 | `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
 
 A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, and its
-`accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable).
+`accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable). A trigger the
+app removes while it has the keyboard focus gives the focus to the tab selected once the update has rendered, the one
+the app selected in `onClose`, so the keyboard stays in the list and Delete again closes that one. Select the next tab,
+else the one before, as tab strips do.
 
 `onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4): `nsh/base`'s `Tab`
 reports its press without the data, and also when the arrows reach it. A trigger's state

@@ -52,9 +52,11 @@ move, not a width, so it can transition), and the indeterminate form's moving se
   with no gap, so its corners are the track's (concentric: `max(0, outer − gap)`): the track's clip rounds its start,
   its own corners its end, which a scale would flatten.
 - The move is the one inline style the library writes (`indicatorStyle`, bound to `value`; the app's
-  `indicatorStyle` merged after), and transitions over `duration`, none with reduced motion.
+  `indicatorStyle` merged after), and transitions over `duration`, none with reduced motion. The look that ends the
+  indeterminate form shows the value at once, with no transition: the move would start where the segment was and
+  read as a sweep backwards.
 - **Indeterminate**: the indicator is a segment of `progress-indeterminate-width` (40%) of the track that moves from
-  beyond the start to beyond the end, again and again, each pass taking `progress-indeterminate-duration` (1500 ms),
+  beyond the start to beyond the end (right to left in a right-to-left layout, where it sits at the right), again and again, each pass taking `progress-indeterminate-duration` (1500 ms),
   with the standard easing. With reduced motion it stays still across the whole track at 50% opacity (a full bar
   would read as done; an empty one as not started). A timer drives the loop (NSH gaps 1): each pass moves the segment
   with a transition, then puts it back at the start without one; it runs only while indeterminate and shown. While
@@ -109,7 +111,7 @@ state, and its terminal form moves a segment along the bar; this library does th
 | | Look |
 |---|---|
 | Segment | `progress-indeterminate-width` (40%) of the track, fill `progress-indicator` |
-| Motion | From fully before the track's start to fully past its end, `progress-indeterminate-duration` (1500 ms) a pass, ease in-out, repeating |
+| Motion | From fully before the track's start to fully past its end (the right to the left in a right-to-left layout), `progress-indeterminate-duration` (1500 ms) a pass, ease in-out, repeating |
 | Reduced motion, the loops paused, or `progress-animate` 0 | No motion, no timer: the whole track at `progress-indicator`, 50% opacity |
 
 ## States
@@ -120,6 +122,7 @@ state, and its terminal form moves a segment along the bar; this library does th
 | 1–99 | The indicator's share of the track |
 | 100 | The full track in `progress-indicator` |
 | Value changing | The indicator's move transitions over `duration` (none with reduced motion) |
+| Indeterminate to a value | The value at once, no transition from the segment's place |
 | Indeterminate | The moving segment (above) |
 
 No hover, focus, press or disabled: a progress bar is not interactive.

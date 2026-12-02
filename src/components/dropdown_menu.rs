@@ -18,8 +18,10 @@ use nsh_core::{
     prelude::*,
 };
 
+use super::dialog::OpenState;
 use crate::{
     foundation::{
+        field,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
@@ -109,20 +111,21 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     // The open state, the app's or its own: kept here (`nsh/base`'s menu
     // is controlled) so a library `Button` as the trigger, which takes the
     // press itself, can open it too.
-    let own_open = signal(props.default_open.get_untracked());
-    let is_open = move || props.open.get().unwrap_or_else(|| own_open.get());
+    // Each request is reported once, before the state changes (a second
+    // one before a controlling app answers is not).
+    let state = OpenState::new(props.open, props.default_open);
+    let is_open = move || state.get();
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
-        if props.open.get_untracked().is_none() {
-            own_open.set(open);
-        }
-        cx.emit(DropdownMenuEvent::OpenChange(open, reason));
+        state.request(open, || {
+            cx.emit(DropdownMenuEvent::OpenChange(open, reason))
+        });
     };
     trigger::provide(
-        move || change(!untracked(is_open), OpenChangeReason::TriggerPress),
+        move || change(!state.get_untracked(), OpenChangeReason::TriggerPress),
         is_open,
     );
     let mut root = base_menu()
@@ -188,6 +191,7 @@ pub(crate) fn DropdownMenuItems(
 ) -> impl IntoElement {
     provide_text_color();
     trigger::clear();
+    field::clear();
     props.children
 }
 
@@ -1071,10 +1075,11 @@ pub fn DropdownMenuSub(
         .back(back)
         .on_open_change(move |e: &BaseSubmenuEvent| {
             let BaseSubmenuEvent::OpenChange(open, reason) = e;
+            // Reported before the state changes.
+            cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
             if props.open.get_untracked().is_none() {
                 own_open.set(*open);
             }
-            cx.emit(DropdownMenuSubEvent::OpenChange(*open, *reason));
         })
         .child(sub_content(
             props.content_class,

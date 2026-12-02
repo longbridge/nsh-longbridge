@@ -187,7 +187,8 @@ rarely needs step 4.
 ### Motion
 
 Shown: from transparent, 8 points lower and at 95% to its place over `selection-bar-duration` (200), Tailwind's
-easing; hidden: back the same way, taking no presses on its way out. Nothing moves with reduced motion or
+easing; hidden: back the same way, taking no presses on its way out: neither the pointer's nor the keys' (the focus
+stays in the bar until it goes, so its actions and its "×" drop them, and a Return pressed again acts once). Nothing moves with reduced motion or
 `selection-bar-animate` 0. The count changes in place.
 
 ## States
@@ -196,7 +197,7 @@ easing; hidden: back the same way, taking no presses on its way out. Nothing mov
 |---|---|---|
 | Hidden | Not mounted | — |
 | Shown | The bar | Its toolbar is a Tab stop |
-| Leaving | Fading | No presses |
+| Leaving | Fading | No presses, from the pointer or the keys |
 | Action: hover, pressed, focus, disabled, loading | Button's ghost states | Button's |
 | Action open (its menu is open) | Lit as under the pointer (Button's `expanded`) | The menu has the keys; Escape closes it, not the selection |
 

@@ -2,7 +2,7 @@
 //! popup surface (fill, edge, shadow) reaches the popup unclipped, a scope
 //! around the trigger reaches the content, its entrance slides from the
 //! side it went on and zooms from where it lines up with the trigger, and
-//! the events pass through.
+//! the events pass through, `onOpenChange` before the state changes.
 
 mod common;
 
@@ -394,4 +394,43 @@ fn from_tsx_a_button_trigger_opens_and_closes_it() {
     app.press("id:plain").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("From a view"));
+}
+
+/// Content that writes down when it is made, in `log`.
+fn noting(log: Signal<Vec<String>>) -> impl IntoElement {
+    log.update(|l| l.push("made".into()));
+    text("Noted")
+}
+
+/// A popover whose content writes down when it is made, beside its
+/// `onOpenChange`.
+#[component]
+fn Ordered() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .child(
+            view().self_start().child(
+                popover()
+                    .trigger(button().child("Open"))
+                    .on_open_change(move |e: &PopoverEvent| {
+                        if let PopoverEvent::OpenChange(open, _) = e {
+                            log.update(|l| l.push(format!("change:{open}")));
+                        }
+                    })
+                    .child(dynamic(move || noting(log))),
+            ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// `onOpenChange` is reported before the state changes: before the
+/// content the opening makes.
+#[test]
+fn open_change_is_reported_before_the_state_changes() {
+    let mut app = start::<Ordered>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.wait_for("text:log:change:true,made").unwrap();
 }

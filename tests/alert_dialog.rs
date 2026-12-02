@@ -3,7 +3,9 @@
 //! close it; Cancel, the action and Escape close it with their reasons;
 //! size `sm` is 320 wide with two equal buttons; the media sits above the
 //! title or beside it, its icon 32 square; the description 8 below the
-//! title.
+//! title; on its way out the action takes no keys and Escape is not
+//! another cancel; the focus goes to Cancel once, and never to the
+//! action past a Cancel that cannot take it.
 
 mod common;
 
@@ -164,6 +166,29 @@ fn without_cancel_the_focus_is_on_the_action() {
     app.press_key("Enter").unwrap();
     gone(&mut app);
     app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press:0,close")
+        .unwrap();
+}
+
+/// Return pressed again on the action while the alert goes (its exit
+/// runs 200) does not act again: `onPress` hears one press.
+#[test]
+fn on_its_way_out_the_action_takes_no_keys() {
+    let mut app = start::<ActionOnly>(true);
+    open(&mut app);
+    app.press_keys(&["Enter", "Enter"]).unwrap();
+    gone(&mut app);
+    app.wait_for("text:log:change:true:TriggerPress,open,change:false:Select,press:0,close")
+        .unwrap();
+}
+
+/// Escape pressed again while the alert goes is not another `onCancel`.
+#[test]
+fn escape_on_its_way_out_is_not_another_cancel() {
+    let mut app = start::<Basic>(true);
+    open(&mut app);
+    escape_twice(&mut app, &format!("role:alertdialog[{QUESTION}]"));
+    gone(&mut app);
+    app.wait_for("text:log:change:true:TriggerPress,open,cancel,change:false:Cancel,close")
         .unwrap();
 }
 
@@ -437,4 +462,98 @@ fn without_auto_focus_it_waits_for_tab() {
     gone(&mut app);
     app.wait_for("text:focus trigger cancel open cancel trigger")
         .unwrap();
+}
+
+/// An alert whose action comes first in its footer (`action_first`), its
+/// Cancel `cancel_disabled` or `cancel_loading`, logging the focus its
+/// buttons take and the presses of its action.
+fn focusing(action_first: bool, cancel_disabled: bool, cancel_loading: bool) -> impl IntoElement {
+    let presses = signal(0);
+    let log = signal(String::from("focus"));
+    let note = move |what: &'static str| log.update(|l| *l = format!("{l} {what}"));
+    let cancel = alert_dialog_cancel()
+        .disabled(cancel_disabled)
+        .loading(cancel_loading)
+        .on_focus(move || note("cancel"))
+        .child("Cancel");
+    let action = alert_dialog_action()
+        .variant(ButtonVariant::Destructive)
+        .on_focus(move || note("delete"))
+        .on_press(move |_: &PressEvent| presses.update(|n| *n += 1))
+        .child("Delete all");
+    let footer = if action_first {
+        alert_dialog_footer().child(action).child(cancel)
+    } else {
+        alert_dialog_footer().child(cancel).child(action)
+    };
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || format!("presses:{}", presses.get())))
+        .child(text(move || log.get()))
+        .child(
+            alert_dialog().trigger(button().child("Delete")).child(
+                alert_dialog_content()
+                    .child(alert_dialog_header().child(alert_dialog_title().child(QUESTION)))
+                    .child(footer),
+            ),
+        )
+}
+
+#[component]
+fn ActionFirst() -> impl IntoElement {
+    focusing(true, false, false)
+}
+
+#[component]
+fn CancelDisabled() -> impl IntoElement {
+    focusing(false, true, false)
+}
+
+#[component]
+fn CancelLoading() -> impl IntoElement {
+    focusing(false, false, true)
+}
+
+/// With its action first in the footer, the focus goes to Cancel at once:
+/// never to the action on the way.
+#[test]
+fn it_focuses_cancel_once_wherever_it_is() {
+    let mut app = start::<ActionFirst>(true);
+    open(&mut app);
+    app.wait_for("text:focus cancel").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("focus cancel"), "{:?}", app.screen().texts());
+}
+
+/// A Cancel that cannot take the focus (disabled, loading) leaves no
+/// control focused: the focus never falls to the action, so Return acts
+/// on nothing.
+#[test]
+fn a_cancel_that_cannot_take_the_focus_leaves_none_focused() {
+    for mut app in [start::<CancelDisabled>(true), start::<CancelLoading>(true)] {
+        open(&mut app);
+        app.press_key("Enter").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        assert!(app.shows("presses:0"), "{:?}", app.screen().texts());
+        assert!(app.shows("focus"), "{:?}", app.screen().texts());
+        assert!(app.shows(QUESTION));
+    }
+}
+
+/// Escape pressed twice faster than the modal `selector` goes: two close
+/// requests, the second while it is on its way out (a test step finishes
+/// the exit's motion before the next, and ends a batch of keys typed ahead
+/// at an Escape that closes a modal).
+fn escape_twice(app: &mut Headless, selector: &str) {
+    let modal = app.screen().id(selector).unwrap();
+    let control = app.engine().control();
+    let reason = nsh_core::EventPayload::Map(vec![(
+        "reason",
+        nsh_core::PayloadValue::Str("cancel".into()),
+    )]);
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
+    control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
+    app.settle();
 }

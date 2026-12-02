@@ -88,7 +88,7 @@ own button closed it), then calls the app's `onPress`.
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (the commit after its content was made: refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
 
 The "×" button is reported as `"cancel"`, as Escape: both close without an answer. These are `nsh/base`'s popups'
 names and reasons; no reason is added.

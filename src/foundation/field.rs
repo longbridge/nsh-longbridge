@@ -34,7 +34,7 @@ use super::{
     size::Size,
 };
 use crate::{
-    components::{button::BUTTON_GHOST_HOVER, input},
+    components::{button::BUTTON_GHOST_HOVER, input, input_group},
     theme::{
         TRANSPARENT, Theme,
         seeds::SPACING,
@@ -372,11 +372,15 @@ pub fn provide_set(disabled: impl Fn() -> bool + 'static) {
     provide_context(Some(state));
 }
 
-/// Ends the field and the set for what is made below: an overlay's content
-/// placed inside a field is not part of it.
+/// Ends the field, the set and an input group for what is made below: an
+/// overlay's content placed inside one is not part of it (its controls
+/// take neither the field's `invalid` nor the set's `disabled`, none
+/// becomes the field's control, and a field in it draws its own frame).
+/// Call it at the root of an overlay's content, where `trigger::clear` is.
 pub fn clear() {
     provide_context(None::<FieldState>);
     provide_context(None::<SetState>);
+    input_group::clear();
 }
 
 /// The field the caller is made in, if any.

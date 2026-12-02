@@ -6,14 +6,18 @@
 //! travels to the selected trigger. A `TabsClose` in a trigger makes it
 //! closable (`onClose`). API: `docs/components/tabs.md`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use nsh_base::{
     radio as base_radio, radio_group as base_radio_group, tab as base_tab, tabs as base_tabs,
     terminal::is_terminal,
 };
 use nsh_core::{
-    element::{LayoutTransition, Spring, Style, TextPartStyle},
+    element::{LayoutTransition, Spring, Style, TextPartStyle, after_render},
     geometry::Axis,
     keymap::When,
     prelude::*,
@@ -26,7 +30,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{PressEvent, Reports},
+        press::{PressEvent, Reports, SMALL_SCALE, press},
         shadow,
         size::Size,
         typography::{font_size_token, label_or_as_is, line_height, medium},
@@ -134,6 +138,8 @@ struct TabsContext {
     value: Memo<Option<SharedString>>,
     /// The root's own value, while uncontrolled.
     own: Signal<Option<SharedString>>,
+    /// The app sets `value`: a selection waits for it.
+    controlled: Memo<bool>,
     orientation: Axis,
     /// A list is a radio group (`role="radiogroup"`): the panels are no
     /// tab panels.
@@ -149,7 +155,12 @@ impl TabsContext {
         if self.value.get_untracked().as_ref() == Some(&value) {
             return;
         }
-        self.own.set(Some(value.clone()));
+        // While controlled, the app's `value` decides: a value it does not
+        // take is not kept, so its `defaultValue` still holds if it lets go
+        // of `value` later.
+        if !self.controlled.get_untracked() {
+            self.own.set(Some(value.clone()));
+        }
         self.cx.emit(TabsEvent::Change(value));
     }
 }
@@ -223,6 +234,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
     provide_context(TabsContext {
         value,
         own,
+        controlled: computed(move || props.value.with(Option::is_some)),
         orientation,
         radio: signal(false),
         enclosed,
@@ -629,8 +641,23 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     // WAI-ARIA's tabs pattern says: the keyboard's way to its `TabsClose`,
     // which is no stop of Tab.
     let focused = signal(false);
-    target.on_focus_in(move || focused.set(true));
-    target.on_focus_out(move || focused.set(false));
+    // Also kept outside the reactive graph, for the cleanup, which runs
+    // after the trigger's signals are gone.
+    let has_focus = Rc::new(Cell::new(false));
+    target.on_focus_in({
+        let has_focus = has_focus.clone();
+        move || {
+            has_focus.set(true);
+            focused.set(true);
+        }
+    });
+    target.on_focus_out({
+        let has_focus = has_focus.clone();
+        move || {
+            has_focus.set(false);
+            focused.set(false);
+        }
+    });
     effect(move || {
         if !focused.get() || !closable() || props.disabled.get() {
             return;
@@ -680,6 +707,20 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .is_some_and(|a| a.id == id)
             {
                 l.active.try_set(None);
+            }
+            // Taken away with the keyboard focus (closed by Delete, or the
+            // app removing it): the focus goes on to the tab selected once
+            // the update has rendered, the one the app chose in `onClose`
+            // (the list's one stop), so the keyboard stays in the list and
+            // Delete again closes that one.
+            if has_focus.get() {
+                after_render(move || {
+                    if let Some(next) = l.active.try_get().flatten()
+                        && next.id != id
+                    {
+                        next.target.focus();
+                    }
+                });
             }
         });
     }
@@ -848,6 +889,13 @@ pub fn TabsClose(props: TabsCloseProps, _cx: Scope<NoEvent>) -> impl IntoElement
     }
     let size = move || trigger.map_or(Size::Md, |tr| tr.size.get());
     let disabled = move || trigger.is_some_and(|tr| tr.disabled.get());
+    let fill = move || {
+        if disabled() {
+            AdaptiveColor::TRANSPARENT
+        } else {
+            t.color(TABS_CLOSE_HOVER)
+        }
+    };
     // As tall as the trigger's icon, its "×" a size smaller.
     let side = move || t.length(icon_size_token(size()));
     let glyph = move || {
@@ -886,15 +934,10 @@ pub fn TabsClose(props: TabsCloseProps, _cx: Scope<NoEvent>) -> impl IntoElement
         .justify_center()
         .size(side)
         .rounded(move || t.length(TABS_CLOSE_RADIUS))
-        .hover(move |s| {
-            s.bg(move || {
-                if disabled() {
-                    AdaptiveColor::TRANSPARENT
-                } else {
-                    t.color(TABS_CLOSE_HOVER)
-                }
-            })
-        })
+        .hover(move |s| s.bg(fill))
+        // Held: the hover's fill (a touch screen's only feedback) and a
+        // small control's sink.
+        .active(move |s| press(s.bg(fill), SMALL_SCALE, disabled))
         .cursor(Cursor::Default)
         .child(
             icon_view(t, || IconName::X, glyph)

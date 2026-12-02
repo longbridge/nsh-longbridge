@@ -75,7 +75,7 @@ say.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `value` | `value` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | The selected tab's value (controlled): the app sets it in `onChange` |
+| `value` | `value` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | The selected tab's value (controlled): the app sets it in `onChange`. A value it does not take is not kept: left out later, the tabs go back to `defaultValue` |
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `orientation` | `orientation` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | The list's direction and keys; the layout: the list above the panels (horizontal) or beside them (vertical). Read when made |
 | `children` | `.child(..)` | `TabsList`, `TabsContent`, elements | — | |
@@ -119,7 +119,10 @@ selecting (pressing the selected tab again scrolls its view to the top) and for 
 | `onClose` | `Close`; `.on_close(..)` | The user asked to close it: its `TabsClose` was pressed, or Delete or Backspace while it has the keyboard focus. Only a tab with a `TabsClose` in it, never while `disabled`. The app removes the tab, and selects another if it was the selected one |
 
 A trigger with a `TabsClose` in it is closable: Delete and Backspace close it while it has the keyboard focus, and its
-`accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable).
+`accessibilityDescription`, when left out, is "Press Delete to close" (`close-tab-hint`, translatable). A trigger the
+app removes while it has the keyboard focus gives the focus to the tab selected once the update has rendered, the one
+the app selected in `onClose`, so the keyboard stays in the list and Delete again closes that one. Select the next tab,
+else the one before, as tab strips do.
 
 `onPress`, `onFocus` and `onBlur` are heard on the root, as Button's (button.md, NSH gaps G4): `nsh/base`'s `Tab`
 reports its press without the data, and also when the arrows reach it. A trigger's state
@@ -203,7 +206,8 @@ In classes (the list's `h-9` is `lg`):
 - Text and states as in the other variants.
 
 `TabsClose`: a square as large as the trigger's icon (16 at `md`), its "×" a size smaller (12 at `xs` / `sm` / `md`,
-14 at `lg`) in the tab's text color, corners `tabs-close-radius`, `tabs-close-hover` under the pointer.
+14 at `lg`) in the tab's text color, corners `tabs-close-radius`, `tabs-close-hover` under the pointer and while held,
+when it also sinks to 0.9 (a small control's press, conventions; none with reduced motion).
 
 ### Sizes
 
@@ -234,7 +238,7 @@ In classes (the list's `h-9` is `lg`):
 | State | Look |
 |---|---|
 | Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`; the selected tab unchanged |
-| Pressed | No look of its own (the selection follows at once) |
+| Pressed | No look of its own (the selection follows at once); a held `TabsClose` takes `tabs-close-hover` and sinks to 0.9 |
 | Selected | See Variants |
 | Focus-visible | Edge `tabs-trigger-border-focus` and a `ring-width` (3) ring in `tabs-trigger-ring` outside the trigger, taking no layout (`focus-visible:border-ring ring-[3px] ring-ring/50`; an extra `outline-1 outline-ring` would be the same edge drawn again and is not added). Touch: the edge only |
 | Disabled | `opacity-disabled`, no hover; the arrow cursor |
@@ -467,7 +471,9 @@ tabs()
     app (api-design.md L4: parts composed as children). The event is on the trigger, where the value is known, and is
     named for what the user asked (E1). Delete and Backspace close the focused tab, as WAI-ARIA's tabs pattern
     says; the "×" is no Tab stop, so the list stays one stop. Whether a closed tab's neighbor is selected is the
-    app's: it owns the list of tabs and the value.
+    app's: it owns the list of tabs and the value. The keyboard focus follows that choice: only the selected tab is a
+    stop of the list (`nsh/base`'s roving focus), so a closed focused tab hands the focus to the tab the app selects
+    rather than to a neighbor of the library's choosing.
 11. **`TabsClose.hitSlop` is the trigger's type, 0 by default.** The "×" is as large as the tab's icon (16 at `md`),
     under the 24-point minimum target (WCAG 2.5.8) with a pointer and the 44 of a touch screen. Widening its box with a
     class (a negative margin and padding) widens the hover fill drawn on it, so the press area is its own prop, as
