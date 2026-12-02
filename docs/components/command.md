@@ -75,11 +75,13 @@ highlight and typeahead run over the labels and keywords, and a component cannot
 ### Implementation
 
 - **Structure**: a `#[component] fn Command` whose root is `nsh_base::command()`, `items`, `searchable`,
-  `filterable`, `autoFocus`, `loading`, `separator`, `accessibilityLabel`, `header`, `footer` passed through, and its
-  events forwarded. The placeholder (else "Search", `labels`) is also the search field's name
+  `filterable`, `autoFocus`, `loading`, `separator`, `accessibilityLabel` passed through, the app's `header` and
+  `footer` placed in its slots, and its events forwarded. The placeholder (else "Search", `labels`) is also the search field's name
   (`searchAccessibilityLabel`), as Select's (its Decisions 8).
 - **The query**: the library holds it (the app's `query` when set, else its own, from `defaultQuery`) and always
-  passes it to `nsh/base` controlled, so the rows' emphasis reads the query they are filtered by, as Combobox's.
+  passes it to `nsh/base` controlled, so the rows' emphasis reads the query they are filtered by, as Combobox's:
+  trimmed, as `nsh/base` trims it to filter, and none while the field is not shown (`searchable={false}`), whose
+  query filters nothing.
 - **The surface**: on the page, the popup surface's look (`popover` fill and text, `popover-border` edge,
   `popover-radius` corners) with shadow tier `command-shadow`, without the popup's motion; inside a `CommandDialog`
   or a popup (a `Popover`), none: the panel around it is its surface. Its text styles are reset (Overlays' "Text
@@ -148,7 +150,7 @@ highlight and typeahead run over the labels and keywords, and a component cannot
 Not exposed, though `nsh/base` has them: `searchAccessibilityLabel` (the placeholder names the field, Select's
 Decisions 8), `searchPrefix` / `searchSuffix` (the library's magnifier and spinner), `renderGroup` (a heading shows
 its group's name), `groupClass` / `groupStyle` (named `labelClass` / `labelStyle`, as Select's and Combobox's group
-headings).
+headings; Decisions 9 on its type).
 
 ### `CommandItem` and `CommandEntry`
 
@@ -198,7 +200,7 @@ methods, `nsh/base`'s.
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing a command closes it: `onOpenChange({ open: false, reason: "select" })` after the command's `onSelect` |
 | `accessibilityLabel` | `accessibility_label` | `string` | "Command palette" (`labels`) | Its name for screen readers |
-| `class` / `style` | `class` / `style` | | | The panel, after its own look: its width (`max-w-[640px]`) |
+| `class` / `style` | `class` / `style` | | | The panel, after its own look (no padding, no gap, its content clipped: classes, so the app's `class` can pad it): its width (`max-w-[640px]`) |
 | children | `children` | elements | — | A `Command`, made on each opening |
 
 Its events are Dialog's (`DialogEvent`): `onOpenChange({ open, reason })`, `onOpen`, `onClose`, `onCancel`, with
@@ -261,7 +263,7 @@ On a touch screen the search bar is a row's height and 8 (52 at `md`), in a dial
 | Row checked | The check at its end | — |
 | Query typed | The matched part of each label in the match weight; groups with no match gone | — |
 | No item shown | The empty words in the list's place | — |
-| `loading` | The spinner at the search bar's end; no empty words | — |
+| `loading` | The spinner at the search bar's end, made only while loading (a hidden one would still turn); no empty words | — |
 
 The highlight changes at once (a list swept by the pointer should not trail). The cursor is the arrow on the rows and
 the text cursor in the field.
@@ -414,6 +416,13 @@ both components renames one.
    between two runs of items without a group, is not offered.
 4. **A row found by a keyword shows no emphasis**: the library emphasizes the part of the label the query matches;
    `nsh/base` gives no match of a keyword back, and the label holds none.
+5. **A `Command` knows only the nearest `CommandDialog` and the nearest dialog**: `CommandDialog` provides a context
+   its command reads (to close on a choice, to take the dialog's search bar), and the dialog's own close comes from
+   `Dialog`'s context. NSH has no way to end a context at a boundary, so a `Command` inside another `Dialog` or a
+   `Popover` that a `CommandDialog`'s content opens reads both: a choice there closes the inner dialog (or, in a
+   popover, the `CommandDialog`), and its bar takes the dialog's height. A palette rarely opens another; an app that
+   does places a `Command` there with `closeOnSelect` handled itself, or waits for a fix here (comparing the two
+   contexts' dialogs).
 
 ## Decisions
 
@@ -443,6 +452,13 @@ both components renames one.
 8. **Rows keep the desktop's density in the dialog too** (28 at `md`), where shadcn/ui makes a dialog's rows `py-3`:
    the rows are DropdownMenu's, and a larger palette is `size="lg"`. Only the search bar grows (48), as the panel's
    head.
+9. **`labelStyle` is a `TextPartStyle`** (P4: `nsh/base`'s `groupStyle` takes text styles), where Select's and
+   Combobox's `labelStyle` is a `Style`. The look is the same (`foundation::menu`'s heading, one function); the type
+   follows what each part takes, as P4 asks, so one part name has two types across the three.
+10. **A `Command` in a plain `Dialog` draws its own surface**: only `CommandDialog` and popups remove it (Decisions 7).
+    A dialog that holds a command beside other content (a "Move to…" dialog with a title and buttons) shows it as a
+    panel inside the dialog, as shadcn/ui's `Command` does there. An app that wants it flat sets `class` (`border-0
+    shadow-none bg-transparent`, which win over the surface's look); a prop for it can come if apps ask.
 
 ## Open questions
 

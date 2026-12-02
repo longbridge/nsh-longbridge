@@ -321,10 +321,13 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
                 }
             }
         });
-    {
-        let parts = root.__element().__props_mut();
-        parts.header = props.header;
-        parts.footer = props.footer;
+    // The app's header and footer, placed here: a slot handed on to
+    // `nsh/base`'s would not render.
+    if props.header.get_untracked().is_some() {
+        root = root.header(props.header.place(|e| e).into_element());
+    }
+    if props.footer.get_untracked().is_some() {
+        root = root.footer(props.footer.place(|e| e).into_element());
     }
     if is_terminal() {
         // `nsh/base`'s terminal rows.
@@ -397,11 +400,13 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
                 .inline_style(move || props.icon_style.get()),
         )
         .search_suffix(
+            // Made only while loading, as Button's: a hidden spinner would
+            // still turn, and still be a progress bar to screen readers.
             view()
                 .flex_shrink_0()
                 .style_when(move || !props.loading.get(), |s| s.hidden())
                 .text_color(move || t.color(MUTED_FOREGROUND))
-                .child(spinner()),
+                .child(dynamic(move || props.loading.get().then(spinner))),
         );
 
     // The empty state: the app's, else the library's words, centered.
@@ -425,22 +430,12 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
             .max_h(t.length(COMMAND_LIST_MAX_HEIGHT));
         Style::from(look).then(&props.list_style.get())
     };
+    // The group headings: the menu's (Select's and Combobox's), as the
+    // `TextPartStyle` `nsh/base` takes for them.
     let heading = move || {
-        let size = size.get();
-        let font_size = t.length(menu::MENU_LABEL_FONT_SIZE);
-        let look = StyleRefinement::default()
-            .flex_row()
-            .items_center()
-            .flex_shrink_0()
-            .h(t.length(item_height_token(size)))
-            .px(t.length(MENU_ITEM_PADDING_X))
-            .text_size(font_size)
-            .line_height(line_height(font_size))
-            .font_weight(FontWeight::NORMAL)
-            .whitespace_nowrap()
-            .text_color(t.color(menu::MENU_LABEL_FOREGROUND))
-            .cursor(Cursor::Default);
-        TextPartStyle::from(Style::from(look).then(&Style::from(props.label_style.get())))
+        TextPartStyle::from(
+            menu::heading_look(t, size.get()).then(&Style::from(props.label_style.get())),
+        )
     };
     let separator = move || {
         Style::from(menu::separator(StyleRefinement::default(), t))
@@ -463,7 +458,16 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
         parts.separator_class = props.separator_class;
         parts.separator_style = Prop::from(IntoReactive::<Style>::into_reactive(separator));
     }
-    root.render_item(row(t, props.clone(), query))
+    // The part of each label to emphasize: the query `nsh/base` filters
+    // by, trimmed as it trims it; none while the field is not shown.
+    let emphasis = computed(move || {
+        if props.searchable.get() {
+            query.with(|q| SharedString::from(q.trim().to_string()))
+        } else {
+            SharedString::default()
+        }
+    });
+    root.render_item(row(t, props.clone(), emphasis))
 }
 
 /// A row's content: the label with the part the query matches (or the
@@ -542,6 +546,9 @@ pub struct CommandDialogProps {
     pub children: Prop<Children>,
 }
 
+/// `CommandDialog`'s panel: the command's bar and list reach its edges.
+const PANEL_CLASS: &str = "p-0 gap-0 overflow-hidden";
+
 /// A command palette in a dialog: a `Dialog` whose panel, near the
 /// window's top, holds a `Command` (its child) with no frame of its own.
 /// Opening it focuses the search field; Escape clears the query, then
@@ -557,20 +564,20 @@ pub fn CommandDialog(props: CommandDialogProps, cx: Scope<DialogEvent>) -> impl 
     let label = props.accessibility_label;
     let children = props.children;
     let close_on_escape = props.close_on_escape;
-    let panel = move || {
-        let look = StyleRefinement::default()
-            .p(px(0.0))
-            .gap(px(0.0))
-            .overflow_hidden();
-        Style::from(look).then(&props.style.get())
-    };
+    // The panel's own look as classes before the app's, so the app's
+    // `class` can still pad it.
+    let class = props.class;
     let mut content = dialog_content()
         .placement(DialogPlacement::Top)
         .show_close_button(false)
-        .class(props.class)
+        .class(move || {
+            Some(SharedString::from(match class.get() {
+                Some(app) => format!("{PANEL_CLASS} {app}"),
+                None => PANEL_CLASS.to_string(),
+            }))
+        })
         .child(children);
-    content.__element().__props_mut().style =
-        Prop::from(IntoReactive::<Style>::into_reactive(panel));
+    content.__element().__props_mut().style = props.style;
     dialog()
         .open(props.open)
         .default_open(props.default_open)

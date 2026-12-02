@@ -56,7 +56,7 @@
 Not exposed, though `nsh/base` has them: `searchAccessibilityLabel` (the placeholder names the field, Select's
 Decisions 8), `searchPrefix` / `searchSuffix` (the library's magnifier and spinner), `renderGroup` (a heading shows
 its group's name), `groupClass` / `groupStyle` (named `labelClass` / `labelStyle`, as Select's and Combobox's group
-headings).
+headings; Decisions 9 on its type).
 
 ### `CommandItem` and `CommandEntry`
 
@@ -106,7 +106,7 @@ methods, `nsh/base`'s.
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing a command closes it: `onOpenChange({ open: false, reason: "select" })` after the command's `onSelect` |
 | `accessibilityLabel` | `accessibility_label` | `string` | "Command palette" (`labels`) | Its name for screen readers |
-| `class` / `style` | `class` / `style` | | | The panel, after its own look: its width (`max-w-[640px]`) |
+| `class` / `style` | `class` / `style` | | | The panel, after its own look (no padding, no gap, its content clipped: classes, so the app's `class` can pad it): its width (`max-w-[640px]`) |
 | children | `children` | elements | — | A `Command`, made on each opening |
 
 Its events are Dialog's (`DialogEvent`): `onOpenChange({ open, reason })`, `onOpen`, `onClose`, `onCancel`, with

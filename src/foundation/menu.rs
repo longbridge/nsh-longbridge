@@ -518,9 +518,16 @@ pub(crate) fn list_item_style(
 /// text; the app's `style` last.
 pub(crate) fn list_heading_style(t: Theme, size: Prop<Size>, app: Prop<Style>) -> Prop<Style> {
     Prop::from(IntoReactive::<Style>::into_reactive(move || {
-        let size = size.get();
-        let font_size = t.length(MENU_LABEL_FONT_SIZE);
-        let look = StyleRefinement::default()
+        heading_look(t, size.get()).then(&app.get())
+    }))
+}
+
+/// A group heading's look of `size`, before the app's style: Select's,
+/// Combobox's and Command's headings (the last a `TextPartStyle`).
+pub(crate) fn heading_look(t: Theme, size: Size) -> Style {
+    let font_size = t.length(MENU_LABEL_FONT_SIZE);
+    Style::from(
+        StyleRefinement::default()
             .flex_row()
             .items_center()
             .flex_shrink_0()
@@ -531,9 +538,8 @@ pub(crate) fn list_heading_style(t: Theme, size: Prop<Size>, app: Prop<Style>) -
             .font_weight(FontWeight::NORMAL)
             .whitespace_nowrap()
             .text_color(t.color(MENU_LABEL_FOREGROUND))
-            .cursor(Cursor::Default);
-        Style::from(look).then(&app.get())
-    }))
+            .cursor(Cursor::Default),
+    )
 }
 
 /// A list row's classes: the highlight (`focus:`, and `active:` for a

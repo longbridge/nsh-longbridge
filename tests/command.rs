@@ -4,19 +4,23 @@
 //! query and then cancels, the empty state's words, the shortcut at a
 //! row's end and the check of a checked item, the highlight's look and a
 //! scoped token reaching it, the surface on the page, the rows' heights by
-//! size and on touch screens, `loading`, the ref's methods, and
-//! `CommandDialog`: opened by its trigger with the field focused, closed
-//! by a choice and by Escape once the query is empty, named for screen
-//! readers, its panel holding the command without a frame of its own.
+//! size and on touch screens, the search bar's height, `loading` (and no
+//! spinner without it), the ref's methods, `onHighlightChange`, a
+//! controlled query, `searchable` and `filterable` false, the matched
+//! part's emphasis, `renderItem`, the app's `empty`, `header` and
+//! `footer`, and `CommandDialog`: opened by the app's button with the
+//! field focused, closed by a choice and by Escape once the query is
+//! empty, named for screen readers, its panel holding the command without
+//! a frame of its own.
 
 mod common;
 
 use std::time::Duration;
 
-use common::{fill, length, light, size, start};
+use common::{bounds, fill, length, light, size, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    CommandApi, CommandItem, DialogEvent, Size, button, command, command_dialog,
+    CommandApi, CommandEntry, CommandItem, DialogEvent, Size, button, command, command_dialog,
     components::command::COMMAND_LIST_MAX_HEIGHT,
     foundation::menu::{MENU_ITEM_FOCUS, MENU_ITEM_HEIGHT_MD, MENU_ITEM_HEIGHT_SM},
     theme::semantic::POPOVER,
@@ -50,6 +54,7 @@ fn Page() -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let palette = component_ref::<nsh_longbridge::Command>();
     let count = signal(None::<u32>);
+    let highlighted = signal(None::<SharedString>);
     view()
         .p(px(20.0))
         .w(px(420.0))
@@ -67,6 +72,7 @@ fn Page() -> impl IntoElement {
                 .on_query_change(move |q: &SharedString| {
                     log.update(|l| l.push(format!("query:{q}")))
                 })
+                .on_highlight_change(move |h: &Option<SharedString>| highlighted.set(h.clone()))
                 .on_cancel(move || log.update(|l| l.push("cancel".into()))),
         )
         .child(button().child("Count").on_press(move |_: &_| {
@@ -79,6 +85,12 @@ fn Page() -> impl IntoElement {
         }))
         .child(text(move || format!("log:{}", log.get().join(","))))
         .child(text(move || format!("count:{:?}", count.get())))
+        .child(text(move || {
+            format!(
+                "highlight:{}",
+                highlighted.get().unwrap_or_else(|| "none".into())
+            )
+        }))
 }
 
 const FIELD: &str = "label:Search commands";
@@ -224,6 +236,13 @@ fn Variants() -> impl IntoElement {
                         .accessibility_label("Scoped"),
                 ),
         )
+        .child(
+            command()
+                .test_id("flat")
+                .app_class(Some("border-0 shadow-none bg-transparent".into()))
+                .items(vec![CommandItem::new("c", "Flat row")])
+                .accessibility_label("Flat"),
+        )
 }
 
 #[test]
@@ -247,6 +266,189 @@ fn loading_shows_a_spinner_and_no_empty_words() {
         .accessibility_state("role:listbox[Loading]")
         .unwrap();
     assert!(busy.busy);
+}
+
+#[test]
+fn without_loading_there_is_no_spinner() {
+    let app = start::<Page>(true);
+    assert_eq!(app.screen().count("role:progressbar").unwrap(), 0);
+}
+
+/// The search bar's height: a row's and twice its padding.
+fn bar_height(app: &Headless) -> f32 {
+    let field = app.screen().id(FIELD).unwrap();
+    let nodes = app.screen().layout_nodes();
+    let bar = nodes.iter().find(|n| n.id == field).unwrap().parent;
+    size(app, &format!("view:{bar}")).1
+}
+
+#[test]
+fn the_search_bar_is_a_row_and_its_padding() {
+    // A pointer: a row of 32 and 4 above and below.
+    let app = start::<Page>(true);
+    assert_eq!(bar_height(&app), length(MENU_ITEM_HEIGHT_MD) + 8.0);
+    // A touch screen: a row of 44 and the same padding.
+    let app = start::<Page>(false);
+    assert_eq!(bar_height(&app), 52.0);
+}
+
+#[test]
+fn the_highlight_is_reported() {
+    let mut app = start::<Page>(true);
+    settle(&mut app);
+    app.press_key("ArrowDown").unwrap();
+    app.wait_for("text:highlight:calculator").unwrap();
+    app.press("role:button[Highlight billing]").unwrap();
+    app.wait_for("text:highlight:billing").unwrap();
+}
+
+/// The weight of the text `part` in the row `option` names.
+fn weight(app: &Headless, option: &str, part: &str) -> u16 {
+    app.screen()
+        .span_style(&format!("role:option[{option}] >> text:{part}"))
+        .unwrap()
+        .font_weight
+}
+
+#[test]
+fn the_matched_part_of_each_label_is_emphasized_trimmed() {
+    let mut app = start::<Page>(true);
+    // A space after the words still filters and emphasizes by them, as
+    // `nsh/base` trims the query it filters by.
+    app.type_text(FIELD, "cal ").unwrap();
+    settle(&mut app);
+    assert_eq!(app.screen().count("role:option").unwrap(), 2);
+    assert_eq!(weight(&app, "Calendar", "Cal"), 600);
+    assert_eq!(weight(&app, "Calendar", "endar"), 400);
+    // The row is read as its label.
+    assert!(app.screen().matches("role:option[Calculator]").unwrap());
+}
+
+/// A command whose query the app holds, set by a button.
+#[component]
+fn Controlled() -> impl IntoElement {
+    let query = signal(SharedString::default());
+    let heard = signal(Vec::<String>::new());
+    view()
+        .p(px(20.0))
+        .w(px(420.0))
+        .child(
+            command()
+                .items(items())
+                .query(move || Some(query.get()))
+                .placeholder("Search commands")
+                .on_query_change(move |q: &SharedString| heard.update(|h| h.push(q.to_string())))
+                .accessibility_label("Commands"),
+        )
+        .child(
+            button()
+                .child("Set billing")
+                .on_press(move |_: &_| query.set("bil".into())),
+        )
+        .child(text(move || format!("heard:{}", heard.get().join(","))))
+}
+
+#[test]
+fn a_controlled_query_is_the_apps() {
+    let mut app = start::<Controlled>(true);
+    // Typing is reported; the app did not take it, so nothing filters.
+    app.type_text(FIELD, "z").unwrap();
+    settle(&mut app);
+    app.wait_for("text:heard:z").unwrap();
+    assert_eq!(app.screen().count("role:option").unwrap(), 6);
+    // The app's query filters and emphasizes.
+    app.press("role:button[Set billing]").unwrap();
+    settle(&mut app);
+    assert_eq!(app.screen().count("role:option").unwrap(), 1);
+    assert_eq!(weight(&app, "Billing", "Bil"), 600);
+}
+
+/// No search field; the app's search (no filtering); the app's row
+/// content, empty words, header and footer.
+#[component]
+fn Shapes() -> impl IntoElement {
+    view()
+        .p(px(20.0))
+        .w(px(420.0))
+        .flex_col()
+        .gap(px(8.0))
+        .child(
+            command()
+                .items(items())
+                .searchable(false)
+                .default_query("ca")
+                .accessibility_label("Unsearched"),
+        )
+        .child(
+            command()
+                .items(vec![
+                    CommandItem::new("one", "Server one"),
+                    CommandItem::new("two", "Server two"),
+                ])
+                .filterable(false)
+                .placeholder("Search servers")
+                .render_item(|entry: &CommandEntry| text(format!("★ {}", entry.label)))
+                .accessibility_label("Servers"),
+        )
+        .child(
+            command()
+                .items(Vec::new())
+                .placeholder("Search files")
+                .empty(text("No recent files."))
+                .header(text("Recent"))
+                .footer(text("Open a folder"))
+                .accessibility_label("Files"),
+        )
+}
+
+#[test]
+fn without_its_field_it_neither_filters_nor_emphasizes() {
+    let app = start::<Shapes>(true);
+    assert_eq!(app.screen().count("label:Search").unwrap(), 0);
+    let list = "role:listbox[Unsearched]";
+    assert_eq!(
+        app.screen()
+            .count(&format!("{list} >> role:option"))
+            .unwrap(),
+        6,
+        "the query does not filter"
+    );
+    assert_eq!(weight(&app, "Calendar", "Calendar"), 400);
+}
+
+#[test]
+fn filterable_false_leaves_the_items_to_the_app() {
+    let mut app = start::<Shapes>(true);
+    app.type_text("label:Search servers", "zzz").unwrap();
+    settle(&mut app);
+    assert_eq!(
+        app.screen()
+            .count("role:listbox[Servers] >> role:option")
+            .unwrap(),
+        2
+    );
+}
+
+#[test]
+fn render_item_draws_a_rows_content() {
+    let mut app = start::<Shapes>(true);
+    assert!(app.shows("★ Server one"));
+    // The row is still the library's: an option a press chooses.
+    app.press("role:option[Server two]").unwrap();
+}
+
+#[test]
+fn the_apps_empty_header_and_footer_show() {
+    let app = start::<Shapes>(true);
+    assert!(app.shows("No recent files."));
+    assert!(app.shows("Recent"));
+    assert!(app.shows("Open a folder"));
+}
+
+#[test]
+fn the_apps_class_can_take_the_surface_away() {
+    let app = start::<Variants>(true);
+    assert_eq!(fill(&app, "id:flat"), None);
 }
 
 #[test]
@@ -372,9 +574,19 @@ fn in_the_dialog_the_command_has_no_surface_of_its_own() {
     open(&mut app);
     assert_eq!(fill(&app, "id:palette"), None);
     // Its bar is the panel's head: a row and twice the dialog's padding.
-    let field = app.screen().id(FIELD).unwrap();
+    assert_eq!(bar_height(&app), length(MENU_ITEM_HEIGHT_MD) + 20.0);
+    // The panel has no padding: the command reaches its edges.
+    let inside = bounds(&app, "id:palette");
+    let palette = app.screen().id("id:palette").unwrap();
     let nodes = app.screen().layout_nodes();
-    let bar = nodes.iter().find(|n| n.id == field).unwrap().parent;
-    let (_, height) = size(&app, &format!("view:{bar}"));
-    assert_eq!(height, length(MENU_ITEM_HEIGHT_MD) + 20.0);
+    let parent = nodes.iter().find(|n| n.id == palette).unwrap().parent;
+    let panel = bounds(&app, &format!("view:{parent}"));
+    assert!(
+        (inside.origin.x - panel.origin.x).0 <= 1.0,
+        "{panel:?} {inside:?}"
+    );
+    assert!(
+        (inside.origin.y - panel.origin.y).0 <= 1.0,
+        "{panel:?} {inside:?}"
+    );
 }
