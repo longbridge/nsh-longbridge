@@ -37,6 +37,7 @@ pub fn registry() -> Vec<TokenDecl> {
         crate::components::popover::TOKENS,
         crate::components::dialog::TOKENS,
         crate::components::alert_dialog::TOKENS,
+        crate::components::sheet::TOKENS,
         crate::components::toast::TOKENS,
         crate::foundation::menu::TOKENS,
         crate::components::tabs::TOKENS,

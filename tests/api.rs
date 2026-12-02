@@ -35,6 +35,16 @@ const NAMES: &[(&str, &str, &str)] = &[
         "shipped before the rules: a part's visibility is named after the part",
     ),
     (
+        "SheetContent",
+        "showCloseButton",
+        "`DialogContent`'s name for the same \"×\", kept in the modal family (a maintainer's decision)",
+    ),
+    (
+        "SheetContent",
+        "side",
+        "`nsh/base`'s `Sheet` name and type (`side: Placement`), kept as it is (A1)",
+    ),
+    (
         "DataTable",
         "hasMore",
         "`nsh/base`'s `DataTable` name, kept as it is",

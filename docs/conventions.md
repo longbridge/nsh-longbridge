@@ -122,7 +122,7 @@ Building them:
 
 Every overlay follows these rules; [dialog.md](components/dialog.md) has the full version.
 
-- **Two kinds of layers.** A modal layer (`Dialog`, `AlertDialog`, later `Sheet`, `Drawer`) is `nsh/base`'s
+- **Two kinds of layers.** A modal layer (`Dialog`, `AlertDialog`, `Sheet`, later `Drawer`) is `nsh/base`'s
   `Dialog` with the library's own motion and closing: it dims and blocks the page, traps the focus and gives it back.
   A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, `ContextMenu`) is the
   `nsh/base` component's overlay: it does not trap the focus, and on the desktops a press outside closes it and goes
@@ -140,14 +140,14 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **The theme scope** of an overlay's content is where the app put the component: a `ThemeScope` (or a scope a
   component provides, `provide_theme_scope`) around a `Dialog`, `Popover` or trigger reaches its layer.
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
-- **Surfaces**: modal panels take `radius-lg` and shadow tier 4; popup surfaces take `foundation::popup::surface`
+- **Surfaces**: modal panels take `radius-lg` and shadow tier 4 (a `Sheet`'s, at the window's edges, no corners); popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
   (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, `Command`) share `foundation::menu` and the `menu-*`
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.
 - **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration`; modals fade (and
-  zoom their panel) over `dialog-duration`; nothing moves with reduced motion; `<component>-animate` 0 turns it off.
+  zoom their panel) over `dialog-duration`, a `Sheet`'s panel slides in from its edge over `sheet-duration`; nothing moves with reduced motion; `<component>-animate` 0 turns it off.
   A bottom sheet moves with `nsh/base`'s motion alone (a slide, the backdrop fading with it): its look carries no
   transition, which would restart on each frame of that motion and drag the panel behind it.
 - **Touch screens**: a layer keeps its form unless the platform's habit differs and `nsh/base` already does it

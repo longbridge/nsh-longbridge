@@ -282,6 +282,15 @@ fn the_alert_dialog_token_table_is_current() {
 }
 
 #[test]
+fn the_sheet_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/sheet.md"),
+        "sheet",
+        &token_table(nsh_longbridge::components::sheet::TOKENS),
+    );
+}
+
+#[test]
 fn the_toast_token_table_is_current() {
     check_block(
         &root().join("docs/components/toast.md"),

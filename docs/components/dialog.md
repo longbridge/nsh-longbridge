@@ -20,7 +20,8 @@ scope, shadows, radii and motion): see "Overlays: what every layer shares" under
 | Confirm a destructive or irreversible action ("Delete 3 files?") | `AlertDialog`: no close by the overlay, the focus starts on Cancel |
 | The platform's own alert (an `NSAlert`, a `UIAlertController`), with no look of this library | `nsh/base`'s `AlertDialog.show({ … })` |
 | Content next to what opened it, that does not block the page | `Popover` |
-| A panel sliding from an edge, a bottom sheet with detents | `nsh/base`'s `Sheet` (this library's `Sheet` / `Drawer` come later) |
+| A panel sliding in from an edge of the window (navigation, filters, a row's details) | [`Sheet`](sheet.md) |
+| A bottom sheet the user drags between heights (detents) | `nsh/base`'s `Sheet` (this library's `Drawer` comes later) |
 | A message that needs no answer ("Saved") | `toast()` |
 | A full page on a phone (settings, a compose screen) | `nsh/base`'s `NavStack` page, or `nsh/base`'s `Dialog` with `presentation="pageSheet"` |
 
@@ -98,7 +99,7 @@ own trigger styles `aria-expanded:` itself.
 
 ### Overlays: what every layer shares
 
-Every overlay of the library (`Dialog`, `AlertDialog`, `Popover`, `Toast`, and the menus `DropdownMenu` and
+Every overlay of the library (`Dialog`, `AlertDialog`, `Sheet`, `Popover`, `Toast`, and the menus `DropdownMenu` and
 `Select`, specified by their own group) follows these rules. `docs/conventions.md`'s "Overlays" section is the short
 form; this is the full one.
 
@@ -106,11 +107,11 @@ form; this is the full one.
 
 | | Modal layer | Popup layer |
 |---|---|---|
-| Who | `Dialog`, `AlertDialog`, `CommandDialog` (later `Sheet`, `Drawer`) | `Popover`, `DropdownMenu`, `Select`'s list, `Tooltip`, `ContextMenu`, `Combobox` (later `HoverCard`) |
+| Who | `Dialog`, `AlertDialog`, `CommandDialog`, `Sheet` (later `Drawer`) | `Popover`, `DropdownMenu`, `Select`'s list, `Tooltip`, `ContextMenu`, `Combobox` (later `HoverCard`) |
 | NSH element | `nsh/base`'s `Dialog` (the core's `Modal`), with the library's own motion and closing, as `nsh/base`'s `Sheet` | The core's overlay, through the `nsh/base` component (`Popover`, `Menu`, `Select`, `Tooltip`), whose presence (`popupStartingClass` / `popupEndingClass`) runs the motion |
 | Blocks the page | Yes: the overlay dims it and takes its presses; focus and screen readers stay inside | No: Tab goes on past it (its content follows its trigger in the Tab order); on the desktops a press outside closes it and goes on to what is under the pointer |
 | Surface | `dialog` fill (`background`), `border`, `radius-lg`, shadow 4 (`lg`) | `popover` fill, `border`, `radius-md`, shadow 3 (`md`); owned by `Popover`'s tokens (see [popover.md](popover.md)) |
-| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150) |
+| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150) |
 
 **Stacking**, bottom to top, each layer above the ones opened before it:
 
@@ -156,13 +157,13 @@ drawn inside a modal, provides the `Toaster`'s own scope to its toasts (see [toa
 bold). Each surface resets them as `Tooltip`'s bubble does (normal wrapping, regular weight, no underline, no case
 change, no letter spacing) and sets its own size, line height and color.
 
-**Shadows and radii.** Modal panels take shadow tier 4 (`lg`) and `radius-lg`; popup surfaces tier 3 (`md`) and
+**Shadows and radii.** Modal panels take shadow tier 4 (`lg`) and `radius-lg` (a `Sheet`'s, against the window's edges, no corners); popup surfaces tier 3 (`md`) and
 `radius-md`; a toast tier 3 and `radius-lg`. Each is its component's
 token (`dialog-shadow`, `popover-shadow`, `toast-shadow`), drawn by `foundation`'s `shadow()` as an inline style.
 
 **Motion.** Entrances and exits use the transitions `foundation::motion` already has (`transition_all`'s easing,
 `cubic-bezier(0.4, 0, 0.2, 1)`); a popup's over `duration` (150), a modal's over `dialog-duration` (200, `duration-200`:
-a larger layer moves a little longer). With reduced motion every overlay shows and goes at once (the conventions' rule;
+a larger layer moves a little longer), a sheet's slide over `sheet-duration` (300). With reduced motion every overlay shows and goes at once (the conventions' rule;
 `nsh/base`'s presence skips the states). Each component's `<component>-animate` token (1 / 0) turns its motion off, as
 `tooltip-animate` does.
 
@@ -553,8 +554,8 @@ Settled in review.
    header's row and the panel's trailing spine, and `DialogHeader` leaves its room so a long title wraps before it.
 10. **`placement` on `DialogContent`, not a second component**: a panel at the top or one that fills the window is
     the same dialog (the same modal, closing, focus and parts) laid out elsewhere, so it is a prop of the part that
-    owns the layout. Three values: `center`, `top` and `fullScreen`; a dialog at the bottom or at a side is a sheet
-    (`nsh/base`'s `Sheet`), with its own motion and swipe. Covering the window is a value of the same union, not a
+    owns the layout. Three values: `center`, `top` and `fullScreen`; a panel at the bottom or at a side is a
+    [`Sheet`](sheet.md), with its own slide (a dragged bottom sheet: `nsh/base`'s `Sheet`, the later `Drawer`). Covering the window is a value of the same union, not a
     `fullScreen` boolean beside it: it is a mode of how the panel is shown, which may gain values, and a boolean
     would leave `placement` meaning nothing while it is on (api-design.md U1, as NSH's `WindowMode`
     `"normal" | "maximized" | "fullScreen"` replaced a window's full screen toggle). `AlertDialog` has no

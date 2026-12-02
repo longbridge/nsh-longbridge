@@ -172,6 +172,14 @@ pub use crate::{
             selection_bar_action, selection_bar_separator,
         },
         separator::{Separator, SeparatorElement, SeparatorProps, separator},
+        sheet::{
+            Sheet, SheetClose, SheetCloseElement, SheetContent, SheetContentElement,
+            SheetContentProps, SheetDescription, SheetDescriptionElement, SheetDescriptionProps,
+            SheetElement, SheetEvent, SheetFooter, SheetFooterElement, SheetFooterProps,
+            SheetHeader, SheetHeaderElement, SheetHeaderProps, SheetProps, SheetTitle,
+            SheetTitleElement, SheetTitleProps, sheet, sheet_close, sheet_content,
+            sheet_description, sheet_footer, sheet_header, sheet_title,
+        },
         shimmer::{Shimmer, ShimmerElement, ShimmerProps, shimmer},
         skeleton::{Skeleton, SkeletonElement, SkeletonProps, skeleton},
         slider::{
@@ -310,6 +318,13 @@ fn native(registry: &mut Registry) {
         .register::<SelectionBarAction>()
         .register::<SelectionBarSeparator>()
         .register::<Separator>()
+        .register::<Sheet>()
+        .register::<SheetClose>()
+        .register::<SheetContent>()
+        .register::<SheetDescription>()
+        .register::<SheetFooter>()
+        .register::<SheetHeader>()
+        .register::<SheetTitle>()
         .register::<Shimmer>()
         .register::<Skeleton>()
         .register::<Slider>()
