@@ -98,6 +98,14 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   translatable).
 - **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title
   from `items`), each with a remove button; it wraps within the room left of the input (NSH gaps 2).
+- **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
+  has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
+  keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
+  then each one before it), Right the one after it (past the last, the input again), and Backspace or Delete remove
+  the active chip (Backspace then activates the chip before it, Delete the one after it). Right to left, Left and
+  Right swap. The keyboard focus stays in the input; the active chip is drawn as focused. Typing, the focus leaving
+  the field and the chip going end it. The field's focus is watched on the combobox's node (`ElementRef`'s focus in
+  and out), as `nsh/base` gives no handle on its input.
 - **The list**: Select's list drawing in `foundation::menu` (`list_look!`), which Select and Combobox call: the popup
   surface, `menu-padding`, the rows' look and highlight, the library's `renderItem` with the check (here shown for
   each value in the current value) and the group headings (`menu-label-*`), on `nsh/base`'s `popup*`, `list*`,
@@ -177,7 +185,7 @@ combobox, which draws its own field), `renderGroup` (the header is the group's t
 |---|---|---|---|
 | `onChange` | `Change(Vec<SharedString>)` | `{ value }` | A choice, a toggle, the clear button, a chip's remove button |
 | `onConfirm` | `Confirm(Vec<SharedString>)` | `{ value }` | The list closed: the value then, once per opening |
-| `onQueryChange` | `QueryChange(SharedString)` | `{ query }` | The user typed; the combobox's own query went back to `defaultQuery` (the list gone, or opening); a created value emptied it (`multiple`) |
+| `onQueryChange` | `QueryChange(SharedString)` | `{ query }` | The user typed; the combobox's own query went back to `defaultQuery` (the list gone, or opening); a choice or a created value emptied it (`multiple`) |
 | `onCreate` | `Create(SharedString)` | `{ query }` | The create row was chosen (`creatable`): the query, without spaces at its ends |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close the list |
 | `onOpen` / `onClose` / `onCancel` | `Open` / `Close` / `Cancel` | — | Shown / gone / dismissed without a choice |
@@ -287,6 +295,7 @@ The field takes the field look's states (Input's table), its focus on the input 
 | Create row | A row as the others (highlight, press); the plus and the query's weight |
 | Chip remove hover | Icon at 100% |
 | Chip remove pressed | Icon at 100%, sinking to 90% (none with reduced motion) |
+| Chip active (the keys: Left, Right) | The field's focus ring around the chip (`ring-width` in `input-ring`); touch screens: an edge of `border-width` in `ring` (the chip has no edge of its own to color) |
 
 The field's colors, edge and ring transition over `duration` (the field look's); the rows' highlight changes at once.
 The cursor is the I-beam over the input (native), the arrow on the buttons, chips and rows.
@@ -313,7 +322,9 @@ a `listbox`, rows `option`s with `selected` / `disabled`, headers `header`s; the
 descendant. `invalid` shows as the red edge only: `nsh/base`'s input takes no `invalid` state (NSH gaps 3). The
 library hides its icons, names the clear button ("Clear"; `nsh/base` hides the button from screen readers, the input
 saying whether a value is set) and each chip's remove button ("Remove" and the title: a button screen readers reach,
-not a Tab stop). `accessibilityLabel` names the combobox (Input's G1). The matched part's emphasis is the look only:
+not a Tab stop). The chips' keys are the keyboard's way to the same buttons: the keyboard focus stays in the input,
+and the active chip is not announced (NSH gaps 4); a removed chip is heard as the input's value changing.
+`accessibilityLabel` names the combobox (Input's G1). The matched part's emphasis is the look only:
 a row is read as its title. The create row is an `option` read as its words, "Create “web”" (its item's title), and
 announced as the active descendant like any row.
 
@@ -497,8 +508,11 @@ combobox()
    not hear the combobox as invalid (the red edge shows). An `invalid` prop on `nsh/base`'s `Combobox` (as on its
    `Select`, which the library's trigger carries) would close it; the field's `FieldError` is still announced when it
    appears ([Field](field.md)).
-4. **No Backspace to remove the last chip**, no arrow keys between chips (web comboboxes often have both):
-   `nsh/base`'s combobox has neither. Chips are removed by their buttons or by choosing the item again in the list.
+4. **The chips' keys are the library's.** `nsh/base`'s combobox has no Backspace to remove the last chip and no arrow
+   keys between chips, so the library binds them over its input while nothing is typed (Implementation). Its input's
+   active descendant is `nsh/base`'s (the highlighted row), so screen readers are not told which chip the arrows
+   reached; they hear the value change when one is removed. Chips as the input's own (an active descendant the app
+   can set, or chips `nsh/base` draws) would close it.
 5. **No separators in the list** (Select's NSH gaps 3).
 6. **The described-by goes through `nsh/base`'s prop**: the input is `nsh/base`'s, so a field's description and error
    reach it through its `Combobox`'s `accessibilityDescribedBy` (Field's NSH gaps 5).
@@ -583,8 +597,8 @@ Added with the match highlight, the create row and recent items:
    a second "React"), last, so the matches come first and Return on a query with matches takes the first match; alone
    it is highlighted, so Return creates. The app makes the item (its value, perhaps from a server), so `onCreate`
    carries the query, not a value, and the library changes no value itself. With `multiple` the query is emptied after
-   a creation (the tag input's rhythm: type, Return, type the next); a choice of an existing item keeps it, as
-   `nsh/base` does.
+   a creation (the tag input's rhythm: type, Return, type the next), and after a choice of an existing item too
+   (Decisions 13).
 10. **Recent items are the app's items.** Nothing in the API stopped a recent group; what was missing was knowing when
     the query is empty, since the combobox's own query went back to `defaultQuery` silently. Its resets are now
     reported with `onQueryChange`, so an app gives a "Recent" group while the query it watches is empty, without
@@ -597,3 +611,17 @@ Added with the match highlight, the create row and recent items:
     Its spacing is Select's too, from one drawing (`foundation::menu`): 12 from the surface's edges above and below.
     It was 8 of its own, which the empty list's padding above made 16 over the words and 8 under them, so "No items
     found." sat lower than in Select and the two popups differed in height.
+
+Added with the chips' keys:
+
+12. **Backspace and the arrows reach the chips, the focus staying in the input.** The keys of the common multi-value
+    comboboxes and tag inputs: Backspace in an empty input removes the last chip at once (no first press that only
+    selects it: the chip's title is what was just chosen, and the list gives it back), Left and Right walk the chips,
+    Backspace and Delete remove the walked one. The chips' buttons stay out of Tab's way (one Tab stop per field).
+    No new API: the keys and the active chip are the library's own state.
+13. **With `multiple`, a choice empties the query.** The common multi-value comboboxes clear what was typed once an
+    item is chosen, so the next value is typed from the start and the list shows every item again; keeping the query
+    (`nsh/base`'s own behavior, the library's before) left the typed text over a list the user had finished with. A
+    choice by the pointer empties it too: the list stays open and shows every item, the chosen one checked. One value
+    is unchanged: the choice closes the list, and the query goes back to `defaultQuery` as before. An app that holds
+    `query` gets `onQueryChange({ query: "" })` and sets it.

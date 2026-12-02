@@ -281,14 +281,14 @@ Typing goes into the field as it is: it is never cleared or rewritten while the 
 
 | Rule | |
 |---|---|
-| Shown | The pending start and end in the date part of the field's format (`dateFormat`, default `%b %-d, %Y`: `Oct 28, 2026`); empty while unset. A pick, a preset or Cancel rewrites them; the placeholder is today in that format, as an example |
+| Shown | The pending start and end in the date part of the field's format (`dateFormat`, default `%b %-d, %Y`: `Oct 28, 2026`); empty while unset. A pick, a preset or Cancel rewrites them; the placeholder is today in that format, as an example: today where the app runs (the local time zone, as the calendar's today; on the web still UTC, NSH gaps 17) |
 | Read | `chrono`'s parsing with that format (month names in any case, short or long, as `chrono` reads `%b` / `%B`; spaces trimmed), else an ISO date (`2026-10-28`), which every format accepts. A format's words are English (NSH gaps 1), so a numeric `dateFormat` is the way to typed dates in another language |
-| A date read | Becomes that end of the pending value at once (the calendar turns to the range's start, NSH gaps 14): the start before a later end; the start after the end drops the end (the range starts again there, as a pick there would); an end before the start is refused (invalid) |
+| A date read | Becomes that end of the pending value at once (the calendar turns to the range's start, NSH gaps 14): the start before a later end; an end before the start is refused (invalid). A start after the end waits while it is typed (the field does not agree with the pending start, so Apply dims; the end stays): a date read on the way (`Oct 2` toward `Oct 25`, or `Oct 25` on the way back to `Oct 5`) never drops the end. Leaving the field or Return takes it and drops the end (the range starts again there, as a pick there would) |
 | Refused | A date that does not read, an end before the start, a day `disabledMatcher` disables: the pending value keeps that end as it was; Apply is dimmed while a field shows invalid, and while a field's text does not read as its end of the pending value (half typed, or refused but not left yet), so Apply never commits a date other than the one shown |
 | Invalid shown | When the field loses the focus or Return is pressed in it with refused text: the field look's invalid edge (and ring while focused), `invalid` for screen readers. Typing again clears it once the text reads |
 | Empty | Unsets that end (Apply waits for it) |
 | Leaving the field | A date read is rewritten in the format (`2026-10-28` → `Oct 28, 2026`); refused text stays as typed, invalid |
-| Return | Reads the field as leaving it does, then applies when the pending value is complete and no field is invalid |
+| Return | Reads the field as leaving it does, then applies when the pending value is complete and no field is invalid. In a range's Start that reads while there is no end (none yet, or the one it dropped), the focus moves on to End instead: the next thing to type |
 
 ### Motion
 
@@ -308,6 +308,7 @@ The field takes the field look's states (Input's table): rest, focus-visible (`i
 | Open (`expanded:`) | Edge `input-border-focus`, no ring, even while focus-visible (Select's Decisions 2) |
 | A half range | The calendar shows its start and the preview (Calendar's states); closing drops it, the value unchanged |
 | Preset hover / press | A menu row's highlight, `menu-item-focus` (outline hover in the sheet); touch: the press as hover |
+| Preset focus-visible (`confirm`) | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
 | Segment edited | `date-picker-segment-focus` fill and its foreground |
 | Pending (`confirm`) | The calendar, the fields and the lit preset show the pending value; the field still shows the committed one |
 | Nothing to apply (`confirm`) | Apply disabled (`opacity-disabled`): no date, a range without its end, or a field shown invalid |
@@ -344,7 +345,10 @@ description and error describe the trigger ([Field](field.md)). With a time on d
 With `confirm`: the typed fields are text fields named "Start date" and "End date" ("Date"), `invalid` while refused;
 each preset is a button named by its label, its dates its hint, `selected` while its value is the pending one; Cancel
 and Apply are buttons, Apply `disabled` while there is nothing to apply. Tab goes from the fields to the calendar's stop
-day and its arrows, then Cancel and Apply (the presets are not Tab stops, as `nsh/base`'s). In the sheet, the pending
+day and its arrows, then Cancel and Apply. The presets are one stop of Tab before the fields (the lit preset, else
+the first): Up and Down (Left and Right, mirrored right to left) move the focus to the one before or after, Home and
+End to the first or last, Return and Space press it; leaving and coming back returns to the lit preset (without
+`confirm` the presets are `nsh/base`'s, not Tab stops). In the sheet, the pending
 value line is read before the buttons. The field's combobox is the library's there, so its value is the range as the
 field shows it (`value-range`).
 
@@ -560,6 +564,11 @@ date_picker()
     path would mean wrapping the app's trigger, which changes its press and its combobox role. `nsh/base` gating
     them (with `cleanable`, or not binding them on an app's `trigger`) would close it; the library would then take
     the same gate on both paths.
+17. **No local today on the web.** The typed fields' example is today in the local time zone, which natively is
+    `chrono`'s `Local`. On the web the offset is a call to the host that `nsh/base`'s calendar makes itself
+    (`calendar::today`, private), and a component library cannot make it (the library builds without `unsafe`). So
+    on the web the example stays today in UTC, a day off near midnight away from UTC. Needs `nsh/base`'s today (or
+    the local offset) public: `nsh_base::calendar::today()`, or a local time in `nsh_core::time`.
 
 ## Decisions
 
@@ -628,6 +637,26 @@ Settled in the interaction review:
     is the app's, and the calendar cannot tell it is in one (its `in_popup()` context does not reach content the app
     writes, conventions.md's slot content), so six weeks there would need a prop; none is added until an app needs
     it.
+
+Settled in the interaction review (typed fields):
+
+21. **A start typed past the end waits for the field to be left.** Every keystroke that read used to become the
+    pending start, so typing `Oct 25` over `Oct 5` with an end of `Oct 20` dropped the end at `Oct 25`, and typing back
+    to `Oct 5` did not bring it back. Typing now only previews a start after the end (the field disagrees, Apply dims);
+    leaving the field or Return is the decision that starts the range again there. A start before the end still
+    becomes the pending start at once, as an end does.
+22. **Return in Start goes on to End while the range has no end**, rather than doing nothing (an Apply that waits):
+    the keyboard's path through the fields is Start, Return, End, Return. With an end, Return applies as before.
+23. **The fields' example is the local today.** It was today in UTC, a day off near midnight in most of the world,
+    while the calendar under it marks the local today. It is found as `nsh/base`'s calendar finds today (the engine's
+    clock in the local time zone), on every platform but the web (NSH gaps 17).
+
+Settled in the interaction review (the presets from the keyboard):
+
+24. **With `confirm`, the presets are one stop of Tab with arrow keys**, a list of choices' habit (a toolbar's, a radio
+    group's): reaching the fields, the calendar and the footer does not take a Tab per preset, and the presets are not
+    out of the keyboard's reach. The stop is the lit preset, so coming back lands on the pending value's preset. The
+    default path's presets are `nsh/base`'s and stay out of Tab's order.
 
 Settled in the interaction review (finishing a date and time):
 
