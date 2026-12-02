@@ -346,8 +346,13 @@ pub fn InputGroupAddon(props: InputGroupAddonProps, _cx: Scope<NoEvent>) -> impl
         .line_height(move || line_height(font_size()))
         .whitespace_nowrap()
         .select_none()
-        // A press here edits the field: the I-beam, as over the field.
+        // A press here edits the field: the I-beam, as over the field;
+        // the arrow while the field is disabled, as over it.
         .cursor(Cursor::Text)
+        .style_when(
+            move || group.is_some_and(|g| g.disabled()),
+            |s| s.cursor(Cursor::Default),
+        )
         .child(props.children)
 }
 

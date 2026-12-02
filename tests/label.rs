@@ -100,6 +100,56 @@ fn a_label_is_text_not_a_button() {
     assert!(screen.shows("Email address"));
 }
 
+/// Labels written before the fields they name: one whose field is
+/// disabled, one whose field the app disables later, and one in a set the
+/// app disables.
+#[component]
+fn Follows() -> impl IntoElement {
+    let off = component_ref::<Input>();
+    let later = component_ref::<Input>();
+    let lock = signal(false);
+    view()
+        .child(label().test_id("off").html_for(off).child("Off field"))
+        .child(
+            input()
+                .component_ref(&off)
+                .disabled(true)
+                .accessibility_label("Off"),
+        )
+        .child(
+            label()
+                .test_id("later")
+                .html_for(later)
+                .child("Later field"),
+        )
+        .child(
+            input()
+                .component_ref(&later)
+                .disabled(lock)
+                .accessibility_label("Later"),
+        )
+        .child(view().on_press(move || lock.set(true)).child(text("Lock")))
+        .child(text(move || format!("locked:{}", lock.get())))
+}
+
+fn opacity(app: &Headless, selector: &str) -> f32 {
+    app.screen()
+        .view_style(selector)
+        .unwrap()
+        .map_or(1.0, |s| s.opacity)
+}
+
+#[test]
+fn a_label_dims_with_the_field_it_names() {
+    let mut app = start::<Follows>(true);
+    assert_eq!(opacity(&app, "id:off"), 0.5);
+    assert!(!app.screen().enabled("id:off").unwrap());
+    assert_eq!(opacity(&app, "id:later"), 1.0);
+    app.press("text:Lock").unwrap();
+    app.wait_for("text:locked:true").unwrap();
+    assert_eq!(opacity(&app, "id:later"), 0.5);
+}
+
 /// A field named by its host node, as a TSX ref's `node` gives it.
 #[component]
 fn ByNode() -> impl IntoElement {
