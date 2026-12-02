@@ -381,6 +381,15 @@ fn the_combobox_token_table_is_current() {
 }
 
 #[test]
+fn the_command_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/command.md"),
+        "command",
+        &token_table(nsh_longbridge::components::command::TOKENS),
+    );
+}
+
+#[test]
 fn the_slider_token_table_is_current() {
     check_block(
         &root().join("docs/components/slider.md"),

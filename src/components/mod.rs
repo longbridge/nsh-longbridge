@@ -8,6 +8,7 @@ pub mod calendar;
 pub mod card;
 pub mod checkbox;
 pub mod combobox;
+pub mod command;
 pub mod context_menu;
 pub mod data_table;
 pub mod date_picker;
