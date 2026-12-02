@@ -48,7 +48,9 @@ work as usual.
   as tall as the title's line and centers it there (shadcn/ui's `translate-y-0.5`, which a 16 icon on a 20 line
   is), in the column at its start.
 - **Rows**: `AlertTitle` is placed in the first row, `AlertDescription` in the rows after it, in their order; the
-  action spans every row the title and description take (they register too), so it adds no row of its own.
+  action spans every row the title and description take (they register too), so it adds no row of its own. Its span
+  and its start row are set in one binding, span first: in NSH a span sets the start line too, so a span bound on
+  its own would undo the start each time it changes.
 - `AlertTitle` is a `text` (one line, cut with an ellipsis: shadcn/ui's `line-clamp-1`). `AlertDescription` is a
   column of its children, `alert-description-gap` apart and as wide as their content (`justify-items-start`): a string
   child is wrapped in a `text`, which takes the description's text styles; an element child (a list, a link, a

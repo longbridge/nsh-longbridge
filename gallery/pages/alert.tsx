@@ -77,13 +77,11 @@ export function AlertPage() {
             </Alert>
           </Demo>
           <Demo label="A title alone, too long for one line" class="items-stretch">
-            <View class="w-64">
-              <Alert icon="info" role="none">
-                <AlertTitle>
-                  <Text>This project is read-only because its owner archived it</Text>
-                </AlertTitle>
-              </Alert>
-            </View>
+            <Alert icon="info" role="none">
+              <AlertTitle>
+                <Text>This project is read-only because its owner archived it</Text>
+              </AlertTitle>
+            </Alert>
           </Demo>
           <Demo label="A description alone" class="items-stretch">
             <Alert icon="info" role="none">
