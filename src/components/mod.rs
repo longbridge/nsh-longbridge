@@ -25,6 +25,7 @@ pub mod radio_group;
 pub mod select;
 pub mod selection_bar;
 pub mod separator;
+pub mod shimmer;
 pub mod skeleton;
 pub mod slider;
 pub mod spinner;

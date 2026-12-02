@@ -12,7 +12,8 @@ Status: implemented (P1). A loading placeholder: while content has not arrived, 
 - A button or a small area is waiting: use `Spinner` (a button's own `loading` already has one).
 - The shape of the content is unknown, or loading is fast (< 300 ms): show nothing, or a `Spinner`; a skeleton far from
   the real shape makes the layout jump more, not less.
-- Shimmering text: this library has none; a pulsing block says "loading" without drawing the eye.
+- Text that says what is loading ("Thinking…", "Generating…"): use `Shimmer`. A pulsing block says "loading" without
+  drawing the eye; shimmering words say what the wait is for.
 
 ## Built on
 
@@ -68,14 +69,14 @@ An endless animation keeps the display's clock running, so the pulse runs only w
 |---|---|
 | The app is out of sight | By itself: the skeleton reads NSH's `lifecycle()`, and the platforms give a hidden window no frames |
 | Reduced motion | By itself |
-| What only the app knows: one hidden window of several, a pane behind another, a list scrolled away, a power-saving mode | Rust: `foundation::motion::set_loops_paused(move \|\| hidden.get())`, which pauses every loop of the library on the surface (skeletons, spinners, indeterminate bars) while the closure holds; it is read as a binding, so it follows the signals it reads. TSX and Rust: `skeleton-animate: 0` in the theme (`setTheme`, `set_tokens`) or in a `ThemeScope` around the part |
+| What only the app knows: one hidden window of several, a pane behind another, a list scrolled away, a power-saving mode | Rust: `foundation::motion::set_loops_paused(move \|\| hidden.get())`, which pauses every loop of the library on the surface (skeletons, spinners, indeterminate bars, shimmers) while the closure holds; it is read as a binding, so it follows the signals it reads. TSX and Rust: `skeleton-animate: 0` in the theme (`setTheme`, `set_tokens`) or in a `ThemeScope` around the part |
 
 `foundation::motion::loops_paused()` is what the library's loops read (out of sight, or paused by the app); an app's
 own loops can read it in a binding too.
 
 `set_loops_paused` and `loops_paused` are Rust only, with no TSX counterpart (api-design.md X3): they take and read a
-binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate` and `spinner-animate` tokens,
-in its theme or in a `ThemeScope`.
+binding of the app's Rust code. A TSX app pauses the loops with the `skeleton-animate`, `spinner-animate`, `progress-animate` and `shimmer-animate`
+tokens, in its theme or in a `ThemeScope`.
 
 ## Pointer and touch
 

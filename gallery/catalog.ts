@@ -31,6 +31,7 @@ import { SelectPage } from "./pages/select";
 import { SelectionBarPage } from "./pages/selection-bar";
 import { SeparatorPage } from "./pages/separator";
 import { SizesPage } from "./pages/sizes";
+import { ShimmerPage } from "./pages/shimmer";
 import { SkeletonPage } from "./pages/skeleton";
 import { SliderPage } from "./pages/slider";
 import { SpinnerPage } from "./pages/spinner";
@@ -93,6 +94,7 @@ export const catalog: PageGroup[] = [
       { id: "select", label: "Select", page: SelectPage },
       { id: "selection-bar", label: "Selection Bar", page: SelectionBarPage },
       { id: "separator", label: "Separator", page: SeparatorPage },
+      { id: "shimmer", label: "Shimmer", page: ShimmerPage },
       { id: "skeleton", label: "Skeleton", page: SkeletonPage },
       { id: "slider", label: "Slider", page: SliderPage },
       { id: "spinner", label: "Spinner", page: SpinnerPage },
