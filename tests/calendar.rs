@@ -635,3 +635,34 @@ fn the_keyboards_day_shows_with_a_pointer_and_on_touch_screens() {
         assert_eq!(Some(ring.color.0), color, "desktop {desktop}");
     }
 }
+
+/// One calendar on October 2026, for the month view's keys.
+#[component]
+fn OneMonth() -> impl IntoElement {
+    view().child(
+        calendar()
+            .default_value(Date::Single(Some(d(2026, 10, 5))))
+            .value(CalendarValue::Uncontrolled),
+    )
+}
+
+/// The month view is one stop of Tab whose arrows move among the months
+/// (`nsh/base`'s since longbridge/nsh#4011): the toggle, then the shown
+/// month; Right and Return pick November.
+#[test]
+fn the_month_view_is_one_stop_the_arrows_move_in() {
+    let mut app = start::<OneMonth>(true);
+    app.press("text:Oct").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Jan"), "the month view is open");
+    // A press does not take the focus on a Mac: the month toggle, then
+    // the months' one stop, on October (the stop of each month before).
+    for _ in 0..2 {
+        app.press_key("Tab").unwrap();
+    }
+    app.press_key("ArrowRight").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(!app.shows("Jan"), "picking a month goes back to the days");
+    assert!(app.shows("Nov"), "the arrow moved from October to November");
+}

@@ -213,6 +213,55 @@ fn the_keys_open_it_on_the_first_row_highlighted() {
     app.wait_for("text:/change:banana/").unwrap();
 }
 
+/// The row whose fill is the highlight, among the open list's.
+fn highlighted(app: &Headless) -> Option<&'static str> {
+    ["Apple", "Banana", "Carrot"].into_iter().find(|name| {
+        app.screen()
+            .view_style(&format!("role:option[{name}]"))
+            .unwrap()
+            .is_some_and(|s| s.background_color == light(MENU_ITEM_FOCUS))
+    })
+}
+
+/// The pointer's highlight leaves with it (onto the trigger, above the
+/// list), and Return then chooses nothing; the keys' highlight stays as the pointer passes over it and
+/// leaves (`nsh/base`'s since longbridge/nsh#4004).
+#[test]
+fn the_pointers_highlight_leaves_with_it_and_the_keys_stays() {
+    let mut app = start::<Fruit>(true);
+    open(&mut app, "Fruit");
+    app.hover("role:option[Banana]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(highlighted(&app), Some("Banana"));
+    app.hover("role:combobox[Fruit]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(
+        highlighted(&app),
+        None,
+        "the pointer took its highlight away"
+    );
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(!app.shows("change:"), "Return chose nothing");
+    // Onto a disabled row: the highlight goes too.
+    app.hover("role:option[Banana]").unwrap();
+    app.hover("role:option[Grapes]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(highlighted(&app), None);
+    // The keys' highlight stays as the pointer brushes over it.
+    app.hover("role:combobox[Fruit]").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let keys = highlighted(&app).expect("Down highlights a row");
+    app.hover(&format!("role:option[{keys}]")).unwrap();
+    app.hover("role:combobox[Fruit]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(highlighted(&app), Some(keys));
+    app.press_key("Enter").unwrap();
+    app.wait_for(&format!("text:/change:{}/", keys.to_lowercase()))
+        .unwrap();
+}
+
 #[test]
 fn a_disabled_row_is_not_chosen() {
     let mut app = start::<Fruit>(true);
