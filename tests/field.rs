@@ -1168,3 +1168,50 @@ fn from_tsx_an_overlays_content_is_not_part_of_the_field_around_it() {
         None
     );
 }
+
+/// Where a press focuses what it lands on (Windows, Linux, the web), a
+/// press on a choice card focuses its control as a press on the control
+/// would: the arrows go on from it at once. The pointer's focus draws no
+/// ring. On macOS a press moves no focus, the card's either.
+#[test]
+fn a_choice_card_focuses_its_control_where_a_press_focuses() {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<Cards>())
+    };
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut app = Headless::start(config).unwrap();
+    let styles = common::watch_styles(&mut app);
+    app.first_render().unwrap();
+    app.press("text:A plan. >> nth=0").unwrap();
+    app.wait_for("text:plan:k8s backup:0").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let circle = |app: &Headless, name: &str| {
+        let item = app.screen().id(&format!("role:radio[{name}]")).unwrap();
+        app.screen()
+            .layout_nodes()
+            .iter()
+            .find(|n| n.parent == item)
+            .map(|n| n.id)
+            .unwrap()
+    };
+    let k8s = circle(&app, "Kubernetes");
+    assert_eq!(common::focus_ring(&styles, k8s), None, "no ring");
+    app.press_key("Down").unwrap();
+    app.wait_for("text:plan:vm backup:0").unwrap();
+    // The keyboard's focus rings.
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let vm = circle(&app, "Virtual machine");
+    assert!(
+        common::focus_ring(&styles, vm).is_some(),
+        "the keyboard's ring"
+    );
+
+    let mut app = start::<Cards>(true);
+    app.press("text:A plan. >> nth=0").unwrap();
+    app.wait_for("text:plan:k8s backup:0").unwrap();
+    app.press_key("Down").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("plan:k8s backup:0"));
+}

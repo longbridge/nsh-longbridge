@@ -64,7 +64,7 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `autoComplete` | `auto_complete` | NSH's `AutoComplete` names (Rust: `AutoComplete`, wrapping NSH's `AutoFill`; `.auto_complete(AutoFill::Email)`) | the platform's | What autofill offers (a user name, a password, an email, ...), passed through as the host's `auto_fill` |
 | `maxLength` | `max_length` | `number` (Rust: `Option<u32>`) | — | Passed through; set only when given when the field is made |
 | `autoFocus` | `auto_focus` | `boolean` | `false` | Passed through; ignored while `disabled` |
-| `selectTextOnFocus` | `select_text_on_focus` | `boolean` | `false` | Passed through |
+| `selectTextOnFocus` | `select_text_on_focus` | `boolean` | `false` | Passed through. Without it a focus selects no text: a `Label`'s or an addon's press and `focus()` put the caret at the end on macOS (AppKit's own select-all undone) and leave it where it was elsewhere |
 | `pasteBehavior` | `paste_behavior` | NSH's `PasteBehavior`: `"insert"` \| `"report"` | `"insert"` | Whether a paste inserts its text, passed through. With `"report"` nothing is inserted: the app does what it wants with `onPaste`'s content (`insertText` on the ref puts text in) |
 | `pasteMaxSize` | `paste_max_size` | `number` (Rust: `Option<u64>`) | — (every file is read) | Pasted files larger than this many bytes are not read: `onPaste` lists them in `tooLarge`. Passed through; set only when given when the field is made |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | The name screen readers say. **Set it even with a visible label**: NSH has no labelledby between elements (G1 under [NSH gaps](#nsh-gaps)) |
