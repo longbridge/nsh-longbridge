@@ -51,6 +51,7 @@ pub fn registry() -> Vec<TokenDecl> {
         crate::components::selection_bar::TOKENS,
         crate::components::slider::TOKENS,
         crate::components::combobox::TOKENS,
+        crate::components::command::TOKENS,
         crate::components::field::TOKENS,
     ]
     .concat()

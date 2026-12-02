@@ -199,6 +199,9 @@ pub enum Label {
     /// tab's name.
     #[prop(rename = "close-tab-hint")]
     CloseTabHint,
+    /// "Command palette": what screen readers call a command dialog.
+    #[prop(rename = "command-palette")]
+    CommandPalette,
 }
 
 impl Label {
@@ -264,6 +267,7 @@ impl Label {
         Label::CountSelected,
         Label::ClearSelection,
         Label::CloseTabHint,
+        Label::CommandPalette,
     ];
 
     /// Its key, which a translator is given (`"loading"`).
@@ -329,6 +333,7 @@ impl Label {
             Label::CountSelected => "count-selected",
             Label::ClearSelection => "clear-selection",
             Label::CloseTabHint => "close-tab-hint",
+            Label::CommandPalette => "command-palette",
         }
     }
 
@@ -395,6 +400,7 @@ impl Label {
             Label::CountSelected => "{count} selected",
             Label::ClearSelection => "Clear selection",
             Label::CloseTabHint => "Press Delete to close",
+            Label::CommandPalette => "Command palette",
         }
     }
 

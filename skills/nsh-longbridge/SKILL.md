@@ -62,7 +62,8 @@ most often get wrong:
   or `RadioGroupItem` are their children, not a `Label`.
 - **One value from a set**: `RadioGroup` for two to five options worth seeing; `Select` for a fixed list (options as
   `items` data: `SelectItem` `{ value, title, group?, disabled? }`); `Combobox` when the user types to filter a long
-  list, picks several (`multiple`) or makes new ones (`creatable`). Commands are a `DropdownMenu`, not a `Select`.
+  list, picks several (`multiple`) or makes new ones (`creatable`). Commands are a `DropdownMenu` (a few, from a button) or a `Command` (many, searched; `CommandDialog` for a
+  ⌘K palette), not a `Select`.
 - **`ToggleGroup` vs `Tabs`**: `Tabs` (`TabsList`, `TabsTrigger`, `TabsContent`) switch views of one page;
   `ToggleGroup` picks values from a few toggles (alignment, view mode; its `value` is an array). Neither navigates
   between pages, and a form's labelled choice is a `RadioGroup`.
@@ -82,7 +83,8 @@ most often get wrong:
   `destructive`, `link`; each component has only those it needs); `size` is `xs`, `sm`, `md` (the default) or `lg`
   and sets height, type, icon and padding together. There is no height prop.
 - **Overlays take a `trigger` slot**: `<Dialog trigger={<Button>Edit</Button>}>`, the same for `AlertDialog`,
-  `Sheet`, `Popover` and `DropdownMenu`; there is no `DialogTrigger` part.
+  `Sheet`, `Popover` and `DropdownMenu`; there is no `DialogTrigger` part. `CommandDialog` has none: the app opens it
+  with `open` from its shortcut or its own button.
 - **Controlled pairs, payloads as objects**: `value` + `onChange({ value })`, the field named after the prop
   (`checked`, `pressed`, `page`); `open` + `onOpenChange({ open, reason })`; `defaultValue` / `defaultOpen` where the
   component can keep its own state (`Checkbox`, `Switch` and `Toggle` are controlled only). Write

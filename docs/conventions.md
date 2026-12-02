@@ -142,7 +142,7 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 - **Text styles**: each surface resets the inherited ones (as `Tooltip`'s bubble does) and sets its own.
 - **Surfaces**: modal panels take `radius-lg` and shadow tier 4 (a `Sheet`'s, at the window's edges, no corners); popup surfaces take `foundation::popup::surface`
   (`popover` fill, the `popover-*` tokens: `radius-md`, shadow tier 3), which every popup shares; menu-like lists
-  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, later `Command`) share `foundation::menu` and the `menu-*`
+  (`DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, `Command`) share `foundation::menu` and the `menu-*`
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.
