@@ -150,6 +150,8 @@ those entries' `group`; `onValueChange` is `onChange`.
 | `renderItem` | `render_item` | `(entry: SelectEntry) => element` / `Renderer<SelectEntry>` | — | A row's content in place of its title (an icon and a title, a flag); the library still draws the row and its check. `entry` is what the item is (`value`, `title`, `disabled`, `index`, `group`), never its state |
 | `renderValue` | `render_value` | `(entry: SelectEntry) => element` / `Renderer<SelectEntry>` | — | The trigger's content in place of the chosen item's title: a shorter text, words before it ("Sort: Newest"), an icon or an avatar beside it. Called for the chosen item only (the placeholder stays the library's), with what `renderItem` gets. Screen readers still hear the title. Decided when the select is made |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call it (what the choice is about); set it even beside a `Label` (Input's G1) |
+| `triggerTestID` | `trigger_test_id` | `string` | — | The id UI tests find the trigger by: the `combobox`, which a press opens (`testID`, a host prop, stays on the root). Read when the select is made; none in a terminal, whose trigger `nsh/base` draws (NSH gaps 10) |
+| `searchTestID` | `search_test_id` | `string` | — | The id UI tests find the search field by (`searchable`), `nsh/base`'s |
 | `class` / `style` | `class` / `style` | | | The root, the box the trigger fills: width and layout (`w-[180px]`, `w-full`) |
 | `triggerClass` / `triggerStyle` | `trigger_class` / `trigger_style` | | | The trigger, merged over the field look |
 | `valueClass` / `valueStyle` | `value_class` / `value_style` | | | The trigger's text (the title or the placeholder), or the box around what `renderValue` draws |
@@ -160,8 +162,8 @@ those entries' `group`; `onValueChange` is `onChange`.
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | Each group header |
 
 Not exposed, though `nsh/base` has them: `searchAccessibilityLabel` (the placeholder is the name, Decisions 8),
-`searchTestID`, `clearButton` / `clearButtonClass` / `clearButtonStyle` / `clearButtonAccessibilityLabel` (the
-library draws and names the button), `listClass`, `renderGroup` (the header is the group's title).
+`clearButton` / `clearButtonClass` / `clearButtonStyle` / `clearButtonAccessibilityLabel` (the library draws and names
+the button), `listClass`, `renderGroup` (the header is the group's title).
 
 ### Events
 
@@ -543,6 +545,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
    `foundation::menu` row (Combobox's Decisions 8); Select's rows would take the same row as soon as `nsh/base` gives
    them the query, by either: a controlled `query` with `onQueryChange` on `Select` (as Combobox's), or the current
    query passed to `renderItem` with the item. Until then Select's rows show their titles plain.
+10. **No test ids on the rows and the clear button**: `nsh/base` makes both (the `option` views of its list, the
+    `button` over the trigger's end) and takes no id for them: `SelectItem` has no test id, and the clear button no
+    `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
+    `role:button[Clear]`). A terminal's trigger is `nsh/base`'s too, so `triggerTestID` does not reach it there. An
+    id field on `nsh/base`'s `SelectItem` and a `clearButtonTestID` on its `Select` would close it.
 
 ## Decisions
 

@@ -4,8 +4,8 @@
 //! list's height capped (the popup shrinking with it), the field look's
 //! focus around the input, sizes, disabled, the matched part of each
 //! title, the create row, the query's resets, what TSX apps get, the end
-//! button's inset, the chips' inset and corners, and the list's width against its
-//! titles and the field.
+//! button's inset, the chips' inset and corners, the list's width against its
+//! titles and the field, and the id tests find the input by.
 
 mod common;
 
@@ -706,4 +706,31 @@ fn the_list_fits_its_longest_title_and_is_never_narrower_than_the_field() {
     );
     assert_eq!(popup.origin.x, field.origin.x);
     assert_eq!(popup.size.width, field.size.width);
+}
+
+/// A combobox with ids on its root and its input.
+#[component]
+fn Ids() -> impl IntoElement {
+    view().p(px(40.0)).child(
+        combobox()
+            .test_id("framework")
+            .input_test_id("framework-input")
+            .items(frameworks())
+            .accessibility_label("Framework")
+            .app_class(Some("w-[240px]".into())),
+    )
+}
+
+#[test]
+fn tests_find_the_input_by_its_id() {
+    let mut app = start::<Ids>(true);
+    let screen = app.screen();
+    let input = screen.id("id:framework-input").unwrap();
+    assert_eq!(input, screen.id("role:combobox[Framework]").unwrap());
+    assert_ne!(input, screen.id("id:framework").unwrap());
+    app.type_text("id:framework-input", "nu").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let screen = app.screen();
+    assert_eq!(screen.count("role:option").unwrap(), 1);
+    assert!(screen.matches("role:option[Nuxt.js]").unwrap());
 }

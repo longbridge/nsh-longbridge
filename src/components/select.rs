@@ -149,6 +149,16 @@ pub struct SelectProps {
     pub render_value: Prop<Option<Renderer<SelectEntry>>>,
     /// What screen readers call it (what the choice is about).
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The id UI tests find the trigger by: the combobox screen readers
+    /// hear, which a press opens (the host's `testID` stays on the root).
+    /// Read when the select is made; none in a terminal, whose trigger
+    /// `nsh/base` draws.
+    #[prop(rename = "triggerTestID")]
+    pub trigger_test_id: Prop<Option<SharedString>>,
+    /// The id UI tests find the search field by (`searchable`), as
+    /// `nsh/base`'s. Read as the list opens.
+    #[prop(rename = "searchTestID")]
+    pub search_test_id: Prop<Option<SharedString>>,
     /// Tailwind classes of the trigger, over the field look.
     pub trigger_class: Prop<Option<SharedString>>,
     /// The inline style of the trigger, over the field look.
@@ -308,6 +318,7 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         .searchable(props.searchable)
         .search_placeholder(move || Some(search_words()))
         .search_accessibility_label(move || Some(search_words()))
+        .search_test_id(props.search_test_id)
         .cleanable(props.cleanable)
         .clear_button_accessibility_label(move || Some(labels::text(Label::Clear)))
         .on_change(move |value: &Option<SharedString>| {
@@ -579,6 +590,9 @@ fn trigger(
         .accessibility_state(move || AccessibilityState {
             invalid: invalid(),
             ..AccessibilityState::default()
+        })
+        .when_some(props.trigger_test_id.get_untracked(), |v, id| {
+            v.test_id(&id)
         });
     // Unstyled, the frame is drawn around it: only its words and chevron
     // are its own.
