@@ -505,20 +505,20 @@ which this library wraps later; it stays local until then.
    library learns the focused thumb from the value a key changes: Tab onto a range shows no bubble until a key moves
    a thumb, then that thumb's, and a key that changes nothing (at a bound) shows the last thumb moved. The thumb
    state of gap 4 with a `focused` thumb, or a focus listener per thumb, would show the bubble as the focus comes.
-9. **A press on the track does not focus a thumb.** `nsh/base`'s track takes the press and the drag, not the focus. On
-   the platforms where a press focuses what it lands on (Windows, Linux, the web), a press or a drag on the track
-   leaves the focus where it was, so the arrows do not go on from the thumb it moved; a press on a thumb focuses it.
-   On macOS and iOS a press moves no focus anyway, as AppKit's sliders do. `nsh/base` focusing the moved thumb after
-   a press on the track, where a press focuses, would close it.
-10. **The thumbs reach half their size past the track's ends.** `nsh/base` centers a thumb on its value, so at `min`
-    and `max` half of it (and its ring) is past the track's end. A slider in a box that clips (a scroll view,
-    `overflow-hidden`) cuts that half off, and one beside a label in a row comes close to it. The bubbles, the
-    histogram and the marks follow the same rule (gap 6). Workaround: room of half `slider-thumb-size` (and the ring)
-    around a slider in a clipping box. `nsh/base` keeping the thumbs inside the track (a thumb's center running from
-    half a thumb to the length less half a thumb) would close it; the library's parts would follow its rule.
-11. **No larger step with Shift.** `nsh/base`'s keys are the bare arrows, Page Up / Page Down (a tenth of the range)
-    and Home / End; Shift with an arrow is not bound, so there is no ten-step move from the arrows. Shift+arrow keys
-    in `nsh/base`'s table (ten steps) would add it.
+9. **A press on the track does not focus a thumb** (`nsh/base`'s decision). `nsh/base`'s track takes the press and the
+   drag, not the focus. On the platforms where a press focuses what it lands on (Windows, Linux, the web), a press or
+   a drag on the track leaves the focus where it was, so the arrows do not go on from the thumb it moved; a press on a
+   thumb focuses it, which nsh judged enough, and keeps the track as it is. On macOS and iOS a press moves no focus
+   anyway, as AppKit's sliders do.
+10. **The thumbs reach half their size past the track's ends** (`nsh/base`'s design). `nsh/base` centers a thumb on
+    its value, so at `min` and `max` half of it (and its ring) is past the track's end. It draws no look and leaves
+    that room to the app: moving where a value sits would move the range, the marks and a `renderThumb` with it. A
+    slider in a box that clips (a scroll view, `overflow-hidden`) cuts that half off, and one beside a label in a row
+    comes close to it. The bubbles, the histogram and the marks follow the same rule (gap 6). So the app gives a
+    slider in a clipping box room of half `slider-thumb-size` (and the ring) around it.
+11. **No larger step with Shift** (`nsh/base`'s design). `nsh/base`'s keys are the bare arrows, Page Up / Page Down (a
+    tenth of the range) and Home / End: those WAI-ARIA's slider and the platforms' own sliders define. Shift with an
+    arrow is none of them, and Page Up / Page Down are the large step.
 
 ## Decisions
 

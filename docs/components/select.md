@@ -554,20 +554,21 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
     `role:button[Clear]`). A terminal's trigger is `nsh/base`'s too, so `triggerTestID` does not reach it there. An
     id field on `nsh/base`'s `SelectItem` and a `clearButtonTestID` on its `Select` would close it.
-11. **The highlight stays where the pointer left it.** `nsh/base`'s rows set the highlight as the pointer moves over
-    them and never clear it: moving off the list, or onto a disabled row (which is never highlighted), leaves the last
-    row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer gave cleared as
-    the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in `nsh/base`'s list, would
-    close it. `Combobox` shares the list.
+11. **The highlight stays where the pointer left it** (nsh#3990). `nsh/base`'s rows set the highlight as the pointer
+    moves over them and never clear it: moving off the list, or onto a disabled row (which is never highlighted),
+    leaves the last row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer
+    gave cleared as the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in
+    `nsh/base`'s list, would close it. `Combobox` shares the list.
 12. **Typeahead takes the keys `a`–`z` and `0`–`9` only** (nsh#3991). Since longbridge/nsh#4010 (nsh after 0.8.0) a
     capital typed with Shift goes to typeahead as its letter, and a Space typed while a string is under way (within
     typeahead's one-second pause) goes on the string ("New Z…") instead of choosing the highlighted row or opening the
     list; after the pause Space chooses or opens again. What is left: `nsh/base` binds typeahead to those key names,
     so an accented letter, another script's letter or a key of another keyboard layout does not reach it. Typeahead
     from the characters typed, in `nsh/base`'s list and trigger, would close it.
-13. **Up and Down go around the ends; Page Up and Page Down stop there** (Built on). A held Down runs from the last row
-    back to the first, where native lists stop at the ends, and the two pairs of keys disagree. `nsh/base`'s list
-    stopping the arrows at the ends (or a choice of it) would close it. `Combobox` shares the list.
+13. **Up and Down go around the ends; Page Up and Page Down stop there** (Built on; `nsh/base`'s design). `nsh/base`'s
+    list documents Up and Down as moving the highlight around the ends, as the desktops' menus do (a `Select` is a
+    menu on macOS), and WAI-ARIA's listbox allows it; Page Up and Page Down stop at the ends. So a held Down runs from
+    the last row back to the first. The library passes the keys on as they are. `Combobox` shares the list.
 
 ## Decisions
 

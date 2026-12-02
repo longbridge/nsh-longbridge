@@ -695,12 +695,12 @@ dropdown_menu()
     comes back to its trigger: a pointer moving diagonally from the trigger toward the submenu, across the item below,
     keeps it open. The keys and presses still open and close at once. The library adds nothing: the hover is
     `nsh/base`'s.
-15. **No press-and-release choosing.** The trigger opens the menu on a press, which completes as the button comes
-    up (`nsh/base`'s trigger listens to the press), and an item chooses on its own press, which has to start on it.
-    So holding the button down on the trigger, moving onto an item and letting go chooses nothing, where a desktop's
-    native menus choose that item; and the menu appears only as the button comes up. `nsh/base` opening the menu as
-    the button goes down and choosing the item under a release that did not start on it (past a small move, so the
-    release that opened the menu chooses nothing) would close it.
+15. **No press-and-release choosing** (`nsh/base`'s decision). The trigger opens the menu on a press, which completes
+    as the button comes up (`nsh/base`'s trigger listens to the press), and an item chooses on its own press, which
+    has to start on it. So holding the button down on the trigger, moving onto an item and letting go chooses nothing,
+    where a desktop's native menus choose that item; and the menu appears only as the button comes up. nsh keeps it
+    so: a press, a move and a release followed across the trigger and the items, with exceptions per platform (a
+    Windows context menu opens as the button comes up), cost more than the gesture gives.
 16. **Tab closes the menu on its trigger, and stops there** (nsh#3989). Since longbridge/nsh#4008 (nsh after 0.8.0)
     Tab and Shift+Tab in an open menu close every level (reason `"focus"`, as `Select`'s list closes) and the focus
     goes back to the trigger, as on Escape (`onCloseAutoFocus` as for any close with the focus in the menu). What is
