@@ -55,6 +55,8 @@ Migration:
   itself (in a `SelectionBar`) too; a `class="border"` on each tooltip did not reach those. A `Slider`'s value bubble,
   drawn in the tooltip's colors, follows them through `slider-bubble-border`, `slider-bubble-border-width` and
   `slider-bubble-shadow`; `kbd-tooltip-radius` takes the edge off, to stay concentric.
+- `DatePicker`: label `done` ("Done"), the button under the time that closes a date and time picker on desktops
+  (without `confirm`); `footerClass` / `footerStyle` reach its footer too.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.

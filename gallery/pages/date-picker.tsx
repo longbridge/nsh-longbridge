@@ -134,7 +134,7 @@ export function DatePickerPage() {
 
       <Section
         title="A date and a time"
-        description="timePrecision adds a time row under the calendar: type the digits, or move with the arrows. On desktops the popup stays open for the time and a press on the picked day closes it. The hours follow the user's settings unless hourCycle sets them."
+        description="timePrecision adds a time row under the calendar: type the digits, or move with the arrows. On desktops the popup stays open for the time and Done under it (or a press on the picked day) closes it. The hours follow the user's settings unless hourCycle sets them."
       >
         <Demos>
           <Demo label={'hourCycle="h12"'}>

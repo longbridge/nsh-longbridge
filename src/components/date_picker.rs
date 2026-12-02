@@ -259,9 +259,11 @@ pub struct DatePickerProps {
     /// `confirm`, desktops: the inline style of the typed fields' row.
     #[prop(default)]
     pub fields_style: Prop<Style>,
-    /// `confirm`: Tailwind classes of the footer (Cancel and Apply).
+    /// Tailwind classes of the footer: Cancel and Apply with `confirm`,
+    /// Done with a time on desktops.
     pub footer_class: Prop<Option<SharedString>>,
-    /// `confirm`: the inline style of the footer, over the library's look.
+    /// The inline style of the footer (Cancel and Apply with `confirm`,
+    /// Done with a time on desktops), over the library's look.
     #[prop(default)]
     pub footer_style: Prop<Style>,
     /// Tailwind classes of the time row (its label and the time field).
@@ -553,7 +555,43 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
                 // Its own color: nsh/base's time row does not pass on the
                 // popup's.
                 .text_color(move || t.color(POPOVER_FOREGROUND)),
-        );
+        )
+        // With a time on desktops a pick keeps the popup open for the time
+        // (`nsh/base`): Done under it closes it, the value already made.
+        .footer(dynamic(move || {
+            let edits_time = props.time_precision.get().is_some() && !props.range.get();
+            (edits_time && !list_as_sheet()).then(|| {
+                untracked(|| {
+                    // Done is not the picker's trigger (`ConfirmPanel`).
+                    confirm_panel()
+                        .child(
+                            view()
+                                .flex_row()
+                                .justify_end()
+                                .items_center()
+                                .app_class(props.footer_class)
+                                .inline_style(move || {
+                                    Style::from(
+                                        StyleRefinement::default()
+                                            .p(t.length(CALENDAR_PADDING))
+                                            .border_t(t.length(BORDER_WIDTH))
+                                            .border_color(t.color(BORDER)),
+                                    )
+                                    .then(&props.footer_style.get())
+                                })
+                                .child(
+                                    button()
+                                        .size(Size::Sm)
+                                        .on_press(move |_: &_| {
+                                            request(false, OpenChangeReason::Select)
+                                        })
+                                        .child(text(move || labels::text(Label::Done))),
+                                ),
+                        )
+                        .into_element()
+                })
+            })
+        }));
     let content_style = props.content_style;
     set_popup_style(&mut root, move || {
         let look = if list_as_sheet() {
@@ -1660,9 +1698,10 @@ struct ConfirmPanelProps {
     children: Prop<Children>,
 }
 
-/// The confirmed picker's popup content: a component of its own so that
-/// the library `Button`s in it (Cancel, Apply) are not the picker's
-/// trigger (`trigger::clear`): the picker's trigger context is above them.
+/// The confirmed picker's popup content, and Done's footer: a component of
+/// its own so that the library `Button`s in it (Cancel, Apply, Done) are
+/// not the picker's trigger (`trigger::clear`): the picker's trigger
+/// context is above them.
 #[component]
 fn ConfirmPanel(props: ConfirmPanelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     trigger::clear();
