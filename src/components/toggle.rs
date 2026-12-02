@@ -13,7 +13,7 @@ use crate::{
         focus::focus_ring,
         icon::{provide_icon_size, provide_text_color},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press},
+        press::{PressEvent, Reports, press_by},
         shadow,
         size::{Size, hit_slop},
         typography::{font_size_token, label_or_as_is, line_height, medium},
@@ -26,7 +26,7 @@ use crate::{
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
             FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING,
-            RING_INVALID, RING_OPACITY,
+            RING_INVALID, RING_OPACITY, SCALE_ACTIVE,
         },
         theme,
     },
@@ -351,9 +351,10 @@ pub(crate) fn draw(
                 })
                 .hover(move |s| s.bg(hover_fill).text_color(hover_foreground))
                 .active(move |s| {
-                    press(
+                    press_by(
                         s.bg(hover_fill).text_color(hover_foreground),
-                        BUTTON_SCALE,
+                        t,
+                        SCALE_ACTIVE,
                         move || disabled.get(),
                     )
                 })

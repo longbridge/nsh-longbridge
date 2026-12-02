@@ -58,7 +58,9 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
 - **Lines and focus**: `border-width` 1, `ring-width` 3, `ring-opacity` 0.5 (`focus-visible:ring-ring/50
   ring-[3px]`).
 - **Invalid**: `ring-invalid` = `destructive` at 20% (40% in dark): the ring of a focused invalid field.
-- **States**: `opacity-disabled` 0.5.
+- **States**: `opacity-disabled` 0.5. The press's sink is a scale: `scale-active` 0.97 for a control (a button, a
+  toggle), `scale-active-sm` = 1 − (1 − scale-active) × 10/3 (0.9) for a small one (a checkbox, a radio, a tab's
+  close). `scale-active: 1` draws no sink anywhere, for a design system whose controls do not move when pressed.
 - **Motion**: `duration-fast` = duration × 2/3, `duration-slow` = duration × 5/3; derived durations are whole
   milliseconds (rounded). Easing curves are fixed in `foundation`; with reduced motion a press does not scale and
   transitions take no time.

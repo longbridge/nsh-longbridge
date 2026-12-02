@@ -26,14 +26,13 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::BUTTON_SCALE,
         size::{Size, pointer},
         typography::{font_size_token, line_height, medium},
     },
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
-        semantic::{BORDER_WIDTH, OPACITY_DISABLED, RING_WIDTH},
+        semantic::{BORDER_WIDTH, OPACITY_DISABLED, RING_WIDTH, SCALE_ACTIVE},
         theme,
     },
     tokens,
@@ -190,7 +189,7 @@ fn item_class(t: Theme) -> Classes {
         c = c.push("selected:shadow-xs");
     }
     if !reduce_motion() {
-        c = c.number("active", "scale", BUTTON_SCALE);
+        c = c.number("active", "scale", t.number(SCALE_ACTIVE));
     }
     c = c.color(
         "selected:focus-visible",

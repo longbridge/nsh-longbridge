@@ -45,6 +45,12 @@ Migration:
 
 ### Added
 
+- Tokens `scale-active` (0.97) and `scale-active-sm` (derived from it, 0.9): how far a control sinks while pressed,
+  read by `Button`, `Toggle` (and `ToggleGroup`'s items), `InputGroupButton` and `Pagination` (`scale-active`), and by
+  `Checkbox`, `RadioGroup` and `TabsClose` (`scale-active-sm`). `scale-active: 1` turns the sink off everywhere, for a
+  design system whose controls do not move when pressed; it was fixed in code, and a part an app cannot reach with
+  `active:scale-100` (a checkbox's box) always sank. `foundation::press::press_by` draws a sink from a token; `press`
+  and the `BUTTON_SCALE` / `SMALL_SCALE` constants stay as they were.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.

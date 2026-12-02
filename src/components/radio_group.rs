@@ -18,7 +18,7 @@ use crate::{
         focus::focus_ring,
         icon::provide_text_color,
         motion,
-        press::{SMALL_SCALE, press},
+        press::press_by,
         shadow,
         size::Size,
         typography::font_weight,
@@ -30,7 +30,7 @@ use crate::{
             BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, INPUT, OPACITY_DISABLED,
-            PRIMARY, RING, RING_INVALID, RING_OPACITY,
+            PRIMARY, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE_SM,
         },
         theme,
     },
@@ -282,7 +282,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
                 }
             })
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .group_active_named(GROUP, move |s| press_by(s, t, SCALE_ACTIVE_SM, disabled))
         .transition()
         .app_class(props.indicator_class)
         .inline_style(move || {

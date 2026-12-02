@@ -154,7 +154,7 @@ States).
 | State | Look | Behavior |
 |---|---|---|
 | hover (pointer) | See Variants | Cursor: a hand for `link`, an arrow for the others (desktop convention) |
-| active (pressed) | The hover fill, and a sink to 0.97 (foundation's `press`; no scaling with reduced motion) | — |
+| active (pressed) | The hover fill, and a sink to `scale-active` (0.97; foundation's `press_by`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
 | disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |

@@ -40,6 +40,8 @@
       "ring-width": "3px",
       "ring-opacity": "0.5",
       "opacity-disabled": "0.5",
+      "scale-active": "0.97",
+      "scale-active-sm": "calc(1 - (1 - var(--scale-active)) / 0.3)",
       "duration-fast": "calc(var(--duration) * 0.6667)",
       "duration-slow": "calc(var(--duration) * 1.6667)",
       "input-radius": "calc(var(--radius-md))",

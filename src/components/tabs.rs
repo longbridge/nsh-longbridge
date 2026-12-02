@@ -30,7 +30,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{PressEvent, Reports, SMALL_SCALE, press},
+        press::{PressEvent, Reports, press_by},
         shadow,
         size::Size,
         typography::{font_size_token, label_or_as_is, line_height, medium},
@@ -43,6 +43,7 @@ use crate::{
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
             MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
+            SCALE_ACTIVE_SM,
         },
         theme,
     },
@@ -937,7 +938,7 @@ pub fn TabsClose(props: TabsCloseProps, _cx: Scope<NoEvent>) -> impl IntoElement
         .hover(move |s| s.bg(fill))
         // Held: the hover's fill (a touch screen's only feedback) and a
         // small control's sink.
-        .active(move |s| press(s.bg(fill), SMALL_SCALE, disabled))
+        .active(move |s| press_by(s.bg(fill), t, SCALE_ACTIVE_SM, disabled))
         .cursor(Cursor::Default)
         .child(
             icon_view(t, || IconName::X, glyph)

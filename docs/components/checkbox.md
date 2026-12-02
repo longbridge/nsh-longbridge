@@ -141,7 +141,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Checked | `checkbox-checked` (`bg-primary`) | `checkbox-checked-border` (`border-primary`) | `check` in `checkbox-checked-foreground` (`text-primary-foreground`) | |
 | Indeterminate | as checked | as checked | `minus`, same color | `nsh/base` has the state, so the dash is drawn |
 | hover | none | | | A box's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the box; no scaling with reduced motion |
+| active (pressed) | | | | foundation `press_by(scale-active-sm)` (0.9) on the box; no scaling with reduced motion |
 | focus-visible (pointer) | | `checkbox-border-focus` while unchecked (`focus-visible:border-ring`); checked / indeterminate keep their border | | A ring outside the box: `ring-width` 3, color `checkbox-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `checkbox-border-focus` in every state (`checkbox-border-invalid` while invalid) | | No ring |
 | invalid | | `checkbox-border-invalid` while unchecked (`aria-invalid:border-destructive`); checked / indeterminate keep their border | | With a pointer, the focus ring is `checkbox-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |
