@@ -47,11 +47,11 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 
 | TSX | Rust (field / setter) | Type | Default | Notes |
 |---|---|---|---|---|
-| `value` | `value` | `string` / `Prop<Option<SharedString>>` | — | The controlled value: when set, the app owns it, `onChange` reports edits and the app sets them back. Unset, the field is uncontrolled and starts from `defaultValue`. Which of the two a field is is decided when it is made (as `nsh/base`'s `NumberInput`) |
+| `value` | `value` | `string` / `Prop<Option<SharedString>>` | — | The controlled value: when set, the app owns it, `onChange` reports edits and the app sets them back. Unset, the field is uncontrolled and starts from `defaultValue`. Which of the two a field is is read when made (as `nsh/base`'s `NumberInput`): one made without `value` ignores a `value` given later, one made with it shows an empty field once it is taken away, and debug builds warn of either. Data that comes later starts as `""`, not unset |
 | `defaultValue` | `default_value` | `string` / `SharedString` | `""` | The first value of an uncontrolled field |
 | `placeholder` | `placeholder` | `string` | — | Shown while empty (the app's words) |
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | [Variants and sizes](#variants-and-sizes) |
-| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | `"unstyled"` leaves the frame to what is around the field: [Variants and sizes](#variants-and-sizes). Decided when the field is made |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | `"unstyled"` leaves the frame to what is around the field: [Variants and sizes](#variants-and-sizes). Read when made: who draws the frame stays so for the field's life (the whole field look, its states included, is bound or left out once) |
 | `disabled` | `disabled` | `boolean` | `false` | No editing, no focus, out of the Tab order; look under [States](#states) |
 | `readonly` | `readonly` | `boolean` | `false` | Focusable, selectable and copyable, not editable; looks as at rest |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: a red edge, a red ring while focused; screen readers say invalid (`accessibilityState.invalid`, so `aria-invalid:` classes apply) |

@@ -35,7 +35,7 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `multiple` | `multiple` | `boolean` | `false` | Several values; without it one value at most. Read when made |
+| `multiple` | `multiple` | `boolean` | `false` | Several values; without it one value at most. Read when made: with `role`, it decides whether the row is built on `nsh/base`'s toolbar or its radio group |
 | `value` | `value` | `string[]` / `Prop<Option<Vec<SharedString>>>` | Uncontrolled | The pressed items' values (controlled): one at most without `multiple`. The app sets it in `onChange` |
 | `defaultValue` | `default_value` | `string[]` | `[]` | The first value while uncontrolled |
 | `variant` | `variant` | `"default"` \| `"outline"` (`ToggleVariant`) | `"default"` | The items' look ([Toggle](toggle.md)'s variants) |
