@@ -1,5 +1,6 @@
-// The Tabs page: account settings in cards, the two looks, sizes, icons and
-// a disabled tab, vertical, controlled.
+// The Tabs page: account settings in cards, the looks, sizes, icons and a
+// disabled tab, folder tabs that close, a segmented filter that is a radio
+// group, vertical, controlled.
 
 import { signal, Text, View } from "nsh";
 import {
@@ -16,6 +17,7 @@ import {
   Switch,
   type Size,
   Tabs,
+  TabsClose,
   TabsContent,
   TabsList,
   TabsTrigger,
@@ -28,6 +30,13 @@ import { TokensSection } from "../ui/tokens";
 const sizes: Size[] = ["xs", "sm", "md", "lg"];
 const variants: TabsVariant[] = ["default", "line"];
 const ranges = ["Day", "Week", "Month", "Year"];
+const files = ["Report.pdf", "Notes.md", "Budget.xlsx", "Roadmap.key"];
+const statuses = ["All", "Open", "Closed"];
+const issues = [
+  { title: "Crash on launch", open: true },
+  { title: "Typo in settings", open: false },
+  { title: "Slow search", open: true },
+];
 const steps = [
   { value: "details", title: "Details", body: "Name the project and pick its region." },
   { value: "team", title: "Team", body: "Invite the people who deploy it." },
@@ -92,6 +101,20 @@ export function TabsPage() {
         description="A trigger's icon sits before its text. A disabled trigger is dimmed and the arrow keys pass over it."
       >
         <ProjectTabs />
+      </Section>
+
+      <Section
+        title="Folder tabs that close"
+        description={`variant="enclosed" joins the chosen tab to its panel. A TabsClose in a trigger makes it closable: its ×, the middle mouse button on the tab, or Delete and Backspace on the focused tab report onClose; the app removes the tab and picks the next one. Tab goes from the list to the panel.`}
+      >
+        <FilesDemo />
+      </Section>
+
+      <Section
+        title="A segmented filter"
+        description={`With role="radiogroup" the list is a radio group for screen readers: it sets what the page below shows rather than switching panels, and every arrow moves and selects.`}
+      >
+        <FilterDemo />
       </Section>
 
       <Section
@@ -224,6 +247,67 @@ function ProjectTabs() {
           <Text class="text-sm text-muted-foreground">Domains, environment variables and build settings.</Text>
         </TabsContent>
       </Tabs>
+    </Demo>
+  );
+}
+
+/** Open files in folder tabs: each closes, the next one taking its place. */
+function FilesDemo() {
+  const open = signal(files);
+  const tab = signal<string | null>(files[0]);
+  const close = (name: string) => {
+    const list = open();
+    const at = list.indexOf(name);
+    const rest = list.filter((f) => f !== name);
+    open.set(rest);
+    if (tab() === name) tab.set(rest[Math.min(at, rest.length - 1)] ?? null);
+  };
+  return (
+    <Demo label={`${open().length} open`} class="items-stretch justify-start">
+      <Tabs value={tab()} onChange={(e) => tab.set(e.value)} class="w-full">
+        <TabsList variant="enclosed" accessibilityLabel="Open files" class="w-full">
+          {open().map((name) => (
+            <TabsTrigger value={name} onClose={() => close(name)}>
+              <Text>{name}</Text>
+              <TabsClose accessibilityLabel={`Close ${name}`} />
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {open().map((name) => (
+          <TabsContent value={name} class="border border-t-0 border-border p-4">
+            <Text class="text-sm text-muted-foreground">{`The contents of ${name}.`}</Text>
+          </TabsContent>
+        ))}
+      </Tabs>
+      <View class="flex-row justify-end">
+        <Button variant="outline" size="sm" disabled={open().length === files.length} onPress={() => { open.set(files); tab.set(files[0]); }}>
+          <Text>Reopen all</Text>
+        </Button>
+      </View>
+    </Demo>
+  );
+}
+
+/** A filter over one list: a radio group, no panels. */
+function FilterDemo() {
+  const status = signal("all");
+  const shown = () => issues.filter((i) => status() === "all" || i.open === (status() === "open"));
+  return (
+    <Demo label={`role="radiogroup"`} class="items-stretch justify-start">
+      <Tabs value={status()} onChange={(e) => status.set(e.value)} class="gap-3">
+        <TabsList role="radiogroup" accessibilityLabel="Status">
+          {statuses.map((s) => (
+            <TabsTrigger value={s.toLowerCase()}>
+              <Text>{s}</Text>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <View class="gap-1">
+        {shown().map((i) => (
+          <Text class="text-sm text-foreground">{i.title}</Text>
+        ))}
+      </View>
     </Demo>
   );
 }

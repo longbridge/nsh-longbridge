@@ -138,7 +138,7 @@ Dark has no values of its own: it takes the same roles in their dark values.
 | active (pressed down) | The sink to 0.97 (`foundation::press`; none with reduced motion); the colors of hover | — |
 | on (`pressed`) | Variants | Announced as pressed |
 | focus-visible | A `ring-width` (3) ring of `toggle-ring` (`ring` at 50%) outside, no layout; the outline variant's edge `toggle-border-focus` (`ring`). Touch: the edge only | Keyboard focus only |
-| disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed | No presses, no focus |
+| disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed. The same when a disabled `ToggleGroup` or `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus |
 | invalid | Not offered on a lone toggle, which holds no form value. In an invalid [ToggleGroup](toggle-group.md): the outline variant's edge `toggle-border-invalid` (`destructive`), the ring `toggle-ring-invalid` | Announced on the group |
 | loading | Not offered | |
 

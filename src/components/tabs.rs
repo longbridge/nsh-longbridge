@@ -26,13 +26,14 @@ use nsh_core::{
 use crate::{
     components::button::{BUTTON_GHOST_HOVER, content_gap},
     foundation::{
+        class::Classes,
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
         press::{PressEvent, Reports, SMALL_SCALE, press},
         shadow,
-        size::Size,
+        size::{Size, pointer},
         typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
@@ -43,6 +44,7 @@ use crate::{
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
             MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
+            RING_WIDTH,
         },
         theme,
     },
@@ -566,9 +568,10 @@ pub enum TabsTriggerEvent {
     Focus,
     /// It lost the keyboard focus.
     Blur,
-    /// The user asked to close it: its `TabsClose` was pressed, or Delete
-    /// or Backspace while it has the keyboard focus (with a `TabsClose` in
-    /// it, and not while `disabled`). The app removes the tab, and
+    /// The user asked to close it: its `TabsClose` was pressed, the middle
+    /// mouse button was released over it, or Delete or Backspace while it
+    /// has the keyboard focus (with a `TabsClose` in it, and not while
+    /// `disabled`). The app removes the tab, and
     /// selects another if it was the selected one.
     Close,
 }
@@ -623,6 +626,14 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             t.color(TABS_TRIGGER_FOREGROUND)
         }
     };
+    // Under the pointer or held: an unselected enabled tab's text darkens.
+    let lit = move || {
+        if disabled() || selected() {
+            foreground()
+        } else {
+            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
+        }
+    };
     provide_icon_size(size);
     // A `TabsClose` inside makes it closable.
     let closers = signal(0u32);
@@ -649,6 +660,16 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         move || {
             has_focus.set(true);
             focused.set(true);
+            // An arrow moving the focus to a tab out of a scroll view's
+            // sight (a long list in a horizontal scroll view) scrolls it
+            // into view, as Tab does: not every platform does it for the
+            // focus `nsh/base`'s roving moves. Nearest: a tab that shows
+            // already stays where it is.
+            target.reveal(
+                RevealOptions::default()
+                    .vertical(ScrollAlignment::Nearest)
+                    .horizontal(ScrollAlignment::Nearest),
+            );
         }
     });
     target.on_focus_out({
@@ -788,15 +809,12 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .line_height(move || line_height(font_size()))
                 .font_weight(medium(t))
                 .whitespace_nowrap()
-                .hover(move |s| {
-                    s.text_color(move || {
-                        if disabled() || selected() {
-                            foreground()
-                        } else {
-                            t.color(TABS_TRIGGER_HOVER_FOREGROUND)
-                        }
-                    })
-                })
+                .hover(move |s| s.text_color(lit))
+                // Held: the hover's text (a touch screen's only feedback
+                // between the press and its release, which selects). No
+                // sink: the indicator behind the selected tab would not
+                // sink with it.
+                .active(move |s| s.text_color(lit))
                 .focus_visible(move |s| {
                     focus_ring(
                         s,
@@ -806,7 +824,18 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                     )
                 })
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
-            let root = motion::transition_all(root, t).cursor(Cursor::Default);
+            let root = motion::transition_all(root, t)
+                .cursor(Cursor::Default)
+                // The middle button closes a closable tab, as a browser's
+                // and an editor's tabs do (desktops; not while disabled).
+                .on_mouse_up(move |e: &MouseEvent| {
+                    if e.button == Some(MouseButton::Middle)
+                        && closable()
+                        && !props.disabled.get_untracked()
+                    {
+                        cx.emit(TabsTriggerEvent::Close);
+                    }
+                });
 
             root.child(dynamic(move || {
                 props.icon.get().map(|name| {
@@ -961,7 +990,8 @@ pub struct TabsContentProps {
 }
 
 /// The panel of one tab of a [`Tabs`]: shown, and its content made, while
-/// that tab is selected.
+/// that tab is selected. A stop of Tab after its list, its focus ring
+/// inside its edge.
 #[component]
 pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let tabs = use_context::<TabsContext>();
@@ -974,7 +1004,14 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
     });
     // Beside a radio group it is no tab's panel.
     let radio = move || tabs.is_some_and(|c| c.radio.get());
+    let t = theme();
     view()
+        // A stop of Tab after the list, as WAI-ARIA's tabs pattern has it: a
+        // panel with nothing focusable in it (text, a chart) is still
+        // reached, and read, from the keyboard. Its ring is the `ring` view
+        // below.
+        .focusable(move || !radio())
+        .app_class(Some(SharedString::from(PANEL_GROUP)))
         .role(move || {
             if radio() {
                 AccessibilityRole::None
@@ -987,6 +1024,45 @@ pub fn TabsContent(props: TabsContentProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .flex_col()
         .style_when(move || !selected.get(), |s| s.hidden())
         .child(dynamic(move || selected.get().then_some(props.children)))
+        .child(panel_ring(t))
+}
+
+/// The group a panel names for its ring.
+const PANEL_GROUP: &str = "group/nlb-tabs-content";
+
+/// A panel's focus ring: a view over the panel's content, inside its edge,
+/// drawn while the panel has the keyboard's focus. Over the content, not a
+/// ring of the panel's own: a ring outside a panel that fills what holds it
+/// is clipped there (a card, a scroll view) and crosses an `enclosed` tab
+/// above it, and an inset one is covered by the content (a card filling the
+/// panel). With a pointer a `ring-width` band of the ring's color, on a
+/// touch screen a `border-width` line of `ring` (the edge a control there
+/// turns `ring`). Last of the panel's children, taking no layout, no
+/// presses and nothing for screen readers.
+fn panel_ring(t: crate::theme::Theme) -> View {
+    let variant = "group-focus-visible/nlb-tabs-content";
+    view()
+        .absolute()
+        .inset(px(0.0))
+        .pointer_events(PointerEvents::None)
+        .accessible(false)
+        .accessibility_elements_hidden(true)
+        .app_class(move || {
+            let c = Classes::new().push("border-solid");
+            Some(if pointer() {
+                c.length(variant, "border", t.length(RING_WIDTH))
+                    .color(
+                        variant,
+                        "border",
+                        t.color(RING).opacity(t.number(RING_OPACITY)),
+                    )
+                    .build()
+            } else {
+                c.length(variant, "border", t.length(BORDER_WIDTH))
+                    .color(variant, "border", t.color(RING))
+                    .build()
+            })
+        })
 }
 
 /// The list height token of `size`.
