@@ -1581,6 +1581,21 @@ fn tsx_hears_on_dismiss() {
     app.wait_for("text:log:archived:undo").unwrap();
 }
 
+/// TSX's `dismissToast` closes a toast from a press, a timer and an
+/// effect: it runs with the UI, where the toasts are, not in the JS call.
+#[test]
+fn tsx_dismisses_from_a_press_a_timer_and_an_effect() {
+    let mut app = common::start_tsx("tests/tsx/toast_dismiss.tsx", true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("pressed"), "{:?}", app.screen().texts());
+    app.press("role:button[Dismiss]").unwrap();
+    app.wait_for("text:gone:pressed:null").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    app.wait_for("text:gone:timed:null").unwrap();
+    app.press("role:button[Close]").unwrap();
+    app.wait_for("text:gone:watched:null").unwrap();
+}
+
 /// The "×" reached with Tab shows the focus ring (`ring-width`, 3,
 /// outside it), as the dialog's.
 #[test]
