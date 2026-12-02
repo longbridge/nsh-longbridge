@@ -324,10 +324,6 @@ pub struct FieldLabelProps {
     /// Dimmed, and a press reaches nothing. Or'ed with its field's.
     #[prop(default)]
     pub disabled: Prop<bool>,
-    /// How far outside its bounds presses still count, as a view's
-    /// `hitSlop`. None by default: the label's box (a choice card's).
-    #[prop(default)]
-    pub hit_slop: Prop<EdgeInsets>,
     /// The label's words; or a `Field` (a choice card).
     pub children: Prop<Children>,
 }
@@ -378,7 +374,6 @@ pub fn FieldLabel(props: FieldLabelProps, _cx: Scope<NoEvent>) -> impl IntoEleme
                 untracked(target).press();
             }
         })
-        .hit_slop(props.hit_slop)
         .gap(move || t.length(LABEL_GAP))
         .text_size(font_size)
         .line_height(move || line_height(font_size()))

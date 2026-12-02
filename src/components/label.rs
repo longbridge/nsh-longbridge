@@ -36,10 +36,6 @@ pub struct LabelProps {
     /// Dimmed, and a press focuses nothing: pass the field's `disabled`.
     #[prop(default)]
     pub disabled: Prop<bool>,
-    /// How far outside its bounds presses still count, as a view's
-    /// `hitSlop`. None by default: the label's box.
-    #[prop(default)]
-    pub hit_slop: Prop<EdgeInsets>,
     /// The label: its text, possibly with an icon or a badge.
     pub children: Prop<Children>,
 }
@@ -62,7 +58,6 @@ pub fn Label(props: LabelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 props.html_for.get_untracked().press();
             }
         })
-        .hit_slop(props.hit_slop)
         .flex_row()
         .items_center()
         .gap(move || t.length(LABEL_GAP))

@@ -1,11 +1,7 @@
 //! `Label` in a headless engine: a press focuses the field `htmlFor` names
 //! (from a ref made before the field), not while disabled; it is no button
-//! and no Tab stop; its `hitSlop` reaches the pressed view; a scope's
-//! tokens reach its text.
+//! and no Tab stop; a scope's tokens reach its text.
 
-mod common;
-
-use common::{hit_slop, start_with_hit_slops};
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{FieldRef, Input, ScopeTokens, Textarea, input, label, textarea, theme_scope};
@@ -164,18 +160,18 @@ fn a_scope_label_foreground_reaches_the_text() {
     assert_eq!(outside.font_weight, 500);
 }
 
-/// A label whose presses count 5 around its 14-point line, and one
-/// whose presses stay in its box.
+/// A label above its field with the class that widens its hit area (as
+/// the spec's Pointer and touch says).
 #[component]
-fn Slops() -> impl IntoElement {
+fn Widened() -> impl IntoElement {
     let email = component_ref::<Input>();
     let focus = signal(0u32);
     view()
         .child(
             label()
-                .test_id("wide")
+                .test_id("label")
                 .html_for(email)
-                .hit_slop(EdgeInsets::from(5.0))
+                .app_class(Some("-my-1 py-1".into()))
                 .child("Email address"),
         )
         .child(
@@ -184,17 +180,21 @@ fn Slops() -> impl IntoElement {
                 .on_focus(move || focus.update(|n| *n += 1))
                 .accessibility_label("Email"),
         )
-        .child(label().test_id("plain").child("Notes"))
         .child(text(move || format!("focus:{}", focus.get())))
 }
 
 #[test]
-fn a_hit_slop_reaches_the_pressed_view_and_none_by_default() {
+fn a_negative_margin_and_padding_widen_the_hit_area_without_moving_anything() {
     for desktop in [true, false] {
-        let (mut app, slops) = start_with_hit_slops::<Slops>(desktop);
-        assert_eq!(hit_slop(&app, &slops, "id:wide"), EdgeInsets::from(5.0));
-        assert_eq!(hit_slop(&app, &slops, "id:plain"), EdgeInsets::default());
-        app.press("id:wide").unwrap();
+        let mut app = start::<Widened>(desktop);
+        let at = |app: &Headless, selector: &str| {
+            let b = app.screen().layout(selector).unwrap().unwrap().bounds;
+            (b.origin.y.0, b.size.height.0)
+        };
+        assert_eq!(at(&app, "id:label"), (-4.0, 22.0));
+        assert_eq!(at(&app, "text:Email address"), (0.0, 14.0));
+        assert_eq!(at(&app, "label:Email").0, 14.0);
+        app.press("id:label").unwrap();
         app.wait_for("text:focus:1").unwrap();
     }
 }

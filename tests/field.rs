@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, fill, hit_slop, light, size, start, start_tsx, start_with_hit_slops};
+use common::{bounds, fill, light, size, start, start_tsx};
 use nsh_core::{Checked, Command, MountItem, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -702,40 +702,29 @@ fn tsx_gets_the_field_parts() {
     assert!(props("FieldLabel").contains("htmlFor?:"));
 }
 
-/// A field whose label presses count 4 above and below it, and one
-/// whose label keeps its box.
+/// A field whose label has the class that widens its hit area (as the
+/// spec's Pointer and touch says).
 #[component]
-fn Slops() -> impl IntoElement {
-    let around = EdgeInsets {
-        top: px(4.0),
-        bottom: px(4.0),
-        ..EdgeInsets::default()
-    };
-    field_group()
-        .child(
-            field()
-                .child(
-                    field_label()
-                        .test_id("wide")
-                        .hit_slop(around)
-                        .child(text("Name")),
-                )
-                .child(input().accessibility_label("Name box")),
-        )
-        .child(
-            field()
-                .child(field_label().test_id("plain").child(text("Email")))
-                .child(input().accessibility_label("Email box")),
-        )
+fn WidenedLabel() -> impl IntoElement {
+    field_group().child(
+        field()
+            .child(
+                field_label()
+                    .test_id("label")
+                    .app_class(Some("-my-1 py-1".into()))
+                    .child(text("Name")),
+            )
+            .child(input().accessibility_label("Name box")),
+    )
 }
 
 #[test]
-fn a_labels_hit_slop_reaches_its_pressed_view_and_none_by_default() {
+fn a_labels_hit_area_widens_with_a_class_and_nothing_moves() {
     for desktop in [true, false] {
-        let (app, slops) = start_with_hit_slops::<Slops>(desktop);
-        let wide = hit_slop(&app, &slops, "id:wide");
-        assert_eq!((wide.top, wide.bottom), (px(4.0), px(4.0)));
-        assert_eq!((wide.left, wide.right), (px(0.0), px(0.0)));
-        assert_eq!(hit_slop(&app, &slops, "id:plain"), EdgeInsets::default());
+        let app = start::<WidenedLabel>(desktop);
+        let label = bounds(&app, "id:label");
+        assert_eq!((label.origin.y, label.size.height), (px(-4.0), px(28.0)));
+        assert_eq!(bounds(&app, "text:Name").origin.y, px(0.0));
+        assert_eq!(bounds(&app, "label:Name box").origin.y, px(28.0));
     }
 }
