@@ -27,7 +27,7 @@ use crate::{
         typography::{line_height, reset_inherited, semibold},
     },
     theme::{
-        Theme,
+        Theme, Token, kind,
         seeds::{DURATION, SPACING},
         semantic::{
             BACKGROUND, BORDER, BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, MUTED_FOREGROUND, OVERLAY,
@@ -209,12 +209,28 @@ pub(crate) struct Presence {
     generation: Stored<u64>,
 }
 
+/// The tokens a modal's presence moves by: whether it animates (1 / 0)
+/// and over how many milliseconds.
+#[derive(Clone, Copy)]
+pub(crate) struct Motion {
+    pub(crate) animate: Token<kind::Number>,
+    pub(crate) duration: Token<kind::Number>,
+}
+
+impl Motion {
+    /// A dialog's: `dialog-animate`, `dialog-duration`.
+    pub(crate) const DIALOG: Self = Self {
+        animate: DIALOG_ANIMATE,
+        duration: DIALOG_DURATION,
+    };
+}
+
 impl Presence {
-    pub(crate) fn new(open: impl Fn() -> bool + 'static, t: Theme) -> Self {
+    pub(crate) fn new(open: impl Fn() -> bool + 'static, t: Theme, motion: Motion) -> Self {
         Self::with_timing(
             open,
-            move || t.number(DIALOG_ANIMATE) != 0.0,
-            move || t.number(DIALOG_DURATION),
+            move || t.number(motion.animate) != 0.0,
+            move || t.number(motion.duration),
         )
     }
 
@@ -386,10 +402,21 @@ pub(crate) struct RootProps {
 }
 
 /// A modal root: the open state, the trigger and the modal while open (or
-/// going), with the context its parts read.
+/// going), with the context its parts read; it comes and goes as a
+/// dialog does (`dialog-animate`, `dialog-duration`).
 pub(crate) fn root(
     p: RootProps,
     alert: bool,
+    emit: impl Fn(RootEvent) + 'static,
+) -> impl IntoElement {
+    root_moving(p, alert, Motion::DIALOG, emit)
+}
+
+/// [`root`], coming and going by `motion`'s tokens (a `Sheet`'s).
+pub(crate) fn root_moving(
+    p: RootProps,
+    alert: bool,
+    motion: Motion,
     emit: impl Fn(RootEvent) + 'static,
 ) -> impl IntoElement {
     let t = theme();
@@ -402,7 +429,7 @@ pub(crate) fn root(
             open.request(next, move || emit(RootEvent::OpenChange(next, reason)));
         })
     };
-    let presence = Presence::new(move || open.get(), t);
+    let presence = Presence::new(move || open.get(), t, motion);
     let title = signal(None::<ElementRef>);
     let description = signal(None::<ElementRef>);
     let answers = signal(Vec::<(ElementRef, bool)>::new());
@@ -778,9 +805,9 @@ impl Placed {
 }
 
 /// Whether the content a part is in shows the "×" (`DialogContent`'s
-/// `showCloseButton`).
+/// `showCloseButton`, `SheetContent`'s `closeButton`).
 #[derive(Clone, Copy)]
-struct CloseShown(Memo<bool>);
+pub(crate) struct CloseShown(pub(crate) Memo<bool>);
 
 /// The styled parts of a dialog's content.
 #[derive(Clone, Copy)]
@@ -827,25 +854,10 @@ fn content_placed(
             .into_element();
     };
     let fade = d.presence.fade;
-    let closing = d.presence.closing;
-    let takes = move || {
-        if closing.get() {
-            PointerEvents::None
-        } else {
-            PointerEvents::Auto
-        }
-    };
-    let backdrop = d.backdrop.clone();
-    let overlay_part = overlay()
-        .inset_0()
-        .focusable(false)
-        .accessible(false)
-        .bg(move || t.color(DIALOG_OVERLAY))
-        .bind_opacity(&fade)
-        .pointer_events(takes)
-        .app_class(parts.overlay_class)
-        .inline_style(move || parts.overlay_style.get())
-        .on_press(move || backdrop());
+    let takes = takes_presses(d.presence);
+    let overlay_part = overlay_part(&d, parts.overlay_class, parts.overlay_style, move || {
+        t.color(DIALOG_OVERLAY)
+    });
     // A panel grows out of the press toward the window's middle: one
     // placed elsewhere (as it is made) zooms in place, and one that fills
     // the window only fades (a zoom would show the page around it).
@@ -894,6 +906,40 @@ fn content_placed(
                 )),
         );
     view().child(overlay_part).child(layer).into_element()
+}
+
+/// Whether a modal's parts take presses: not on its way out.
+pub(crate) fn takes_presses(presence: Presence) -> impl Fn() -> PointerEvents + Copy + 'static {
+    let closing = presence.closing;
+    move || {
+        if closing.get() {
+            PointerEvents::None
+        } else {
+            PointerEvents::Auto
+        }
+    }
+}
+
+/// The overlay that dims the page behind a modal's panel, in `color`: it
+/// fades with the modal's presence and a press on it is a close attempt
+/// (`"backdropPress"`). The app's `class` and `style` come last.
+pub(crate) fn overlay_part(
+    d: &DialogContext,
+    class: Prop<Option<SharedString>>,
+    style: Prop<Style>,
+    color: impl Fn() -> AdaptiveColor + 'static,
+) -> impl IntoElement {
+    let backdrop = d.backdrop.clone();
+    overlay()
+        .inset_0()
+        .focusable(false)
+        .accessible(false)
+        .bg(color)
+        .bind_opacity(&d.presence.fade)
+        .pointer_events(takes_presses(d.presence))
+        .app_class(class)
+        .inline_style(move || style.get())
+        .on_press(move || backdrop())
 }
 
 /// How the panel grows as `fade` runs 0 → 1: its scale, and what moves
@@ -981,21 +1027,63 @@ fn full_screen(t: Theme, panel: View, placed: Placed) -> View {
 /// the title's first line (`dialog-title-font-size`, the title's line
 /// height), so it sits in the header's row rather than above it.
 fn close(t: Theme, parts: Parts, cancel: Option<Rc<dyn Fn()>>) -> impl IntoElement {
-    let side = move || t.length(ICON_SIZE_MD);
     let offset = move || t.length(DIALOG_CLOSE_OFFSET);
-    let top = move || offset() + (t.length(DIALOG_TITLE_FONT_SIZE) - side()) / 2.0;
+    let top = move || offset() + (t.length(DIALOG_TITLE_FONT_SIZE) - t.length(ICON_SIZE_MD)) / 2.0;
+    close_button(
+        t,
+        CloseLook {
+            class: parts.close_class,
+            style: parts.close_style,
+            top: Rc::new(top),
+            right: Rc::new(offset),
+            color: Rc::new(move || t.color(DIALOG_FOREGROUND)),
+            opacity: Rc::new(move || t.number(DIALOG_CLOSE_OPACITY)),
+        },
+        cancel,
+    )
+}
+
+/// Where a modal's "×" is and how it looks.
+pub(crate) struct CloseLook {
+    pub(crate) class: Prop<Option<SharedString>>,
+    pub(crate) style: Prop<Style>,
+    /// From the panel's top edge.
+    pub(crate) top: Rc<dyn Fn() -> Points>,
+    /// From the panel's right edge.
+    pub(crate) right: Rc<dyn Fn() -> Points>,
+    pub(crate) color: Rc<dyn Fn() -> AdaptiveColor>,
+    /// Its opacity at rest (1 under the pointer or focused).
+    pub(crate) opacity: Rc<dyn Fn() -> f32>,
+}
+
+/// A modal's "×" button (a `Dialog`'s, a `Sheet`'s): an icon at
+/// `icon-size-md` placed by `look`, named "Close"; a press runs `cancel`.
+pub(crate) fn close_button(
+    t: Theme,
+    look: CloseLook,
+    cancel: Option<Rc<dyn Fn()>>,
+) -> impl IntoElement {
+    let side = move || t.length(ICON_SIZE_MD);
+    let CloseLook {
+        class,
+        style,
+        top,
+        right,
+        color,
+        opacity,
+    } = look;
     let el = nsh_base::button()
         .accessibility_label(move || Some(labels::text(Label::Close)))
         .absolute()
-        .top(top)
-        .right(offset)
+        .top(move || top())
+        .right(move || right())
         .w(side)
         .h(side)
         .items_center()
         .justify_center()
         .rounded(move || t.length(RADIUS_XS))
-        .text_color(move || t.color(DIALOG_FOREGROUND))
-        .opacity(move || t.number(DIALOG_CLOSE_OPACITY))
+        .text_color(move || color())
+        .opacity(move || opacity())
         .hit_slop(move || hit_slop(t, side()))
         .cursor(Cursor::Default)
         .hover(|s| s.opacity(1.0))
@@ -1007,8 +1095,8 @@ fn close(t: Theme, parts: Parts, cancel: Option<Rc<dyn Fn()>>) -> impl IntoEleme
                 None,
             )
         })
-        .app_class(parts.close_class)
-        .inline_style(move || parts.close_style.get())
+        .app_class(class)
+        .inline_style(move || style.get())
         .on_press(move || {
             if let Some(cancel) = &cancel {
                 cancel();
@@ -1235,6 +1323,13 @@ impl DialogCloseProps {
 /// to close it (`reason` `"select"`), then reaches `onPress`.
 #[component]
 pub fn DialogClose(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
+    close_with(props, cx)
+}
+
+/// A `Button` that closes the modal it is in (`DialogClose`'s,
+/// `SheetClose`'s): a press asks to close it (`"select"`), then reaches
+/// `onPress`.
+pub(crate) fn close_with(props: DialogCloseProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let d = dialog_context();
     draw_button(props.button(), None, cx, move |e| {
         if let Some(d) = &d {
