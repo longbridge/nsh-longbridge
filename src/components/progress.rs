@@ -138,13 +138,20 @@ pub fn Progress(props: ProgressProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let app_style = props.indicator_style;
     let parts = root.__element().__props_mut();
     parts.track_style = props.track_style;
+    // Whether the last look was the moving segment's: the look that ends
+    // it lands on the value at once, rather than sliding there from
+    // wherever the segment was.
+    let was_indeterminate = std::cell::Cell::new(false);
     parts.indicator_style = Prop::from(IntoReactive::<Style>::into_reactive(move || {
+        let indeterminate = indeterminate.get();
+        let ended = was_indeterminate.replace(indeterminate) && !indeterminate;
         let look = indicator_motion(
             t,
             value.get(),
-            indeterminate.get(),
+            indeterminate,
             still.get(),
             running.get(),
+            ended,
         );
         Style::from(look).then(&app_style.get())
     }));
@@ -174,13 +181,17 @@ fn indicator_class(t: Theme, indeterminate: bool, still: bool) -> Classes {
 /// moved back from its start by what `value` leaves (the track clips the
 /// rest, and its rounded end stays round, which a scale would flatten);
 /// while indeterminate the segment from fully before the track
-/// to fully past it (`running`), or back at the start without a transition.
+/// to fully past it (`running`), or back at the start without a transition,
+/// the track's start and end traded in a right-to-left layout (where the
+/// segment sits at the right). `ended`: the segment just stopped, so the
+/// value is shown without a transition.
 fn indicator_motion(
     t: Theme,
     value: f32,
     indeterminate: bool,
     still: bool,
     running: bool,
+    ended: bool,
 ) -> StyleRefinement {
     let s = StyleRefinement::default().transition_transform();
     if indeterminate {
@@ -193,6 +204,7 @@ fn indicator_motion(
         } else {
             (-1.0, 0.0)
         };
+        let to = if layout_rtl() { -to } else { to };
         return s
             .translate_x(relative(to))
             .duration(ms)
@@ -205,6 +217,6 @@ fn indicator_motion(
     };
     let back = v / 100.0 - 1.0;
     s.translate_x(relative(if layout_rtl() { -back } else { back }))
-        .duration(motion::duration(t))
+        .duration(if ended { 0.0 } else { motion::duration(t) })
         .ease_bezier(0.4, 0.0, 0.2, 1.0)
 }
