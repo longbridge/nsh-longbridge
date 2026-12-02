@@ -568,6 +568,28 @@ fn a_kept_dialog_stays_open_on_a_choice_and_on_escape() {
     assert!(app.screen().matches("role:dialog").unwrap(), "still open");
 }
 
+/// A command in a library `Popover`, open.
+#[component]
+fn InPopover() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        nsh_longbridge::popover()
+            .default_open(true)
+            .trigger(button().child("Find"))
+            .child(command().test_id("popped").items(items())),
+    )
+}
+
+/// In an open `Popover` the popup is its surface: no fill, edge or corners
+/// of its own, though `nsh/base` places the popup's content under its own
+/// popup rather than where it was made.
+#[test]
+fn in_a_popover_the_command_has_no_surface_of_its_own() {
+    let mut app = start::<InPopover>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Billing"));
+    assert_eq!(fill(&app, "id:popped"), None);
+}
+
 #[test]
 fn in_the_dialog_the_command_has_no_surface_of_its_own() {
     let mut app = start::<Palette>(true);

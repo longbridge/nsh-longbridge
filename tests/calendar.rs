@@ -494,6 +494,31 @@ fn it_has_no_fill_inside_a_card() {
     assert_eq!(common::fill(&app, "id:carded"), None);
 }
 
+/// A calendar in a library `Popover`, which is its surface.
+#[component]
+fn InPopover() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        nsh_longbridge::popover()
+            .default_open(true)
+            .trigger(nsh_longbridge::button().child("Pick"))
+            .child(
+                calendar()
+                    .test_id("popped")
+                    .default_value(Date::Single(Some(d(2026, 7, 1)))),
+            ),
+    )
+}
+
+/// Inside an open `Popover` it has no fill of its own either: the popup's
+/// content knows it is in a popup, though `nsh/base` places it under its
+/// own popup rather than where it was made.
+#[test]
+fn it_has_no_fill_inside_a_popover() {
+    let mut app = start::<InPopover>(true);
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(common::fill(&app, "id:popped"), None);
+}
+
 /// Two months, Monday first, and a button that translates the names.
 #[component]
 fn Named() -> impl IntoElement {

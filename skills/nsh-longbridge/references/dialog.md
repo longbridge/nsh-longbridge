@@ -148,6 +148,15 @@ const open = signal(false);
   </DialogContent>
 </Dialog>
 
+// A long form: the body scrolls between the header and the footer.
+<Dialog trigger={<Button variant="outline">Preferences</Button>}>
+  <DialogContent>
+    <DialogHeader>…</DialogHeader>
+    <Scroll class="flex-auto" contentClass="gap-4">{/* the fields */}</Scroll>
+    <DialogFooter>…</DialogFooter>
+  </DialogContent>
+</Dialog>
+
 // The whole window, on a narrow one.
 <DialogContent placement={narrow() ? "fullScreen" : "center"}>…</DialogContent>
 ```

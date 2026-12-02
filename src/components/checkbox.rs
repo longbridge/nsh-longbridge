@@ -17,7 +17,7 @@ use crate::{
     foundation::{
         choice::{choice_hit_slop, choice_label, choice_offset},
         field::{self, Joined, Kind},
-        field_ref::FieldRef,
+        field_ref::{FieldRef, focus_as_pressed},
         focus::focus_ring,
         icon::{IconName, icon_view, provide_text_color},
         motion,
@@ -181,13 +181,15 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     let on = move || checked.get() || indeterminate.get();
     // A label's press asks for what the box's own press does: checked from
     // unchecked and from indeterminate.
+    let root = element_ref();
     let joined = field::join(
         cx.__host(),
         Kind::activate(
             move || {
                 cx.emit(CheckboxEvent::Change(
                     indeterminate.get_untracked() || !checked.get_untracked(),
-                ))
+                ));
+                focus_as_pressed(root);
             },
             on,
         ),
@@ -195,7 +197,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     );
     let disabled = move || props.disabled.get() || joined.disabled();
     let invalid = move || props.invalid.get() || joined.invalid();
-    let root = element_ref();
     cx.methods(CheckboxApi {
         root,
         disabled: props.disabled,
@@ -218,9 +219,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
     let indicator = view()
         .w(side)
         .h(side)
-        // Centered on its label's first line, or on the text beside it in a
-        // field.
-        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
         .flex_shrink_0()
         .items_center()
         .justify_center()
@@ -250,7 +248,6 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
             )
             .border_color(move || focus_border(t, on(), invalid()))
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
         .transition_shadow()
         .app_class(props.indicator_class)
         .inline_style(move || {
@@ -258,6 +255,17 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
                 .then(&props.indicator_style.get())
         })
         .child(dynamic(mark));
+    // The press's sink, on a layer of its own: NSH transitions one set of
+    // properties per view, the box's ring takes `transition-shadow` and this
+    // layer `transition-transform`, so both ease.
+    let indicator = view()
+        // Centered on its label's first line, or on the text beside it in a
+        // field.
+        .mt(move || choice_offset(t, labelled() || joined.beside_content(), size(), side()))
+        .flex_shrink_0()
+        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .transition_transform()
+        .child(motion::timing(indicator, t));
     let indicator = motion::timing(indicator, t);
 
     base_checkbox()

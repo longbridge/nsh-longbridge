@@ -122,7 +122,7 @@ any overlay inside it.
 
 | | Desktops and desktop browsers (an iPad in a regular width too) | Phones, other tablets, an iPad in a compact width |
 |---|---|---|
-| Opens on | The secondary button; a held finger on a touch screen | A held finger (500 ms, the finger kept within a few points) |
+| Opens on | The secondary button; a held finger on a touch screen (as on phones) | A held finger: 400 ms, the finger kept within 10 points of where it went down (`nsh/base`'s; Decisions 6) |
 | Form | The popup, its corner at the pointer | The menu's sheet at the bottom, over the `overlay` backdrop |
 | Rows | `menu-item-height-<size>` (28 at `md`) | 44 (48 at `lg`) |
 
@@ -230,3 +230,8 @@ context_menu()
    family's inline look, and an app changes it with the `popover-*` and `menu-*` tokens, a `ThemeScope`, or
    `contentStyle`, merged after the look. Moving every `nsh/base` popup's surface to a generated class, the shadow
    apart, is one change for the whole family, outside this component.
+6. **A hold of 400 ms opens it on a touch screen**, `nsh/base`'s (`HOLD`), with the finger kept within 10 points
+   (`SLOP`): shorter than the platforms' own long press, so the menu comes up while the finger is still down, as the
+   system's context menus do; a finger that moves past the 10 points (a scroll starting) opens nothing. A finger
+   resting that long on a row of a scrolling list does open it, as it would open the system's menu there. The timing
+   is `nsh/base`'s, not a prop of this library (conventions.md, "What decides what").
