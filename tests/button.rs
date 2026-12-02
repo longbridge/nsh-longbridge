@@ -418,8 +418,68 @@ fn an_element_child_sits_beside_the_label_not_in_it() {
     // The icon, the gap, the label: as with `icon`.
     let parts = parts(&app, "role:button[New file]");
     assert_eq!(parts.len(), 2, "the icon and the label");
-    // An icon-only button shows no children, elements included.
+    // An icon-only button with `icon` shows no children, elements
+    // included.
     assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+}
+
+/// Icon-only buttons without `icon`: one whose icon is an element child
+/// (an icon of the app's own set) beside a string child, a loading one,
+/// and a text button of the same size beside them.
+#[component]
+fn OwnIcons() -> impl IntoElement {
+    view()
+        .flex_row()
+        .items_start()
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .size(Size::Sm)
+                .icon_only(true)
+                .accessibility_label("Mark all as read")
+                .child(icon().test_id("own").name(IconName::Check))
+                .child("Unshown words"),
+        )
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .size(Size::Sm)
+                .icon_only(true)
+                .loading(true)
+                .accessibility_label("Syncing")
+                .child(icon().test_id("waiting").name(IconName::Check)),
+        )
+        .child(button().size(Size::Sm).child("Text"))
+}
+
+#[test]
+fn an_icon_only_button_without_icon_shows_its_element_child_as_the_icon() {
+    let app = start::<OwnIcons>(true);
+    // The element is the icon, centered in a square as tall as a text
+    // button of the size; the string child is not drawn.
+    let square = common::bounds(&app, "role:button[Mark all as read]");
+    let text = common::bounds(&app, "role:button[Text]");
+    assert!(
+        (square.size.width.0 - square.size.height.0).abs() <= 0.5,
+        "{square:?}"
+    );
+    assert!((square.size.height.0 - text.size.height.0).abs() <= 0.5);
+    let own = common::bounds(&app, "id:own");
+    let middle = |b: nsh_core::geometry::Bounds<Points>| {
+        (
+            b.origin.x.0 + b.size.width.0 / 2.0,
+            b.origin.y.0 + b.size.height.0 / 2.0,
+        )
+    };
+    let (ox, oy) = middle(own);
+    let (sx, sy) = middle(square);
+    assert!(
+        (ox - sx).abs() <= 0.5 && (oy - sy).abs() <= 0.5,
+        "{own:?} in {square:?}"
+    );
+    assert_eq!(app.screen().count("text:Unshown words").unwrap(), 0);
+    // Loading, the spinner takes the element's place.
+    assert_eq!(app.screen().count("id:waiting").unwrap(), 0);
 }
 
 #[test]

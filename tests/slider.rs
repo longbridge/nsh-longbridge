@@ -866,5 +866,5 @@ fn an_auto_bubble_does_not_take_a_late_tap_focus_for_the_keyboards() {
         .into_iter()
         .find(|t| t.parse::<f64>().is_ok())
         .unwrap();
-    assert_eq!(bubble_style(&app, &shown), 0.0, "a tap's focus: no bubble");
+    assert_eq!(bubble_style(&app, shown), 0.0, "a tap's focus: no bubble");
 }

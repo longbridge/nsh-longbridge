@@ -487,8 +487,8 @@ fn tsx_gets_the_parts() {
     assert!(props.contains("align?:"), "{props}");
 }
 
-/// A field's button with an icon element and a label, and an icon-only
-/// one given an element child.
+/// A field's button with an icon element and a label, an icon-only one
+/// given `icon` and an element child, and one given only the element.
 #[component]
 fn ButtonContent() -> impl IntoElement {
     view().items_start().child(
@@ -508,6 +508,12 @@ fn ButtonContent() -> impl IntoElement {
                             .icon(IconName::X)
                             .accessibility_label("Clear")
                             .child(icon().test_id("unshown").name(IconName::Trash2)),
+                    )
+                    .child(
+                        input_group_button()
+                            .icon_only(true)
+                            .accessibility_label("Archive")
+                            .child(icon().test_id("own").name(IconName::Archive)),
                     ),
             ),
     )
@@ -518,8 +524,21 @@ fn a_buttons_icon_child_sits_beside_its_label_not_in_it() {
     let app = start::<ButtonContent>(true);
     common::assert_beside_words(&app, "id:glyph", "Copy");
     common::assert_strut_fits_words(&app, "Copy");
-    // An icon-only button shows no children, elements included.
+    // An icon-only button with `icon` shows no children, elements
+    // included.
     assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+    // Without `icon`, its element child is the icon, in the square.
+    let square = bounds(&app, "role:button[Archive]");
+    let own = bounds(&app, "id:own");
+    assert!(
+        (square.size.width.0 - square.size.height.0).abs() <= 0.5,
+        "{square:?}"
+    );
+    assert!(
+        own.origin.x.0 >= square.origin.x.0
+            && own.origin.x.0 + own.size.width.0 <= square.origin.x.0 + square.size.width.0,
+        "{own:?} in {square:?}"
+    );
 }
 
 /// A search field in a frame drawn around it: an unstyled group with a
