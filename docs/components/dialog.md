@@ -129,7 +129,8 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 - Escape and the Android back button go to the topmost layer listening (NSH routes them so): Escape in a `Select`
   inside a dialog closes the list, a second Escape the dialog. Each layer has `closeOnEscape` (default true) and
   reports every attempt in `onCancel`, closed or not, while it is open: an Escape pressed again during its exit is
-  not another attempt.
+  not another attempt. With the focus in a text field the first Escape leaves the field and the second closes the
+  modal, NSH's convention on the desktops and the web (NSH gaps 8).
 - A press outside: a popup closes (`closeOnPressOutside`), on the desktops letting the press go on, on touch
   screens taking it (`nsh/base`'s transparent backdrop). A modal's overlay press closes it (`closeOnBackdropPress`,
   default true; false and not a prop in `AlertDialog`). A popup closes as the pointer goes down outside it (the
@@ -576,6 +577,16 @@ dialog()
 7. **A pressable in the trigger slot takes the press** (Popover's NSH gap 7): a library `Button` as the trigger, from
    TSX, opens the dialog through `foundation::trigger`; the modal's content ends that context, so `DialogClose` and
    the alert's buttons are not the trigger. A TSX test guards it.
+8. **Escape in a text field leaves the field first** (NSH's decision, not a gap to close). With the focus in a text
+   field in the panel (an `Input`, a `Combobox`'s field with its list closed), the first Escape only leaves the field
+   (it gives up the focus) and the second closes the dialog: NSH's platform docs give Escape that order on macOS,
+   Windows, Linux and the web (leave the focused field, else clear a text selection, then close the newest dialog or
+   go back), so Escape never takes the user away from what they are typing. The same holds for `Sheet` and
+   `AlertDialog`. A popup is not a place left this way: a `Popover` with the same field closes on the first Escape.
+   The library adds no binding of its own: it follows NSH's order, and a binding would also report `onCancel` a
+   second time. The headless driver does not yet leave the field on Escape (a field keeps the focus, so a dialog
+   there never closes from the keyboard while a field has the focus); a fix to match the platforms is being made in
+   NSH.
 
 ## Decisions
 

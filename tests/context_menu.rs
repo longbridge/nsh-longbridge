@@ -3,14 +3,17 @@
 //! and closes it, the app opens it below its trigger on its first item, a
 //! disabled one stays shut, the menu's surface, rows and size reach it, a
 //! scope around it too, a checkbox item's check sits at the row's end,
-//! and a held finger opens a sheet on a phone.
+//! and a held finger opens a sheet on a phone. As it closes, the app can
+//! give the focus elsewhere (`onCloseAutoFocus`): to a list whose rows take
+//! no focus, or from an item that removes the row; a press outside keeps
+//! the focus where it pressed, and the trigger gets it back otherwise.
 
 mod common;
 
 use std::time::Duration;
 
-use common::{light, start, start_styled};
-use nsh_core::{NodeId, prelude::*};
+use common::{light, start, start_on, start_styled};
+use nsh_core::{ContextMenuEvent, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     ContextMenuEvents, MenuItemVariant, ScopeTokens, Size, ThemeAppearance, button, context_menu,
     dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,
@@ -351,4 +354,143 @@ fn from_tsx_the_secondary_button_opens_it_and_an_item_closes_it() {
     app.wait_for("text:/chose:rename/").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.shows("Delete"));
+}
+
+/// A list of files with a context menu on each row, the list opening the
+/// first row's on Shift+F10 (`open`). With `steer` the list is one Tab
+/// stop whose rows take no focus (a cursor of its own), and each menu
+/// gives the focus to the list as it closes; without it the rows are
+/// stops and the menus leave the focus to `nsh/base`. "Delete" removes the
+/// row, and with it the menu: it gives the focus to the list itself, as
+/// the menu's events stop with it. Logs the focus the list, the rows and
+/// the "Other" button take, and each `onCloseAutoFocus` ("auto").
+fn files(steer: bool) -> impl IntoElement {
+    let list = element_ref();
+    let rows = signal(vec!["Roadmap", "Notes"]);
+    let open = signal(None::<&'static str>);
+    let log = signal(String::from("log"));
+    let note = move |what: &str| log.update(|l| *l = format!("{l} {what}"));
+    let row = move |name: &'static str| {
+        context_menu()
+            .open(move || Some(open.get() == Some(name)))
+            .on_open_change(move |e: &ContextMenuEvents| {
+                if let ContextMenuEvents::OpenChange(now, _) = e {
+                    open.set(now.then_some(name));
+                }
+            })
+            .on_close_auto_focus(move || {
+                note("auto");
+                if steer {
+                    list.focus();
+                }
+            })
+            .trigger(
+                view()
+                    .test_id(name)
+                    .focusable(!steer)
+                    .on_focus(move || note(name))
+                    .h(px(40.0))
+                    .child(text(name)),
+            )
+            .child(
+                dropdown_menu_item()
+                    .on_select(move || {
+                        rows.update(|r| r.retain(|n| *n != name));
+                        list.focus();
+                    })
+                    .child("Delete"),
+            )
+            .child(dropdown_menu_item().child("Rename"))
+    };
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .items_start()
+        .child(text(move || log.get()))
+        .child(button().on_focus(move || note("other")).child("Other"))
+        .child(
+            view()
+                .test_id("list")
+                .element_ref(&list)
+                .focusable(steer)
+                .w(px(200.0))
+                .on_focus(move || note("list"))
+                .on_context_menu(move |_: &ContextMenuEvent| {
+                    open.set(rows.get_untracked().first().copied());
+                })
+                .child(dynamic(move || {
+                    view().children(rows.get().into_iter().map(row))
+                })),
+        )
+}
+
+#[component]
+fn Steered() -> impl IntoElement {
+    files(true)
+}
+
+#[component]
+fn Unsteered() -> impl IntoElement {
+    files(false)
+}
+
+/// The list focused (Tab past "Other"), Shift+F10 opens its first row's
+/// menu on its first item.
+fn open_from_the_list() -> Headless {
+    let mut app = start_on::<Steered>(Os::Linux);
+    app.press_keys(&["Tab", "Tab"]).unwrap();
+    app.wait_for("text:log other list").unwrap();
+    app.press_key("Shift+F10").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Rename"));
+    app
+}
+
+/// Escape closes the menu of a row that takes no focus: the app gives
+/// the focus back to the list, which keys keep moving in.
+#[test]
+fn escape_gives_the_focus_where_the_app_says() {
+    let mut app = open_from_the_list();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+    assert!(app.shows("log other list auto list"));
+}
+
+/// "Delete" removes the row, and with it the menu and its trigger: the
+/// focus the item gives to the list outranks the trigger's.
+#[test]
+fn an_item_that_removes_the_trigger_gives_the_focus_itself() {
+    let mut app = open_from_the_list();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Roadmap"));
+    assert!(app.shows("log other list list"));
+}
+
+/// A press outside closes it and keeps the focus where it pressed: no
+/// `onCloseAutoFocus`.
+#[test]
+fn a_press_outside_keeps_the_focus_where_it_pressed() {
+    let mut app = open_from_the_list();
+    app.press("role:button[Other]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+    assert!(app.shows("log other list"));
+}
+
+/// Without the app moving it, the focus goes back to the trigger, as
+/// `nsh/base` gives it.
+#[test]
+fn otherwise_the_focus_goes_back_to_the_trigger() {
+    let mut app = start_on::<Unsteered>(Os::Linux);
+    app.press_keys(&["Tab", "Tab"]).unwrap();
+    app.wait_for("text:log other Roadmap").unwrap();
+    app.press_key("Shift+F10").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Rename"));
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"));
+    assert!(app.shows("log other Roadmap auto Roadmap"));
 }

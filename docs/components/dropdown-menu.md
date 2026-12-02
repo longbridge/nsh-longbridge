@@ -89,6 +89,10 @@ Every other part is a child component in its place: `DropdownMenuItem`, `Dropdow
   change, no letter spacing; its text color is `popover-foreground` and its size the items'.
 - **Scope**: the popup and the items are made under the `DropdownMenu`, so they read the `ThemeScope` around it: a
   menu whose trigger is in a dark scope is dark. Guarded by a headless test, as Tooltip's.
+- **The focus as it closes**: the items sit in a plain view of the library's inside the scroll view, whose focus
+  (`ElementRef::on_focus_in` / `on_focus_out`) tells whether the keyboard focus is in the menu as it closes
+  (`foundation::popup::CloseFocus`, shared with `ContextMenu` and `Popover`, whose panel is that view); with the close
+  request's reason, it decides `onCloseAutoFocus` (NSH gaps 18).
 - **Terminal**: in a terminal (`nsh_base::terminal::is_terminal()`) the library passes no indicators, draws no look
   and sets no popup classes: `nsh/base`'s terminal rows apply.
 
@@ -141,9 +145,11 @@ The distance to the trigger is the `popover-offset` token, not a prop, as Toolti
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` (`nsh/base`'s `OpenChangeReason`: `"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, `"hover"`) | The user asks to open or close it: once per request, before the state changes |
 | `onOpen` | `Open` | — | It is shown (a sheet once it came in) |
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
+| `onCloseAutoFocus` | `CloseAutoFocus` | — | The keyboard focus in it goes back as it closes (Escape or back, an item chosen, the app closing it; not a press outside): to the trigger, unless a ref's `focus()` here moves it elsewhere (see [Where the focus goes as it closes](#where-the-focus-goes-as-it-closes)) |
 
-Passed through from `nsh/base`'s `Menu`. `onCancel` and `onPosition` are not exposed in P2 (no need yet); they
-are added under these names when a need comes.
+Passed through from `nsh/base`'s `Menu`, except `onCloseAutoFocus`, the library's (Radix's name, api-design.md A3;
+Decisions 16). `onCancel` and `onPosition` are not exposed in P2 (no need yet); they are added under these names when
+a need comes.
 
 ### `DropdownMenuItem`
 
@@ -371,7 +377,8 @@ All of it is `nsh/base`'s:
   `menuitemcheckbox` and radio items `menuitemradio` with `checked`; disabled items are dimmed and skipped.
 - A disabled submenu does not open and its trigger is skipped (`nsh/base`'s); the library dims the trigger
   (`opacity-disabled`) and makes it `disabled` for screen readers, which `nsh/base` does not.
-- The keys and focus return are under [Built on](#built-on). Typeahead matches each item's `accessibilityLabel`, else
+- The keys and focus return are under [Built on](#built-on); where the app sends the focus instead, under [Where the
+  focus goes as it closes](#where-the-focus-goes-as-it-closes). Typeahead matches each item's `accessibilityLabel`, else
   its text.
 - The shortcut and the description are part of the item's text for screen readers: they read the label, the
   description, then the shortcut. An app that wants the description apart gives the item its `accessibilityLabel`
@@ -381,6 +388,28 @@ All of it is `nsh/base`'s:
   `Select`'s group headers. Radix's `DropdownMenu.Label` has no role (a plain element the arrow keys skip): the label
   is kept out of the keys' way as Radix's is, and the role only lets a reader find the groups. A separator is not
   focusable.
+
+### Where the focus goes as it closes
+
+`nsh/base` gives the keyboard focus back to the trigger when the focus is in the menu as it closes. `onCloseAutoFocus`
+is that moment, the library's: a ref's `focus()` in its listener puts the focus there instead (`nsh/base`'s return
+yields to a focus moved out of the menu as it closes), as Radix's `onCloseAutoFocus` does with `preventDefault()`
+(React Aria's `FocusScope restoreFocus` and MUI's `disableRestoreFocus` turn the same return off). For a trigger that
+takes no focus (a row of a list that is one Tab stop with a cursor of its own) or one the choice disabled. With no
+listener, or one that moves nothing, the focus goes to the trigger as before.
+
+- **Escape (or back), an item chosen, a press on the trigger, the app closing it** (`open` set false): heard, when
+  the focus is in the menu.
+- **A press outside**: not heard; the focus stays where the press put it. A controlled menu that refuses it (stays
+  open) forgets it: the app's own close later is heard.
+- **A sheet** (wherever the menu shows as one: phones, other tablets, an iPad in a compact width): not heard;
+  `nsh/base` gives no focus back from a sheet.
+- **The target is gone**: a ref no rendered element carries, or a view that takes no focus, stays unfocused; the
+  focus goes nowhere.
+- **The choice removes the menu** (the trigger's row deleted): the menu's events stop with it, so nothing is heard.
+  The item gives the focus in its own `onSelect`; a focus moved out of the menu there outranks the trigger's too.
+- **An item that opens a dialog**: the dialog takes the focus as it opens. Leave it there in the listener, and move
+  it from the dialog's `onClose`: once the dialog closes, the menu has nothing more to give back (NSH gaps 18).
 
 ## Tokens
 
@@ -686,6 +715,13 @@ dropdown_menu()
     submenu's trigger onto a disabled submenu's trigger keeps the first submenu open, where it moving onto a disabled
     item closes it. The trigger row keeps the pointer (its tooltip shows, "States"); `nsh/base`'s disabled
     `Submenu` closing the other submenus of its level on hover, as a disabled `MenuItem` does, would close this.
+18. **Where the focus goes as it closes is `nsh/base`'s, privately.** `PopupPresence::focus_back_on_close` and the
+    trigger it gives the focus to are in `nsh-base`'s private `popup` module, and NSH's events cannot be cancelled.
+    The library follows the focus in its own view around the items and the close requests' reasons, and emits
+    `onCloseAutoFocus` as the menu closes with the focus in it, not after a press outside; the app's `focus()` there
+    outranks the trigger's in the core. Not covered: a menu removed by its own choice (its events stop with it), and
+    the focus after a dialog an item opened (the dialog's own). A target for the return in `nsh/base`'s popups (a
+    `ViewRef` the core can focus from Rust) would remove the copy.
 
 ## Decisions
 
@@ -757,3 +793,8 @@ dropdown_menu()
     must not count on that press being swallowed: a button pressed to dismiss the menu acts. On touch screens a
     transparent backdrop takes the press, which only closes (`nsh/base`), so a tap on the page does not act by
     mistake there.
+16. **`onCloseAutoFocus`, an event, not a `returnFocus` prop.** NSH's events cannot be cancelled (no
+    `preventDefault()`), but a `focus()` asked for as the menu closes outranks the trigger's return, so the event
+    alone lets the app choose, as Radix's does. A `returnFocus` ref prop would need NSH to focus a TSX `ViewRef` from
+    Rust, which it does not offer (`NodeRef` only scrolls). The name is Radix's (A3); `ContextMenu` and `Popover` have
+    the same event.
