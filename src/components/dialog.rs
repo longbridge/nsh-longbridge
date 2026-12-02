@@ -989,14 +989,18 @@ fn content_placed(
         )
         .pointer_events(PointerEvents::BoxNone)
         .child(
-            shift(full_screen(t, panel(t, parts, max_width), placed))
-                .bind_opacity(&fade)
-                .bind_scale(&scale)
-                .pointer_events(takes)
-                .child(when(
-                    move || close_button.get(),
-                    move || close(t, parts, Some(cancel.clone())),
-                )),
+            shift(full_screen(
+                t,
+                fitted(t, panel(t, parts, max_width), placed),
+                placed,
+            ))
+            .bind_opacity(&fade)
+            .bind_scale(&scale)
+            .pointer_events(takes)
+            .child(when(
+                move || close_button.get(),
+                move || close(t, parts, Some(cancel.clone())),
+            )),
         );
     view().child(overlay_part).child(layer).into_element()
 }
@@ -1092,6 +1096,41 @@ fn panel(t: Theme, parts: Parts, max_width: impl Fn() -> Points + 'static) -> Vi
         .child(parts.children)
 }
 
+/// `panel` held to the room the window leaves it (`placed` centered or at
+/// the top): no taller than the window above a software keyboard, less
+/// `dialog-margin` and the safe area at each end (at the top, less
+/// `dialog-top-offset` above it), so its header and footer stay on the
+/// screen. What it holds past that is cut at its edge: a long body is a
+/// `Scroll` with `flex-auto`, which shrinks to the room left between the
+/// header and the footer and scrolls (NSH brings a control the keyboard
+/// reaches in it into view). The app's `max-h-*` class still wins.
+fn fitted(t: Theme, panel: View, placed: Placed) -> View {
+    panel
+        .max_h(move || room_height(t, placed.top()))
+        .overflow_hidden()
+}
+
+/// The tallest a panel may be in the window: centered above a software
+/// keyboard (`top` false) as the layer centers it, it keeps `dialog-margin`
+/// beyond the safe area at its top and beyond the keyboard (else the
+/// bottom safe area) at its bottom; at the top, it starts
+/// `dialog-top-offset` below the safe area and keeps that margin at its
+/// bottom. Never below 0.
+fn room_height(t: Theme, top: bool) -> Points {
+    let (height, keyboard, safe) = (window().height, keyboard_height(), safe_area());
+    let margin = t.length(DIALOG_MARGIN);
+    // The keyboard's height takes in the bottom safe area.
+    let bottom = height - keyboard.max(safe.bottom) - margin;
+    let room = if top {
+        bottom - (t.length(DIALOG_TOP_OFFSET) + safe.top)
+    } else {
+        // Centered in the room above the keyboard: as far up as down.
+        let center = (height - keyboard) / 2.0;
+        ((center - (safe.top + margin)).min(bottom - center)) * 2.0
+    };
+    room.max(px(0.0))
+}
+
 /// `panel` filling the window while `placed` says so: as tall and wide as
 /// the layer, no corners, edge or shadow (it has no surroundings to stand
 /// out from), its padding inside the safe area. The app's `class` and
@@ -1104,6 +1143,7 @@ fn full_screen(t: Theme, panel: View, placed: Placed) -> View {
             let inside = move |edge: Points| t.length(DIALOG_PADDING) + edge;
             s.flex_1()
                 .max_w(Length::Auto)
+                .max_h(Length::Auto)
                 .rounded(px(0.0))
                 .border(px(0.0))
                 .style_with(|s| s.shadow(Vec::<BoxShadow>::new()))
