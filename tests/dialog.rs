@@ -8,8 +8,9 @@
 //! buttons take no keys and Escape is not another cancel; a drag between
 //! the overlay and the panel closes nothing; a press dragged off the
 //! trigger leaves no point to grow from; a held "×" shows the press; a
-//! long panel stays in the window's room and its body scrolls; Escape in
-//! a field leaves the field before it closes the dialog.
+//! long panel stays in the window's room and its body scrolls; one Escape
+//! in a field (an `Input`, a `Textarea`, a `Combobox`) closes the dialog,
+//! or only reports it with `closeOnEscape` false, after a list open in it.
 
 mod common;
 
@@ -32,6 +33,7 @@ use nsh_longbridge::{
     components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
     dialog_footer, dialog_header, dialog_title, input, popover, theme_scope,
 };
+use nsh_longbridge::{SelectItem, combobox, select, textarea};
 use nsh_testing::{Headless, TouchAction, TouchPointer};
 
 /// A dialog opened by its trigger, writing down its events.
@@ -1121,12 +1123,53 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     app.settle();
 }
 
-/// A dialog holding a field, writing down the field's Escape and blur and
-/// the dialog's events.
-#[component]
-fn WithField() -> impl IntoElement {
+/// The field a dialog holds in the Escape tests.
+#[derive(Clone, Copy)]
+enum Field {
+    Input,
+    Textarea,
+    /// A `Select` before an `Input`.
+    Select,
+    /// A `Combobox`.
+    Combobox,
+}
+
+/// A dialog holding `field`, writing down the field's keys and blur and
+/// the dialog's events; `close_on_escape` its `closeOnEscape`.
+fn holding(field: Field, close_on_escape: bool) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let note = move |s: String| log.update(|l| l.push(s));
+    let body = match field {
+        Field::Input => input()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Textarea => textarea()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Select => view()
+            .gap(px(8.0))
+            .child(
+                select()
+                    .items(vec![
+                        SelectItem::new("apple", "Apple"),
+                        SelectItem::new("banana", "Banana"),
+                    ])
+                    .accessibility_label("Fruit"),
+            )
+            .child(input().accessibility_label("Name"))
+            .into_element(),
+        Field::Combobox => combobox()
+            .items(vec![
+                SelectItem::new("next", "Next.js"),
+                SelectItem::new("remix", "Remix"),
+            ])
+            .accessibility_label("Name")
+            .into_element(),
+    };
     view()
         .pt(px(40.0))
         .pl(px(40.0))
@@ -1134,6 +1177,7 @@ fn WithField() -> impl IntoElement {
         .child(
             dialog()
                 .trigger(button().child("Open"))
+                .close_on_escape(close_on_escape)
                 .on_open_change(move |e: &DialogEvent| {
                     if let DialogEvent::OpenChange(open, reason) = e {
                         note(format!("change:{open}:{reason:?}"));
@@ -1144,38 +1188,143 @@ fn WithField() -> impl IntoElement {
                 .child(
                     dialog_content()
                         .child(dialog_header().child(dialog_title().child("Rename")))
-                        .child(
-                            input()
-                                .accessibility_label("Name")
-                                .on_key_press(move |key: &String| note(format!("key:{key}")))
-                                .on_blur(move || note("blur".into())),
-                        ),
+                        .child(body),
                 ),
         )
         .child(text(move || format!("log:{}", log.get().join(","))))
 }
 
-/// With the focus in a field, the first Escape only leaves the field (it
-/// hears the key and gives up the focus) and the dialog stays open; the
-/// second closes it, one `onCancel` (NSH's order; NSH gaps 8).
-#[test]
-fn escape_in_a_field_leaves_it_first_and_closes_the_dialog_next() {
-    let mut app = start::<WithField>(true);
+#[component]
+fn WithField() -> impl IntoElement {
+    holding(Field::Input, true)
+}
+
+#[component]
+fn WithTextarea() -> impl IntoElement {
+    holding(Field::Textarea, true)
+}
+
+#[component]
+fn KeptWithField() -> impl IntoElement {
+    holding(Field::Input, false)
+}
+
+#[component]
+fn WithSelect() -> impl IntoElement {
+    holding(Field::Select, true)
+}
+
+#[component]
+fn WithCombobox() -> impl IntoElement {
+    holding(Field::Combobox, true)
+}
+
+/// Opens the dialog and types into its field `selector`, which has the
+/// focus.
+fn open_and_type(app: &mut Headless, selector: &str) {
     app.press("role:button[Open]").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
-    app.type_text("label:Name", "Ada").unwrap();
+    app.type_text(selector, "Ada").unwrap();
+}
+
+/// With the focus in an `Input`, one Escape closes the dialog, one
+/// `onCancel`: the field does not take it (dialog.md "Dismissal").
+#[test]
+fn one_escape_in_an_input_closes_the_dialog() {
+    let mut app = start::<WithField>(true);
+    open_and_type(&mut app, "label:Name");
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
-    assert!(app.shows("Rename"), "the first Escape keeps the dialog");
-    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
+    assert!(!app.shows("Rename"), "the first Escape closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// The same from a `Textarea`.
+#[test]
+fn one_escape_in_a_textarea_closes_the_dialog() {
+    let mut app = start::<WithTextarea>(true);
+    open_and_type(&mut app, "label:Name");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"), "the first Escape closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// With `closeOnEscape` false, Escape in the field is reported in
+/// `onCancel` and the dialog stays, the field keeping the focus.
+#[test]
+fn escape_in_a_field_of_a_dialog_kept_open_only_reports_it() {
+    let mut app = start::<KeptWithField>(true);
+    open_and_type(&mut app, "label:Name");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Rename"), "it stays open");
+    // The field heard no Escape and kept the focus (no blur).
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel")
         .unwrap();
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
-    assert!(!app.shows("Rename"), "the second closes it");
-    app.wait_for(
-        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
-    )
-    .unwrap();
+    assert!(app.shows("Rename"));
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,cancel")
+        .unwrap();
+}
+
+/// A `Select`'s list open in the dialog takes the first Escape; the next,
+/// from the dialog's field, closes the dialog.
+#[test]
+fn escape_closes_a_select_in_the_dialog_first() {
+    let mut app = start::<WithSelect>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("label:Fruit").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.screen().matches("role:option[Banana]").unwrap(),
+        "the list closed"
+    );
+    assert!(app.shows("Rename"), "the dialog stays");
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"), "the next Escape closes the dialog");
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
+}
+
+/// A `Combobox`'s list open in the dialog takes the first Escape, the
+/// focus staying in its field; the next closes the dialog.
+#[test]
+fn escape_closes_a_combobox_list_in_the_dialog_first() {
+    let mut app = start::<WithCombobox>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.type_text("role:combobox[Name]", "re").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        app.screen().matches("role:listbox").unwrap(),
+        "the list opened"
+    );
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.screen().matches("role:listbox").unwrap(),
+        "the list closed"
+    );
+    assert!(app.shows("Rename"), "the dialog stays");
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"), "the next Escape closes the dialog");
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
 }
 
 /// An open dialog whose button takes its page away (a router's page
@@ -1196,4 +1345,18 @@ fn a_page_taken_down_with_its_open_dialog_leaves_no_panic() {
         app.run_for(std::time::Duration::from_millis(100)).unwrap();
     }
     assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
+
+/// From TSX: a dialog opening with the focus in its field closes on one
+/// Escape.
+#[test]
+fn from_tsx_one_escape_in_its_field_closes_it() {
+    let mut app = common::start_tsx("tests/tsx/escape_from_field.tsx", true);
+    app.press("role:button[Edit profile]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Profile"));
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Profile"), "one Escape closes it");
 }

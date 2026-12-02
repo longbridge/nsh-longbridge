@@ -55,9 +55,17 @@ impl Theme {
         Self { scope: Some(scope) }
     }
 
+    /// The scope's values, subscribing to them; none once the scope is
+    /// gone (its owner disposed: a read from work that outlived the
+    /// subtree, such as a binding run as a page is taken down), so the read
+    /// falls back to the app's tokens instead of panicking.
+    fn scoped(&self) -> Option<Arc<Scoped>> {
+        self.scope.and_then(|s| s.try_get())
+    }
+
     /// The color `token` (subscribes to what it read).
     pub fn color(&self, token: Token<kind::Color>) -> AdaptiveColor {
-        let scoped = self.scope.map(|s| s.get());
+        let scoped = self.scoped();
         let app = tokens();
         let cx = Cx::new(scoped.as_deref(), &app, is_desktop());
         let color = cx.color(token.name(), token.default_fn());
@@ -76,12 +84,12 @@ impl Theme {
 
     /// The appearance the scope forces, if any.
     pub fn forced_appearance(&self) -> Option<ThemeAppearance> {
-        self.scope.and_then(|s| s.get().appearance)
+        self.scoped().and_then(|s| s.appearance)
     }
 
     /// A color expression (a foundation rule over tokens) resolved here.
     pub fn eval_color(&self, expr: &ColorExpr) -> AdaptiveColor {
-        let scoped = self.scope.map(|s| s.get());
+        let scoped = self.scoped();
         let app = tokens();
         let cx = Cx::new(scoped.as_deref(), &app, is_desktop());
         force(
@@ -91,7 +99,7 @@ impl Theme {
     }
 
     fn num(&self, name: &'static str, default: Option<DefaultFn<NumExpr>>) -> f32 {
-        let scoped = self.scope.map(|s| s.get());
+        let scoped = self.scoped();
         let app = tokens();
         Cx::new(scoped.as_deref(), &app, is_desktop()).number(name, default)
     }

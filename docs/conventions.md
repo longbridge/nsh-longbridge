@@ -137,7 +137,8 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
   its parent's slot). A trigger shows that its layer is open (`Button`'s `expanded:` look, a field's focus edge).
 - **Stacking**: the page and its popups; each modal, the newest on top; the popups opened inside a modal; toasts,
   drawn in the topmost modal of this library.
-- **Dismissal**: Escape and back go to the topmost layer; a popup closes on a press outside, a modal on its overlay
+- **Dismissal**: Escape and back go to the topmost layer (one Escape from a library text field in a modal closes it
+  too, dialog.md Decisions 14); a popup closes on a press outside, a modal on its overlay
   (never an `AlertDialog`). Every request is reported once as `onOpenChange({ open, reason })` with `nsh/base`'s
   reasons, before the state changes; a controlled layer waits for the app's `open`.
 - **Context**: an overlay's content is not part of what it was opened from. At the root of its content it ends its

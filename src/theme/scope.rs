@@ -317,7 +317,9 @@ impl CapturedScope {
 /// any) to what the current component makes, and returns its theme.
 fn provide_with(scope: impl Fn(Option<Arc<Scoped>>) -> Arc<Scoped> + 'static) -> Theme {
     let parent_scope = use_context::<ScopeContext>();
-    let merged = computed(move || scope(parent_scope.map(|p| p.0.get())));
+    // A parent gone before this scope (its owner disposed first, as a page
+    // is taken down) is read as none rather than panicking.
+    let merged = computed(move || scope(parent_scope.and_then(|p| p.0.try_get())));
     provide_context(ScopeContext(merged));
     Theme::of_scope(merged)
 }

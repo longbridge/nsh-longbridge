@@ -249,7 +249,7 @@ keeps its hover fill then (button.md, "States").
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
 | Form | A panel at an edge, 384 wide at most | The same; a side panel three quarters of the window wide |
-| Close | Escape, the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
+| Close | Escape (from a text field in it too: dialog.md Decisions 14), the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square) |
 | Software keyboard | — | A side or bottom panel ends above it, its content right above it: it stands as far as the keyboard reaches past the bottom safe area (`nsh/base`'s keyboard lift), and declares it clears the keyboard, so what the app pads by `env(keyboard-inset-height)` in it is not lifted twice; a top panel ends above it at most |
 | Swipe | — | None: the panel is not dragged (Decisions 1); keep the "×" or a `SheetClose` on devices without a back button |
@@ -369,8 +369,8 @@ sheet()
 
 `Sheet` shares `Dialog`'s (dialog.md "NSH gaps": the name read from the title, the focus moved in, the private popup
 machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press,
-Escape in a text field leaving the field first and closing the sheet the second time, NSH's convention). None of its
-own.
+Escape in a text field leaving the field first, NSH's order, which the library departs from: one Escape closes the
+sheet from a library text field too, dialog.md Decisions 14). None of its own.
 
 ## Decisions
 

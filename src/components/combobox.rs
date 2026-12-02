@@ -24,6 +24,7 @@ use crate::{
     SelectEntry, SelectItem,
     components::{
         button::BUTTON_GHOST_HOVER,
+        dialog,
         input::{self, vertical_hit_slop},
     },
     foundation::{
@@ -469,6 +470,16 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     root = field_rest(root, t, invalid)
         .focus_within(move |s| popup_field_focus(s, t, invalid, is_open));
     root = crate::foundation::motion::transition_all(root, t);
+    // `nsh/base` gives no handle on its input: the field's focus is
+    // watched on the combobox's node, which holds the input.
+    let field = element_ref();
+    root = root.element_ref(&field);
+    let focused = signal(false);
+    field.on_focus_in(move || focused.set(true));
+    field.on_focus_out(move || focused.set(false));
+    // Escape in the field closes a dialog around it at once; its list,
+    // open, takes Escape first.
+    dialog::escape_from_field(move || focused.get());
     if props.show_trigger.get_untracked() {
         root = root.trigger_button(
             button(
@@ -489,7 +500,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     );
     if multiple {
         let active;
-        (root, active) = chip_keys(root, current, query, disabled, report);
+        active = chip_keys(focused, current, query, disabled, report);
         root = root.prefix(chip_row(
             props.clone(),
             t,
@@ -648,27 +659,20 @@ fn create_row(t: Theme, size: Prop<Size>, query: SharedString) -> View {
 /// last at first) active, Right the one after it (past the last, the
 /// input again), Delete removes the active one. The keyboard focus stays
 /// in the input; the active chip is drawn as focused. Typing, the focus
-/// leaving and the chips going end it. Returns `root` and the active
-/// chip's index.
+/// leaving and the chips going end it. `focused`: the field has the
+/// focus. Returns the active chip's index.
 fn chip_keys(
-    root: nsh_base::ComboboxElement,
+    focused: Signal<bool>,
     current: Memo<Vec<SharedString>>,
     query: Memo<SharedString>,
     disabled: Memo<bool>,
     report: impl Fn(Vec<SharedString>) + Copy + 'static,
-) -> (nsh_base::ComboboxElement, Signal<Option<usize>>) {
+) -> Signal<Option<usize>> {
     let active = signal(None::<usize>);
-    // `nsh/base` gives no handle on its input: the field's focus is
-    // watched on the combobox's node, which holds the input.
-    let field = element_ref();
-    let root = root.element_ref(&field);
-    let focused = signal(false);
-    field.on_focus_in(move || focused.set(true));
-    field.on_focus_out(move || {
-        batch(|| {
-            focused.set(false);
-            active.set(None);
-        })
+    effect(move || {
+        if !focused.get() {
+            untracked(|| active.set(None));
+        }
     });
     effect(move || {
         if !query.with(|q| q.is_empty()) {
@@ -761,7 +765,7 @@ fn chip_keys(
             }),
         );
     });
-    (root, active)
+    active
 }
 
 /// The chevron button: a square of the field with the ghost button's
