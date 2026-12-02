@@ -304,7 +304,7 @@ The trigger takes the field look's states (Input's table): rest, focus-visible (
 | Row disabled | `opacity-disabled`, never highlighted | `data-[disabled]:opacity-50` |
 | Row pressed on touch (`active:`) | As highlighted | — |
 | Clear button under the pointer | Fill `button-ghost-hover` (the cross unchanged) | `hover:bg-accent` |
-| Clear button pressed | Fill `button-ghost-hover` kept, sinking to 90% (`press`'s small controls; none with reduced motion): the press shows on a touch screen too, which has no hover (Decisions 19) | — |
+| Clear button pressed | Fill `button-ghost-hover` kept, sinking to `scale-active-sm` (0.9, a small control's sink; none with reduced motion): the press shows on a touch screen too, which has no hover (Decisions 19) | — |
 | Clear button, select disabled | Dimmed with the trigger (`opacity-disabled`), no hover, no press | — |
 | Search matches nothing | The empty words in place of the rows | — |
 
@@ -649,10 +649,11 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     one-line row's space above and below its content. The app's content still lays out its own text: a line it does
     not let wrap stays one line. No API changes.
 19. **A held clear button shows the press**: the hover's fill stays and the button sinks as a small control does
-    (`press`, 0.9), as Combobox's chevron and clear button, and as `Tabs`' close button. It used to lose its fill while
-    pressed (a web habit: a press that looked like the pointer leaving), and on a touch screen, without hover,
-    showed nothing at all (conventions.md: every state visible). The look is classes made from the tokens, as its
-    hover is (`nsh/base` knows the button's states): `active:` with the fill, `motion-safe:active:` with the scale.
+    (`scale-active-sm`, 0.9), as Combobox's chevron and clear button, and as `Tabs`' close button. It used to lose its
+    fill while pressed (a web habit: a press that looked like the pointer leaving), and on a touch screen, without
+    hover, showed nothing at all (conventions.md: every state visible). The look is classes made from the tokens, as
+    its hover is (`nsh/base` knows the button's states): `active:` with the fill, `motion-safe:active:` with the
+    scale.
 
 ## Later
 

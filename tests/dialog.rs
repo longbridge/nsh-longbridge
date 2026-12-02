@@ -640,8 +640,8 @@ fn a_press_dragged_off_the_trigger_leaves_no_point() {
 }
 
 /// The "×" shows it is held (the pressed state the platform reports): opacity
-/// 1 (from `dialog-close-opacity`, 0.7) and sunk to 0.9, a small control's
-/// press, which a touch screen, with no hover to light it first, shows too.
+/// 1 (from `dialog-close-opacity`, 0.7) and sunk to `scale-active-sm` (0.9),
+/// a small control's press, which a touch screen, with no hover to light it first, shows too.
 #[test]
 fn the_close_button_sinks_while_held() {
     let mut app = start::<Basic>(true);
@@ -667,7 +667,9 @@ fn the_close_button_sinks_while_held() {
     assert_eq!(look(&app), (0.7, None), "at rest");
     app.engine().control().set_states(close, state::PRESSED);
     app.run_for(Duration::from_millis(50)).unwrap();
-    assert_eq!(look(&app), (1.0, Some(0.9)), "held");
+    let (opacity, scale) = look(&app);
+    assert_eq!(opacity, 1.0, "held");
+    assert!((scale.unwrap() - 0.9).abs() < 1e-4, "held: {scale:?}");
     app.engine().control().set_states(close, 0);
     app.run_for(Duration::from_millis(50)).unwrap();
     assert_eq!(look(&app).0, 0.7, "let go");

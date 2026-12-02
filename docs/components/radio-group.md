@@ -155,7 +155,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Unchecked | `radio-group-item` (light: transparent; dark: `input` 30%, `dark:bg-input/30`) | `radio-group-item-border` (`border-input`) | none | Shadow `radio-group-item-shadow` (1, `shadow-xs`) |
 | Checked | unchanged | `radio-group-item-checked-border` (the unchecked border by default: the dot alone marks the choice) | `radio-group-item-dot` (`fill-primary`) | |
 | hover | none | | | A circle's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the circle; no scaling with reduced motion |
+| active (pressed) | | | | foundation `press_by(scale-active-sm)` (0.9) on the circle; no scaling with reduced motion |
 | focus-visible (pointer) | | `radio-group-item-border-focus` (`focus-visible:border-ring`) | | A ring outside the circle: `ring-width` 3, color `radio-group-item-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `radio-group-item-border-focus` | | No ring |
 | invalid | | `radio-group-item-border-invalid` (`aria-invalid:border-destructive`), checked too | | With a pointer, the focus ring is `radio-group-item-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |

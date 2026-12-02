@@ -7,10 +7,14 @@ use std::rc::Rc;
 use nsh_core::{element::StyleRefinement, keymap::Modifiers, prelude::*};
 
 use super::size::pointer;
+use crate::theme::{Theme, Token, kind};
 
-/// How far a button sinks while pressed.
+/// How far a button sinks while pressed: `scale-active`'s default. The
+/// library's controls read the token ([`press_by`]).
 pub const BUTTON_SCALE: f32 = 0.97;
-/// How far a small control (a checkbox, a radio) sinks while pressed.
+/// How far a small control (a checkbox, a radio) sinks while pressed:
+/// `scale-active-sm`'s default. The library's controls read the token
+/// ([`press_by`]).
 pub const SMALL_SCALE: f32 = 0.9;
 
 /// The pressed style: sinks to `scale` while held, unless `idle` (disabled,
@@ -26,6 +30,25 @@ pub fn press(
             1.0_f32
         } else {
             scale
+        }
+    })
+}
+
+/// The pressed style with the sink a theme sets: sinks to the number token
+/// `scale` (`scale-active`, `scale-active-sm`) while held, unless `idle` or
+/// the user asked for reduced motion. A theme that sets it to 1 draws no
+/// sink.
+pub fn press_by(
+    s: StyleRefinement,
+    t: Theme,
+    scale: Token<kind::Number>,
+    idle: impl Fn() -> bool + Copy + 'static,
+) -> StyleRefinement {
+    s.scale(move || {
+        if idle() || reduce_motion() {
+            1.0_f32
+        } else {
+            t.number(scale)
         }
     })
 }

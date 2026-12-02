@@ -31,7 +31,7 @@ use super::{
     class::Classes,
     field_ref::{Press, register_control},
     focus, motion,
-    press::{SMALL_SCALE, press},
+    press::press_by,
     shadow,
     size::Size,
 };
@@ -45,7 +45,7 @@ use crate::{
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, FONT_SIZE_LG, FONT_SIZE_MD,
             FONT_SIZE_SM, FONT_SIZE_XS, FOREGROUND, INPUT, MUTED_FOREGROUND, OPACITY_DISABLED,
-            RADIUS_MD, RING, RING_INVALID, RING_OPACITY, RING_WIDTH,
+            RADIUS_MD, RING, RING_INVALID, RING_OPACITY, RING_WIDTH, SCALE_ACTIVE_SM,
         },
     },
     tokens,
@@ -579,15 +579,16 @@ pub(crate) fn field_button_hover(classes: Classes, t: Theme) -> Classes {
     classes
         .color("hover", "bg", fill)
         .color("active", "bg", fill)
-        .push(&format!("motion-safe:active:scale-[{SMALL_SCALE}]"))
+        .number("motion-safe:active", "scale", t.number(SCALE_ACTIVE_SM))
 }
 
 /// [`field_button_hover`]'s press on a view of the library's (a
 /// combobox's chevron): the hover's fill and a small control's sink.
 pub(crate) fn field_button_press(s: StyleRefinement, t: Theme) -> StyleRefinement {
-    press(
+    press_by(
         s.bg(move || t.color(BUTTON_GHOST_HOVER)),
-        SMALL_SCALE,
+        t,
+        SCALE_ACTIVE_SM,
         || false,
     )
 }

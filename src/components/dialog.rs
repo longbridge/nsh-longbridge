@@ -23,7 +23,7 @@ use crate::{
         icon::{IconName, icon_view, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{SMALL_SCALE, press},
+        press::press_by,
         shadow,
         size::{Size, hit_slop},
         trigger,
@@ -34,7 +34,7 @@ use crate::{
         seeds::{DURATION, SPACING},
         semantic::{
             BACKGROUND, BORDER, BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, MUTED_FOREGROUND, OVERLAY,
-            RADIUS_LG, RADIUS_XS, RING, RING_OPACITY, TEXT_LG, TEXT_SM,
+            RADIUS_LG, RADIUS_XS, RING, RING_OPACITY, SCALE_ACTIVE_SM, TEXT_LG, TEXT_SM,
         },
         theme,
     },
@@ -1223,7 +1223,7 @@ pub(crate) fn close_button(
         // Held: opaque, and sunk as a small control is (none with reduced
         // motion), so a press shows on a touch screen too, which has no
         // hover to light it first.
-        .active(|s| press(s.opacity(1.0), SMALL_SCALE, || false))
+        .active(move |s| press_by(s.opacity(1.0), t, SCALE_ACTIVE_SM, || false))
         .focus_visible(move |s| {
             focus_ring(
                 s.opacity(1.0),

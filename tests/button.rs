@@ -8,7 +8,7 @@
 mod common;
 
 use common::{assert_beside_words, assert_strut_fits_words};
-use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table, table_body,
@@ -216,6 +216,183 @@ fn a_scope_primary_reaches_the_default_fill() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, "role:button[Inside]"), blue);
     assert_ne!(fill(&app, "role:button[Outside]"), blue);
+}
+
+/// The controls that sink, at the default sink, in a scope whose
+/// `scale-active` is 1 (a design system whose controls do not move when
+/// pressed), and in scopes past `scale-active-sm`'s range.
+#[component]
+fn Sinks() -> impl IntoElement {
+    let controls = |suffix: &'static str| {
+        let tab = format!("Tab{suffix}");
+        view()
+            .child(
+                nsh_longbridge::select()
+                    .test_id(if suffix.is_empty() {
+                        "select"
+                    } else {
+                        "select-still"
+                    })
+                    .items(vec![nsh_longbridge::SelectItem::new("a", "A")])
+                    .default_value(Some(SharedString::from("a")))
+                    .cleanable(true)
+                    .accessibility_label(format!("Select{suffix}")),
+            )
+            .child(button().child(format!("Sinks{suffix}")))
+            .child(
+                nsh_longbridge::toggle()
+                    .accessibility_label(format!("Toggle{suffix}"))
+                    .child("T"),
+            )
+            .child(
+                nsh_longbridge::pagination()
+                    .page(1)
+                    .total_pages(3)
+                    .accessibility_label(format!("Pages{suffix}")),
+            )
+            .child(nsh_longbridge::checkbox().accessibility_label(format!("Small{suffix}")))
+            .child(
+                nsh_longbridge::radio_group()
+                    .accessibility_label(format!("Radios{suffix}"))
+                    .child(
+                        nsh_longbridge::radio_group_item()
+                            .value("a")
+                            .child(format!("Radio{suffix}")),
+                    ),
+            )
+            .child(
+                nsh_longbridge::tabs().default_value("a").child(
+                    nsh_longbridge::tabs_list().child(
+                        nsh_longbridge::tabs_trigger()
+                            .value("a")
+                            .on_close(|| {})
+                            .child(tab.clone())
+                            .child(
+                                nsh_longbridge::tabs_close()
+                                    .accessibility_label(format!("Close {tab}")),
+                            ),
+                    ),
+                ),
+            )
+    };
+    view()
+        .child(controls(""))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 1))
+                .child(controls(" still")),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 0.85))
+                .child(button().child("Deep"))
+                .child(nsh_longbridge::checkbox().accessibility_label("Small deep")),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 1.05))
+                .child(button().child("Grows"))
+                .child(nsh_longbridge::checkbox().accessibility_label("Small grows")),
+        )
+}
+
+/// An open dialog in a scope whose `scale-active` is 1: its "×" does not
+/// sink either.
+#[component]
+fn DialogStill() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("scale-active", 1))
+        .child(
+            nsh_longbridge::dialog().default_open(true).child(
+                nsh_longbridge::dialog_content().child(
+                    nsh_longbridge::dialog_header()
+                        .child(nsh_longbridge::dialog_title().child("Still")),
+                ),
+            ),
+        )
+}
+
+/// The scale `selector`'s node (or its first descendant that has one) is
+/// given while it is held.
+fn held_scale(app: &mut Headless, styles: &common::Styles, selector: &str) -> f32 {
+    let root = app.screen().id(selector).unwrap();
+    app.engine().control().set_states(root, state::PRESSED);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    let scale = |id: NodeId| {
+        styles.lock().unwrap().get(&id).and_then(|style| {
+            style
+                .transform
+                .ops()
+                .iter()
+                .find(|op| op.kind == nsh_core::TransformKind::Scale)
+                .map(|op| op.value)
+        })
+    };
+    let nodes = app.screen().layout_nodes();
+    let inside = |mut at: NodeId| loop {
+        if at == root {
+            return true;
+        }
+        match nodes.iter().find(|n| n.id == at) {
+            Some(n) if n.parent != at => at = n.parent,
+            _ => return false,
+        }
+    };
+    let found = scale(root).or_else(|| {
+        nodes
+            .iter()
+            .filter(|n| inside(n.id))
+            .find_map(|n| scale(n.id))
+    });
+    app.engine().control().set_states(root, 0);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    found.unwrap_or(1.0)
+}
+
+#[test]
+fn the_press_sink_is_the_scale_active_token() {
+    let (mut app, styles) = common::start_styled::<Sinks>(true);
+    let mut held = |selector: &str| held_scale(&mut app, &styles, selector);
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    for suffix in ["", " still"] {
+        let (big, small) = if suffix.is_empty() {
+            (0.97, 0.9)
+        } else {
+            (1.0, 1.0)
+        };
+        // `scale-active`: a button, a toggle, a page (Pagination's, from a
+        // class); 1 turns them all off.
+        for selector in [
+            format!("role:button[Sinks{suffix}]"),
+            format!("role:button[Toggle{suffix}]"),
+            format!("role:navigation[Pages{suffix}] >> role:button[2]"),
+        ] {
+            assert!(near(held(&selector), big), "{selector}: {big}");
+        }
+        // `scale-active-sm`, derived from it: a checkbox, a radio, a tab's
+        // close button, a select's clear button (from a class).
+        for selector in [
+            format!("role:checkbox[Small{suffix}]"),
+            format!("role:radio[Radio{suffix}]"),
+            format!("role:button[Close Tab{suffix}]"),
+            format!(
+                "id:select{} >> role:button[Clear]",
+                suffix.replace(' ', "-")
+            ),
+        ] {
+            assert!(near(held(&selector), small), "{selector}: {small}");
+        }
+    }
+    // Past its range the small controls' sink is kept between 0.8 and 1.
+    assert!(near(held("role:button[Deep]"), 0.85));
+    assert!(near(held("role:checkbox[Small deep]"), 0.8));
+    assert!(near(held("role:button[Grows]"), 1.05));
+    assert!(near(held("role:checkbox[Small grows]"), 1.0));
+
+    // A dialog's "×" follows it too.
+    let (mut app, styles) = common::start_styled::<DialogStill>(true);
+    app.run_for(std::time::Duration::from_millis(400)).unwrap();
+    assert_eq!(held_scale(&mut app, &styles, "role:button[Close]"), 1.0);
 }
 
 /// A table row: a name, and a button in a cell of its own width.

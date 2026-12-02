@@ -40,7 +40,7 @@ use crate::{
             list_row_with, matched_title, title_text,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
-        press::{SMALL_SCALE, press},
+        press::press_by,
         size::{Size, pointer},
         text_match,
         typography::{font_weight, line_height, medium},
@@ -50,7 +50,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER_WIDTH, FOREGROUND, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RING, RING_WIDTH,
-            TEXT_XS,
+            SCALE_ACTIVE_SM, TEXT_XS,
         },
         theme,
     },
@@ -891,7 +891,7 @@ fn chip_row(
                             .hover(|s| s.opacity(1.0))
                             // Held: as under the pointer (a touch screen's
                             // only feedback), with a small control's sink.
-                            .active(|s| press(s.opacity(1.0), SMALL_SCALE, || false))
+                            .active(move |s| press_by(s.opacity(1.0), t, SCALE_ACTIVE_SM, || false))
                             .on_press(remove)
                             .child(
                                 icon_view(t, || IconName::X, move || t.length(TEXT_XS))
