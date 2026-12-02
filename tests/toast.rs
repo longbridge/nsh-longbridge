@@ -402,6 +402,70 @@ fn a_modal_with_two_outlets_draws_the_stack_without_a_panic() {
     assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
 }
 
+/// A dialog drawing the stack while the app takes its `Toaster` down and
+/// makes it again (a new scope for it, a screen of the app's rebuilt).
+#[component]
+fn ToasterRemade() -> impl IntoElement {
+    let mounted = signal(true);
+    view()
+        .child(when(
+            move || mounted.get(),
+            || vec![toaster().into_element()],
+        ))
+        .child(
+            dialog().open(Some(true)).child(
+                dialog_content()
+                    .child(dialog_title().child("Settings"))
+                    .child(button().child("Notify").on_press(|_: &_| {
+                        toast("From the dialog").duration(None).show();
+                    }))
+                    .child(
+                        button()
+                            .child("Remove")
+                            .on_press(move |_: &_| mounted.set(false)),
+                    )
+                    .child(
+                        button()
+                            .child("Restore")
+                            .on_press(move |_: &_| mounted.set(true)),
+                    ),
+            ),
+        )
+}
+
+/// Taken down while a dialog draws its stack, the `Toaster` takes the
+/// stack with it without a panic; made again, it draws the toast in the
+/// dialog again.
+#[test]
+fn a_toaster_taken_down_under_a_dialog_takes_its_stack_without_a_panic() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // The engine catches a component's panic and carries on, so only the
+    // panic hook can see one.
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("after its owner was disposed") {
+            DISPOSED.fetch_add(1, Ordering::SeqCst);
+        }
+        previous(info);
+    }));
+    let mut app = start::<ToasterRemade>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press("role:button[Notify]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(in_dialog(&app, "From the dialog"));
+    app.press("role:button[Remove]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(!app.shows("From the dialog"), "no toaster, no stack");
+    app.press("role:button[Restore]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(
+        in_dialog(&app, "From the dialog"),
+        "drawn in the dialog again"
+    );
+    assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
+}
+
 /// Whether the toast `label` is inside the dialog's modal.
 fn in_dialog(app: &Headless, label: &str) -> bool {
     in_modal(app, "Settings", label)

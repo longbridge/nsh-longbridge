@@ -110,6 +110,9 @@ Migration:
   state was given only to the slot's element, the wrapping view, which has no role, so the button said neither.
 - `toast()`: a toast changed in place by `id` (a loading toast becoming its result) is read by screen readers with
   its new words. It stayed mounted, and its new title and description were never announced.
+- `Toaster`: taken down by the app while one of the library's dialogs (or a `ToasterOutlet`) draws its stack, it no
+  longer panics ("a signal read or written after its owner was disposed"); the stack goes with it, and a `Toaster`
+  made again draws the queued toasts in the dialog.
 - `DropdownMenuRadioGroup` (in a `DropdownMenu` or a `ContextMenu`): `onChange({ value })` is reported each time an item is
   chosen, the checked one too, as Radix's `onValueChange`. It was reported only for an item other than the checked
   one, so an app could not act on the current value chosen again.

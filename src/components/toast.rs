@@ -924,14 +924,14 @@ fn stack(
     scope.provide();
     // The keyboard focus in the stack, wherever it is drawn. Moved (into a
     // dialog, back to the page) or gone with the focus inside, the stack
-    // no longer holds it.
+    // no longer holds it. A stack drawn in a dialog's modal is taken down
+    // after the `Toaster` that owns `focused` when the app takes the
+    // `Toaster` down: nothing is left to tell then.
     let within = element_ref();
     within.on_focus_in(move || focused.set(true));
     within.on_focus_out(move || focused.set(false));
     cleanup(move || {
-        if focused.get_untracked() {
-            focused.set(false);
-        }
+        focused.try_set(false);
     });
     let t = theme();
     let queue = global::<Queue>();
