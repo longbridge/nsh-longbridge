@@ -1,7 +1,7 @@
 # Components
 
 Find a component by what it is for; each name links to its spec. A change that adds or removes a public component
-updates this table.
+updates this table, and regenerates the agent skill's references (`NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`).
 
 | Component | For (search terms) | Not for |
 |---|---|---|
