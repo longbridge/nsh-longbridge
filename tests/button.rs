@@ -598,3 +598,28 @@ fn an_expandable_button_announces_expanded_without_a_popup_and_stays_unlit() {
     app.press("role:button[Details]").unwrap();
     assert_eq!(state(&app).expanded, Some(false));
 }
+
+/// Two of them: one as it is, one with `ring-inset` in its class (which
+/// draws its focus ring inside its edge).
+#[component]
+fn FocusRings() -> impl IntoElement {
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .child(button().variant(ButtonVariant::Outline).child("Outside"))
+        .child(
+            button()
+                .variant(ButtonVariant::Outline)
+                .app_class(Some("ring-inset".into()))
+                .child("Inside"),
+        )
+}
+
+#[test]
+fn a_ring_inset_class_draws_the_ring_within_the_edge() {
+    let (mut app, styles) = common::start_styled::<FocusRings>(true);
+    common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
+        app.screen().id(&format!("role:button[{name}]")).unwrap()
+    });
+}

@@ -589,3 +589,28 @@ fn an_unstyled_group_draws_no_frame_and_no_padding_at_its_edges_and_keeps_its_be
     assert!(screen.matches("role:button[Clear]").unwrap());
     assert!(screen.matches("label:Find").unwrap());
 }
+
+/// Two of them: one as it is, one with `ring-inset` in its class (which
+/// draws its focus ring inside its edge).
+#[component]
+fn FocusRings() -> impl IntoElement {
+    let group = |name: &'static str| {
+        input_group()
+            .child(input_group_addon().child(text("https://")))
+            .child(input().accessibility_label(name))
+    };
+    view()
+        .flex_col()
+        .gap(px(8.0))
+        .child(group("Outside"))
+        .child(group("Inside").app_class(Some("ring-inset".into())))
+}
+
+#[test]
+fn a_ring_inset_class_draws_the_groups_ring_within_its_edge() {
+    let (mut app, styles) = common::start_styled::<FocusRings>(true);
+    // The group draws the frame and its focus, around the input.
+    common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
+        common::parent_of(app, &format!("label:{name}"))
+    });
+}

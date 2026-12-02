@@ -68,6 +68,11 @@ Building them:
   rest); invalid (a `destructive` edge, and the `ring-invalid` ring only while focused); loading (not pressable, not
   dimmed).
 - On a touch screen focus changes only the edge color, without a ring (as iOS's and Android's own controls).
+- A control flush with the edge of an ancestor that clips what overflows it (a scroll area, a dialog's scrolling body,
+  a side panel) loses the part of its ring past that edge. The app draws the ring inside the control's edge with
+  `ring-inset` in the class of the part that draws it: the root's `class` (`Input`, `Textarea`, `Combobox`,
+  `InputGroup`, `Button`), `triggerClass` (`Select`, `DatePicker`). The ring keeps its width and colors, and nothing
+  is drawn outside the bounds (Tailwind's `ring-inset`; WCAG 2.4.7, 2.4.11). Each of these controls' tests checks it.
 - A press goes through `foundation`'s `press(scale)`: 0.97 for buttons, 0.9 for small controls such as checkboxes and
   radios; no scale with reduced motion. Color transitions take `duration`.
 - An endless loop (a skeleton's pulse, a spinner's turn, an indeterminate bar's segment, a shimmer's sweep) runs only

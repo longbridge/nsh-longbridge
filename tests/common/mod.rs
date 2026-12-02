@@ -293,3 +293,58 @@ pub fn assert_beside_words(app: &Headless, selector: &str, words: &str) {
         "{selector} is not in a text"
     );
 }
+
+/// Moves the keyboard focus to the next control (Tab) and lets its focus
+/// look settle.
+pub fn tab(app: &mut Headless) {
+    app.press_key("Tab").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+}
+
+/// The focus ring among the shadows the host last got for `node`: the one
+/// that spreads, in a color that shows (`None`: no ring).
+pub fn focus_ring(styles: &Styles, node: NodeId) -> Option<nsh_core::BoxShadow> {
+    let styles = styles.lock().unwrap();
+    styles
+        .get(&node)?
+        .effects
+        .as_ref()?
+        .box_shadows
+        .iter()
+        .find(|b| b.spread > px(0.0) && b.color.0 & 0xff != 0)
+        .cloned()
+}
+
+/// The parent of the node `selector` names.
+pub fn parent_of(app: &Headless, selector: &str) -> NodeId {
+    let id = app.screen().id(selector).unwrap();
+    app.screen()
+        .layout_nodes()
+        .iter()
+        .find(|n| n.id == id)
+        .unwrap()
+        .parent
+}
+
+/// Tabs to the first control on the screen and then to the second, and
+/// checks the focus ring each draws while focused, on the node `frame`
+/// finds for it (the control, or the frame that draws its look): the
+/// first's outside its edge (the default), the second's inside it (a
+/// `ring-inset` class), of the same width and color; and the first's gone
+/// once the focus left it.
+pub fn assert_rings_outside_then_inside(
+    app: &mut Headless,
+    styles: &Styles,
+    frame: impl Fn(&Headless, &str) -> NodeId,
+) {
+    let outside = frame(app, "Outside");
+    let inside = frame(app, "Inside");
+    tab(app);
+    let ring = focus_ring(styles, outside).expect("a ring around the first control");
+    assert!(!ring.inset, "outside by default: {ring:?}");
+    tab(app);
+    let inner = focus_ring(styles, inside).expect("a ring in the second control");
+    assert!(inner.inset, "inside the edge: {inner:?}");
+    assert_eq!((inner.spread, inner.color), (ring.spread, ring.color));
+    assert!(focus_ring(styles, outside).is_none());
+}

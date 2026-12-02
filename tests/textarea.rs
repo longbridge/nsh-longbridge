@@ -230,3 +230,26 @@ fn an_unstyled_textarea_draws_no_frame_and_starts_at_one_line() {
     app.type_text("label:Bare", "one\ntwo").unwrap();
     assert_eq!(common::size(&app, "label:Bare"), (300.0, 40.0));
 }
+
+/// Two of them: one as it is, one with `ring-inset` in its class (which
+/// draws its focus ring inside its edge).
+#[component]
+fn FocusRings() -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap(px(8.0))
+        .child(textarea().accessibility_label("Outside"))
+        .child(
+            textarea()
+                .accessibility_label("Inside")
+                .app_class(Some("ring-inset".into())),
+        )
+}
+
+#[test]
+fn a_ring_inset_class_draws_the_ring_within_the_edge() {
+    let (mut app, styles) = common::start_styled::<FocusRings>(true);
+    common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
+        app.screen().id(&format!("label:{name}")).unwrap()
+    });
+}
