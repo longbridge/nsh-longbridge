@@ -110,6 +110,9 @@ Migration:
 - `Toaster` and `ToasterOutlet`: a modal holding two outlets (one of the library's dialogs with a `ToasterOutlet` in
   it) no longer panics as it opens or closes. Each outlet took the stack over in turn within the same update, and the
   stack made for the first was rendered after it was taken down.
+- `DropdownMenuLabel` (in a `DropdownMenu` or a `ContextMenu`) is a `header` for screen readers, named by its text,
+  as `Select`'s group headers are, so they can move from group to group by it. It was plain text. It is still not an
+  item: not focusable, passed over by the keys and typeahead.
 
 ### Removed before any release
 

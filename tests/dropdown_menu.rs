@@ -236,6 +236,37 @@ fn a_disabled_item_and_a_label_are_not_chosen() {
     assert!(!app.shows("billing"));
 }
 
+/// Presses `name` and lets the highlight follow.
+fn key(app: &mut Headless, name: &str) {
+    app.press_key(name).unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+}
+
+/// A label is a heading, as Select's group headers are: screen readers
+/// move between groups by it. It stays out of the keys' way.
+#[test]
+fn a_label_is_a_header_the_keys_pass_over() {
+    let mut app = start::<Account>(true);
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:header[My Account]").unwrap());
+    assert!(highlighted(&app, "role:menuitem[Profile ⇧⌘P]"));
+    // Up from the first item goes around to the last (a destructive item,
+    // lit in its own color), not onto the label; down from there comes
+    // back to the first.
+    key(&mut app, "ArrowUp");
+    assert!(!highlighted(&app, "role:menuitem[Profile ⇧⌘P]"));
+    assert!(!highlighted(&app, "role:header[My Account]"));
+    key(&mut app, "ArrowDown");
+    assert!(highlighted(&app, "role:menuitem[Profile ⇧⌘P]"));
+    // Home from further down lands on the first item, not the label.
+    key(&mut app, "ArrowDown");
+    key(&mut app, "Home");
+    assert!(highlighted(&app, "role:menuitem[Profile ⇧⌘P]"));
+    assert!(!highlighted(&app, "role:header[My Account]"));
+}
+
 #[test]
 fn a_checkbox_item_asks_for_the_other_value() {
     let mut app = start::<Account>(true);
