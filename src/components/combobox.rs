@@ -499,8 +499,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             .inline_style(move || props.icon_style.get()),
     );
     if multiple {
-        let active;
-        active = chip_keys(focused, current, query, disabled, report);
+        let active = chip_keys(focused, current, query, disabled, report);
         root = root.prefix(chip_row(
             props.clone(),
             t,
