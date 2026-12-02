@@ -11,9 +11,9 @@ The library's first popup.
 ## When not to use
 
 - **Information the user must see**: tooltips hardly ever show on touch screens (see "Pointer and touch"), and screen
-  readers may not read them. Write it in the interface, or use `Popover` (P2) for "tap to see more".
+  readers may not read them. Write it in the interface, or use `Popover` for "tap to see more".
 - Content with something pressable (a link, a button): a tooltip takes no pointer events, so it cannot be pressed. Use
-  `Popover` (P2) or the later `HoverCard`.
+  `Popover` or the later `HoverCard`.
 - Several paragraphs, images, preview cards: the later `HoverCard`.
 - Form validation errors: under the field (P3's Field), not in a tooltip.
 - As the accessible name: an icon button's name goes in its own `accessibilityLabel`; the tooltip is for sighted users.
@@ -208,7 +208,7 @@ No invalid / loading.
 So on phones tooltips are **almost never seen**: whatever a tooltip explains needs another way in on touch screens (the
 accessible name, text in the interface, a Popover). Do not imitate "tap to see more" by opening a tooltip with a
 controlled `open` on press: the press also triggers the element's own action, and the next press asks to close it
-again. Use `Popover` (P2) for that.
+again. Use `Popover` for that.
 
 ## Accessibility
 

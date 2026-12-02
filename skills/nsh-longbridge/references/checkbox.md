@@ -12,9 +12,9 @@ takes effect when the form is submitted or confirmed.
 | Case | Use instead |
 |---|---|
 | A setting that takes effect at once (on / off) | `Switch` |
-| Exactly one of a set | `RadioGroup`; `Select` (P2) for a long set |
-| A toggle or formatting button in a toolbar | `Toggle` / `ToggleGroup` (later) |
-| A checkable menu item | `DropdownMenu`'s checkbox item (P2); never a `Checkbox` inside a menu |
+| Exactly one of a set | `RadioGroup`; `Select` for a long set |
+| A toggle or formatting button in a toolbar | `Toggle` / `ToggleGroup` |
+| A checkable menu item | `DropdownMenu`'s checkbox item; never a `Checkbox` inside a menu |
 | A whole card that is the option, a form item with a description and an error line | `Checkbox` inside a [Field](field.md); this component has no card variant |
 
 ## API

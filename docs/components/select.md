@@ -24,7 +24,7 @@ trigger. The trigger is drawn by foundation's **field look** (the `input-*` toke
 | Commands, not a value (the trigger does not show a choice) | [DropdownMenu](dropdown-menu.md) |
 | A setting on or off | [Switch](switch.md) |
 | Switching views of a page | [Tabs](tabs.md) |
-| A date, a number with steps | DatePicker (P3), `nsh/base`'s `NumberInput` |
+| A date, a number with steps | `DatePicker`, `nsh/base`'s `NumberInput` |
 
 ## Built on
 
