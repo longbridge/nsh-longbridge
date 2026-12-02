@@ -644,3 +644,77 @@ fn full_screen_the_panel_fills_the_window() {
     assert!(g.transform(id, TransformKind::TranslateX).is_empty());
     assert_eq!(g.transform(id, TransformKind::Scale), [vec![1.0, 1.0]]);
 }
+
+/// A dialog with no control focused as it opens, logging the focus its
+/// trigger and buttons take and the presses of its "Open" action.
+#[component]
+fn Unfocused() -> impl IntoElement {
+    let presses = signal(0);
+    let log = signal(String::from("focus"));
+    let note = move |what: &'static str| log.update(|l| *l = format!("{l} {what}"));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(text(move || format!("presses:{}", presses.get())))
+        .child(text(move || log.get()))
+        .child(
+            dialog()
+                .auto_focus(false)
+                .trigger(
+                    button()
+                        .on_focus(move || note("trigger"))
+                        .child("Open link"),
+                )
+                .child(
+                    dialog_content()
+                        .show_close_button(false)
+                        .child(dialog_header().child(dialog_title().child("Open this link?")))
+                        .child(
+                            dialog_footer()
+                                .child(
+                                    dialog_close()
+                                        .on_focus(move || note("cancel"))
+                                        .child("Cancel"),
+                                )
+                                .child(
+                                    button()
+                                        .on_focus(move || note("open"))
+                                        .on_press(move |_: &_| presses.update(|n| *n += 1))
+                                        .child("Open"),
+                                ),
+                        ),
+                ),
+        )
+}
+
+/// `autoFocus={false}`: no control has the focus as it opens, so Return
+/// again presses nothing; Tab moves in and goes round it, and closing gives
+/// the focus back to the trigger.
+#[test]
+fn without_auto_focus_it_waits_for_tab() {
+    let mut app = start::<Unfocused>(true);
+    app.press_key("Tab").unwrap();
+    app.wait_for("text:focus trigger").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Open this link?"));
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("presses:0"));
+    assert!(
+        app.shows("focus trigger"),
+        "no control of the dialog is focused"
+    );
+    assert!(app.shows("Open this link?"));
+    for _ in 0..3 {
+        app.press_key("Tab").unwrap();
+    }
+    app.wait_for("text:focus trigger cancel open cancel")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Open this link?"));
+    app.wait_for("text:focus trigger cancel open cancel trigger")
+        .unwrap();
+}

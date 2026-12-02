@@ -86,6 +86,7 @@ Coming from a part-based API:
 | `<DialogContent showCloseButton={false}>`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter` | The same |
 | `DialogOverlay`, `DialogPortal` | `DialogContent`'s `overlayClass` / `overlayStyle`; no portal |
 | `onOpenChange={(open) => …}` | `onOpenChange={({ open, reason }) => …}` (NSH's event shape) |
+| `<DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>` | `<Dialog autoFocus={false}>` (`nsh/base`'s prop, on the root; Decisions 12) |
 
 A child component cannot fill its parent's slot in NSH, so the trigger is a prop, not a `DialogTrigger` child.
 
@@ -140,7 +141,7 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 trap it: `nsh/base` gives it back to the trigger as the popup starts to go, except after a press outside (which put it
 where it pressed). The library moves the focus in only where an alert needs it and NSH does not do it already:
 `AlertDialog` focuses its `AlertDialogCancel` as it opens. Otherwise, the app focuses what it wants in `onOpen` (an
-`Input`'s `autoFocus` also works).
+`Input`'s `autoFocus` also works), or opens a `Dialog` with no control focused (`autoFocus={false}`).
 
 **The theme scope.** An overlay's content is made by the component, under the component's place in the tree: its
 reactive owner and context are those of where the app put the component, whatever native layer it is drawn in
@@ -194,6 +195,7 @@ later `Drawer`); toasts span the width of a narrow window.
 | `trigger` | `trigger` | element (slot) | — | What opens it: pressing it requests `open: true` (`"triggerPress"`) |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
+| `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's). `false` opens it with no control focused until Tab moves the focus in, for a confirmation that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing confirms nothing. Closing still gives the focus back (Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
 | `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open dialog; `false` keeps them below it, under its overlay (a command palette whose field sits where the stack is; Decisions 11) |
 | `children` | `.child(..)` | elements | — | Usually one `DialogContent`; made on each opening (lazy) |
@@ -358,7 +360,8 @@ The buttons in the footer take `control-height-touch-*` on touch screens by them
   have nothing to announce.
 - The "×" button is a `button` named "Close" (`labels`: a new `Label::Close`, `"close"`).
 - The focus is trapped and returned by NSH (see "Built on"). On the desktops and the web NSH also moves it in as the
-  dialog opens, to the first enabled control inside in tree order (see NSH gaps 2).
+  dialog opens, to the first enabled control inside in tree order (see NSH gaps 2), unless `autoFocus` is `false`:
+  then no control has it until Tab.
 - The overlay is hidden from screen readers (`accessible(false)`): it is decoration, not content.
 
 ## Tokens
@@ -499,7 +502,7 @@ dialog()
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
 2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
    inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
-   (nsh's main at `bfaa90d03`, which this repository builds against; the next 0.8.x release) it counts the overlay
+   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `de08d56fa`, until the next 0.8.x release) it counts the overlay
    this library draws the panel in, so `Dialog` needs no code of its own: its first enabled control takes the focus.
    With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab enters the dialog. The app still
    picks another control with a ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its
@@ -561,3 +564,10 @@ Settled in review.
     the stack is drawn in the root's modal, beside the content. A boolean, as whether a part shows is one
     (api-design.md N2, U3), named after what shows. `AlertDialog` has none: a question the user must answer keeps
     the toasts above it.
+12. **`autoFocus` on `Dialog`, `true` by default**: `nsh/base`'s `Dialog` prop, taken as it is (api-design.md A1):
+    its name, its type and its default, which is `true` where D3 would have a boolean `false`: the default is what
+    a dialog does (NSH focuses its first control), and `false` turns that off. It is on the root, not on
+    `DialogContent` (where Radix's `onOpenAutoFocus` is), because it is the modal's, which the root makes, as
+    `closeOnEscape` and `toasts` (Decisions 11) are; `DialogContent` owns the layout (Decisions 10). A switch, not a
+    target: another control is focused with `focus()` in `onOpen` or an `Input`'s `autoFocus`. `AlertDialog` has
+    none: it focuses its Cancel as it opens, the choice that loses nothing.

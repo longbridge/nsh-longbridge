@@ -109,6 +109,8 @@ pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl
             trigger: props.trigger,
             close_on_escape: props.close_on_escape,
             close_on_backdrop_press: None,
+            // It focuses its Cancel itself as it opens.
+            auto_focus: Prop::new(true),
             accessibility_label: props.accessibility_label,
             toasts: Prop::new(true),
             children: props.children,
