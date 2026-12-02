@@ -6,7 +6,8 @@
 //! row growing with it), the search field (filtering, its keys, the empty
 //! state, a list of thousands) and the clear button (its place, Delete and
 //! Backspace, disabled), the list's width against its titles and the
-//! trigger, and no focus ring while the list is open.
+//! trigger, no focus ring while the list is open, and the ids tests find
+//! the trigger and the search field by.
 
 mod common;
 
@@ -958,6 +959,40 @@ fn a_touch_screens_search_field_is_a_rows_height_and_the_list_is_not_capped() {
     assert_eq!(size(&touch, "text:Search").1, 44.0);
     let sheet = popup_of(&touch, "role:option[Apple]");
     assert_eq!(size(&touch, &format!("view:{sheet}")).0, 800.0);
+}
+
+/// A searchable select with ids on its root, its trigger and its search
+/// field.
+#[component]
+fn Ids() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).child(
+        select()
+            .test_id("fruit")
+            .trigger_test_id("fruit-trigger")
+            .search_test_id("fruit-search")
+            .items(fruits())
+            .searchable(true)
+            .accessibility_label("Fruit")
+            .app_class(Some("w-[200px]".into())),
+    )
+}
+
+#[test]
+fn tests_find_the_trigger_and_the_search_field_by_their_ids() {
+    let mut app = start::<Ids>(true);
+    let screen = app.screen();
+    // The trigger's id is the combobox's; the root keeps its own.
+    let trigger = screen.id("id:fruit-trigger").unwrap();
+    assert_eq!(trigger, screen.id("role:combobox[Fruit]").unwrap());
+    assert_ne!(trigger, screen.id("id:fruit").unwrap());
+    app.press("id:fruit-trigger").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:listbox").unwrap());
+    app.type_text("id:fruit-search", "an").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let screen = app.screen();
+    assert_eq!(screen.count("role:option").unwrap(), 1);
+    assert!(screen.matches("role:option[Banana]").unwrap());
 }
 
 /// TSX apps' declarations have the search and clear props.
