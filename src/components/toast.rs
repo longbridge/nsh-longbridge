@@ -665,8 +665,16 @@ impl Toasts {
     }
 
     /// Closes the toast `id`, or every toast without one; their exits run.
-    pub(crate) fn dismiss_toast(id: Option<SharedString>) {
-        dismiss_toast(id.as_deref());
+    pub(crate) fn dismiss_toast(id: Option<SharedString>, _cx: &mut ModuleCx) {
+        // An op (it takes the context), not a call run in the JS turn: the
+        // toasts are signals, which only the core reaches (a plain `fn`
+        // runs on the engine thread and panics there). The op runs at the
+        // commit, but a `toast()` called before it shows its toast in a
+        // task, at the next poll: closing in a task too puts the close
+        // after it (tasks run in the order they were spawned).
+        Owner::detached().run(|| {
+            drop(spawn(async move { dismiss_toast(id.as_deref()) }));
+        });
     }
 }
 
