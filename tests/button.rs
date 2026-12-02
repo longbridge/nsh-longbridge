@@ -226,6 +226,18 @@ fn Sinks() -> impl IntoElement {
     let controls = |suffix: &'static str| {
         let tab = format!("Tab{suffix}");
         view()
+            .child(
+                nsh_longbridge::select()
+                    .test_id(if suffix.is_empty() {
+                        "select"
+                    } else {
+                        "select-still"
+                    })
+                    .items(vec![nsh_longbridge::SelectItem::new("a", "A")])
+                    .default_value(Some(SharedString::from("a")))
+                    .cleanable(true)
+                    .accessibility_label(format!("Select{suffix}")),
+            )
             .child(button().child(format!("Sinks{suffix}")))
             .child(
                 nsh_longbridge::toggle()
@@ -281,6 +293,22 @@ fn Sinks() -> impl IntoElement {
                 .tokens(ScopeTokens::new().set("scale-active", 1.05))
                 .child(button().child("Grows"))
                 .child(nsh_longbridge::checkbox().accessibility_label("Small grows")),
+        )
+}
+
+/// An open dialog in a scope whose `scale-active` is 1: its "×" does not
+/// sink either.
+#[component]
+fn DialogStill() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("scale-active", 1))
+        .child(
+            nsh_longbridge::dialog().default_open(true).child(
+                nsh_longbridge::dialog_content().child(
+                    nsh_longbridge::dialog_header()
+                        .child(nsh_longbridge::dialog_title().child("Still")),
+                ),
+            ),
         )
 }
 
@@ -342,11 +370,15 @@ fn the_press_sink_is_the_scale_active_token() {
             assert!(near(held(&selector), big), "{selector}: {big}");
         }
         // `scale-active-sm`, derived from it: a checkbox, a radio, a tab's
-        // close button.
+        // close button, a select's clear button (from a class).
         for selector in [
             format!("role:checkbox[Small{suffix}]"),
             format!("role:radio[Radio{suffix}]"),
             format!("role:button[Close Tab{suffix}]"),
+            format!(
+                "id:select{} >> role:button[Clear]",
+                suffix.replace(' ', "-")
+            ),
         ] {
             assert!(near(held(&selector), small), "{selector}: {small}");
         }
@@ -356,6 +388,11 @@ fn the_press_sink_is_the_scale_active_token() {
     assert!(near(held("role:checkbox[Small deep]"), 0.8));
     assert!(near(held("role:button[Grows]"), 1.05));
     assert!(near(held("role:checkbox[Small grows]"), 1.0));
+
+    // A dialog's "×" follows it too.
+    let (mut app, styles) = common::start_styled::<DialogStill>(true);
+    app.run_for(std::time::Duration::from_millis(400)).unwrap();
+    assert_eq!(held_scale(&mut app, &styles, "role:button[Close]"), 1.0);
 }
 
 /// A table row: a name, and a button in a cell of its own width.

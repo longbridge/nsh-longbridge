@@ -57,12 +57,6 @@ Migration:
   `slider-bubble-shadow`; `kbd-tooltip-radius` takes the edge off, to stay concentric.
 - `DatePicker`: label `done` ("Done"), the button under the time that closes a date and time picker on desktops
   (without `confirm`); `footerClass` / `footerStyle` reach its footer too.
-- Tokens `scale-active` (0.97) and `scale-active-sm` (derived from it, 0.9): how far a control sinks while pressed,
-  read by `Button`, `Toggle` (and `ToggleGroup`'s items), `InputGroupButton` and `Pagination` (`scale-active`), and by
-  `Checkbox`, `RadioGroup` and `TabsClose` (`scale-active-sm`). `scale-active: 1` turns the sink off everywhere, for a
-  design system whose controls do not move when pressed; it was fixed in code, and a part an app cannot reach with
-  `active:scale-100` (a checkbox's box) always sank. `foundation::press::press_by` draws a sink from a token; `press`
-  and the `BUTTON_SCALE` / `SMALL_SCALE` constants stay as they were.
 - Tokens `scale-active` (0.97) and `scale-active-sm` (derived from it, 0.9, kept between 0.8 and 1): how far a control
   sinks while pressed, read by `Button`, `Toggle` (and `ToggleGroup`'s items), `InputGroupButton` and `Pagination`
   (`scale-active`), and by the small controls `Checkbox`, `RadioGroup`, `TabsClose`, the close button of `Dialog` and
