@@ -139,8 +139,14 @@ export function AlertPage() {
 
       <Section title="Scoped tokens" description="No success or warning variant yet: a status look for one alert is a few tokens in a ThemeScope around it.">
         <Demos>
-          <Demo label="alert, alert-border and alert-foreground in amber" class="items-stretch">
-            <ThemeScope tokens={{ alert: "#f59e0b1a", "alert-border": "#f59e0b66", "alert-foreground": "#d97706" }}>
+          <Demo label="alert, alert-border and alert-foreground in amber, per appearance" class="items-stretch">
+            <ThemeScope
+              tokens={{
+                alert: "#f59e0b1a",
+                "alert-border": { light: "#fcd34d", dark: "#92400e" },
+                "alert-foreground": { light: "#b45309", dark: "#fbbf24" },
+              }}
+            >
               <Alert icon="triangle-alert" role="none">
                 <AlertTitle>
                   <Text>Your trial ends in 3 days</Text>
