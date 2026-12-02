@@ -113,6 +113,10 @@ text field owns its keys (a view's `captureKeys` and `onKeyDown` do not reach it
   through a list of suggestions) is a binding of `nsh/keymap` (`keymap.bind`, Rust `on_key`) set to fire while a
   text field has the focus (its `when` option). The platforms ask the app's bindings before the field, so it runs
   instead of the field's default.
+- Escape in a field inside a `Dialog`, `Sheet` or `AlertDialog` is the dialog's: one Escape closes it (or reports
+  `onCancel` with `closeOnEscape={false}`) instead of only leaving the field, NSH's order elsewhere
+  ([Dialog](dialog.md)'s Decisions 14). The field binds it while it has the focus there, before an app's own
+  binding of Escape; a composition keeps it, and a popup open above the dialog closes first.
 
 ### Ref
 

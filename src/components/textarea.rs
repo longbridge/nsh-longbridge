@@ -219,7 +219,9 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
     });
     let invalid = move || props.invalid.get() || joined.invalid();
     let main = group.is_some_and(|g| g.join(field, invalid, disabled));
+    let focused = signal(false);
     let report_focus = move |on: bool| {
+        focused.set(on);
         if main && let Some(g) = group {
             g.set_focused(on);
         }
@@ -308,6 +310,7 @@ pub fn Textarea(props: TextareaProps, cx: Scope<TextareaEvent>) -> impl IntoElem
         el,
         props.paste_behavior,
         props.paste_max_size,
+        focused,
         move |event| cx.emit(event.into()),
     );
     match group {

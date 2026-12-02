@@ -15,7 +15,7 @@ use nsh_core::{
 
 use std::{cell::Cell, rc::Rc};
 
-use super::input_group;
+use super::{dialog, input_group};
 use crate::{
     foundation::{
         debug,
@@ -177,12 +177,19 @@ pub(crate) enum HostEvent {
 /// The host field's key press, paste, selection, composition, content size
 /// and caret events, handed to `emit`, and the props that go with them. A component
 /// cannot tell which of its events the app listens to, so all are heard.
+/// Escape in the field, while it has the focus (`focused`) and no input
+/// method is composing, closes a dialog around it at once
+/// ([`dialog::escape_from_field`]).
 pub(crate) fn pass_host_events(
     el: nsh_core::element::Input,
     paste_behavior: Prop<PasteBehavior>,
     paste_max_size: Prop<Option<u64>>,
+    focused: Signal<bool>,
     emit: impl Fn(HostEvent) + Copy + 'static,
 ) -> nsh_core::element::Input {
+    // A composition keeps Escape for the input method.
+    let composing = signal(false);
+    dialog::escape_from_field(move || focused.get() && !composing.get());
     el.paste_behavior(paste_behavior)
         .when(paste_max_size.get_untracked().is_some(), |el| {
             el.paste_max_size(move || paste_max_size.get().unwrap_or(u64::MAX))
@@ -191,6 +198,7 @@ pub(crate) fn pass_host_events(
         .on_paste(move |paste: &PasteEvent| emit(HostEvent::Paste(paste.into())))
         .on_selection_change(move |s: &Selection| emit(HostEvent::SelectionChange(s.start, s.end)))
         .on_composition_change(move |c: &Composition| {
+            composing.set(c.composing);
             emit(HostEvent::CompositionChange(c.composing, c.text.clone()))
         })
         .on_content_size_change(move |size: &Extent<Points>| {
@@ -507,6 +515,7 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
         el,
         props.paste_behavior,
         props.paste_max_size,
+        focused,
         move |event| cx.emit(event.into()),
     );
     let el = if props.masked.get_untracked() {

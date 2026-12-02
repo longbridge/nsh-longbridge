@@ -8,8 +8,8 @@
 //! changed while open; the header's room for the "×"; the slide from beyond
 //! its edge by its own size; a controlled sheet waits for its app;
 //! `sheet-animate: 0`; a scope around it reaches its panel; from TSX, a
-//! `Button` trigger; Escape in a field leaves the field before it closes
-//! the sheet.
+//! `Button` trigger; one Escape in a field closes the sheet, or only
+//! reports it with `closeOnEscape` false, after a list open in it.
 //!
 //! Not here: a sheet opened again on its way out sliding back from where it
 //! is. The headless engine ends an exit's animation at once (as for
@@ -34,6 +34,7 @@ use nsh_longbridge::{
     input, sheet, sheet_close, sheet_content, sheet_description, sheet_footer, sheet_header,
     sheet_title, theme_scope,
 };
+use nsh_longbridge::{SelectItem, select, textarea};
 use nsh_testing::Headless;
 
 /// A sheet at `side` opened by its trigger, writing down its events.
@@ -834,12 +835,44 @@ fn the_header_leaves_room_for_the_close_button_where_it_is() {
     );
 }
 
-/// A sheet holding a field, writing down the field's Escape and blur and
-/// the sheet's events.
-#[component]
-fn WithField() -> impl IntoElement {
+/// The field a sheet holds in the Escape tests.
+#[derive(Clone, Copy)]
+enum Field {
+    Input,
+    Textarea,
+    /// A `Select` before an `Input`.
+    Select,
+}
+
+/// A sheet holding `field`, writing down the field's keys and blur and the
+/// sheet's events; `close_on_escape` its `closeOnEscape`.
+fn holding(field: Field, close_on_escape: bool) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let note = move |s: String| log.update(|l| l.push(s));
+    let body = match field {
+        Field::Input => input()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Textarea => textarea()
+            .accessibility_label("Name")
+            .on_key_press(move |key: &String| note(format!("key:{key}")))
+            .on_blur(move || note("blur".into()))
+            .into_element(),
+        Field::Select => view()
+            .gap(px(8.0))
+            .child(
+                select()
+                    .items(vec![
+                        SelectItem::new("apple", "Apple"),
+                        SelectItem::new("banana", "Banana"),
+                    ])
+                    .accessibility_label("Fruit"),
+            )
+            .child(input().accessibility_label("Name"))
+            .into_element(),
+    };
     view()
         .pt(px(40.0))
         .pl(px(40.0))
@@ -847,6 +880,7 @@ fn WithField() -> impl IntoElement {
         .child(
             sheet()
                 .trigger(button().child("Open"))
+                .close_on_escape(close_on_escape)
                 .on_open_change(move |e: &SheetEvent| {
                     if let SheetEvent::OpenChange(open, reason) = e {
                         note(format!("change:{open}:{reason:?}"));
@@ -857,36 +891,120 @@ fn WithField() -> impl IntoElement {
                 .child(
                     sheet_content()
                         .child(sheet_header().child(sheet_title().child("Rename")))
-                        .child(
-                            input()
-                                .accessibility_label("Name")
-                                .on_key_press(move |key: &String| note(format!("key:{key}")))
-                                .on_blur(move || note("blur".into())),
-                        ),
+                        .child(body),
                 ),
         )
         .child(text(move || format!("log:{}", log.get().join(","))))
 }
 
-/// With the focus in a field, the first Escape only leaves the field and
-/// the sheet stays open; the second closes it, one `onCancel` (Dialog's
-/// NSH gaps 8).
-#[test]
-fn escape_in_a_field_leaves_it_first_and_closes_the_sheet_next() {
-    let mut app = start::<WithField>(true);
+#[component]
+fn WithField() -> impl IntoElement {
+    holding(Field::Input, true)
+}
+
+#[component]
+fn WithTextarea() -> impl IntoElement {
+    holding(Field::Textarea, true)
+}
+
+#[component]
+fn KeptWithField() -> impl IntoElement {
+    holding(Field::Input, false)
+}
+
+#[component]
+fn WithSelect() -> impl IntoElement {
+    holding(Field::Select, true)
+}
+
+/// Opens the sheet and types into its field.
+fn open_and_type(app: &mut Headless) {
     app.press("role:button[Open]").unwrap();
     app.run_for(Duration::from_millis(600)).unwrap();
     app.type_text("label:Name", "Ada").unwrap();
+}
+
+/// With the focus in an `Input`, one Escape closes the sheet, one
+/// `onCancel`: the field does not take it (Dialog's "Dismissal").
+#[test]
+fn one_escape_in_an_input_closes_the_sheet() {
+    let mut app = start::<WithField>(true);
+    open_and_type(&mut app);
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(600)).unwrap();
-    assert!(app.shows("Rename"), "the first Escape keeps the sheet");
-    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
-        .unwrap();
-    app.press_key("Escape").unwrap();
-    app.run_for(Duration::from_millis(600)).unwrap();
-    assert!(!app.shows("Rename"), "the second closes it");
+    assert!(!app.shows("Rename"), "the first Escape closes it");
     app.wait_for(
-        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
     )
     .unwrap();
+}
+
+/// The same from a `Textarea`.
+#[test]
+fn one_escape_in_a_textarea_closes_the_sheet() {
+    let mut app = start::<WithTextarea>(true);
+    open_and_type(&mut app);
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Rename"), "the first Escape closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// With `closeOnEscape` false, Escape in the field is reported in
+/// `onCancel` and the sheet stays, the field keeping the focus.
+#[test]
+fn escape_in_a_field_of_a_sheet_kept_open_only_reports_it() {
+    let mut app = start::<KeptWithField>(true);
+    open_and_type(&mut app);
+    for log in ["cancel", "cancel,cancel"] {
+        app.press_key("Escape").unwrap();
+        app.run_for(Duration::from_millis(600)).unwrap();
+        assert!(app.shows("Rename"), "it stays open");
+        // The field heard no Escape and kept the focus (no blur).
+        app.wait_for(&format!(
+            "text:log:change:true:TriggerPress,key:A,key:d,key:a,{log}"
+        ))
+        .unwrap();
+    }
+}
+
+/// A `Select`'s list open in the sheet takes the first Escape; the next,
+/// from the sheet's field, closes the sheet.
+#[test]
+fn escape_closes_a_select_in_the_sheet_first() {
+    let mut app = start::<WithSelect>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    app.press("label:Fruit").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.screen().matches("role:option[Banana]").unwrap(),
+        "the list closed"
+    );
+    assert!(app.shows("Rename"), "the sheet stays");
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Rename"), "the next Escape closes the sheet");
+    app.wait_for("text:log:change:true:TriggerPress,cancel,change:false:Cancel,close")
+        .unwrap();
+}
+
+/// From TSX: one Escape in a sheet's `Textarea` closes it.
+#[test]
+fn from_tsx_one_escape_in_its_field_closes_it() {
+    let mut app = common::start_tsx("tests/tsx/escape_from_field.tsx", true);
+    app.press("role:button[Edit notes]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Notes"));
+    app.type_text("label:Note", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Notes"), "one Escape closes it");
 }

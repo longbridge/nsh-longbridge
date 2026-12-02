@@ -32,7 +32,7 @@ and back, screen readers; see dialog.md "Built on"). What differs from `Dialog`:
 |---|---|---|
 | Role | `dialog` | `alertdialog` (the modal's `role`) |
 | Press on the overlay | Closes (`closeOnBackdropPress`) | Never closes; still reported to `onCancel`. Not a prop |
-| Escape and back | Close (`closeOnEscape`) | Close (`closeOnEscape`, default true), reported as `"cancel"` |
+| Escape and back | Close (`closeOnEscape`), from a text field in it too (dialog.md Decisions 14) | Close (`closeOnEscape`, default true), reported as `"cancel"`; from a text field in it too |
 | Close button "×" | `showCloseButton` (default true) | None |
 | Focus as it opens | Not moved (dialog.md, NSH gaps 2) | On the `AlertDialogCancel`, else on the first `AlertDialogAction` that can take it; on none while the Cancel is disabled or loading, or with `autoFocus={false}` |
 | Buttons | `DialogClose` | `AlertDialogCancel` (outline) and `AlertDialogAction` (default), both `Button`s that close it |
@@ -286,7 +286,8 @@ alert_dialog()
 
 Those of `Dialog` (dialog.md "NSH gaps", and focus not moved in a `Dialog`, which `AlertDialog` makes up for by
 focusing Cancel through context; gap 8, Escape in a text field leaving the field before it closes the modal, NSH's
-convention, matters only for an alert with a field), and:
+order, which the library departs from as `Dialog` does (dialog.md Decisions 14): one Escape in a library text field
+of an alert closes it, or only reports it with `closeOnEscape={false}`), and:
 
 1. **No `:has()`**: the header's layout with media is context (see "Look"), as `CardHeader`'s action.
 2. **An `auto` grid row next to a `1fr` one** (found on NSH 0.7.0): with `grid-template-rows: auto 1fr` and an item

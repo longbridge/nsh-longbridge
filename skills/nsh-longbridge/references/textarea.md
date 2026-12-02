@@ -54,7 +54,8 @@ And the host element's own events, as [Input's](input.md#events), with the same 
   Return that commits a composition does not submit). `onCompositionChange` tells the app a composition is going on.
 - A pasted image: `onPaste`'s `files`; with `pasteBehavior="report"` the text is the app's to insert.
 - Keys the app takes over (the arrows in a list of suggestions, Escape): `nsh/keymap` bindings
-  ([Input's Keys](input.md#keys)); `onKeyPress` only reports what was typed.
+  ([Input's Keys](input.md#keys)); `onKeyPress` only reports what was typed. Inside a dialog Escape is the dialog's,
+  as in an `Input`.
 - The field grows by itself; `onContentSizeChange` is for what follows its height (a list scrolled to its end).
 - Suggestions at the caret (an `@` mention, a `/` command): `onCaretMove`'s `pageBounds` places them.
 
