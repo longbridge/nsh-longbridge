@@ -21,6 +21,7 @@ use common::{bounds, css, light, size, start, start_on, start_styled};
 use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
 use nsh_longbridge::{
     ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
+    components::button::BUTTON_GHOST_HOVER,
     foundation::{field::INPUT_BORDER_FOCUS, menu::MENU_ITEM_FOCUS},
     select,
     theme::semantic::POPOVER,
@@ -868,6 +869,35 @@ fn the_clear_button_shows_with_a_value_and_clears_it() {
     app.press_key("ArrowDown").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.screen().matches("role:listbox").unwrap());
+}
+
+/// Held, the clear button keeps the hover's fill (a touch screen's only
+/// feedback) and sinks as a small control, as Combobox's buttons do.
+#[test]
+fn a_held_clear_button_shows_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = start_styled::<Filter>(desktop);
+        open(&mut app, "Fruit");
+        app.press("role:option[Carrot]").unwrap();
+        app.wait_for("text:/log:change:carrot/").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id(CLEAR).unwrap();
+        app.engine()
+            .control()
+            .set_states(clear, nsh_core::tailwind::state::PRESSED);
+        app.run_for(Duration::from_millis(50)).unwrap();
+        let held = styles.lock().unwrap().get(&clear).cloned().unwrap();
+        assert_eq!(
+            Some(held.background_color.0),
+            light(BUTTON_GHOST_HOVER),
+            "desktop {desktop}"
+        );
+        assert!(
+            format!("{:?}", held.transform).contains("0.9"),
+            "desktop {desktop}: {:?}",
+            held.transform
+        );
+    }
 }
 
 #[test]

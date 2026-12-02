@@ -16,11 +16,16 @@ use std::{
 };
 
 use common::{bounds, length, light, radius, size, start};
-use nsh_core::{MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*};
+use nsh_core::{
+    MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     SelectItem, combobox,
-    components::combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    components::{
+        button::BUTTON_GHOST_HOVER,
+        combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    },
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
 };
 use nsh_testing::Headless;
@@ -785,4 +790,66 @@ fn a_ring_inset_class_draws_the_fields_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         common::parent_of(app, &format!("role:combobox[{name}]"))
     });
+}
+
+/// The view a press on the `side` square button at the end of `name`'s
+/// field goes to (`nsh/base` places the library's button in a view of its
+/// own: the press goes to the button).
+fn end_button_id(app: &Headless, name: &str, side: f32) -> NodeId {
+    let field = field_id(app, name);
+    let nodes = app.screen().layout_nodes();
+    let wrapper = nodes
+        .iter()
+        .filter(|n| n.parent == field && !n.hidden)
+        .rfind(|n| n.bounds.size.width.0 == side && n.bounds.size.height.0 == side)
+        .unwrap_or_else(|| panic!("no {side} button in {name}"));
+    let inner = nodes
+        .iter()
+        .find(|n| n.parent == wrapper.id && n.bounds == wrapper.bounds)
+        .unwrap_or(wrapper);
+    app.screen()
+        .press_target(&format!("view:{}", inner.id))
+        .unwrap()
+        .unwrap()
+}
+
+/// Whether `node`'s last style scales it to a small control's sink.
+fn sinks(styles: &Arc<Mutex<HashMap<NodeId, ViewStyle>>>, node: NodeId) -> bool {
+    let styles = styles.lock().unwrap();
+    format!("{:?}", styles.get(&node).unwrap().transform).contains("0.9")
+}
+
+/// Held (the pressed state the platform reports), the chevron, the clear
+/// button and a chip's remove button show it: the chevron and the cross
+/// keep the hover's fill (a touch screen's only feedback), the remove
+/// button its full opacity, and all sink as small controls do.
+#[test]
+fn held_field_buttons_and_chip_removes_show_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = common::start_styled::<Boxes>(desktop);
+        let side = if desktop { 24.0 } else { 32.0 };
+        let chevron = end_button_id(&app, "Long", side);
+        let remove = app.screen().id("role:button[Remove Astro]").unwrap();
+        // The clear button, once a value is set.
+        open(&mut app, "Framework");
+        app.press("role:option[Remix]").unwrap();
+        app.wait_for("text:one:remix many:next+astro").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id("role:button[Clear]").unwrap();
+        for id in [chevron, remove, clear] {
+            app.engine().control().set_states(id, state::PRESSED);
+        }
+        app.run_for(Duration::from_millis(50)).unwrap();
+        for (what, id) in [("chevron", chevron), ("clear", clear)] {
+            assert_eq!(
+                common::fill(&app, &format!("view:{id}")),
+                light(BUTTON_GHOST_HOVER),
+                "{what}, desktop {desktop}"
+            );
+            assert!(sinks(&styles, id), "{what}, desktop {desktop}");
+        }
+        let held = styles.lock().unwrap().get(&remove).unwrap().opacity;
+        assert_eq!(held, 1.0, "remove, desktop {desktop}");
+        assert!(sinks(&styles, remove), "remove, desktop {desktop}");
+    }
 }
