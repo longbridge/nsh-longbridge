@@ -230,127 +230,316 @@ pub use crate::{
     },
 };
 
-/// The library's UI set: what TSX imports from `nsh-longbridge`.
+/// The library's UI set: what TSX imports from `nsh-longbridge`, one part
+/// per file that defines components or modules, named after the file
+/// (`docs/conventions.md`). A web app's runtime links only the parts the
+/// app imports, and loads those of code it imports later with that code.
 #[native_module("nsh-longbridge")]
-fn native(registry: &mut Registry) {
-    registry
-        .register::<Alert>()
-        .register::<AlertAction>()
-        .register::<AlertDescription>()
-        .register::<AlertTitle>()
-        .register::<AlertDialog>()
-        .register::<AlertDialogAction>()
-        .register::<AlertDialogCancel>()
-        .register::<AlertDialogContent>()
-        .register::<AlertDialogDescription>()
-        .register::<AlertDialogFooter>()
-        .register::<AlertDialogHeader>()
-        .register::<AlertDialogMedia>()
-        .register::<AlertDialogTitle>()
-        .register::<Avatar>()
-        .register::<AvatarBadge>()
-        .register::<AvatarGroup>()
-        .register::<AvatarGroupCount>()
-        .register::<Badge>()
-        .register::<Button>()
-        .register::<Calendar>()
-        .register::<Card>()
-        .register::<CardAction>()
-        .register::<CardContent>()
-        .register::<CardDescription>()
-        .register::<CardFooter>()
-        .register::<CardHeader>()
-        .register::<CardTitle>()
-        .register::<Checkbox>()
-        .register::<DataTable>()
-        .register::<DatePicker>()
-        .register::<Combobox>()
-        .register::<Command>()
-        .register::<CommandDialog>()
-        .register::<ContextMenu>()
-        .register::<Dialog>()
-        .register::<DialogClose>()
-        .register::<DialogContent>()
-        .register::<DialogDescription>()
-        .register::<DialogFooter>()
-        .register::<DialogHeader>()
-        .register::<DialogTitle>()
-        .register::<DropdownMenu>()
-        .register::<DropdownMenuCheckboxItem>()
-        .register::<DropdownMenuGroup>()
-        .register::<DropdownMenuItem>()
-        .register::<DropdownMenuLabel>()
-        .register::<DropdownMenuRadioGroup>()
-        .register::<DropdownMenuRadioItem>()
-        .register::<DropdownMenuSeparator>()
-        .register::<DropdownMenuShortcut>()
-        .register::<DropdownMenuSub>()
-        .register::<DropdownMenuSubTrigger>()
-        .register::<Field>()
-        .register::<FieldContent>()
-        .register::<FieldDescription>()
-        .register::<FieldError>()
-        .register::<FieldGroup>()
-        .register::<FieldLabel>()
-        .register::<FieldLegend>()
-        .register::<FieldSeparator>()
-        .register::<FieldSet>()
-        .register::<FieldTitle>()
-        .register::<Icon>()
-        .register::<Input>()
-        .register::<InputGroup>()
-        .register::<InputGroupAddon>()
-        .register::<InputGroupButton>()
-        .register::<InputGroupPasswordToggle>()
-        .register::<Kbd>()
-        .register::<KbdGroup>()
-        .register::<Label>()
-        .register::<Pagination>()
-        .register::<Popover>()
-        .register::<PopoverDescription>()
-        .register::<PopoverHeader>()
-        .register::<PopoverTitle>()
-        .register::<Progress>()
-        .register::<RadioGroup>()
-        .register::<RadioGroupItem>()
-        .register::<Select>()
-        .register::<SelectionBar>()
-        .register::<SelectionBarAction>()
-        .register::<SelectionBarSeparator>()
-        .register::<Separator>()
-        .register::<Sheet>()
-        .register::<SheetClose>()
-        .register::<SheetContent>()
-        .register::<SheetDescription>()
-        .register::<SheetFooter>()
-        .register::<SheetHeader>()
-        .register::<SheetTitle>()
-        .register::<Shimmer>()
-        .register::<Skeleton>()
-        .register::<Slider>()
-        .register::<Spinner>()
-        .register::<Switch>()
-        .register::<Table>()
-        .register::<TableBody>()
-        .register::<TableCaption>()
-        .register::<TableCell>()
-        .register::<TableFooter>()
-        .register::<TableHead>()
-        .register::<TableHeader>()
-        .register::<TableRow>()
-        .register::<Tabs>()
-        .register::<TabsClose>()
-        .register::<TabsContent>()
-        .register::<TabsList>()
-        .register::<TabsTrigger>()
-        .register::<Textarea>()
-        .register::<ThemeScope>()
-        .register::<Toggle>()
-        .register::<ToggleGroup>()
-        .register::<ToggleGroupItem>()
-        .register::<Tooltip>()
-        .register::<Toaster>()
-        .register::<ToasterOutlet>()
-        .module::<foundation::labels::Labels>()
-        .module::<components::toast::Toasts>();
+mod native {
+    use super::*;
+
+    /// `Alert` and its parts.
+    pub fn alert(registry: &mut Registry) {
+        registry
+            .register::<Alert>()
+            .register::<AlertAction>()
+            .register::<AlertDescription>()
+            .register::<AlertTitle>();
+    }
+
+    /// `AlertDialog` and its parts.
+    pub fn alert_dialog(registry: &mut Registry) {
+        registry
+            .register::<AlertDialog>()
+            .register::<AlertDialogAction>()
+            .register::<AlertDialogCancel>()
+            .register::<AlertDialogContent>()
+            .register::<AlertDialogDescription>()
+            .register::<AlertDialogFooter>()
+            .register::<AlertDialogHeader>()
+            .register::<AlertDialogMedia>()
+            .register::<AlertDialogTitle>();
+    }
+
+    /// `Avatar` and its parts.
+    pub fn avatar(registry: &mut Registry) {
+        registry
+            .register::<Avatar>()
+            .register::<AvatarBadge>()
+            .register::<AvatarGroup>()
+            .register::<AvatarGroupCount>();
+    }
+
+    /// `Badge`.
+    pub fn badge(registry: &mut Registry) {
+        registry.register::<Badge>();
+    }
+
+    /// `Button`.
+    pub fn button(registry: &mut Registry) {
+        registry.register::<Button>();
+    }
+
+    /// `Calendar`.
+    pub fn calendar(registry: &mut Registry) {
+        registry.register::<Calendar>();
+    }
+
+    /// `Card` and its parts.
+    pub fn card(registry: &mut Registry) {
+        registry
+            .register::<Card>()
+            .register::<CardAction>()
+            .register::<CardContent>()
+            .register::<CardDescription>()
+            .register::<CardFooter>()
+            .register::<CardHeader>()
+            .register::<CardTitle>();
+    }
+
+    /// `Checkbox`.
+    pub fn checkbox(registry: &mut Registry) {
+        registry.register::<Checkbox>();
+    }
+
+    /// `DataTable`.
+    pub fn data_table(registry: &mut Registry) {
+        registry.register::<DataTable>();
+    }
+
+    /// `DatePicker`.
+    pub fn date_picker(registry: &mut Registry) {
+        registry.register::<DatePicker>();
+    }
+
+    /// `Combobox`.
+    pub fn combobox(registry: &mut Registry) {
+        registry.register::<Combobox>();
+    }
+
+    /// `Command` and `CommandDialog`.
+    pub fn command(registry: &mut Registry) {
+        registry.register::<Command>().register::<CommandDialog>();
+    }
+
+    /// `ContextMenu`.
+    pub fn context_menu(registry: &mut Registry) {
+        registry.register::<ContextMenu>();
+    }
+
+    /// `Dialog` and its parts.
+    pub fn dialog(registry: &mut Registry) {
+        registry
+            .register::<Dialog>()
+            .register::<DialogClose>()
+            .register::<DialogContent>()
+            .register::<DialogDescription>()
+            .register::<DialogFooter>()
+            .register::<DialogHeader>()
+            .register::<DialogTitle>();
+    }
+
+    /// `DropdownMenu` and its parts.
+    pub fn dropdown_menu(registry: &mut Registry) {
+        registry
+            .register::<DropdownMenu>()
+            .register::<DropdownMenuCheckboxItem>()
+            .register::<DropdownMenuGroup>()
+            .register::<DropdownMenuItem>()
+            .register::<DropdownMenuLabel>()
+            .register::<DropdownMenuRadioGroup>()
+            .register::<DropdownMenuRadioItem>()
+            .register::<DropdownMenuSeparator>()
+            .register::<DropdownMenuShortcut>()
+            .register::<DropdownMenuSub>()
+            .register::<DropdownMenuSubTrigger>();
+    }
+
+    /// `Field` and its parts.
+    pub fn field(registry: &mut Registry) {
+        registry
+            .register::<Field>()
+            .register::<FieldContent>()
+            .register::<FieldDescription>()
+            .register::<FieldError>()
+            .register::<FieldGroup>()
+            .register::<FieldLabel>()
+            .register::<FieldLegend>()
+            .register::<FieldSeparator>()
+            .register::<FieldSet>()
+            .register::<FieldTitle>();
+    }
+
+    /// `Icon`.
+    pub fn icon(registry: &mut Registry) {
+        registry.register::<Icon>();
+    }
+
+    /// `Input`.
+    pub fn input(registry: &mut Registry) {
+        registry.register::<Input>();
+    }
+
+    /// `InputGroup` and its parts.
+    pub fn input_group(registry: &mut Registry) {
+        registry
+            .register::<InputGroup>()
+            .register::<InputGroupAddon>()
+            .register::<InputGroupButton>()
+            .register::<InputGroupPasswordToggle>();
+    }
+
+    /// `Kbd` and `KbdGroup`.
+    pub fn kbd(registry: &mut Registry) {
+        registry.register::<Kbd>().register::<KbdGroup>();
+    }
+
+    /// `Label`.
+    pub fn label(registry: &mut Registry) {
+        registry.register::<Label>();
+    }
+
+    /// `Pagination`.
+    pub fn pagination(registry: &mut Registry) {
+        registry.register::<Pagination>();
+    }
+
+    /// `Popover` and its parts.
+    pub fn popover(registry: &mut Registry) {
+        registry
+            .register::<Popover>()
+            .register::<PopoverDescription>()
+            .register::<PopoverHeader>()
+            .register::<PopoverTitle>();
+    }
+
+    /// `Progress`.
+    pub fn progress(registry: &mut Registry) {
+        registry.register::<Progress>();
+    }
+
+    /// `RadioGroup` and `RadioGroupItem`.
+    pub fn radio_group(registry: &mut Registry) {
+        registry
+            .register::<RadioGroup>()
+            .register::<RadioGroupItem>();
+    }
+
+    /// `Select`.
+    pub fn select(registry: &mut Registry) {
+        registry.register::<Select>();
+    }
+
+    /// `SelectionBar` and its parts.
+    pub fn selection_bar(registry: &mut Registry) {
+        registry
+            .register::<SelectionBar>()
+            .register::<SelectionBarAction>()
+            .register::<SelectionBarSeparator>();
+    }
+
+    /// `Separator`.
+    pub fn separator(registry: &mut Registry) {
+        registry.register::<Separator>();
+    }
+
+    /// `Sheet` and its parts.
+    pub fn sheet(registry: &mut Registry) {
+        registry
+            .register::<Sheet>()
+            .register::<SheetClose>()
+            .register::<SheetContent>()
+            .register::<SheetDescription>()
+            .register::<SheetFooter>()
+            .register::<SheetHeader>()
+            .register::<SheetTitle>();
+    }
+
+    /// `Shimmer`.
+    pub fn shimmer(registry: &mut Registry) {
+        registry.register::<Shimmer>();
+    }
+
+    /// `Skeleton`.
+    pub fn skeleton(registry: &mut Registry) {
+        registry.register::<Skeleton>();
+    }
+
+    /// `Slider`.
+    pub fn slider(registry: &mut Registry) {
+        registry.register::<Slider>();
+    }
+
+    /// `Spinner`.
+    pub fn spinner(registry: &mut Registry) {
+        registry.register::<Spinner>();
+    }
+
+    /// `Switch`.
+    pub fn switch(registry: &mut Registry) {
+        registry.register::<Switch>();
+    }
+
+    /// `Table` and its parts.
+    pub fn table(registry: &mut Registry) {
+        registry
+            .register::<Table>()
+            .register::<TableBody>()
+            .register::<TableCaption>()
+            .register::<TableCell>()
+            .register::<TableFooter>()
+            .register::<TableHead>()
+            .register::<TableHeader>()
+            .register::<TableRow>();
+    }
+
+    /// `Tabs` and its parts.
+    pub fn tabs(registry: &mut Registry) {
+        registry
+            .register::<Tabs>()
+            .register::<TabsClose>()
+            .register::<TabsContent>()
+            .register::<TabsList>()
+            .register::<TabsTrigger>();
+    }
+
+    /// `Textarea`.
+    pub fn textarea(registry: &mut Registry) {
+        registry.register::<Textarea>();
+    }
+
+    /// `ThemeScope` (`theme/scope.rs`).
+    pub fn scope(registry: &mut Registry) {
+        registry.register::<ThemeScope>();
+    }
+
+    /// `Toggle`.
+    pub fn toggle(registry: &mut Registry) {
+        registry.register::<Toggle>();
+    }
+
+    /// `ToggleGroup` and `ToggleGroupItem`.
+    pub fn toggle_group(registry: &mut Registry) {
+        registry
+            .register::<ToggleGroup>()
+            .register::<ToggleGroupItem>();
+    }
+
+    /// `Tooltip`.
+    pub fn tooltip(registry: &mut Registry) {
+        registry.register::<Tooltip>();
+    }
+
+    /// `Toaster`, `ToasterOutlet` and the `Toasts` module.
+    pub fn toast(registry: &mut Registry) {
+        registry
+            .register::<Toaster>()
+            .register::<ToasterOutlet>()
+            .module::<crate::components::toast::Toasts>();
+    }
+
+    /// The `Labels` module: the components' built-in strings.
+    pub fn labels(registry: &mut Registry) {
+        registry.module::<crate::foundation::labels::Labels>();
+    }
 }

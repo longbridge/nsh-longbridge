@@ -22,6 +22,10 @@ short:
 
 - **One component per file**, `src/components/<name>.rs`, registered in the root's `#[native_module]`. The JS export
   is the type's name; Rust re-exports the component, its element, builder, props, events and ref API from the root.
+- **One part per file**: the set is a module of parts, a `pub fn <file>(registry)` for each file that defines
+  components or modules, registering what that file defines (a component with its sub-components). A new component
+  file adds its part; a web app links only the parts it imports. `tests/api.rs` checks that every export is in the
+  part of its file.
 - **Props are a struct**, events an enum, choices a `PropEnum`; the TypeScript declarations are generated from them,
   so every field and variant has an English doc comment.
 - **NSH's names**: `nsh/base`'s name for the same thing first, then NSH's `docs/dev/api-naming.md`. Controlled values

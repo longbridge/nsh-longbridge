@@ -2425,7 +2425,7 @@ dependencies = [
 [[package]]
 name = "nsh-base"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "chrono",
  "html5ever",
@@ -2450,7 +2450,7 @@ dependencies = [
 [[package]]
 name = "nsh-bundler"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "anyhow",
  "dunce",
@@ -2475,7 +2475,7 @@ dependencies = [
 [[package]]
 name = "nsh-core"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "cap-std",
  "crc32fast",
@@ -2516,7 +2516,7 @@ dependencies = [
 [[package]]
 name = "nsh-dev"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -2529,7 +2529,7 @@ dependencies = [
 [[package]]
 name = "nsh-engine"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "crossbeam-channel",
  "env_filter",
@@ -2552,7 +2552,7 @@ dependencies = [
 [[package]]
 name = "nsh-i18n"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "jiff-tzdb",
  "rust-i18n-support",
@@ -2562,7 +2562,7 @@ dependencies = [
 [[package]]
 name = "nsh-js"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "futures-util",
  "getrandom 0.4.3",
@@ -2600,7 +2600,7 @@ dependencies = [
 [[package]]
 name = "nsh-macros"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "imagesize",
  "proc-macro2",
@@ -2613,7 +2613,7 @@ dependencies = [
 [[package]]
 name = "nsh-package"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2627,7 +2627,7 @@ dependencies = [
 [[package]]
 name = "nsh-testing"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "base64 0.22.1",
  "crossbeam-channel",
@@ -2650,7 +2650,7 @@ dependencies = [
 [[package]]
 name = "nsh-updater"
 version = "0.8.0"
-source = "git+https://github.com/longbridge/nsh?rev=2e2afa01da6874762d41c641b8e25c7243e7408e#2e2afa01da6874762d41c641b8e25c7243e7408e"
+source = "git+https://github.com/longbridge/nsh?rev=16425245be9f05e746fb4005cb675c6587f8b639#16425245be9f05e746fb4005cb675c6587f8b639"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

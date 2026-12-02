@@ -5,6 +5,14 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Web apps link only the components they import
+
+The UI set is made of parts, one per file that defines components (`#[native_module]` on a module). On the web, an
+app's runtime links only the parts the app imports, and the parts used only by code loaded with `import()` come with
+that code: an app that renders one `Button` no longer ships every component. Native builds, and apps whose root is
+Rust, link every part as before. This needs the NSH release after 0.8.0, which builds a UI set made of a module. The
+public API does not change.
+
 ### NSH 0.8
 
 The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an

@@ -641,6 +641,84 @@ fn tokens_are_named_for_their_component() {
     assert!(wrong.is_empty(), "tokens:\n{}", wrong.join("\n"));
 }
 
+/// The set is one part per file that defines components or modules, named
+/// after the file (`docs/conventions.md`): every component and module the
+/// set registers is in exactly one part, the part of the file that defines
+/// it, and the parts together are the set.
+#[test]
+fn every_export_is_in_the_part_of_its_file() {
+    // The file that defines a component: the last module of its type's
+    // path (`nsh_longbridge::components::date_picker::DatePicker`).
+    let file_of = |path: &str| path.rsplit("::").nth(1).unwrap_or_default().to_owned();
+    // The files under `src/` by name, for the modules, whose specs have
+    // their JS name only.
+    fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                sources(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let stem = path.file_stem().unwrap().to_string_lossy();
+                let name = if stem == "mod" {
+                    path.parent()
+                        .unwrap()
+                        .file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .into_owned()
+                } else {
+                    stem.into_owned()
+                };
+                out.push((name, std::fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    let mut files = Vec::new();
+    sources(&root().join("src"), &mut files);
+    let defines = |file: &str, name: &str| {
+        files
+            .iter()
+            .any(|(f, code)| f == file && code.contains(&format!("struct {name};")))
+    };
+    let mut part_of: BTreeMap<String, &str> = BTreeMap::new();
+    let mut wrong = Vec::new();
+    for (part, register) in nsh_longbridge::__nsh_native_part_table() {
+        let mut set = nsh_core::element::Registry::ui_set("nsh-longbridge");
+        register(&mut set);
+        let mut exports = Vec::new();
+        for spec in set.specs() {
+            if file_of(spec.name) != part {
+                wrong.push(format!(
+                    "{} ({}) is in the part {part}",
+                    spec.export, spec.name
+                ));
+            }
+            exports.push(spec.export.clone());
+        }
+        for spec in set.module_specs() {
+            if !defines(part, spec.name) {
+                wrong.push(format!(
+                    "the module {} is in the part {part}, whose file does not define it",
+                    spec.name
+                ));
+            }
+            exports.push(spec.name.to_owned());
+        }
+        assert!(!exports.is_empty(), "the part {part} registers nothing");
+        for export in exports {
+            if let Some(other) = part_of.insert(export.clone(), part) {
+                wrong.push(format!("{export} is in the parts {other} and {part}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let whole = nsh_longbridge::registry();
+    let mut registered: Vec<String> = whole.specs().iter().map(|s| s.export.clone()).collect();
+    registered.extend(whole.module_specs().iter().map(|m| m.name.to_owned()));
+    registered.sort();
+    assert_eq!(part_of.keys().cloned().collect::<Vec<_>>(), registered);
+}
+
 /// The exceptions are still needed: one that no longer applies is removed.
 #[test]
 fn every_exception_is_used() {
