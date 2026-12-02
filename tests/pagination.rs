@@ -10,10 +10,10 @@ mod common;
 use std::time::Duration;
 
 use common::{bounds, fill, light, start};
-use nsh_core::{NodeId, prelude::*, tailwind::state};
+use nsh_core::{NodeId, platform::ColorScheme, prelude::*, tailwind::state};
 use nsh_longbridge::{
     ScopeTokens, Size, ThemeAppearance,
-    components::button::{BUTTON_BORDER_FOCUS, BUTTON_OUTLINE},
+    components::button::{BUTTON_BORDER_FOCUS, BUTTON_GHOST_FOREGROUND, BUTTON_OUTLINE},
     pagination, theme_scope,
 };
 use nsh_testing::Headless;
@@ -108,6 +108,64 @@ fn the_current_page_is_outlined_and_the_ends_dimmed() {
     );
     let dark = fill(&app, "role:navigation[Dark pages] >> role:button[2]");
     assert_eq!(dark, Some(common::dark(BUTTON_OUTLINE).0));
+}
+
+/// Pages whose items' class sets their text, one forced to dark.
+#[component]
+fn ClassPages() -> impl IntoElement {
+    let colored = |label: &'static str| {
+        pagination()
+            .page(2)
+            .total_pages(3)
+            .item_class(Some("text-[#16a34a]".into()))
+            .accessibility_label(label)
+    };
+    view()
+        .child(colored("Class pages"))
+        .child(
+            pagination()
+                .page(2)
+                .total_pages(3)
+                .accessibility_label("Own pages"),
+        )
+        .child(
+            theme_scope()
+                .appearance(ThemeAppearance::Dark)
+                .tokens(ScopeTokens::new())
+                .child(colored("Forced pages")),
+        )
+}
+
+/// The app's `itemClass` goes over an item's text color in the dark
+/// appearance too (a forced one included), and as the appearance changes;
+/// the library's own color follows it.
+#[test]
+fn the_apps_class_goes_over_the_items_text_in_both_appearances() {
+    let check = |app: &Headless, appearance: &str| {
+        let text = |label: &str| {
+            let item = format!("role:navigation[{label}] >> role:button[3] >> text:3");
+            Some(app.screen().span_style(&item).unwrap().color.0)
+        };
+        for label in ["Class pages", "Forced pages"] {
+            assert_eq!(text(label), common::css("#16a34a"), "{label}, {appearance}");
+        }
+        let own = if appearance.starts_with("dark") {
+            Some(common::dark(BUTTON_GHOST_FOREGROUND).0)
+        } else {
+            light(BUTTON_GHOST_FOREGROUND)
+        };
+        assert_eq!(text("Own pages"), own, "{appearance}");
+    };
+    let mut app = start::<ClassPages>(true);
+    check(&app, "light");
+    app.set_environment("dark", |e| e.color_scheme = ColorScheme::Dark)
+        .unwrap();
+    check(&app, "dark, switched");
+    app.set_environment("light", |e| e.color_scheme = ColorScheme::Light)
+        .unwrap();
+    check(&app, "light, switched back");
+    let (app, _) = common::start_dark::<ClassPages>();
+    check(&app, "dark, from the start");
 }
 
 #[test]

@@ -337,8 +337,7 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
         .length("", "min-h", height);
     let mut c = bottom_edge(c, t);
     if group != Group::Header {
-        // In the dark too: NSH ranks the `dark:` rules among themselves.
-        c = c.push("last:inset-shadow-none dark:last:inset-shadow-none");
+        c = c.push("last:inset-shadow-none");
     }
     let mut c = c.color("", "bg", fill);
     if group != Group::Header && pointer() {
@@ -353,18 +352,14 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
 }
 
 /// A row's bottom edge as an inset shadow (`inset-shadow-[0_-1px_0_…]`) in
-/// `table-border`, `border-width` thick, with its dark value.
+/// `table-border`, `border-width` thick, in the appearance shown (as
+/// [`Classes::color`], so the app's plain class goes over it in the dark
+/// too).
 fn bottom_edge(c: Classes, t: Theme) -> Classes {
     let width = (t.length(BORDER_WIDTH).0 * 1000.0).round() / 1000.0;
     let color = t.color(TABLE_BORDER);
-    c.push(&format!(
-        "inset-shadow-[0_-{width}px_0_{}]",
-        color.light.to_hex()
-    ))
-    .push(&format!(
-        "dark:inset-shadow-[0_-{width}px_0_{}]",
-        color.dark.to_hex()
-    ))
+    let shown = if dark() { color.dark } else { color.light };
+    c.push(&format!("inset-shadow-[0_-{width}px_0_{}]", shown.to_hex()))
 }
 
 /// The props of [`TableHead`] and [`TableCell`].

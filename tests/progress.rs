@@ -10,7 +10,11 @@ mod common;
 use std::time::Duration;
 
 use common::{bounds, light, radius, start, start_styled};
-use nsh_core::{NodeId, Size as Viewport, TransformKind, platform::Os, prelude::*};
+use nsh_core::{
+    NodeId, Size as Viewport, TransformKind,
+    platform::{ColorScheme, Os},
+    prelude::*,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ScopeTokens, components::progress::PROGRESS_INDICATOR, progress, theme_scope,
@@ -129,6 +133,43 @@ fn the_apps_classes_and_a_scope_reach_the_look() {
     assert_eq!(fill(indicator), common::css("#16a34a"));
     assert_eq!(fill(parts(&app, "Scoped").1), common::css("#2563eb"));
     assert_eq!(fill(parts(&app, "Upload").1), light(PROGRESS_INDICATOR));
+}
+
+/// The app's class goes over the indicator's fill in the dark appearance
+/// too, and as the appearance changes; the library's own fill follows it.
+#[test]
+fn the_apps_class_goes_over_the_fill_in_both_appearances() {
+    let check = |app: &Headless, appearance: &str| {
+        let fill = |node: NodeId| {
+            app.screen()
+                .view_style(&format!("view:{node}"))
+                .unwrap()
+                .unwrap()
+                .background_color
+        };
+        let dark = appearance.starts_with("dark");
+        let own = if dark {
+            Some(common::dark(PROGRESS_INDICATOR).0)
+        } else {
+            light(PROGRESS_INDICATOR)
+        };
+        assert_eq!(
+            fill(parts(app, "Storage").1),
+            common::css("#16a34a"),
+            "{appearance}"
+        );
+        assert_eq!(fill(parts(app, "Upload").1), own, "{appearance}");
+    };
+    let mut app = start::<Bars>(true);
+    check(&app, "light");
+    app.set_environment("dark", |e| e.color_scheme = ColorScheme::Dark)
+        .unwrap();
+    check(&app, "dark, switched");
+    app.set_environment("light", |e| e.color_scheme = ColorScheme::Light)
+        .unwrap();
+    check(&app, "light, switched back");
+    let (app, _) = common::start_dark::<Bars>();
+    check(&app, "dark, from the start");
 }
 
 /// ★ NSH gaps 1: the indeterminate segment is 40 % of the track and runs
