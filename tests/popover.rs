@@ -1,7 +1,8 @@
 //! `Popover` in a headless engine: its trigger opens and closes it, the
 //! popup surface (fill, edge, shadow) reaches the popup unclipped, a scope
 //! around the trigger reaches the content, its entrance slides from the
-//! side it went on, and the events pass through.
+//! side it went on and zooms from where it lines up with the trigger, and
+//! the events pass through.
 
 mod common;
 
@@ -224,6 +225,48 @@ fn a_flipped_popup_slides_from_the_side_it_went_on() {
         "it starts below its place, toward the trigger: {:?}",
         first.transform
     );
+}
+
+/// A popover above its trigger, aligned to the trigger's start.
+#[component]
+fn AlignedAbove() -> impl IntoElement {
+    view().pt(px(540.0)).pl(px(100.0)).child(
+        view().self_start().child(
+            popover()
+                .placement(Placement::Top)
+                .align(Align::Start)
+                .trigger(button().child("Open"))
+                .child(view().test_id("content").child(text("Aligned"))),
+        ),
+    )
+}
+
+/// Aligned to its trigger's start above it, the popup zooms out of the
+/// trigger from its bottom start corner, not from the middle of its edge.
+#[test]
+fn an_aligned_popup_zooms_from_its_corner_at_the_trigger() {
+    let mut app = start::<AlignedAbove>(true);
+    let styles = watch_styles(&mut app);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let panel = panel(&app);
+    let popup = app
+        .screen()
+        .layout_nodes()
+        .into_iter()
+        .find(|n| n.id == panel)
+        .unwrap()
+        .parent;
+    let b = bounds(&app, &format!("view:{popup}"));
+    let trigger = bounds(&app, "role:button[Open]");
+    assert!(b.origin.y < trigger.origin.y, "above: {b:?}");
+    assert_eq!(b.origin.x, trigger.origin.x, "lined up at the start");
+    let origin = styles.lock().unwrap()[&popup].transform_origin;
+    let fraction = |l: DefiniteLength| match l {
+        DefiniteLength::Fraction(f) => f.0,
+        DefiniteLength::Absolute(a) => panic!("{a:?}, not a fraction"),
+    };
+    assert_eq!((fraction(origin.x), fraction(origin.y)), (0.0, 1.0));
 }
 
 /// A popover in a dark scope that changes `popover`.

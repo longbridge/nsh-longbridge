@@ -155,7 +155,7 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
             let look = if menu_as_sheet() {
                 sheet_look(t)
             } else {
-                popup_look(t, side.get())
+                popup_look(t, side.get(), props.align.get())
             };
             Style::from(look).then(&content_style.get())
         });
@@ -192,9 +192,10 @@ pub(crate) fn DropdownMenuItems(
 }
 
 /// The menu's popup: the popup surface, `menu-padding` inside, at least
-/// `menu-min-width` wide, zooming from the trigger's side.
-fn popup_look(t: Theme, side: Placement) -> StyleRefinement {
-    popup::origin(popup_surface(t), side)
+/// `menu-min-width` wide, zooming from the trigger's side where it lines
+/// up with the trigger (`align`).
+fn popup_look(t: Theme, side: Placement, align: Align) -> StyleRefinement {
+    popup::aligned_origin(popup_surface(t), side, align)
 }
 
 /// A menu's popup without its scale origin: the popup surface,

@@ -33,6 +33,20 @@ pub fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     app
 }
 
+/// `C` as [`start`] makes it on a desktop, in a right-to-left layout.
+pub fn start_rtl<C: Component<Props = ()>>() -> Headless {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = Os::MacOs;
+    config.environment.rtl = true;
+    let mut app = Headless::start(config).unwrap();
+    app.first_render().unwrap();
+    app
+}
+
 /// The TSX app at `entry` (from the crate's root), with `nsh/base` and
 /// the library as its UI sets, as [`start`] makes it.
 pub fn start_tsx(entry: &str, desktop: bool) -> Headless {

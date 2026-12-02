@@ -150,8 +150,9 @@ call (`foundation::popup::surface(el, t)`, on a view or on a part's style: fill,
 transitions and the text-style reset, as `foundation::field_look` is the fields'; `DropdownMenu`, `Select`'s list and
 later `Combobox` call it), so a theme that changes `popover-radius` changes popovers, menus and `Select`'s list
 together. The surface's tokens are declared in `foundation::popup` (as the field look's in `foundation::field`);
-`foundation::popup` also has the entrance and exit looks by side (`starting_class`, `ending_class`, `origin`) and the
-count of open popups (`hold_open`).
+`foundation::popup` also has the entrance and exit looks by side (`starting_class`, `ending_class`, and the scale
+origin by side and alignment, `aligned_origin`; `origin` is its centered case) and the count of open popups
+(`hold_open`).
 
 | | Value | Tokens | Used by |
 |---|---|---|---|
@@ -170,7 +171,7 @@ separators, check and chevron icons, the destructive item) is the menu family's 
 
 | | |
 |---|---|
-| Entrance | From `opacity-0 scale-95` and 8 toward the trigger (side `bottom`: `-translate-y-2`; `top`: `translate-y-2`; `right`: `-translate-x-2`; `left`: `translate-x-2`) to its look over `duration` (150), scale origin on the trigger's side (`origin-top` for `bottom`, …) |
+| Entrance | From `opacity-0 scale-95` and 8 toward the trigger (side `bottom`: `-translate-y-2`; `top`: `translate-y-2`; `right`: `-translate-x-2`; `left`: `translate-x-2`) to its look over `duration` (150), the scale origin on its edge facing the trigger, where it lines up with the trigger (`align`): the middle of that edge when centered (`origin-top` for `bottom`), its start or end corner when aligned to the trigger's start or end (`origin-bottom-left` for `top` and `start`; mirrored in a right-to-left layout, as the placement is) |
 | Exit | To `opacity-0 scale-95` (no slide), then unmounted |
 | Reduced motion | No transitions (`nsh/base`'s presence skips the states) |
 
@@ -341,3 +342,9 @@ Settled in review.
    it with tokens, `class` or `style` (changed in implementation: `nsh/base`'s `popupStyle` cannot take the app's
    style from Rust).
 6. **A `Button` trigger shows `expanded`** with its hover fill (button.md "States").
+7. **The scale origin follows `align`, not only the side**, so an aligned popup zooms out of its trigger: a 300-wide
+   popover aligned to a small button's start grows from the button, not from 150 points away. Radix computes the
+   same point (`--radix-popper-transform-origin`: `0%` / `50%` / `100%` along the edge by the placed alignment,
+   which shadcn/ui's `origin-(--radix-popover-content-transform-origin)` reads); Base UI's `--transform-origin`
+   takes the aligned edge (mirrored right to left), React Aria's `--trigger-anchor-point` the trigger's aligned
+   edge. A look change (V4): a centered popover is unchanged.

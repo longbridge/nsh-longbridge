@@ -321,7 +321,7 @@ is 16 at `md` / `lg` (iOS's and Android's menus use 16–17), 14 at `xs` / `sm`.
 
 | | |
 |---|---|
-| Entrance | Popover's: from opacity 0, scale 0.95 and 8 toward the trigger to its look over `duration` (150 ms), the scale origin on the trigger's side, through `nsh/base`'s `popupStartingClass` / `Style`; submenus the same (they take the menu's looks) |
+| Entrance | Popover's: from opacity 0, scale 0.95 and 8 toward the trigger to its look over `duration` (150 ms), the scale origin on its edge facing the trigger where it lines up with the trigger (`align`: the start corner by default, as Radix's `--radix-dropdown-menu-content-transform-origin`; [Popover](popover.md)'s Decisions 7), through `nsh/base`'s `popupStartingClass` / `Style`; submenus the same (they take the menu's looks) |
 | Exit | To opacity 0 and scale 0.95 (no slide) through `popupEndingClass` / `Style`, then unmounted |
 | Side | The side `onPosition` reports, the requested `placement` until the first report. If that report comes after the first frame (★ NSH gaps 4), the slide is dropped and only fade and zoom stay |
 | Reduced motion | No transition (`nsh/base` skips the state looks) |
