@@ -2,8 +2,9 @@
 //! responsive layouts (a responsive field never shown vertical first in a
 //! wide group), a choice control centered on the text beside it, the
 //! field's state reaching its label and control, the description and the
-//! error describing the control, `FieldError`'s messages, choice cards,
-//! sets, legends and separators, and what TSX apps get.
+//! error describing the control, `FieldError`'s messages, what screen
+//! readers hear of it and when, choice cards, sets, legends and
+//! separators, and what TSX apps get.
 
 mod common;
 
@@ -14,7 +15,10 @@ use std::{
 };
 
 use common::{bounds, fill, light, size, start, start_tsx};
-use nsh_core::{Checked, Command, MountItem, NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{
+    Accessibility, AccessibilityRole, Checked, Command, LiveRegion, MountItem, NodeId,
+    Size as Viewport, platform::Os, prelude::*,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     FieldErrors, FieldLegendVariant, FieldOrientation, SelectItem, checkbox, combobox,
@@ -727,4 +731,140 @@ fn a_labels_hit_area_widens_with_a_class_and_nothing_moves() {
         assert_eq!(bounds(&app, "text:Name").origin.y, px(0.0));
         assert_eq!(bounds(&app, "label:Name box").origin.y, px(28.0));
     }
+}
+
+/// Errors that say more to screen readers than they show, and errors that
+/// are heard at once, when idle or only with their control.
+#[component]
+fn Announced() -> impl IntoElement {
+    let status = signal(AccessibilityRole::Summary);
+    let error = |name: &'static str, role: Option<Signal<AccessibilityRole>>| {
+        let error = field_error().test_id(name).child(text("Name is required."));
+        let error = match role {
+            Some(role) => error.role(move || Some(role.get())),
+            None => error,
+        };
+        field()
+            .invalid(true)
+            .child(field_label().child(text(name)))
+            .child(input().accessibility_label(format!("{name} box")))
+            .child(error)
+    };
+    view()
+        .p(px(20.0))
+        .w(px(400.0))
+        .child(
+            field()
+                .invalid(true)
+                .child(field_label().child(text("Legal name")))
+                .child(input().accessibility_label("Legal name box"))
+                .child(
+                    field_error()
+                        .accessibility_label("Name is required. Use the name on your passport.")
+                        .child(text("Name is required.")),
+                ),
+        )
+        .child(error("assertive", None))
+        .child(error("polite", Some(status)))
+        .child(error("quiet", Some(signal(AccessibilityRole::None))))
+        .child(
+            view()
+                .on_press(move || status.set(AccessibilityRole::Alert))
+                .child(text("Urgent")),
+        )
+}
+
+/// The accessibility props of each view, as the host last got them.
+type Props = Arc<Mutex<HashMap<NodeId, Accessibility>>>;
+
+/// [`Announced`] on a desktop, with every view's accessibility props kept
+/// from the first frame.
+fn start_announced() -> (Headless, Props) {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Announced>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let props = Props::default();
+    let seen = props.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewProps { id, props } = item {
+                seen.lock()
+                    .unwrap()
+                    .insert(*id, props.accessibility.clone());
+            }
+        }
+    });
+    app.first_render().unwrap();
+    (app, props)
+}
+
+#[test]
+fn a_field_errors_accessibility_label_is_what_screen_readers_hear() {
+    let (app, _) = start_announced();
+    let said = "Name is required. Use the name on your passport.";
+    // Shown as written; announced, and read with the control, with what
+    // only screen readers need.
+    assert!(app.shows("Name is required."));
+    assert!(
+        app.screen()
+            .matches(&format!("role:alert[{said}]"))
+            .unwrap()
+    );
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:Legal name box")
+            .unwrap()
+            .as_deref(),
+        Some(said)
+    );
+    // Without one, its text.
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:assertive box")
+            .unwrap()
+            .as_deref(),
+        Some("Name is required.")
+    );
+}
+
+#[test]
+fn a_field_error_is_heard_at_once_when_idle_or_only_with_its_control() {
+    let (mut app, props) = start_announced();
+    let live = |app: &Headless, name: &str| {
+        let id = app.screen().id(&format!("id:{name}")).unwrap();
+        let a = props.lock().unwrap()[&id].clone();
+        (a.role, a.live_region)
+    };
+    assert_eq!(
+        live(&app, "assertive"),
+        (AccessibilityRole::Alert, LiveRegion::Assertive)
+    );
+    // ARIA's `status`: heard once the user is idle.
+    assert_eq!(
+        live(&app, "polite"),
+        (AccessibilityRole::Summary, LiveRegion::Polite)
+    );
+    // Not an alert, which screen readers would announce by its role
+    // alone: no live region either, read with its control only.
+    assert_eq!(
+        live(&app, "quiet"),
+        (AccessibilityRole::None, LiveRegion::None)
+    );
+    assert_eq!(
+        app.screen()
+            .accessibility_description("label:quiet box")
+            .unwrap()
+            .as_deref(),
+        Some("Name is required.")
+    );
+    app.press("text:Urgent").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(
+        live(&app, "polite"),
+        (AccessibilityRole::Alert, LiveRegion::Assertive)
+    );
 }

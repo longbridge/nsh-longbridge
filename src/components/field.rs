@@ -485,11 +485,19 @@ pub struct FieldErrorProps {
     /// children: one as text, several as a list.
     #[prop(default)]
     pub errors: Prop<FieldErrors>,
+    /// What it is for screen readers, which also says how they hear it as
+    /// it shows: `alert` (the default) at once; `summary` (ARIA's
+    /// `status`) once the user is idle; any other role (`none`) not by
+    /// itself, read only with the field's control (for an app that
+    /// announces its errors itself).
+    pub role: Prop<Option<AccessibilityRole>>,
 }
 
 /// The validation message of a field, in red: its children, else its
 /// `errors`; with neither it makes nothing. While it shows, screen readers
-/// hear it at once and read it with the field's control.
+/// hear it at once (or as its `role` says) and read it with the field's
+/// control; an `accessibilityLabel` is what they read in place of its text
+/// (the error with what only they need to hear).
 #[component]
 pub fn FieldError(props: FieldErrorProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
@@ -507,8 +515,16 @@ pub fn FieldError(props: FieldErrorProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .style_when(move || !shown(), |s| s.hidden())
         // `field-content-gap` under the control or the description.
         .app_class(move || Some(pull_class(t, in_set)))
-        .role(AccessibilityRole::Alert)
-        .accessibility_live_region(|| LiveRegion::Assertive)
+        .role(move || props.role.get().unwrap_or(AccessibilityRole::Alert))
+        // The live region the role implies in ARIA, set for the platforms
+        // that do not infer it from the role.
+        .accessibility_live_region(move || {
+            match props.role.get().unwrap_or(AccessibilityRole::Alert) {
+                AccessibilityRole::Alert => LiveRegion::Assertive,
+                AccessibilityRole::Summary => LiveRegion::Polite,
+                _ => LiveRegion::None,
+            }
+        })
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .text_color(move || t.color(FIELD_ERROR_FOREGROUND))
