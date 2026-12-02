@@ -14,8 +14,8 @@ icon button, loading button.
 | Need | Use instead |
 |---|---|
 | Open a URL or an external page | `nsh/base`'s `Link` (the system's link handling; screen readers say "link"). Not a `variant="link"` button |
-| Turn a state on or off (bold, mute) | `Toggle` (later) or `Switch` |
-| Pick one of a set | `ToggleGroup` (later) or `RadioGroup` |
+| Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
+| Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
 
 ## API
@@ -111,7 +111,7 @@ import { Button } from "nsh-longbridge";
   onPress={(e) => openMenu({ focusFirst: e.pointerType === null })}>Sort</Button>
 
 // Parts: a semibold label, a blue icon.
-<Button variant="outline" labelClass="font-semibold" iconClass="text-blue-600" icon="arrow-right">Next</Button>
+<Button variant="outline" labelClass="font-semibold" iconClass="text-primary" icon="arrow-right">Next</Button>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see G0).

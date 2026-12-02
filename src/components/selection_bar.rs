@@ -107,6 +107,10 @@ struct BarContext {
     /// The actions at full size do not fit: those with an icon show it
     /// alone.
     compact: Memo<bool>,
+    /// Closed, or on its way out: its actions take no presses, from the
+    /// pointer or the keys, so a Return pressed again during the exit
+    /// acts once.
+    leaving: Memo<bool>,
 }
 
 /// The props of [`SelectionBar`].
@@ -274,7 +278,12 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
     let tight = computed(move || {
         compact.get() && icons.get() > 0.0 && icons.get() > strip_room(head_words.get()) + 0.5
     });
-    provide_context(BarContext { size, compact });
+    let leaving = computed(move || !is_open.get() || presence.closing.get());
+    provide_context(BarContext {
+        size,
+        compact,
+        leaving,
+    });
 
     // Escape is an open menu's of the bar while it is open: its overlay,
     // newer than the bar's, hears it first; this is a guard for one that
@@ -413,7 +422,11 @@ pub fn SelectionBar(props: SelectionBarProps, cx: Scope<SelectionBarEvent>) -> i
             .icon(IconName::X)
             .accessibility_label(move || Some(clear_words()))
             .tooltip(tooltip().child(text(clear_words)))
-            .on_press(move |_: &_| cx.emit(SelectionBarEvent::Clear))
+            .on_press(move |_: &_| {
+                if !leaving.get_untracked() {
+                    cx.emit(SelectionBarEvent::Clear);
+                }
+            })
             .flex_shrink_0()
             .app_class(props.clear_class)
             .inline_style(move || props.clear_style.get());
@@ -741,7 +754,11 @@ pub fn SelectionBarAction(
     draw_with(
         button_props,
         None,
-        move |e| cx.emit(SelectionBarActionEvent::Press(e)),
+        move |e| {
+            if !bar.is_some_and(|b| b.leaving.get_untracked()) {
+                cx.emit(SelectionBarActionEvent::Press(e));
+            }
+        },
         Extras {
             words: Some(Rc::new(move || label.get())),
             hint: Some(hint),

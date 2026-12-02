@@ -11,8 +11,8 @@ A switch: a setting that takes effect at once (notifications, dark mode, auto-re
 | Case | Use instead |
 |---|---|
 | An option that takes effect on submit, accepting terms, a required item | `Checkbox` |
-| One of a set | `RadioGroup` / `Select` (P2) |
-| A toolbar button that stays pressed | `Toggle` (later) |
+| One of a set | `RadioGroup` / `Select` |
+| A toolbar button that stays pressed | `Toggle` |
 | The system switch in a phone's grouped list | A later list row component; this `Switch` draws the library's look on touch too and never becomes the system control |
 
 ## API

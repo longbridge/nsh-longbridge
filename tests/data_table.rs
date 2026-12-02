@@ -4,19 +4,27 @@
 //! line under the pointer, and the checkbox column (a box's press reports
 //! the app's data row, the boxes follow `checkedRows` through a sort, the
 //! "select all" box, column indexes as the app counts them), the empty
-//! state centered under the titles, figures of one width.
+//! state centered under the titles, figures of one width; the keyboard's
+//! focus ring, the selected row told from the checked ones, a selected
+//! column's cells, and a range of cells drawn in the app's columns.
 
 mod common;
 
 use std::sync::Mutex;
 
-use common::{bounds, fill, light, start};
+use common::{Styles, bounds, fill, light, start, start_styled};
 use nsh_core::{Checked, FontVariant, NodeId, prelude::*};
 use nsh_longbridge::{
-    DataTableClasses, DataTableColumn, DataTableEvent, DataTablePress, DataTableRows,
-    DataTableSelection, DataTableSort, DataTableSortDirection, ScopeTokens, ThemeAppearance,
-    components::{data_table::DATA_TABLE_RESIZE_HANDLE_HOVER, table::TABLE_ROW_SELECTED},
-    data_table, theme_scope,
+    DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn, DataTableEvent,
+    DataTablePress, DataTableRows, DataTableSelection, DataTableSort, DataTableSortDirection,
+    ScopeTokens, ThemeAppearance,
+    components::{
+        data_table::{DATA_TABLE_RESIZE_HANDLE_HOVER, DATA_TABLE_SELECTION_OUTLINE},
+        table::{TABLE_ROW_HOVER, TABLE_ROW_SELECTED},
+    },
+    data_table,
+    theme::semantic::RING,
+    theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -316,4 +324,228 @@ fn numbers_take_tabular_figures() {
             "{cell}: {style:?}"
         );
     }
+}
+
+/// One table, the only stop of Tab.
+#[component]
+fn Lone() -> impl IntoElement {
+    view().w(px(600.0)).child(
+        data_table()
+            .app_class(Some("h-[200px]".into()))
+            .accessibility_label("Lone")
+            .columns(vec![column("name", "Name"), column("amount", "Amount")])
+            .data(rows(&[0, 1, 2, 3])),
+    )
+}
+
+/// The ring drawn outside a view (a box shadow that spreads), if any.
+fn ring(app: &Headless, styles: &Styles, selector: &str) -> Option<u32> {
+    let style = common::style(app, styles, selector);
+    style
+        .effects
+        .as_ref()
+        .and_then(|e| {
+            e.box_shadows
+                .iter()
+                .find(|b| !b.inset && b.spread > px(0.0))
+        })
+        .map(|b| b.color.0)
+        .filter(|c| c & 0xff != 0)
+}
+
+/// The edge color of a view.
+fn edge(app: &Headless, styles: &Styles, selector: &str) -> u32 {
+    common::style(app, styles, selector).borders.colors[0].0
+}
+
+/// Tab into a table with nothing selected shows the focus on its box;
+/// Escape, which clears a selection and keeps the keyboard, keeps it; a
+/// press, which focuses the table with the pointer, shows none.
+#[test]
+fn the_keyboards_focus_shows_on_the_table_with_nothing_selected() {
+    let (mut app, styles) = start_styled::<Lone>(true);
+    let grid = "role:grid[Lone]";
+    assert_eq!(ring(&app, &styles, grid), None);
+    app.press_key("Tab").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(
+        ring(&app, &styles, grid).is_some(),
+        "a ring with the keyboard's focus"
+    );
+    assert_eq!(Some(edge(&app, &styles, grid)), light(RING));
+    // The arrows select the first row; Escape clears it.
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(fill_up(&app, &row_of(&app, "Lone", "Ada")), None);
+    assert!(
+        ring(&app, &styles, grid).is_some(),
+        "the ring stays after Escape"
+    );
+    // A press: the pointer is the input, the selection shows the place.
+    app.press("role:grid[Lone] >> text:Ben").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(ring(&app, &styles, grid), None);
+    assert_ne!(Some(edge(&app, &styles, grid)), light(RING));
+    assert_eq!(
+        fill_up(&app, &row_of(&app, "Lone", "Ben")),
+        light(TABLE_ROW_SELECTED)
+    );
+}
+
+/// A checkbox column with Ada's row checked; a table whose columns select.
+#[component]
+fn Cursor() -> impl IntoElement {
+    view()
+        .w(px(600.0))
+        .child(
+            data_table()
+                .app_class(Some("h-[200px]".into()))
+                .accessibility_label("Checked")
+                .checkbox_column(true)
+                .checked_rows(vec![true])
+                .columns(vec![column("name", "Name"), column("amount", "Amount")])
+                .data(rows(&[0, 1, 2, 3])),
+        )
+        .child(
+            data_table()
+                .app_class(Some("h-[200px]".into()))
+                .accessibility_label("Columns")
+                .columns(vec![column("name", "Name"), column("amount", "Amount")])
+                .data(rows(&[0, 1, 2, 3])),
+        )
+}
+
+/// The inset edge from `selector` up to the table, if any.
+fn inset_edge_up(app: &Headless, styles: &Styles, selector: &str) -> Option<u32> {
+    let screen = app.screen();
+    let nodes = screen.layout_nodes();
+    let mut id = screen.id(selector).unwrap();
+    for _ in 0..6 {
+        let style = styles.lock().unwrap().get(&id).cloned();
+        let inset = style.and_then(|s| {
+            s.effects
+                .as_ref()
+                .and_then(|e| e.box_shadows.iter().find(|b| b.inset).map(|b| b.color.0))
+        });
+        if inset.is_some() {
+            return inset;
+        }
+        id = nodes.iter().find(|n| n.id == id)?.parent;
+    }
+    None
+}
+
+/// With the checkbox column the table's selection (the keyboard's cursor)
+/// is an inset edge, not the checked rows' fill: a selected row is not
+/// taken for a checked one, and a checked row selected keeps its fill.
+#[test]
+fn the_selected_row_is_told_from_the_checked_ones() {
+    let (mut app, styles) = start_styled::<Cursor>(true);
+    let ada = row_of(&app, "Checked", "Ada");
+    let ben = row_of(&app, "Checked", "Ben");
+    assert_eq!(fill_up(&app, &ada), light(TABLE_ROW_SELECTED));
+    assert_eq!(inset_edge_up(&app, &styles, &ada), None);
+    app.press("role:grid[Checked] >> text:Ben").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_ne!(fill_up(&app, &ben), light(TABLE_ROW_SELECTED));
+    assert_eq!(
+        inset_edge_up(&app, &styles, &ben),
+        light(DATA_TABLE_SELECTION_OUTLINE)
+    );
+    // The arrow moves the cursor up to the checked row: both looks.
+    app.press_key("ArrowUp").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(inset_edge_up(&app, &styles, &ben), None);
+    assert_eq!(fill_up(&app, &ada), light(TABLE_ROW_SELECTED));
+    assert_eq!(
+        inset_edge_up(&app, &styles, &ada),
+        light(DATA_TABLE_SELECTION_OUTLINE)
+    );
+}
+
+/// A selected column's cells take its title's fill, not a hovered row's.
+#[test]
+fn a_selected_columns_cells_take_the_selected_fill() {
+    let mut app = start::<Cursor>(true);
+    app.press("role:grid[Columns] >> role:columnheader[Amount] >> text:Amount")
+        .unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    let cell = "role:grid[Columns] >> role:cell[150]";
+    assert_eq!(fill_up(&app, cell), light(TABLE_ROW_SELECTED));
+    assert_ne!(light(TABLE_ROW_SELECTED), light(TABLE_ROW_HOVER));
+    // The other column's cells are not lit.
+    assert_eq!(fill_up(&app, &row_of(&app, "Columns", "Ben")), None);
+}
+
+/// The range of cells the app selected: the two cells of Ada's and Ben's
+/// rows, past the checkbox column.
+#[component]
+fn Ranged() -> impl IntoElement {
+    let mut range = DataTableSelection::default();
+    range.row = Some(0);
+    range.column = Some(0);
+    range.range = Some(DataTableCellRange::new(
+        DataTableCellPosition::new(0, 0),
+        DataTableCellPosition::new(1, 1),
+    ));
+    view().w(px(600.0)).child(
+        data_table()
+            .app_class(Some("h-[200px]".into()))
+            .accessibility_label("Ranged")
+            .checkbox_column(true)
+            .cell_selectable(true)
+            .cell_range_selectable(true)
+            .row_header(Some(true))
+            .columns(vec![column("name", "Name"), column("amount", "Amount")])
+            .data(rows(&[0, 1, 2, 3]))
+            .selection(Some(range)),
+    )
+}
+
+/// A range of cells shows: an edge around the app's columns (not the
+/// checkbox column), a fill, and its rows' numbers lit.
+#[test]
+fn a_range_of_cells_shows_in_the_apps_columns() {
+    let (app, styles) = start_styled::<Ranged>(true);
+    let outline = light(DATA_TABLE_SELECTION_OUTLINE);
+    let all = styles.lock().unwrap().clone();
+    let screen = app.screen();
+    let shown = |id: &NodeId| screen.layout(&format!("view:{id}")).unwrap().is_some();
+    let edged = all
+        .iter()
+        .filter(|(id, s)| {
+            shown(id) && Some(s.borders.colors[0].0) == outline && s.borders.widths.top > px(0.0)
+        })
+        .map(|(id, _)| *id)
+        .collect::<Vec<_>>();
+    assert_eq!(edged.len(), 1, "one outline: {edged:?}");
+    let edge = bounds(&app, &format!("view:{}", edged[0]));
+    let name = bounds(&app, "role:grid[Ranged] >> role:cell[Ada]");
+    let amount = bounds(&app, "role:grid[Ranged] >> role:cell[150]");
+    assert_eq!(edge.origin.x, name.origin.x);
+    assert_eq!(edge.origin.y, name.origin.y);
+    assert_eq!(
+        edge.origin.x.0 + edge.size.width.0,
+        amount.origin.x.0 + amount.size.width.0
+    );
+    assert_eq!(
+        edge.origin.y.0 + edge.size.height.0,
+        amount.origin.y.0 + amount.size.height.0
+    );
+    // The fill: some view tinted with the outline's color.
+    let tinted = all.iter().any(|(id, s)| {
+        shown(id)
+            && outline.is_some_and(|o| {
+                let c = s.background_color.0;
+                c >> 8 == o >> 8 && c & 0xff > 0 && c & 0xff < 0xff
+            })
+    });
+    assert!(tinted, "a tinted fill over the range");
+    // Row numbers 1 and 2 lit, 3 not.
+    assert_eq!(
+        fill_up(&app, "role:grid[Ranged] >> text:1"),
+        light(TABLE_ROW_SELECTED)
+    );
+    assert_eq!(fill_up(&app, "role:grid[Ranged] >> text:3"), None);
 }
