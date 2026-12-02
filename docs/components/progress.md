@@ -16,7 +16,7 @@ A horizontal bar showing how far a task is: the library's look on `nsh/base`'s `
 |---|---|
 | A short wait of unknown length in a control or a small place | [Spinner](spinner.md); a button's own wait is `Button`'s `loading` |
 | Content still loading, in its shape | [Skeleton](skeleton.md) |
-| A value the user sets | Slider (P3) |
+| A value the user sets | `Slider` |
 | A level in a range that is not progress (disk use, a score) | Still `Progress` for a simple bar (screen readers say a percentage); a gauge of the app's own for more |
 | Steps with their names | A stepper of the app's own; `Progress` shows only how far |
 
@@ -74,7 +74,7 @@ move, not a width, so it can transition), and the indeterminate form's moving se
 | `indeterminate` | `indeterminate` | `boolean` | `false` | The extent is unknown: the moving segment, no value for screen readers |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What is in progress ("Uploading report.pdf"), when the children do not say it |
 | `trackClass` / `trackStyle` | `track_class` / `track_style` | | — | The track: height (`h-1`), radius, fill; after its look |
-| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | — | The indicator: its fill (`bg-green-600`); after its look |
+| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | — | The indicator: its fill (`bg-success`); after its look |
 | `class` / `style` | `class` / `style` | | — | The root: width (`w-[60%]`), margins; merged last |
 | `children` | `.child(..)` | string, elements | — | Under the track: a label, the value as text; screen readers read them as the name |
 
