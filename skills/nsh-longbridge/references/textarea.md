@@ -20,7 +20,8 @@ Input's frame, growing with its content (`field-sizing-content`) from a least he
 
 ### Props
 
-These are [Input's props](input.md#props), with the same meaning, type and default: `value`, `defaultValue`,
+These are [Input's props](input.md#props), with the same meaning, type and default (and `value` and `variant` read when
+made, as there): `value`, `defaultValue`,
 `placeholder`, `size`, `variant`, `disabled`, `readonly`, `invalid`, `autoCapitalize`, `autoCorrect`, `maxLength`, `autoFocus`,
 `pasteBehavior`, `pasteMaxSize`, `accessibilityLabel`, `class`, `style`.
 

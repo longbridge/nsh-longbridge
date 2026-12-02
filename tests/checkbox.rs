@@ -19,8 +19,8 @@ fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     app
 }
 
-/// The box of the checkbox `selector` names: the view in `nsh/base`'s
-/// indicator, its first child.
+/// The box of the checkbox `selector` names: in `nsh/base`'s indicator,
+/// the view inside the press layer.
 fn indicator(app: &Headless, selector: &str) -> NodeId {
     let screen = app.screen();
     let root = screen.id(selector).unwrap();
@@ -32,7 +32,8 @@ fn indicator(app: &Headless, selector: &str) -> NodeId {
             .unwrap_or_else(|| panic!("{selector}: no child of {of:?}"))
             .id
     };
-    child(child(root))
+    // The base wrapper, the press layer, then the box.
+    child(child(child(root)))
 }
 
 fn side(app: &Headless, id: NodeId) -> (f32, f32) {
@@ -270,4 +271,85 @@ fn a_scope_token_reaches_the_checked_fill() {
     let blue = Some(Color::parse("#2563eb").unwrap().0);
     assert_eq!(fill(&app, indicator(&app, "role:checkbox[Inside]")), blue);
     assert_ne!(fill(&app, indicator(&app, "role:checkbox[Outside]")), blue);
+}
+
+/// One checkbox.
+#[component]
+fn One() -> impl IntoElement {
+    view().p(px(20.0)).child(
+        checkbox()
+            .checked(false)
+            .accessibility_label("Terms")
+            .child(text("Accept")),
+    )
+}
+
+/// The scale of the transform a view drawn with `old` and given `new` has
+/// `at` ms into the change, as the platforms animate it
+/// (`nsh_core::transition`); 1 without one.
+fn scale_at(old: &nsh_core::ViewStyle, new: &nsh_core::ViewStyle, at: f64) -> f32 {
+    let mut style = Box::new(new.clone());
+    let mut live = nsh_core::transition::Live::default();
+    if let Some(restyle) = nsh_core::transition::restyle(old, &mut style, false) {
+        live.restyle(restyle);
+    }
+    let mut frame = nsh_core::Bounds::default();
+    live.step(0.0, &mut frame, &mut style);
+    live.step(at, &mut frame, &mut style);
+    style
+        .transform
+        .ops()
+        .iter()
+        .find(|o| o.kind == nsh_core::TransformKind::Scale)
+        .map_or(1.0, |o| o.value)
+}
+
+/// The press sinks the box to 0.9 over `duration`, as a button's sink: it
+/// eases in and out rather than jumping.
+#[test]
+fn the_box_sinks_and_rises_over_the_duration() {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<One>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let styles = std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::<
+        NodeId,
+        nsh_core::ViewStyle,
+    >::new()));
+    let seen = styles.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewStyle { id, style } = item {
+                seen.lock().unwrap().insert(*id, (**style).clone());
+            }
+        }
+    });
+    app.first_render().unwrap();
+    let root = app.screen().id("role:checkbox[Terms]").unwrap();
+    let rest = styles.lock().unwrap().clone();
+    app.engine()
+        .control()
+        .set_states(root, nsh_core::tailwind::state::PRESSED);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    let held = styles.lock().unwrap().clone();
+    // The view that sinks: its scale goes to 0.9.
+    let (id, sunk) = held
+        .iter()
+        .find(|(id, s)| {
+            rest.get(id).is_some_and(|r| r.transform != s.transform) && scale_at(s, s, 0.0) < 1.0
+        })
+        .expect("a view sinks");
+    let before = &rest[id];
+    assert!((scale_at(sunk, sunk, 0.0) - 0.9).abs() < 1e-4);
+    let mid = scale_at(before, sunk, 75.0);
+    assert!(mid > 0.9 && mid < 1.0, "on its way down: {mid}");
+    // And back up.
+    app.engine().control().set_states(root, 0);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    let up = styles.lock().unwrap()[id].clone();
+    let mid = scale_at(sunk, &up, 75.0);
+    assert!(mid > 0.9 && mid < 1.0, "on its way up: {mid}");
 }

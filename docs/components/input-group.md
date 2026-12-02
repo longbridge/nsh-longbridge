@@ -75,7 +75,7 @@ The field is this library's `Input` or `Textarea`, a child of the group.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | The size of the field, its addons, icons and buttons together ([Sizes](#sizes)). The field's own `size` is not read inside a group |
-| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the frame: `default`, the group (the field look); `unstyled`, what is around it ([Variants](#variants-and-sizes)). As `Input`'s; read when the group is made |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the frame: `default`, the group (the field look); `unstyled`, what is around it ([Variants](#variants-and-sizes)). As `Input`'s; read when made (the group's parts read it from the group's context, and the frame is drawn or left out once) |
 | `class` / `style` | `class` / `style` | | | The frame (the root): width (`max-w-80`), merged last |
 | `children` | `.child(..)` | elements | | The field and its addons, in the order they show |
 
@@ -116,7 +116,7 @@ disabled, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: 
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `shown` | `shown` | `boolean` (Rust `Option<bool>`) | — | Controlled: whether the password shows. Unset, the toggle keeps its own state, hidden at first |
+| `shown` | `shown` | `boolean` (Rust `Option<bool>`) | — | Controlled: whether the password shows. Unset, the toggle keeps its own state, hidden at first. Followed when given or taken away later (the toggle holds no text, unlike a field): controlled while given, its own state otherwise |
 | `disabled` | `disabled` | `boolean` | `false` | No presses; also while the field is disabled |
 | `accessibilityLabel` | `accessibility_label` | `string` | "Show password" (`show-password`, translatable) | What screen readers say |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The eye |
@@ -346,6 +346,11 @@ input_group()
 - **The toggle's name is fixed ("Show password") and its pressed state changes**, rather than a name that switches to
   "Hide password": WAI-ARIA's toggle buttons keep their name, and a changing name with a pressed state would read
   "Hide password, pressed". There is no `hide-password` word.
+- **`InputGroupButton` has no `onFocus`, `onBlur` or `loading`**, which `Button` has. It is an action on the field
+  (Clear, Copy, Send), and the focus that matters is the field's: the group's ring follows it, and the field reports
+  it (`Input`'s `onFocus` / `onBlur`). Work in progress is a `Spinner` in the addon with the button `disabled` (a
+  send in flight), which says it where the eye looks; a small addon button needs no busy announcement of its own.
+  Either can be added later without breaking anything.
 - **Buttons are the field's height less 8**, not a `Button` size: a `Button` `xs` fits `md` but no size fits `sm` or
   `xs` fields, and the corners must be the frame's inset.
 - **`variant="unstyled"` on the group, not a clear button on `Input`.** A field in a frame something else draws (a

@@ -6,6 +6,15 @@
 
 A switch: a setting that takes effect at once (notifications, dark mode, auto-renew).
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A switch given no `checked` stays off, and a
+press only reports what it asks for (Decisions):
+
+```tsx
+const notify = signal(true);
+
+<Switch checked={notify()} onChange={({ checked }) => notify.set(checked)}>Notifications</Switch>
+```
+
 ## When not to use
 
 | Case | Use instead |

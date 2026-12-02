@@ -18,6 +18,7 @@ icon button, loading button.
 | Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
 | Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
+| Say why an action is unavailable | A disabled button takes no focus, so the keyboard never reaches what explains it. A `Tooltip` on it shows under the pointer only ([Tooltip](tooltip.md), "States": no wrapper needed); say it in text beside the button too, or keep it enabled and explain on press |
 
 ## Built on
 
@@ -157,8 +158,8 @@ States).
 | active (pressed) | The hover fill, and a sink to 0.97 (foundation's `press`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
-| disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
-| loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
+| disabled | `opacity-disabled` (0.5), no hover, no sink. The same when a disabled `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus; a tooltip still shows under the pointer |
+| loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either: Return or Space on the focused button gives no feedback (no sink, no fill), the spinner and the busy state already saying it is at work; announced as busy; still focusable, so the focus is not lost while it works |
 | expanded | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
@@ -308,9 +309,8 @@ button()
   `[patch.crates-io]` in `Cargo.toml`, and the minimum `nsh-core` goes up to the release that has it.
 - **G2: font weight is not bindable.** `font_weight` takes a static value, so `font-weight-medium` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
-  binding and applies at once. Likewise the underline (`underline()` takes no binding) and the cursor follow the
-  `variant` the button was built with; a `variant` changed later to or from `link` keeps them until it is built
-  again.
+  binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
+  is a layer the `variant` switches (`style_when`), so a `variant` changed to or from `link` changes them at once.
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
   inline `Style`. The app's `style` still merges after it.
