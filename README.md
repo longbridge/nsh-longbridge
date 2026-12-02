@@ -23,6 +23,15 @@ Rust apps depend on the crate (`nsh-longbridge = { git = "https://github.com/lon
 It requires NSH 0.8. Within `0.1.x` the public API only grows, but for one recorded change: press events carry a
 `PressEvent` (see [CHANGELOG.md](CHANGELOG.md) for the migration).
 
+## Agent skill
+
+Coding agents building an app with this library get its skill, which works alongside NSH's own: which component to
+use, how to compose, theme and test them.
+
+```sh
+npx skills add longbridge/nsh-longbridge
+```
+
 ## Platforms
 
 The web and the desktops first: reviewed on macOS, built and spot-checked on Windows and Linux. Sizes have pointer and

@@ -31,9 +31,12 @@ Rust apps. These notes are for contributors and coding agents alike.
 ## Checks
 
 - `cargo check`, `cargo fmt --check`
-- `cargo test --test api`, `cargo test --test tokens`, and the tests of the components a change touches
-  (`cargo test --test <component>`). `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` regenerates the token tables
-  and `themes/default.json`.
+- `cargo test --test api`, `cargo test --test tokens`, `cargo test --test skill`, and the tests of the components a
+  change touches (`cargo test --test <component>`). `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` regenerates the
+  token tables and `themes/default.json`.
+- The agent skill's references (`skills/nsh-longbridge/references/`) are generated from the specs, the component
+  index and `docs/tokens.md`: a change to them is followed by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`.
+  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes.
 
 ## Writing
 

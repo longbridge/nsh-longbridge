@@ -25,7 +25,7 @@ exactly as [Select](select.md)'s list.
 | Free text with suggestions the user need not take | An [Input](input.md); a suggestion list is not offered yet (Decisions 5) |
 | Commands, searched | [Command](command.md) |
 | Two to five options, all worth seeing | [RadioGroup](radio-group.md), [ToggleGroup](toggle-group.md) |
-| A date | DatePicker (P3) |
+| A date | `DatePicker` |
 
 ## Built on
 
