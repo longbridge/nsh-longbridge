@@ -4,14 +4,17 @@
 //! `docs/components/popover.md`.
 
 use nsh_base::{OpenChangeReason, PopoverEvent as BaseEvent, popover as base_popover};
-use nsh_core::{element::Style, prelude::*};
+use nsh_core::{
+    element::{ElementRef, Style},
+    prelude::*,
+};
 
 use super::dialog::OpenState;
 use crate::{
     foundation::{
         field,
         icon::provide_text_color,
-        popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
+        popup::{self, CloseFocus, POPOVER_MARGIN, POPOVER_OFFSET},
         trigger,
         typography::{line_height, medium},
     },
@@ -107,11 +110,26 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
     // one until the core places it.
     let side = signal(props.placement.get_untracked());
     let animate = move || popup::animate(t);
+    // The open state, the app's or its own: kept here (`nsh/base`'s
+    // popover is controlled) so a library `Button` as the trigger, which
+    // takes the press itself, can open it too.
+    // Each request is reported once, before the state changes (a second
+    // one before a controlling app answers is not).
+    let state = OpenState::new(props.open, props.default_open);
+    let is_open = move || state.get();
+    // `nsh/base`'s popover gives the focus back on desktops only.
+    let desktop = is_desktop();
+    let close_focus = CloseFocus::new(is_open, move || {
+        if desktop {
+            cx.emit(PopoverEvent::CloseAutoFocus);
+        }
+    });
     // The panel's look: content `nsh/base`'s popover places takes the
     // context of where it is, under it, not of where it was made.
     provide_context(PanelLook {
         class: props.class,
         style: props.style,
+        content: close_focus.content(),
     });
     // Made on each opening: counted among the open popups while it is
     // there.
@@ -121,19 +139,15 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
             popover_panel().child(props.children)
         })
     };
-    // The open state, the app's or its own: kept here (`nsh/base`'s
-    // popover is controlled) so a library `Button` as the trigger, which
-    // takes the press itself, can open it too.
-    // Each request is reported once, before the state changes (a second
-    // one before a controlling app answers is not).
-    let state = OpenState::new(props.open, props.default_open);
-    let is_open = move || state.get();
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
-        state.request(open, || cx.emit(PopoverEvent::OpenChange(open, reason)));
+        state.request(open, || {
+            cx.emit(PopoverEvent::OpenChange(open, reason));
+            close_focus.request(open, reason);
+        });
     };
     trigger::provide(
         move || change(!state.get_untracked(), OpenChangeReason::TriggerPress),
@@ -174,11 +188,13 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
         .child(dynamic(panel))
 }
 
-/// The popover's `class` and `style`, for its panel.
+/// The popover's `class` and `style`, for its panel, and the ref the panel
+/// carries.
 #[derive(Clone, Copy)]
 struct PanelLook {
     class: Prop<Option<SharedString>>,
     style: Prop<Style>,
+    content: ElementRef,
 }
 
 /// The props of [`PopoverPanel`].
@@ -200,6 +216,7 @@ fn PopoverPanel(props: PopoverPanelProps, _cx: Scope<NoEvent>) -> impl IntoEleme
     trigger::clear();
     field::clear();
     popup::surface(view(), t)
+        .element_ref(&look.content)
         .flex_col()
         .w(move || t.length(POPOVER_WIDTH))
         .p(move || t.length(POPOVER_PADDING))

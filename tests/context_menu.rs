@@ -9,8 +9,8 @@ mod common;
 
 use std::time::Duration;
 
-use common::{light, start, start_styled};
-use nsh_core::{NodeId, prelude::*};
+use common::{light, start, start_on, start_styled};
+use nsh_core::{ContextMenuEvent, NodeId, platform::Os, prelude::*};
 use nsh_longbridge::{
     ContextMenuEvents, MenuItemVariant, ScopeTokens, Size, ThemeAppearance, button, context_menu,
     dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,

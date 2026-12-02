@@ -13,7 +13,7 @@ use nsh_base::{
     submenu as base_submenu, terminal::is_terminal,
 };
 use nsh_core::{
-    element::{Slot, Style, StyleRefinement, TextPartStyle, safe_area},
+    element::{ElementRef, Slot, Style, StyleRefinement, TextPartStyle, safe_area},
     prelude::*,
 };
 
@@ -114,13 +114,15 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     // one before a controlling app answers is not).
     let state = OpenState::new(props.open, props.default_open);
     let is_open = move || state.get();
+    let close_focus = CloseFocus::new(is_open, move || cx.emit(DropdownMenuEvent::CloseAutoFocus));
     let one = trigger::OnePress::new();
     let change = move |open: bool, reason: OpenChangeReason| {
         if reason == OpenChangeReason::TriggerPress && !one.first() {
             return;
         }
         state.request(open, || {
-            cx.emit(DropdownMenuEvent::OpenChange(open, reason))
+            cx.emit(DropdownMenuEvent::OpenChange(open, reason));
+            close_focus.request(open, reason);
         });
     };
     trigger::provide(
@@ -167,9 +169,17 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
     root.child(dynamic(move || {
         untracked(|| {
             popup::hold_open();
-            dropdown_menu_items().child(props.children)
+            menu_content(close_focus.content(), props.children)
         })
     }))
+}
+
+/// A menu's items in the view `content` names, whose focus is the menu's
+/// ([`CloseFocus`]).
+pub(crate) fn menu_content(content: ElementRef, children: Prop<Children>) -> impl IntoElement {
+    view()
+        .element_ref(&content)
+        .child(dropdown_menu_items().child(children))
 }
 
 /// The props of [`DropdownMenuItems`].

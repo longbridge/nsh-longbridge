@@ -15,11 +15,11 @@ use nsh_core::{
     prelude::*,
 };
 
-use super::dropdown_menu::{dropdown_menu_items, popup_surface, sheet_look};
+use super::dropdown_menu::{menu_content, popup_surface, sheet_look};
 use crate::{
     foundation::{
         menu::{menu_as_sheet, provide_menu_look},
-        popup::{self, POPOVER_MARGIN, set_popup_style},
+        popup::{self, CloseFocus, POPOVER_MARGIN, set_popup_style},
         size::Size,
         trigger,
     },
@@ -103,6 +103,7 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
     // holding the menu stays lit while it is open.
     let own_open = signal(false);
     let is_open = move || props.open.get().unwrap_or_else(|| own_open.get());
+    let close_focus = CloseFocus::new(is_open, move || cx.emit(ContextMenuEvents::CloseAutoFocus));
     trigger::report_open(is_open);
     let mut root = base_context_menu()
         .open(props.open)
@@ -113,6 +114,7 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
             if let BaseEvents::OpenChange(open, reason) = e {
                 // Reported before the state changes, as `nsh/base` does.
                 cx.emit(ContextMenuEvents::OpenChange(*open, *reason));
+                close_focus.request(*open, *reason);
                 if props.open.get_untracked().is_none() {
                     own_open.set(*open);
                 }
@@ -152,7 +154,7 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
     root.child(dynamic(move || {
         untracked(|| {
             popup::hold_open();
-            dropdown_menu_items().child(props.children)
+            menu_content(close_focus.content(), props.children)
         })
     }))
 }
