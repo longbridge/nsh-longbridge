@@ -135,7 +135,7 @@ All are `nsh/base` `Tooltip`'s events, passed through.
 
 | Part | Props | What it is |
 |---|---|---|
-| Bubble | `class` / `style` | The root: fill, corners, padding |
+| Bubble | `class` / `style` | The root: fill, edge, shadow, corners, padding |
 | Label | `labelClass` / `labelStyle` | The `text` each child is wrapped in (as `Button`'s, its NSH gap G1): a string child's text takes these; an element child sits in it unchanged |
 
 No arrow part (decided in review; see "Decisions" 1).
@@ -152,6 +152,7 @@ In classes: `w-fit rounded-md bg-foreground px-3 py-1.5 text-xs text-balance tex
 | | Value |
 |---|---|
 | Fill / text | `tooltip` / `tooltip-foreground`: inverted by default (dark on a light theme, light on a dark one), so it stands apart from the page |
+| Edge / shadow | None by default: `tooltip-border-width` (0) in `tooltip-border` (`border`), shadow tier `tooltip-shadow` (0, as `popover-shadow`'s tiers) |
 | Corners | `tooltip-radius` (`radius-sm`, 6; Decisions 5) |
 | Padding | `tooltip-padding-x` (12) horizontally, `tooltip-padding-y` (6) vertically |
 | Text | `tooltip-font-size` (12), line height from the foundation's font size → line height (12 → 16), regular weight |
@@ -180,7 +181,8 @@ Decisions on the look:
 
 No slide and a centered origin, because both need the side the bubble **finally** went on (it may flip), and
 `nsh/base`'s `Tooltip` does not report its position (`Popover` and `HoverCard` have `onPosition`; `Tooltip` has not).
-Sliding by the requested `placement` would slide the wrong way after a flip. See "NSH gaps".
+Sliding by the requested `placement` would slide the wrong way after a flip. See "NSH gaps". It is the one popup that
+neither slides from its trigger's side nor zooms out of it, an exception the conventions' "Overlays" rule names.
 
 Reading along (moving from one tooltip to the next within the grace period) runs the entrance again for the new one;
 gpui-kit's bubble that glides from the previous position to the next is not done, as `nsh/base` cannot.
@@ -214,6 +216,12 @@ again. Use `Popover` for that.
 
 - The tooltip is no Tab stop and never takes the focus; Tab moves between triggers as usual, each showing its tooltip
   (except on macOS and iOS).
+- **On macOS and iOS the keyboard never shows a tooltip**: their tooltips follow the pointer only (AppKit's
+  `toolTip`; `nsh/base`'s platform rule, "Built on"), so a keyboard user there never sees one, and on touch screens it
+  hardly ever shows ("Pointer and touch"). What a tooltip says must be reachable another way: the trigger's
+  accessible name (an icon button's `accessibilityLabel`), its `accessibilityHint`, text in the interface, or a
+  `Popover` for more. A tooltip repeats or shortens what is there; it never holds the only copy (a shortcut, why a
+  control is off, a truncated title's full text also shown where it is opened).
 - Escape hides the current tooltip (`onOpenChange` with `reason` `"cancel"`); the focus stays.
 - Screen readers: see "NSH gaps" 2. Until that is confirmed, this library requires **the trigger to carry its full
   accessible name** (an icon button's `accessibilityLabel`) and any extra explanation in `accessibilityHint`
@@ -229,6 +237,9 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `tooltip` | color | `foreground` |  |
 | `tooltip-foreground` | color | `background` |  |
+| `tooltip-border` | color | `border` |  |
+| `tooltip-border-width` | length | `0` | 0 |
+| `tooltip-shadow` | number | `0` | 0 |
 | `tooltip-radius` | length | `radius-sm` | 6 |
 | `tooltip-padding-x` | length | `spacing × 3` | 12 |
 | `tooltip-padding-y` | length | `spacing × 1.5` | 6 |
@@ -240,9 +251,11 @@ Values are those of `nsh/base`'s default theme.
 <!-- /tokens -->
 - `tooltip-font-size` is Tailwind's fixed 12, not `font-size-xs`: a tooltip is explanatory text, not a control, and
   tokens.md gives such text Tailwind's values.
-- For a light tooltip in the style of gpui-kit and the system (`popover` fill, `border` edge), set
-  `"tooltip": "var(--popover)"` and `"tooltip-foreground": "var(--popover-foreground)"` in the theme and add
-  `class="border"`. No separate variant.
+- The bubble has no edge and no shadow by default (`tooltip-border-width` and `tooltip-shadow` 0): inverted, it stands
+  apart from the page without them. For a light tooltip in the style of gpui-kit and the system (`popover` fill,
+  `border` edge), set `"tooltip": "var(--popover)"`, `"tooltip-foreground": "var(--popover-foreground)"`,
+  `"tooltip-border-width": "calc(var(--border-width))"` and, for a lift, `"tooltip-shadow": "3"` in the theme. Tokens,
+  not a class on each tooltip, so the bubbles the library shows itself take the look too. No separate variant.
 - `tooltip-animate` is a switch, not a duration: the duration follows the `duration` seed. At 0 the library passes no
   `startingClass` / `endingClass` to `nsh/base`, and showing and hiding happen in one frame.
 
@@ -320,7 +333,10 @@ view().tooltip(
    a `Popover`, the focus stays on the button, and the button's tooltip stays shown over the popup. Workaround in
    place: while a popup of the library is open, a library `Tooltip` outside every open popup is disabled
    (`foundation::popup`'s count of open popups); one inside the popup still shows. An app's own tooltip is not
-   covered. NSH not showing a hint while a popup anchored to its element is open would lift this.
+   covered. Closed from the keyboard (Escape), the popup gives the focus back to its trigger as it starts to go; the
+   trigger's tooltip stays hidden for the popup's exit (it would show over the popup going away) and shows once the
+   popup is gone, as the keyboard's focus on the trigger asks (a test guards it). NSH not showing a hint while a
+   popup anchored to its element is open would lift this.
 5. **No hover tooltips on an iPad with a pointer**: `nsh/base` treats every tablet as a touch screen, while iPadOS shows
    pointer hints with a trackpad. Low priority; noted.
 6. **A Rust component takes no `tooltip`**: `ComponentElement` is deliberately not `Interactive`, so `button().tooltip(..)`
@@ -335,6 +351,11 @@ view().tooltip(
 8. **A tooltip held open outlives its trigger scrolling away** (Popover's NSH gap 8): with `open`, the hint stays
    clamped at the window's edge once its trigger leaves the window. A hover tooltip closes as the pointer leaves, so
    only a held one shows it.
+9. **The bubble cannot be hovered** (`nsh/base`'s design). `nsh/base`'s tooltip is the core's hint, made after the
+   desktops' own tooltips (AppKit's, WinUI's), which the pointer cannot hover either: the bubble takes no pointer
+   events (Built on, "Out of the way"), so the pointer moving from the trigger onto it leaves the trigger and hides
+   it. Content to read at leisure or to select, which WCAG 1.4.13 asks of web content, is a hover card's, which stays
+   while the pointer moves between the trigger and the card (`nsh/base`'s `HoverCard`).
 
 ## Decisions
 
@@ -344,8 +365,8 @@ view().tooltip(
 2. **Default delay 500 ms** (`tooltip-delay`), not 0, a web habit: on a desktop a pointer crossing a toolbar should not
    flash tooltips all the way, and the grace period already makes reading along immediate. Where the user is there to
    read it (the full text of a truncation), set `delay={0}` there.
-3. **Inverted colors** (`foreground` fill). The light style (`popover` fill and border) is the two-token theme
-   change described under "Tokens".
+3. **Inverted colors** (`foreground` fill). The light style (`popover` fill, a border and a shadow) is a theme
+   change of the tooltip's tokens, described under "Tokens".
 4. **The API follows NSH's `tooltip` prop**, not four pieces. The core recognizes the TSX wrapper as a hint
    layer (verified by headless tests).
 5. **`radius-sm` (6), not `rounded-md`'s 8**: the bubble is 28 high (12-point text, 6 above and below), so 8 rounded

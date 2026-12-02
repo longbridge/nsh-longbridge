@@ -487,8 +487,8 @@ fn tsx_gets_the_parts() {
     assert!(props.contains("align?:"), "{props}");
 }
 
-/// A field's button with an icon element and a label, and an icon-only
-/// one given an element child.
+/// A field's button with an icon element and a label, an icon-only one
+/// given `icon` and an element child, and one given only the element.
 #[component]
 fn ButtonContent() -> impl IntoElement {
     view().items_start().child(
@@ -508,6 +508,12 @@ fn ButtonContent() -> impl IntoElement {
                             .icon(IconName::X)
                             .accessibility_label("Clear")
                             .child(icon().test_id("unshown").name(IconName::Trash2)),
+                    )
+                    .child(
+                        input_group_button()
+                            .icon_only(true)
+                            .accessibility_label("Archive")
+                            .child(icon().test_id("own").name(IconName::Archive)),
                     ),
             ),
     )
@@ -518,8 +524,21 @@ fn a_buttons_icon_child_sits_beside_its_label_not_in_it() {
     let app = start::<ButtonContent>(true);
     common::assert_beside_words(&app, "id:glyph", "Copy");
     common::assert_strut_fits_words(&app, "Copy");
-    // An icon-only button shows no children, elements included.
+    // An icon-only button with `icon` shows no children, elements
+    // included.
     assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+    // Without `icon`, its element child is the icon, in the square.
+    let square = bounds(&app, "role:button[Archive]");
+    let own = bounds(&app, "id:own");
+    assert!(
+        (square.size.width.0 - square.size.height.0).abs() <= 0.5,
+        "{square:?}"
+    );
+    assert!(
+        own.origin.x.0 >= square.origin.x.0
+            && own.origin.x.0 + own.size.width.0 <= square.origin.x.0 + square.size.width.0,
+        "{own:?} in {square:?}"
+    );
 }
 
 /// A search field in a frame drawn around it: an unstyled group with a
@@ -626,4 +645,53 @@ fn a_ring_inset_class_draws_the_groups_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         common::parent_of(app, &format!("label:{name}"))
     });
+}
+
+/// A password field whose toggle the app controls only once `Control` is
+/// pressed (`shown` given then, showing the password).
+#[component]
+fn LateShown() -> impl IntoElement {
+    let shown = signal(None::<bool>);
+    view()
+        .child(
+            input_group()
+                .child(input().masked(true).accessibility_label("Secret"))
+                .child(
+                    input_group_addon()
+                        .align(InputGroupAlign::InlineEnd)
+                        .child(input_group_password_toggle().shown(move || shown.get())),
+                ),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| shown.set(Some(true)))
+                .child("Control"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| shown.set(None))
+                .child("Release"),
+        )
+}
+
+/// The toggle holds no text, so it follows `shown` given or taken away
+/// after it is made: controlled while given, its own state otherwise.
+#[test]
+fn the_password_toggle_follows_shown_given_later() {
+    let (mut app, seen) = start_watched::<LateShown>();
+    let toggle = "role:button[Show password]";
+    assert!(secure(&app, &seen, "label:Secret"));
+    app.press("text:Control").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let state = app.screen().accessibility_state(toggle).unwrap();
+    assert_eq!(state.pressed, Some(Checked::True));
+    assert!(!secure(&app, &seen, "label:Secret"));
+    // Released, it is its own again (hidden, as it started), and a press
+    // shows the password.
+    app.press("text:Release").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(secure(&app, &seen, "label:Secret"));
+    app.press(toggle).unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(!secure(&app, &seen, "label:Secret"));
 }

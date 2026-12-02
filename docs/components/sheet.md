@@ -193,7 +193,7 @@ sheet()
 | panel, `left` | `inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm` | The same, at the left, its edge on the right |
 | panel, `top` | `inset-x-0 top-0 h-auto border-b` | As wide as the window, as tall as its content, at its top, at most the window's height above a software keyboard; its edge below |
 | panel, `bottom` | `inset-x-0 bottom-0 h-auto border-t` | The same at the bottom, above a software keyboard, at most the window's height below its top safe area; its edge above |
-| close | `absolute top-4 right-4 rounded-xs opacity-70 … size-4` | `Dialog`'s "×" (an icon at `icon-size-md`, 16, `radius-xs`, the library's focus ring, named "Close"), its end `sheet-close-offset` (16, `sheet-padding`) inside the panel's right edge and centered on the title's first line (16 + (24 − 16) / 2 = 20 from the top: the title's line is 24); opacity `sheet-close-opacity` (0.7), 1 under the pointer and while focused |
+| close | `absolute top-4 right-4 rounded-xs opacity-70 … size-4` | `Dialog`'s "×" (an icon at `icon-size-md`, 16, `radius-xs`, the library's focus ring, named "Close"), its end `sheet-close-offset` (16, `sheet-padding`) inside the panel's right edge and centered on the title's first line (16 + (24 − 16) / 2 = 20 from the top: the title's line is 24); opacity `sheet-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then) |
 | `SheetHeader` | `flex flex-col gap-1.5 p-4` | A column, gap `sheet-header-gap` (6), padding `sheet-padding` (16), start-aligned; beside the "×" its end leaves the button's reach from the panel's edge (`sheet-close-offset` + 16) and `spacing × 2` (8): 40 by default |
 | `SheetTitle` | `font-semibold text-foreground` | Size `sheet-title-font-size` (`text-base`, 16), its line height from foundation (24), `font-weight-semibold`, `sheet-foreground` |
 | `SheetDescription` | `text-sm text-muted-foreground` | Size `sheet-description-font-size` (`text-sm`, 14), line height from foundation (20), color `sheet-description-foreground` (`muted-foreground`) |
@@ -368,8 +368,9 @@ sheet()
 ## NSH gaps
 
 `Sheet` shares `Dialog`'s (dialog.md "NSH gaps": the name read from the title, the focus moved in, the private popup
-machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press). None
-of its own.
+machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press,
+Escape in a text field leaving the field first and closing the sheet the second time, NSH's convention). None of its
+own.
 
 ## Decisions
 

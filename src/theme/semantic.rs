@@ -164,6 +164,16 @@ tokens! {
     RING_INVALID: Color = "ring-invalid" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.2), t.color(DESTRUCTIVE).opacity(0.4)),
     /// A disabled control's opacity.
     OPACITY_DISABLED: Number = "opacity-disabled" => |t| t.value(0.5),
+    /// How far a control (a button, a toggle) sinks while pressed, as a
+    /// scale: 1 draws no sink. None with reduced motion.
+    SCALE_ACTIVE: Number = "scale-active" => |t| t.value(0.97),
+    /// How far a small control (a checkbox, a radio, a tab's close button,
+    /// whatever its `size`) sinks while pressed: `scale-active`'s sink ×
+    /// 10/3 (0.9), so 1 there turns it off too. Kept between 0.8 and 1: a
+    /// deeper `scale-active` would shrink a small control to half its size,
+    /// and one above 1 (a press that grows) leaves small controls still; a
+    /// theme sets this token itself for either.
+    SCALE_ACTIVE_SM: Number = "scale-active-sm" => |t| t.min(t.max(t.value(1.0) - (t.value(1.0) - t.number(SCALE_ACTIVE)) / 0.3, t.value(0.8)), t.value(1.0)),
 
     /// Quick transitions in milliseconds: `duration` × 2/3.
     DURATION_FAST: Number = "duration-fast" => |t| t.number(DURATION) * (2.0 / 3.0),

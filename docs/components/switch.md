@@ -10,6 +10,15 @@ Focus, disabled, invalid, the label and the hit area are handled as in [`Checkbo
 
 A switch: a setting that takes effect at once (notifications, dark mode, auto-renew).
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A switch given no `checked` stays off, and a
+press only reports what it asks for (Decisions):
+
+```tsx
+const notify = signal(true);
+
+<Switch checked={notify()} onChange={({ checked }) => notify.set(checked)}>Notifications</Switch>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -55,8 +64,8 @@ hit area and the press feedback.
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The view around `children`; not made without `children` |
 
 Controlled only: no `defaultChecked`. No `invalid` (decided in review): a switch takes effect at once, so there is
-nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has neither `invalid`
-nor `accessibilityDescribedBy`. An option that needs validating is a `Checkbox`.
+nothing to validate on submit; it has no invalid look, and `nsh/base`'s `Switch` has no `invalid`. An option that
+needs validating is a `Checkbox`.
 
 ### Events
 
@@ -73,9 +82,10 @@ while `disabled`). A [Label](label.md)'s `htmlFor` takes it: a press on the labe
 
 ### Inside a `Field`
 
-A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. Its
-description is not read with it: `nsh/base`'s `Switch` takes no `accessibilityDescribedBy` ([Field's NSH
-gaps](field.md#nsh-gaps)). Outside a `Field` nothing changes.
+A [Field](field.md) around it hands it its `disabled` (or'ed with its own); its `FieldLabel` toggles it. The field's
+`FieldError` while it shows, else its `FieldDescription`, describes it: it goes to `nsh/base`'s `Switch` as its
+`accessibilityDescribedBy`, which screen readers read after the switch's name ([Field's NSH
+gaps](field.md#nsh-gaps), 5). Outside a `Field` nothing changes.
 
 ### Parts
 
@@ -133,7 +143,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Off | `switch` (light `input`; dark `input` 80%, `data-[state=unchecked]:bg-input dark:…bg-input/80`) | `switch-thumb` (light `background`; dark `foreground`) | Track shadow `switch-shadow` (1, `shadow-xs`) |
 | On | `switch-checked` (`bg-primary`) | `switch-checked-thumb` (light `background`; dark `primary-foreground`) | |
 | hover | none | | The track already says where it is |
-| active (held) | | Stretches to 1.25 times its width, from its left end while off and its right end while on (`group-active/nlb-switch`; as macOS and iOS switches do) | No stretch with reduced motion |
+| active (held) | | Stretches to 1.25 times its width, from its left end while off and its right end while on (`group-active/nlb-switch`; as macOS and iOS switches do; by `scale-x`, its round ends a little oval while held: Decisions) | No stretch with reduced motion |
 | focus-visible (pointer) | The border goes from transparent to `switch-border-focus` (`focus-visible:border-ring`) | | A ring outside the track: `ring-width` 3, color `switch-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | Border `switch-border-focus` | | No ring |
 | invalid | not supported | | |
@@ -174,7 +184,8 @@ All of it is `nsh/base`'s:
 
 - Focus: a stop of the keyboard focus; Space / Return toggles. While `disabled`, no presses and no press feedback.
 - Screen readers: role `switch`, on / off; `disabled` reads as dimmed; the name is the text of `children`, else
-  `accessibilityLabel`; `accessibilityHint` is passed through. No invalid state and no described-by (NSH gaps, 3).
+  `accessibilityLabel`; `accessibilityHint` is passed through; in a `Field`, its description or error after the name
+  (Inside a `Field`). No invalid state (NSH gaps, 3).
 - The focus ring is drawn on the track (States); with a pointer only when the keyboard moved the focus there
   (`focus-visible`).
 
@@ -264,10 +275,28 @@ view()
 1. **The parts do not follow focus-visible.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 1; `Switch` projects
    active already and lacks only focus-visible. Worked around with `group/nlb-switch`, verified.
 2. **The projected `checked:` does not hold while disabled.** As `Checkbox`; the colors are bindings.
-3. **No `invalid` / `accessibilityDescribedBy`.** `nsh/base`'s `Switch` has neither (`Checkbox` has both). This
-   library has no invalid switch, so there is nothing to work around; one later would need them in `nsh/base` for
-   screen readers.
+3. **No `invalid`.** `nsh/base`'s `Switch` has none (`Checkbox` has it). This library has no invalid switch, so there
+   is nothing to work around; one later would need it in `nsh/base` for screen readers. Its
+   `accessibilityDescribedBy` carries a `Field`'s description and error (Inside a `Field`).
 4. **`nsh/base`'s part styles take a fixed style in Rust.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 3.
    `Switch` has no slot for its track, so this library hides `nsh/base`'s track and thumb and draws its own as the
    first child.
 5. **A view in the label keeps its one-line width.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 4.
+6. **The held thumb can only stretch by scaling.** The platforms' switches widen the thumb while held, its round
+   ends kept round. NSH transitions no width (no layout property animates), and a corner takes one radius, not an
+   ellipse's two, so a widened thumb would jump to its new width, and a thumb scaled wider cannot keep round ends.
+   A clip that grows over a wider thumb (`clip-path`, which transitions) would also cut away the thumb's shadow.
+   Kept as `scale-x` (Decisions).
+
+## Decisions
+
+- **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Switch` keeps no value of its own, so
+  neither does this one. `checked` is a `boolean`, `false` when left out, so a switch cannot tell "not given" from
+  `false`; an uncontrolled mode would need `checked` to become `boolean | null` (a breaking change, V1) or a
+  `defaultChecked` that silently turns `checked` off. A switch's setting is the app's anyway (it takes effect at
+  once). Usage shows the controlled pair first.
+- **The held thumb stretches by `scale-x`** (NSH gaps, 6). Of the ways NSH offers, it is the one that animates and
+  keeps a shadow the app gives the thumb (a `thumbClass` shadow, as the gallery's `shadow-md` example): a width
+  change would jump, and a growing clip would cut the shadow off. The cost is that the thumb's round ends stretch
+  with it, by a quarter, into a slight oval while it is held; on a thumb this small that is hard to see, and it
+  lasts only as long as the press.

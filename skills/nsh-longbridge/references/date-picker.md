@@ -70,13 +70,13 @@
 | `presetClass` / `presetStyle` | `preset_class` / `preset_style` | | | Each preset button |
 | `presetDescriptionClass` / `presetDescriptionStyle` | `preset_description_class` / `preset_description_style` | | | `confirm`, desktops: each preset's dates line (`hidden` hides it) |
 | `fieldsClass` / `fieldsStyle` | `fields_class` / `fields_style` | | | `confirm`, desktops: the row of typed fields above the calendar |
-| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | `confirm`: the footer with Cancel and Apply (and, in the sheet, the pending value) |
+| `footerClass` / `footerStyle` | `footer_class` / `footer_style` | | | The footer: with `confirm`, Cancel and Apply (and, in the sheet, the pending value); without it, Done under a time on desktops |
 | `timeClass` / `timeStyle` | `time_class` / `time_style` | | | The time row: its label and the time field |
 | `timeFieldClass` / `timeFieldStyle` | `time_field_class` / `time_field_style` | | | The time field (the field look around the segments) |
 | `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment of the time (hours, minutes, seconds, AM / PM) |
 
 Not exposed in P3, though `nsh/base` has them: `cleanable` and its clear button (as Select's: added later with a
-look; Delete and Backspace on the trigger clear the value), `timeLabel` (the library's "Time"),
+look; until then nothing clears the value from the keyboard, NSH gaps 16), `timeLabel` (the library's "Time"),
 `renderSegment`, the calendar's `headerClass` … `rowStyle` (the calendar look; `calendarClass` and `itemClass`
 reach what an app restyles), `popupStartingClass` / `popupEndingClass` (the library's motion; `popover-animate` 0 turns
 it off), `backdropClass` (the `overlay` token), `offset` / `margin` (the `popover-offset` / `popover-margin`
@@ -91,7 +91,7 @@ again by the library's declarations; in Rust `DateTime`, `DatePickerValue`, `Pic
 
 | TSX | Rust (`DatePickerEvent`) | Payload | When |
 |---|---|---|---|
-| `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time, Delete / Backspace; with `confirm`, only Apply (and Delete / Backspace) |
+| `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time; with `confirm`, only Apply |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close it (`"triggerPress"`, `"select"`, `"pressOutside"`, `"cancel"`) |
 | `onOpen` / `onClose` | `Open` / `Close` | — | The popup is all there / all gone |
 | `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop; with `confirm`, Cancel too |
@@ -123,7 +123,7 @@ TSX: `ref={due}` gives a `DatePickerRef`, into a variable or a signal (`const du
 | time, time field, segment | The time row, its field, each segment | `timeClass` / `timeStyle`, `timeFieldClass` / `timeFieldStyle`, `segmentClass` / `segmentStyle` |
 | preset description | `confirm`, desktops: the dates under a preset's label | `presetDescriptionClass` / `presetDescriptionStyle` |
 | fields | `confirm`, desktops: the typed fields' row, each a label over an [Input](input.md) | `fieldsClass` / `fieldsStyle` |
-| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them | `footerClass` / `footerStyle` |
+| footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them; without `confirm`, with `timePrecision` on desktops: Done (a [Button](button.md)) | `footerClass` / `footerStyle` |
 
 ## Examples
 

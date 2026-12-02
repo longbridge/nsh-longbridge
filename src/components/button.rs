@@ -14,7 +14,7 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press},
+        press::{PressEvent, Reports, press_by},
         shadow,
         size::{Size, hit_slop},
         trigger,
@@ -28,8 +28,8 @@ use crate::{
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
             DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY,
-            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SECONDARY,
-            SECONDARY_FOREGROUND,
+            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE,
+            SECONDARY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -154,7 +154,8 @@ pub struct ButtonProps {
     #[prop(default)]
     pub size: Prop<Size>,
     /// A square button showing its icon alone (`icon`, or the spinner while
-    /// loading); give it an `accessibilityLabel`. Its side is the height of
+    /// loading; without `icon`, its element children: an icon of the app's
+    /// own set); give it an `accessibilityLabel`. Its side is the height of
     /// its `size`.
     #[prop(default)]
     pub icon_only: Prop<bool>,
@@ -343,7 +344,10 @@ pub(crate) fn draw_with(
         }
     };
 
-    let link = props.variant.get_untracked() == ButtonVariant::Link;
+    // A `link` underlines under the pointer and shows the pointing hand;
+    // `underline()` and `cursor()` take no binding, so each is a layer
+    // switched by the variant (`style_when`), which follows a change.
+    let link = move || variant() == ButtonVariant::Link;
     // An overlay's trigger: the press stops here, not at the slot's view,
     // so it opens the overlay from here (`foundation::trigger`).
     let trigger = trigger::current();
@@ -446,29 +450,24 @@ pub(crate) fn draw_with(
             shadow::shadow(t, level)
         })
         .hover(move |s| {
-            // Not bindable (as the cursor below): read when it is built.
-            let s = if link {
-                s.underline().underline_offset(px(4.0))
-            } else {
-                s
-            };
-            s.bg(move || {
-                if idle() {
-                    rest_fill(t, variant())
-                } else {
-                    hover_fill(t, variant())
-                }
-            })
-            .text_color(move || {
-                if idle() {
-                    rest_foreground(t, variant())
-                } else {
-                    hover_foreground(t, variant())
-                }
-            })
+            s.style_when(link, |s| s.underline().underline_offset(px(4.0)))
+                .bg(move || {
+                    if idle() {
+                        rest_fill(t, variant())
+                    } else {
+                        hover_fill(t, variant())
+                    }
+                })
+                .text_color(move || {
+                    if idle() {
+                        rest_foreground(t, variant())
+                    } else {
+                        hover_foreground(t, variant())
+                    }
+                })
         })
         .active(move |s| {
-            press(
+            press_by(
                 s.bg(move || {
                     if idle() {
                         rest_fill(t, variant())
@@ -476,7 +475,8 @@ pub(crate) fn draw_with(
                         hover_fill(t, variant())
                     }
                 }),
-                BUTTON_SCALE,
+                t,
+                SCALE_ACTIVE,
                 idle,
             )
         });
@@ -513,8 +513,8 @@ pub(crate) fn draw_with(
         )
     })
     .disabled_style(move |s| {
-        let s = s.opacity(move || t.number(OPACITY_DISABLED));
-        if link { s.no_underline() } else { s }
+        s.opacity(move || t.number(OPACITY_DISABLED))
+            .style_when(link, |s| s.no_underline())
     });
     // Presses are heard on the root, with their data (`foundation::press`).
     let reports = Reports {
@@ -535,11 +535,9 @@ pub(crate) fn draw_with(
         Some(node) => root.element_ref(&node),
         None => root,
     };
-    let root = if link {
-        root.cursor_pointer()
-    } else {
-        root.cursor(Cursor::Default)
-    };
+    let root = root
+        .cursor(Cursor::Default)
+        .style_when(link, |s| s.cursor_pointer());
     let words = extras.words.map(|words| {
         text(move || words())
             .app_class(props.label_class)
@@ -548,7 +546,13 @@ pub(crate) fn draw_with(
     });
     root.child(dynamic(leading))
         .children_each(props.children, move |child, _| {
-            content_part(child, props.label_class, props.label_style, props.icon_only)
+            content_part(
+                child,
+                props.label_class,
+                props.label_style,
+                props.icon_only,
+                move || props.loading.get() || props.icon.get().is_some(),
+            )
         })
         .children(words)
         .child(dynamic(move || {
@@ -562,12 +566,16 @@ pub(crate) fn draw_with(
 
 /// A child of a button (`Button`, `InputGroupButton`): a string in the
 /// `label` part, any other element as it is
-/// ([`label_or_as_is`]); an icon-only button shows neither.
+/// ([`label_or_as_is`]). An icon-only button shows no string; an element
+/// is its icon when it draws none of its own (`has_glyph`: `icon`, or the
+/// spinner while loading), so an icon of the app's own set makes the
+/// square too.
 pub(crate) fn content_part(
     child: Child,
     class: Prop<Option<SharedString>>,
     style: Prop<TextPartStyle>,
     icon_only: Prop<bool>,
+    has_glyph: impl Fn() -> bool + 'static,
 ) -> AnyElement {
     if child.is_text() {
         return label_or_as_is(child, || {
@@ -577,7 +585,7 @@ pub(crate) fn content_part(
                 .style_when(icon_only, |s| s.hidden())
         });
     }
-    dynamic(move || (!icon_only.get()).then_some(child)).into_element()
+    dynamic(move || (!icon_only.get() || !has_glyph()).then_some(child)).into_element()
 }
 
 /// The gap between a control's icon and its label (and between its parts):

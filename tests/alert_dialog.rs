@@ -5,7 +5,8 @@
 //! title or beside it, its icon 32 square; the description 8 below the
 //! title; on its way out the action takes no keys and Escape is not
 //! another cancel; the focus goes to Cancel once, and never to the
-//! action past a Cancel that cannot take it.
+//! action past a Cancel that cannot take it; Escape in a field leaves the
+//! field before it closes the alert.
 
 mod common;
 
@@ -17,7 +18,7 @@ use nsh_longbridge::{
     AlertDialogEvent, ButtonVariant, IconName, PressEvent, Size, alert_dialog, alert_dialog_action,
     alert_dialog_cancel, alert_dialog_content, alert_dialog_description, alert_dialog_footer,
     alert_dialog_header, alert_dialog_media, alert_dialog_title, button,
-    components::alert_dialog::ALERT_DIALOG_MEDIA, icon,
+    components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input,
 };
 use nsh_testing::Headless;
 
@@ -556,4 +557,86 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
     app.settle();
+}
+
+/// An alert holding a field (a name to confirm), writing down the field's
+/// Escape and blur and the alert's events.
+#[component]
+fn WithField() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            alert_dialog()
+                .trigger(button().child("Remove"))
+                .on_open_change(move |e: &AlertDialogEvent| {
+                    if let AlertDialogEvent::OpenChange(open, reason) = e {
+                        note(format!("change:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into()))
+                .on_close(move || note("close".into()))
+                .child(
+                    alert_dialog_content()
+                        .child(alert_dialog_header().child(alert_dialog_title().child(QUESTION)))
+                        .child(
+                            input()
+                                .accessibility_label("Name")
+                                .on_key_press(move |key: &String| note(format!("key:{key}")))
+                                .on_blur(move || note("blur".into())),
+                        )
+                        .child(
+                            alert_dialog_footer()
+                                .child(alert_dialog_cancel().child("Cancel"))
+                                .child(alert_dialog_action().child("Continue")),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With the focus in a field, the first Escape only leaves the field and
+/// the alert stays open; the second closes it, one `onCancel` (Dialog's
+/// NSH gaps 8).
+#[test]
+fn escape_in_a_field_leaves_it_first_and_closes_the_alert_next() {
+    let mut app = start::<WithField>(true);
+    app.press("role:button[Remove]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows(QUESTION));
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows(QUESTION), "the first Escape keeps the alert");
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    gone(&mut app);
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// An open alert whose button takes its page away (a router's page
+/// change): its media tile and its answers leave it alone once it is gone.
+#[test]
+fn a_page_taken_down_with_its_open_alert_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/dialog_page.tsx", true);
+    for _ in 0..2 {
+        app.press("role:button[Delete]").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Delete 3 files?"));
+        app.press("id:leave-alert").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Another page"));
+        app.press("id:back").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    }
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
 }

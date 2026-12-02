@@ -8,7 +8,7 @@
 mod common;
 
 use common::{assert_beside_words, assert_strut_fits_words};
-use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*};
+use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table, table_body,
@@ -218,6 +218,183 @@ fn a_scope_primary_reaches_the_default_fill() {
     assert_ne!(fill(&app, "role:button[Outside]"), blue);
 }
 
+/// The controls that sink, at the default sink, in a scope whose
+/// `scale-active` is 1 (a design system whose controls do not move when
+/// pressed), and in scopes past `scale-active-sm`'s range.
+#[component]
+fn Sinks() -> impl IntoElement {
+    let controls = |suffix: &'static str| {
+        let tab = format!("Tab{suffix}");
+        view()
+            .child(
+                nsh_longbridge::select()
+                    .test_id(if suffix.is_empty() {
+                        "select"
+                    } else {
+                        "select-still"
+                    })
+                    .items(vec![nsh_longbridge::SelectItem::new("a", "A")])
+                    .default_value(Some(SharedString::from("a")))
+                    .cleanable(true)
+                    .accessibility_label(format!("Select{suffix}")),
+            )
+            .child(button().child(format!("Sinks{suffix}")))
+            .child(
+                nsh_longbridge::toggle()
+                    .accessibility_label(format!("Toggle{suffix}"))
+                    .child("T"),
+            )
+            .child(
+                nsh_longbridge::pagination()
+                    .page(1)
+                    .total_pages(3)
+                    .accessibility_label(format!("Pages{suffix}")),
+            )
+            .child(nsh_longbridge::checkbox().accessibility_label(format!("Small{suffix}")))
+            .child(
+                nsh_longbridge::radio_group()
+                    .accessibility_label(format!("Radios{suffix}"))
+                    .child(
+                        nsh_longbridge::radio_group_item()
+                            .value("a")
+                            .child(format!("Radio{suffix}")),
+                    ),
+            )
+            .child(
+                nsh_longbridge::tabs().default_value("a").child(
+                    nsh_longbridge::tabs_list().child(
+                        nsh_longbridge::tabs_trigger()
+                            .value("a")
+                            .on_close(|| {})
+                            .child(tab.clone())
+                            .child(
+                                nsh_longbridge::tabs_close()
+                                    .accessibility_label(format!("Close {tab}")),
+                            ),
+                    ),
+                ),
+            )
+    };
+    view()
+        .child(controls(""))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 1))
+                .child(controls(" still")),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 0.85))
+                .child(button().child("Deep"))
+                .child(nsh_longbridge::checkbox().accessibility_label("Small deep")),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("scale-active", 1.05))
+                .child(button().child("Grows"))
+                .child(nsh_longbridge::checkbox().accessibility_label("Small grows")),
+        )
+}
+
+/// An open dialog in a scope whose `scale-active` is 1: its "×" does not
+/// sink either.
+#[component]
+fn DialogStill() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("scale-active", 1))
+        .child(
+            nsh_longbridge::dialog().default_open(true).child(
+                nsh_longbridge::dialog_content().child(
+                    nsh_longbridge::dialog_header()
+                        .child(nsh_longbridge::dialog_title().child("Still")),
+                ),
+            ),
+        )
+}
+
+/// The scale `selector`'s node (or its first descendant that has one) is
+/// given while it is held.
+fn held_scale(app: &mut Headless, styles: &common::Styles, selector: &str) -> f32 {
+    let root = app.screen().id(selector).unwrap();
+    app.engine().control().set_states(root, state::PRESSED);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    let scale = |id: NodeId| {
+        styles.lock().unwrap().get(&id).and_then(|style| {
+            style
+                .transform
+                .ops()
+                .iter()
+                .find(|op| op.kind == nsh_core::TransformKind::Scale)
+                .map(|op| op.value)
+        })
+    };
+    let nodes = app.screen().layout_nodes();
+    let inside = |mut at: NodeId| loop {
+        if at == root {
+            return true;
+        }
+        match nodes.iter().find(|n| n.id == at) {
+            Some(n) if n.parent != at => at = n.parent,
+            _ => return false,
+        }
+    };
+    let found = scale(root).or_else(|| {
+        nodes
+            .iter()
+            .filter(|n| inside(n.id))
+            .find_map(|n| scale(n.id))
+    });
+    app.engine().control().set_states(root, 0);
+    app.wait(std::time::Duration::from_millis(16)).unwrap();
+    found.unwrap_or(1.0)
+}
+
+#[test]
+fn the_press_sink_is_the_scale_active_token() {
+    let (mut app, styles) = common::start_styled::<Sinks>(true);
+    let mut held = |selector: &str| held_scale(&mut app, &styles, selector);
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    for suffix in ["", " still"] {
+        let (big, small) = if suffix.is_empty() {
+            (0.97, 0.9)
+        } else {
+            (1.0, 1.0)
+        };
+        // `scale-active`: a button, a toggle, a page (Pagination's, from a
+        // class); 1 turns them all off.
+        for selector in [
+            format!("role:button[Sinks{suffix}]"),
+            format!("role:button[Toggle{suffix}]"),
+            format!("role:navigation[Pages{suffix}] >> role:button[2]"),
+        ] {
+            assert!(near(held(&selector), big), "{selector}: {big}");
+        }
+        // `scale-active-sm`, derived from it: a checkbox, a radio, a tab's
+        // close button, a select's clear button (from a class).
+        for selector in [
+            format!("role:checkbox[Small{suffix}]"),
+            format!("role:radio[Radio{suffix}]"),
+            format!("role:button[Close Tab{suffix}]"),
+            format!(
+                "id:select{} >> role:button[Clear]",
+                suffix.replace(' ', "-")
+            ),
+        ] {
+            assert!(near(held(&selector), small), "{selector}: {small}");
+        }
+    }
+    // Past its range the small controls' sink is kept between 0.8 and 1.
+    assert!(near(held("role:button[Deep]"), 0.85));
+    assert!(near(held("role:checkbox[Small deep]"), 0.8));
+    assert!(near(held("role:button[Grows]"), 1.05));
+    assert!(near(held("role:checkbox[Small grows]"), 1.0));
+
+    // A dialog's "×" follows it too.
+    let (mut app, styles) = common::start_styled::<DialogStill>(true);
+    app.run_for(std::time::Duration::from_millis(400)).unwrap();
+    assert_eq!(held_scale(&mut app, &styles, "role:button[Close]"), 1.0);
+}
+
 /// A table row: a name, and a button in a cell of its own width.
 #[component]
 fn InATable() -> impl IntoElement {
@@ -418,8 +595,68 @@ fn an_element_child_sits_beside_the_label_not_in_it() {
     // The icon, the gap, the label: as with `icon`.
     let parts = parts(&app, "role:button[New file]");
     assert_eq!(parts.len(), 2, "the icon and the label");
-    // An icon-only button shows no children, elements included.
+    // An icon-only button with `icon` shows no children, elements
+    // included.
     assert_eq!(app.screen().count("id:unshown").unwrap(), 0);
+}
+
+/// Icon-only buttons without `icon`: one whose icon is an element child
+/// (an icon of the app's own set) beside a string child, a loading one,
+/// and a text button of the same size beside them.
+#[component]
+fn OwnIcons() -> impl IntoElement {
+    view()
+        .flex_row()
+        .items_start()
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .size(Size::Sm)
+                .icon_only(true)
+                .accessibility_label("Mark all as read")
+                .child(icon().test_id("own").name(IconName::Check))
+                .child("Unshown words"),
+        )
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .size(Size::Sm)
+                .icon_only(true)
+                .loading(true)
+                .accessibility_label("Syncing")
+                .child(icon().test_id("waiting").name(IconName::Check)),
+        )
+        .child(button().size(Size::Sm).child("Text"))
+}
+
+#[test]
+fn an_icon_only_button_without_icon_shows_its_element_child_as_the_icon() {
+    let app = start::<OwnIcons>(true);
+    // The element is the icon, centered in a square as tall as a text
+    // button of the size; the string child is not drawn.
+    let square = common::bounds(&app, "role:button[Mark all as read]");
+    let text = common::bounds(&app, "role:button[Text]");
+    assert!(
+        (square.size.width.0 - square.size.height.0).abs() <= 0.5,
+        "{square:?}"
+    );
+    assert!((square.size.height.0 - text.size.height.0).abs() <= 0.5);
+    let own = common::bounds(&app, "id:own");
+    let middle = |b: nsh_core::geometry::Bounds<Points>| {
+        (
+            b.origin.x.0 + b.size.width.0 / 2.0,
+            b.origin.y.0 + b.size.height.0 / 2.0,
+        )
+    };
+    let (ox, oy) = middle(own);
+    let (sx, sy) = middle(square);
+    assert!(
+        (ox - sx).abs() <= 0.5 && (oy - sy).abs() <= 0.5,
+        "{own:?} in {square:?}"
+    );
+    assert_eq!(app.screen().count("text:Unshown words").unwrap(), 0);
+    // Loading, the spinner takes the element's place.
+    assert_eq!(app.screen().count("id:waiting").unwrap(), 0);
 }
 
 #[test]
@@ -622,4 +859,155 @@ fn a_ring_inset_class_draws_the_ring_within_the_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         app.screen().id(&format!("role:button[{name}]")).unwrap()
     });
+}
+
+/// A button whose `variant` the app switches between `ghost` and `link`
+/// (`Switch` flips it), made as a ghost.
+#[component]
+fn Switching() -> impl IntoElement {
+    let link = signal(false);
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(20.0))
+        .child(
+            button()
+                .variant(move || {
+                    if link.get() {
+                        ButtonVariant::Link
+                    } else {
+                        ButtonVariant::Ghost
+                    }
+                })
+                .accessibility_label("Docs")
+                .child("Docs"),
+        )
+        .child(
+            button()
+                .on_press(move |_: &_| link.update(|l| *l = !*l))
+                .child("Switch"),
+        )
+}
+
+fn underlined(app: &Headless, selector: &str) -> bool {
+    app.screen()
+        .span_style(selector)
+        .unwrap()
+        .decoration
+        .underline
+}
+
+fn cursor(app: &Headless, styles: &common::Styles, selector: &str) -> Cursor {
+    common::style(app, styles, selector).cursor
+}
+
+/// A `link` underlines under the pointer and shows the pointing hand; the
+/// other variants neither. Both follow a `variant` changed after the
+/// button is made.
+#[test]
+fn the_links_underline_and_cursor_follow_the_variant() {
+    let (mut app, styles) = common::start_styled::<Switching>(true);
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(!underlined(&app, "text:Docs"));
+
+    app.press("text:Switch").unwrap();
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Pointer);
+    assert!(
+        underlined(&app, "text:Docs"),
+        "a link underlines under the pointer"
+    );
+
+    app.press("text:Switch").unwrap();
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
+    assert!(!underlined(&app, "text:Docs"));
+}
+
+/// A ghost button and a link in a disabled `nsh/base` `Toolbar`: the
+/// toolbar disables them, whatever their own `disabled`.
+#[component]
+fn InADisabledToolbar() -> impl IntoElement {
+    view()
+        .p(px(20.0))
+        .child(
+            nsh_base::toolbar().accessibility_label("Edit").child(
+                button()
+                    .variant(ButtonVariant::Ghost)
+                    .accessibility_label("Redo")
+                    .child("Redo"),
+            ),
+        )
+        .child(
+            nsh_base::toolbar()
+                .disabled(true)
+                .accessibility_label("Format")
+                .child(
+                    button()
+                        .variant(ButtonVariant::Ghost)
+                        .accessibility_label("Undo")
+                        .child("Undo"),
+                )
+                .child(
+                    button()
+                        .variant(ButtonVariant::Link)
+                        .accessibility_label("Help")
+                        .child("Help"),
+                ),
+        )
+}
+
+/// Disabled by its toolbar, a button shows no hover: no fill, no
+/// underline, as one disabled by its own prop (NSH matches no `hover:` or
+/// `active:` style on a disabled view, whoever disabled it).
+#[test]
+fn a_button_disabled_by_its_toolbar_shows_no_hover() {
+    let mut app = common::start::<InADisabledToolbar>(true);
+    // Enabled, it does (the pointer reaches a toolbar's items).
+    app.hover("role:button[Redo]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(
+        app.screen()
+            .view_style("role:button[Redo]")
+            .unwrap()
+            .unwrap()
+            .background_color
+            .is_some()
+    );
+    assert!(
+        app.screen()
+            .accessibility_state("role:button[Undo]")
+            .unwrap()
+            .disabled
+    );
+    let rest = app
+        .screen()
+        .view_style("role:button[Undo]")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    app.hover("role:button[Undo]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    let hovered = app
+        .screen()
+        .view_style("role:button[Undo]")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    eprintln!(
+        "DBG rest={rest:?} hovered={hovered:?} states={:?}",
+        app.screen()
+            .view_style("role:button[Undo]")
+            .unwrap()
+            .unwrap()
+    );
+    assert_eq!(hovered, rest, "no hover fill");
+    app.hover("role:button[Help]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(!underlined(&app, "text:Help"), "no underline");
 }

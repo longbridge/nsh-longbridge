@@ -10,6 +10,18 @@ Focus, disabled, invalid, the label and the hit area are handled as in [`Checkbo
 
 A radio group: exactly one of a small set of options, all visible (a plan, a sort order, how often to notify).
 
+It is controlled: the app keeps `value` and sets it from `onChange`. A group given no `value` has nothing checked, and
+a press only reports what it asks for (Decisions):
+
+```tsx
+const plan = signal("monthly");
+
+<RadioGroup value={plan()} onChange={({ value }) => plan.set(value)} accessibilityLabel="Plan">
+  <RadioGroupItem value="monthly">Monthly</RadioGroupItem>
+  <RadioGroupItem value="yearly">Yearly</RadioGroupItem>
+</RadioGroup>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -143,7 +155,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Unchecked | `radio-group-item` (light: transparent; dark: `input` 30%, `dark:bg-input/30`) | `radio-group-item-border` (`border-input`) | none | Shadow `radio-group-item-shadow` (1, `shadow-xs`) |
 | Checked | unchanged | `radio-group-item-checked-border` (the unchecked border by default: the dot alone marks the choice) | `radio-group-item-dot` (`fill-primary`) | |
 | hover | none | | | A circle's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the circle; no scaling with reduced motion |
+| active (pressed) | | | | foundation `press_by(scale-active-sm)` (0.9) on the circle; no scaling with reduced motion |
 | focus-visible (pointer) | | `radio-group-item-border-focus` (`focus-visible:border-ring`) | | A ring outside the circle: `ring-width` 3, color `radio-group-item-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `radio-group-item-border-focus` | | No ring |
 | invalid | | `radio-group-item-border-invalid` (`aria-invalid:border-destructive`), checked too | | With a pointer, the focus ring is `radio-group-item-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |
@@ -288,3 +300,22 @@ radio_group()
 4. **The projected `checked:` does not hold while disabled.** As `Checkbox`; bindings.
 5. **A view in an item's label keeps its one-line width.** As [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 4: an item
    with a description is a `Field` beside a `RadioGroupItem` without children.
+6. **Return checks the focused item too**, as Space does: [checkbox.md, NSH gaps](checkbox.md#nsh-gaps), 5. A
+   WAI-ARIA radio takes Space only.
+7. **No Home or End** (`nsh/base`'s design). `nsh/base`'s roving keys for a radio group are the arrows only, as its
+   `RadioGroup` documents after WAI-ARIA's radio group, which defines Tab, Space and the arrows; the platforms' own
+   radio groups have no Home or End either. Its tab lists, toggle groups and toolbars also take Home and End to the
+   first and last item, so a list that looks the same with another role changes keys: `ToggleGroup` and `TabsList`
+   with `role="radiogroup"` are this group and have no Home and End.
+
+## Decisions
+
+- **Controlled only: no `defaultValue`** (api-design.md C1). `nsh/base`'s `RadioGroup` holds no value (each radio is
+  told whether it is checked), so neither does this one. `value` is `string | null` and its `null` already means
+  "nothing checked" in a controlled group, so it cannot also mean "uncontrolled"; that mode would need a
+  `defaultValue` that silently turns `value` off. Usage shows the controlled pair first.
+- **The invalid border wins over the checked one**, the opposite of a checkbox's ([Checkbox](checkbox.md)'s
+  Decisions), kept on purpose. A radio's checked border is its unchecked one (the dot marks the choice), so the
+  checkbox's order would take the invalid edge off the one radio the user chose while the group is still invalid,
+  and the set would no longer read as one invalid answer. A checked checkbox is filled, and its fill is its edge.
+  Each follows the order of its classes in the look this library takes after.

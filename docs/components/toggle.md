@@ -46,7 +46,7 @@ and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/b
   `hitSlop` passed through. The look is set on the root element with bindings (as Checkbox's root): the fill and text
   color read `pressed` (not `nsh/base`'s projected `aria-pressed:`, which holds only while not disabled, so a disabled
   pressed toggle would look off: Checkbox's NSH gap 2).
-- Hover is the root's `hover:` refinement; the press sink is `foundation::press(0.97)` on the root; the focus ring is
+- Hover is the root's `hover:` refinement; the press sink is `foundation::press_by(scale-active)` (0.97) on the root; the focus ring is
   `foundation::focus_ring` (the edge turns `toggle-border-focus` in the outline variant).
 - String children are wrapped in `label` parts; an element child (an icon) is placed as it is, beside them
   (Button's Parts and G1). The toggle provides `icon-size-<size>` as the icon size
@@ -135,10 +135,10 @@ Dark has no values of its own: it takes the same roles in their dark values.
 | State | Look | Behavior |
 |---|---|---|
 | hover (pointer) | Variants; the arrow cursor | — |
-| active (pressed down) | The sink to 0.97 (`foundation::press`; none with reduced motion); the colors of hover | — |
+| active (pressed down) | The sink to `scale-active` (0.97; `foundation::press_by`; none with reduced motion); the colors of hover | — |
 | on (`pressed`) | Variants | Announced as pressed |
 | focus-visible | A `ring-width` (3) ring of `toggle-ring` (`ring` at 50%) outside, no layout; the outline variant's edge `toggle-border-focus` (`ring`). Touch: the edge only | Keyboard focus only |
-| disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed | No presses, no focus |
+| disabled | `opacity-disabled` (0.5), no hover, no sink; the on look kept if pressed. The same when a disabled `ToggleGroup` or `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus |
 | invalid | Not offered on a lone toggle, which holds no form value. In an invalid [ToggleGroup](toggle-group.md): the outline variant's edge `toggle-border-invalid` (`destructive`), the ring `toggle-ring-invalid` | Announced on the group |
 | loading | Not offered | |
 

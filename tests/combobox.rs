@@ -5,7 +5,9 @@
 //! focus around the input, sizes, disabled, the matched part of each
 //! title, the create row, the query's resets, what TSX apps get, the end
 //! button's inset, the chips' inset and corners, the list's width against its
-//! titles and the field, and the id tests find the input by.
+//! titles and the field, the id tests find the input by, the chips' keys,
+//! the query emptied after a choice among several values, and the list in
+//! a dialog.
 
 mod common;
 
@@ -15,12 +17,18 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, length, light, radius, size, start};
-use nsh_core::{MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*};
+use common::{bounds, drawn_over, length, light, radius, size, start};
+use nsh_core::{
+    MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
+};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     SelectItem, combobox,
-    components::combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    components::{
+        button::BUTTON_GHOST_HOVER,
+        combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
+    },
+    dialog, dialog_content, dialog_title,
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
 };
 use nsh_testing::Headless;
@@ -224,6 +232,29 @@ fn an_empty_list_says_so() {
     let words = app.screen().span_style("text:No items found.").unwrap();
     assert_eq!(Some(words.color.0), light(COMBOBOX_EMPTY_FOREGROUND));
     assert_eq!(words.font_size.0, 14.0);
+}
+
+/// The empty words sit 12 from the surface's top and bottom edges (inside
+/// its edge), as Select's do: the same space above and below.
+#[test]
+fn the_empty_words_sit_12_from_the_surfaces_edges() {
+    let mut app = start::<Boxes>(true);
+    app.type_text("role:combobox[Framework]", "zzz").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let nodes = app.screen().layout_nodes();
+    let mut at = app.screen().id("text:No items found.").unwrap();
+    let popup = loop {
+        let parent = nodes.iter().find(|n| n.id == at).unwrap().parent;
+        let style = app.screen().view_style(&format!("view:{parent}")).unwrap();
+        if style.is_some_and(|s| s.background_color.is_some()) {
+            break bounds(&app, &format!("view:{parent}"));
+        }
+        at = parent;
+    };
+    let top = words.origin.y - popup.origin.y;
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    assert_eq!((top.0, bottom.0), (12.0 + 1.0, 12.0 + 1.0));
 }
 
 /// A combobox with an empty state of the app's.
@@ -762,4 +793,237 @@ fn a_ring_inset_class_draws_the_fields_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         common::parent_of(app, &format!("role:combobox[{name}]"))
     });
+}
+
+/// The view of the chip showing `title`.
+fn chip_of(app: &Headless, title: &str) -> NodeId {
+    let nodes = app.screen().layout_nodes();
+    let id = app.screen().id(&format!("text:{title}")).unwrap();
+    nodes.iter().find(|n| n.id == id).unwrap().parent
+}
+
+/// Focuses the several values' input (the press opens its list too).
+fn focus_chips(app: &mut Headless) {
+    app.press("role:combobox[Frameworks]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+}
+
+/// Backspace with nothing typed removes the last chip; with text it edits
+/// the text, and only once the text is gone does the next one remove a
+/// chip.
+#[test]
+fn backspace_with_nothing_typed_removes_the_last_chip() {
+    let mut app = start::<Boxes>(true);
+    focus_chips(&mut app);
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press_key("Backspace").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:next+astro"), "the text went first");
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:next").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:").unwrap();
+}
+
+/// Left reaches the chips from the input (the last first), Right goes
+/// back toward the input; Delete removes the active chip and Backspace
+/// too, the active one drawn with the field's ring.
+#[test]
+fn the_arrows_reach_the_chips_and_delete_or_backspace_removes_the_active_one() {
+    let (mut app, styles) = common::start_styled::<Boxes>(true);
+    let (next, astro) = (chip_of(&app, "Next.js"), chip_of(&app, "Astro"));
+    focus_chips(&mut app);
+    assert!(common::focus_ring(&styles, astro).is_none());
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(
+        common::focus_ring(&styles, astro).is_some(),
+        "the last chip"
+    );
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(
+        common::focus_ring(&styles, next).is_some(),
+        "the one before"
+    );
+    assert!(common::focus_ring(&styles, astro).is_none());
+    // Delete: the active one goes, the one after it is active.
+    app.press_key("Delete").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    // Right past the last chip: the input again, and Delete does nothing.
+    app.press_key("ArrowRight").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none());
+    app.press_key("Delete").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:astro"));
+    // Backspace on an active chip removes it.
+    app.press_key("ArrowLeft").unwrap();
+    app.press_key("Backspace").unwrap();
+    app.wait_for("text:one: many:").unwrap();
+}
+
+/// Typing ends the active chip, and so does the focus leaving.
+#[test]
+fn typing_or_leaving_ends_the_active_chip() {
+    let (mut app, styles) = common::start_styled::<Boxes>(true);
+    let astro = chip_of(&app, "Astro");
+    focus_chips(&mut app);
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none(), "typing");
+    app.press_key("Backspace").unwrap();
+    app.press_key("ArrowLeft").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_some());
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(common::focus_ring(&styles, astro).is_none(), "leaving");
+    assert!(app.shows("one: many:next+astro"), "nothing removed");
+}
+
+/// With several values, choosing an item empties the query, so the next
+/// one is typed from the start; the list stays open.
+#[test]
+fn a_choice_among_several_values_empties_the_query() {
+    let mut app = start::<Boxes>(true);
+    app.type_text("role:combobox[Frameworks]", "re").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(app.screen().count("role:option").unwrap(), 1);
+    app.press("role:option[Remix]").unwrap();
+    app.wait_for("text:one: many:next+astro+remix").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:listbox").unwrap());
+    assert_eq!(
+        app.screen().count("role:option").unwrap(),
+        5,
+        "every item again"
+    );
+}
+
+/// The view a press on the `side` square button at the end of `name`'s
+/// field goes to (`nsh/base` places the library's button in a view of its
+/// own: the press goes to the button).
+fn end_button_id(app: &Headless, name: &str, side: f32) -> NodeId {
+    let field = field_id(app, name);
+    let nodes = app.screen().layout_nodes();
+    let wrapper = nodes
+        .iter()
+        .filter(|n| n.parent == field && !n.hidden)
+        .rfind(|n| n.bounds.size.width.0 == side && n.bounds.size.height.0 == side)
+        .unwrap_or_else(|| panic!("no {side} button in {name}"));
+    let inner = nodes
+        .iter()
+        .find(|n| n.parent == wrapper.id && n.bounds == wrapper.bounds)
+        .unwrap_or(wrapper);
+    app.screen()
+        .press_target(&format!("view:{}", inner.id))
+        .unwrap()
+        .unwrap()
+}
+
+/// Whether `node`'s last style scales it to a small control's sink.
+fn sinks(styles: &Arc<Mutex<HashMap<NodeId, ViewStyle>>>, node: NodeId) -> bool {
+    let styles = styles.lock().unwrap();
+    format!("{:?}", styles.get(&node).unwrap().transform).contains("0.9")
+}
+
+/// Held (the pressed state the platform reports), the chevron, the clear
+/// button and a chip's remove button show it: the chevron and the cross
+/// keep the hover's fill (a touch screen's only feedback), the remove
+/// button its full opacity, and all sink as small controls do.
+#[test]
+fn held_field_buttons_and_chip_removes_show_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = common::start_styled::<Boxes>(desktop);
+        let side = if desktop { 24.0 } else { 32.0 };
+        let chevron = end_button_id(&app, "Long", side);
+        let remove = app.screen().id("role:button[Remove Astro]").unwrap();
+        // The clear button, once a value is set.
+        open(&mut app, "Framework");
+        app.press("role:option[Remix]").unwrap();
+        app.wait_for("text:one:remix many:next+astro").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id("role:button[Clear]").unwrap();
+        for id in [chevron, remove, clear] {
+            app.engine().control().set_states(id, state::PRESSED);
+        }
+        app.run_for(Duration::from_millis(50)).unwrap();
+        for (what, id) in [("chevron", chevron), ("clear", clear)] {
+            assert_eq!(
+                common::fill(&app, &format!("view:{id}")),
+                light(BUTTON_GHOST_HOVER),
+                "{what}, desktop {desktop}"
+            );
+            assert!(sinks(&styles, id), "{what}, desktop {desktop}");
+        }
+        let held = styles.lock().unwrap().get(&remove).unwrap().opacity;
+        assert_eq!(held, 1.0, "remove, desktop {desktop}");
+        assert!(sinks(&styles, remove), "remove, desktop {desktop}");
+    }
+}
+
+/// A combobox in an open dialog, writing down the dialog's cancels and the
+/// choices.
+#[component]
+fn InDialog() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a framework"))
+                        .child(
+                            combobox()
+                                .items(frameworks())
+                                .placeholder("Select a framework")
+                                .accessibility_label("Framework")
+                                .on_change(move |v: &Vec<SharedString>| {
+                                    let entry = format!("change:{}", v.join("+"));
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// In a dialog, the list is presented over it; Escape closes the list
+/// only, the focus back in the field (Down opens it again); a row chooses
+/// and the dialog stays.
+#[test]
+fn in_a_dialog_the_list_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the field, the focus.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:option[Remix]").unwrap());
+    assert!(
+        drawn_over(&app, "role:option[Remix]", "text:Pick a framework"),
+        "the list is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:option[Remix]").unwrap());
+    assert!(app.shows("Pick a framework"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back in the field: Down opens the list again.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press("role:option[Remix]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("log:change:remix"));
+    assert!(app.shows("Pick a framework"));
 }

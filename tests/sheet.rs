@@ -8,7 +8,8 @@
 //! changed while open; the header's room for the "×"; the slide from beyond
 //! its edge by its own size; a controlled sheet waits for its app;
 //! `sheet-animate: 0`; a scope around it reaches its panel; from TSX, a
-//! `Button` trigger.
+//! `Button` trigger; Escape in a field leaves the field before it closes
+//! the sheet.
 //!
 //! Not here: a sheet opened again on its way out sliding back from where it
 //! is. The headless engine ends an exit's animation at once (as for
@@ -30,8 +31,8 @@ use nsh_core::{
 };
 use nsh_longbridge::{
     ButtonVariant, ScopeTokens, SheetEvent, ThemeAppearance, button, components::sheet::SHEET,
-    sheet, sheet_close, sheet_content, sheet_description, sheet_footer, sheet_header, sheet_title,
-    theme_scope,
+    input, sheet, sheet_close, sheet_content, sheet_description, sheet_footer, sheet_header,
+    sheet_title, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -804,4 +805,61 @@ fn the_header_leaves_room_for_the_close_button_where_it_is() {
         title.origin.x.0 + title.size.width.0,
         close.origin.x.0 - 8.0
     );
+}
+
+/// A sheet holding a field, writing down the field's Escape and blur and
+/// the sheet's events.
+#[component]
+fn WithField() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            sheet()
+                .trigger(button().child("Open"))
+                .on_open_change(move |e: &SheetEvent| {
+                    if let SheetEvent::OpenChange(open, reason) = e {
+                        note(format!("change:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into()))
+                .on_close(move || note("close".into()))
+                .child(
+                    sheet_content()
+                        .child(sheet_header().child(sheet_title().child("Rename")))
+                        .child(
+                            input()
+                                .accessibility_label("Name")
+                                .on_key_press(move |key: &String| note(format!("key:{key}")))
+                                .on_blur(move || note("blur".into())),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With the focus in a field, the first Escape only leaves the field and
+/// the sheet stays open; the second closes it, one `onCancel` (Dialog's
+/// NSH gaps 8).
+#[test]
+fn escape_in_a_field_leaves_it_first_and_closes_the_sheet_next() {
+    let mut app = start::<WithField>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("Rename"), "the first Escape keeps the sheet");
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("Rename"), "the second closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
 }

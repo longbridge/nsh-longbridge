@@ -92,6 +92,7 @@ There is no `placement` or `align`: the popup goes where the pointer is.
 | `onClose` | `Close` | — | It is gone (after its exit), whoever closed it |
 | `onCancel` | `Cancel` | — | The user tried to close it without choosing (Escape or back, a press outside or on the backdrop), whether or not it closed |
 | `onPosition` | `Position(placement, bounds, available)` | `{ placement, bounds, available }` | As a popup, it was placed: the side of the pointer it went on (`Placement`), its frame in the root view, the room on that side. Not sent for a sheet |
+| `onCloseAutoFocus` | `CloseAutoFocus` | — | The keyboard focus in it goes back as it closes (Escape or back, an item chosen, the app closing it; not a press outside): to the trigger, unless a ref's `focus()` here moves it elsewhere. The library's, as `DropdownMenu`'s (dropdown-menu.md, "Where the focus goes as it closes") |
 
 `onCancel` and `onPosition` are `nsh/base`'s `ContextMenu`'s, under their names, with their payloads and timing
 (api-design.md A1, E6), as `Popover` passes on its own. `nsh/base`'s iOS-only `onSelect({ id })` and
@@ -122,7 +123,7 @@ any overlay inside it.
 
 | | Desktops and desktop browsers (an iPad in a regular width too) | Phones, other tablets, an iPad in a compact width |
 |---|---|---|
-| Opens on | The secondary button; a held finger on a touch screen | A held finger (500 ms, the finger kept within a few points) |
+| Opens on | The secondary button; a held finger on a touch screen (as on phones) | A held finger: 400 ms, the finger kept within 10 points of where it went down (`nsh/base`'s; Decisions 6) |
 | Form | The popup, its corner at the pointer | The menu's sheet at the bottom, over the `overlay` backdrop |
 | Rows | `menu-item-height-<size>` (28 at `md`) | 44 (48 at `lg`) |
 
@@ -131,6 +132,11 @@ any overlay inside it.
 - The popup is a `menu`; the items have `DropdownMenu`'s roles and states.
 - Opened from the keys or by a screen reader's action, the first enabled item is focused and closing gives the
   focus back to the trigger. Opened by the pointer, no item is focused until a key moves to one.
+- A trigger that takes no focus (a row of a list that is one Tab stop with a cursor of its own, the app opening the
+  menu with `open`): the list gives the focus back to itself in `onCloseAutoFocus` (`listRef.focus()`), so the
+  arrows go on moving its cursor. Escape, an item chosen and the app closing it are heard; a press outside is not.
+  An item that deletes its row takes the menu with it, and no event follows: that item focuses the list in its
+  `onSelect`. The rules are [DropdownMenu](dropdown-menu.md)'s "Where the focus goes as it closes".
 - A trigger must be focusable for the keys and screen readers to open its menu on it (`focusable` on a plain view; a
   pressable row is).
 - Nothing tells a user that a context menu exists: give the same actions a visible way too (Usage).
@@ -203,7 +209,16 @@ context_menu()
 3. **The scale's origin follows the side only**: `onPosition` reports whether the popup went below or above the
    pointer, not whether it was moved along the edge to fit, so near the window's end edge the zoom still starts at
    the popup's start corner.
-4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9 and 11 apply unchanged.
+4. **Submenus**: [DropdownMenu](dropdown-menu.md)'s gaps 3, 9 and 11 apply unchanged; its 14 holds here too (a
+   submenu waits for a pointer heading toward it, `nsh/base`'s since longbridge/nsh#4008 (nsh after 0.8.0)).
+5. **No press-and-release choosing** (`nsh/base`'s decision). Holding the secondary button down on the trigger, moving
+   onto an item and letting go chooses nothing: an item chooses on its own press, which has to start on it. A
+   desktop's native context menus choose the item under that release (not Windows', which opens as the button comes
+   up). [DropdownMenu](dropdown-menu.md)'s gap 15 says why nsh keeps it.
+6. **Tab closes the menu, and stops where the focus goes back** (nsh#3989): [DropdownMenu](dropdown-menu.md)'s gap
+   16. The focus goes back as on Escape (opened by a pointer: where it was before the menu opened).
+7. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18, with
+   the same `onCloseAutoFocus`.
 
 ## Decisions
 
@@ -224,3 +239,8 @@ context_menu()
    family's inline look, and an app changes it with the `popover-*` and `menu-*` tokens, a `ThemeScope`, or
    `contentStyle`, merged after the look. Moving every `nsh/base` popup's surface to a generated class, the shadow
    apart, is one change for the whole family, outside this component.
+6. **A hold of 400 ms opens it on a touch screen**, `nsh/base`'s (`HOLD`), with the finger kept within 10 points
+   (`SLOP`): shorter than the platforms' own long press, so the menu comes up while the finger is still down, as the
+   system's context menus do; a finger that moves past the 10 points (a scroll starting) opens nothing. A finger
+   resting that long on a row of a scrolling list does open it, as it would open the system's menu there. The timing
+   is `nsh/base`'s, not a prop of this library (conventions.md, "What decides what").

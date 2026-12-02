@@ -15,10 +15,11 @@ use crate::{
     foundation::{
         choice::{choice_hit_slop, choice_label, choice_offset},
         field::{self, Kind},
+        field_ref::focus_as_pressed,
         focus::focus_ring,
         icon::provide_text_color,
         motion,
-        press::{SMALL_SCALE, press},
+        press::press_by,
         shadow,
         size::Size,
         typography::font_weight,
@@ -30,7 +31,7 @@ use crate::{
             BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, INPUT, OPACITY_DISABLED,
-            PRIMARY, RING, RING_INVALID, RING_OPACITY,
+            PRIMARY, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE_SM,
         },
         theme,
     },
@@ -218,7 +219,9 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
         }
     };
     // The control of a choice card (a `Field` inside a `FieldLabel`): the
-    // card's press checks it, as its own press does.
+    // card's press checks it, as its own press does, and focuses it where
+    // a press would (the group's arrows go on from it).
+    let node = element_ref();
     let joined = field::join(
         cx.__host(),
         Kind::activate(
@@ -226,6 +229,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
                 if !untracked(checked) {
                     choose();
                 }
+                focus_as_pressed(node);
             },
             checked,
         ),
@@ -282,7 +286,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
                 }
             })
         })
-        .group_active_named(GROUP, move |s| press(s, SMALL_SCALE, disabled))
+        .group_active_named(GROUP, move |s| press_by(s, t, SCALE_ACTIVE_SM, disabled))
         .transition()
         .app_class(props.indicator_class)
         .inline_style(move || {
@@ -293,6 +297,7 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
     let circle = motion::timing(circle, t);
 
     base_radio()
+        .element_ref(&node)
         .checked(checked)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)

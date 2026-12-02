@@ -75,7 +75,7 @@ The field is this library's `Input` or `Textarea`, a child of the group.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `size` | `size` | `"xs" \| "sm" \| "md" \| "lg"` / `Size` | `"md"` | The size of the field, its addons, icons and buttons together ([Sizes](#sizes)). The field's own `size` is not read inside a group |
-| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the frame: `default`, the group (the field look); `unstyled`, what is around it ([Variants](#variants-and-sizes)). As `Input`'s; read when the group is made |
+| `variant` | `variant` | `"default" \| "unstyled"` / `InputVariant` | `"default"` | Who draws the frame: `default`, the group (the field look); `unstyled`, what is around it ([Variants](#variants-and-sizes)). As `Input`'s; read when made (the group's parts read it from the group's context, and the frame is drawn or left out once) |
 | `class` / `style` | `class` / `style` | | | The frame (the root): width (`max-w-80`), merged last |
 | `children` | `.child(..)` | elements | | The field and its addons, in the order they show |
 
@@ -99,7 +99,7 @@ into the field (as a `Label`), except while the field is disabled.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `variant` | `variant` | `ButtonVariant` | `"ghost"` | As `Button`'s; `ghost` takes the addon's muted color at rest |
-| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing `icon` alone; give it an `accessibilityLabel` |
+| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing `icon` alone (without `icon`, its element children: an icon of the app's own set, as `Button`'s); give it an `accessibilityLabel` |
 | `icon` | `icon` | `IconName` | — | An icon before the content |
 | `disabled` | `disabled` | `boolean` | `false` | No presses; also while the field is disabled |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say (an icon-only button's name) |
@@ -116,7 +116,7 @@ disabled, with [Button](button.md)'s `PressEvent` (`clickCount`, `pointerType`: 
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `shown` | `shown` | `boolean` (Rust `Option<bool>`) | — | Controlled: whether the password shows. Unset, the toggle keeps its own state, hidden at first |
+| `shown` | `shown` | `boolean` (Rust `Option<bool>`) | — | Controlled: whether the password shows. Unset, the toggle keeps its own state, hidden at first. Followed when given or taken away later (the toggle holds no text, unlike a field): controlled while given, its own state otherwise |
 | `disabled` | `disabled` | `boolean` | `false` | No presses; also while the field is disabled |
 | `accessibilityLabel` | `accessibility_label` | `string` | "Show password" (`show-password`, translatable) | What screen readers say |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The eye |
@@ -171,7 +171,7 @@ The field's states drawn on the frame: the same table as [Input's](input.md#stat
 | Rest | `input-border`, `input-background`, `input-shadow` | Addons muted; ghost buttons muted |
 | Field focused | `input-border-focus` and the `input-ring` ring outside the frame (touch: the edge alone) | — |
 | A button focused (Tab) | As at rest | The button's own ring (Button's `focus-visible`) |
-| Button hover / press | — | Ghost: `button-ghost-hover` fill and its foreground; press sinks (0.97, none with reduced motion) |
+| Button hover / press | — | Ghost: `button-ghost-hover` fill and its foreground; press sinks (`scale-active`, 0.97; none with reduced motion) |
 | Invalid (the field's or its `Field`'s) | `input-border-invalid`; the ring `input-ring-invalid` while focused | — |
 | Read-only | As at rest | Buttons still work (Copy a read-only key) |
 | Disabled (the field's or its `Field`'s) | `opacity-disabled` over the whole group | Buttons and the toggle disabled (said to screen readers), addons do not focus the field; nothing dims twice |
@@ -186,7 +186,7 @@ No hover on the frame (fields have none). Transitions take `duration`, none with
 | Sizes | `input-height-*` | `input-height-*` touch values; text 16 at `md` / `lg` |
 | Field hit area | The field's box | Field: vertical hit slop to `touch-target` (44); buttons: the same, above and below only (the field is beside them) |
 | A press on an addon | Focuses the field | Focuses the field (as a label's tap) |
-| A press on a button | Leaves the focus in the field (NSH: a press on a view that is not `focusable` keeps an editing field's focus), so the caret stays | iOS and Android keep the field's focus; on the mobile web a tap blurs it as the browser does |
+| A press on a button | Leaves the focus in the field (NSH: a press inside a view that is not `focusable`, the addon, keeps an editing field's focus), so the caret stays: macOS, Windows, Linux and the headless engine (G5) | iOS and Android keep the field's focus; on the mobile web a tap blurs it as the browser does |
 | Cursor | The I-beam over addons (a press there edits), the arrow over buttons; the arrow over addons too while the field is disabled, as over the field | — |
 
 ## Accessibility
@@ -320,6 +320,12 @@ input_group()
   `AlertDialog`, `Popover`, `DropdownMenu`, `ContextMenu`, `DatePicker`'s confirmed panel) ends the group, the
   `Field` and the `FieldSet` at the root of its content (`field::clear`), so an `Input` in it draws its own frame at
   its own size and is not the group's field.
+- **G5 Windows keeps the field's focus on a press in an addon (resolved by NSH).** NSH's rule that a press inside a
+  view that is not `focusable` keeps an editing field's focus was followed by the Linux host and the headless engine
+  (an addon is not `focusable`), and macOS moves the focus on no press at all; the Windows host gave the focus to the
+  pressed `InputGroupButton` or password toggle, and the field lost its caret. Since longbridge/nsh#4006 (nsh after
+  0.8.0) the Windows host follows the rule too, so the field keeps its focus, caret and selection there. The library
+  adds nothing.
 
 ## Decisions
 
@@ -337,6 +343,11 @@ input_group()
 - **The toggle's name is fixed ("Show password") and its pressed state changes**, rather than a name that switches to
   "Hide password": WAI-ARIA's toggle buttons keep their name, and a changing name with a pressed state would read
   "Hide password, pressed". There is no `hide-password` word.
+- **`InputGroupButton` has no `onFocus`, `onBlur` or `loading`**, which `Button` has. It is an action on the field
+  (Clear, Copy, Send), and the focus that matters is the field's: the group's ring follows it, and the field reports
+  it (`Input`'s `onFocus` / `onBlur`). Work in progress is a `Spinner` in the addon with the button `disabled` (a
+  send in flight), which says it where the eye looks; a small addon button needs no busy announcement of its own.
+  Either can be added later without breaking anything.
 - **Buttons are the field's height less 8**, not a `Button` size: a `Button` `xs` fits `md` but no size fits `sm` or
   `xs` fields, and the corners must be the frame's inset.
 - **`variant="unstyled"` on the group, not a clear button on `Input`.** A field in a frame something else draws (a
@@ -344,5 +355,6 @@ input_group()
   `clearable` on `Input` would duplicate the group. The group takes the same `variant` and type as `Input`, `Textarea`
   and `Select` (A1, X4), so a frame drawn around any of them is asked for one way. No padding at its edges, as an
   unstyled `Input` has none: the frame around it sets them.
-- **A press on a button does not move the focus** (NSH's rule for views that are not `focusable`): the caret stays in
-  the field when the eye or Clear is clicked, while Tab still reaches every button.
+- **A press on a button is meant not to move the focus** (NSH's rule for a press inside a view that is not
+  `focusable`): the caret stays in the field when the eye or Clear is clicked, while Tab still reaches every button
+  (on every desktop: G5).

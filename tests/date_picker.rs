@@ -1,10 +1,11 @@
 //! `DatePicker` in a headless engine: the field opens the calendar and a
 //! day picks and closes it, controlled and uncontrolled, a range, the
-//! presets, the time row, Delete clearing; what screen readers get; the
-//! field's sizes on pointer and touch screens (a sheet on touch screens);
-//! joining a `Field`; a token changed while the popup is open reaching the
-//! popup, a day and a segment; the time field's focus edge and ring; the
-//! time label's color; the presets' rows drawn as a menu's.
+//! presets, the time row, Delete and Backspace clearing nothing; what
+//! screen readers get; the field's sizes on pointer and touch screens (a
+//! sheet on touch screens); joining a `Field`; a token changed while the
+//! popup is open reaching the popup, a day and a segment; the time field's
+//! focus edge and ring; the time label's color; the presets' rows drawn as
+//! a menu's; the popup in a dialog, with and without `confirm`.
 
 mod common;
 
@@ -14,14 +15,16 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, css, dark, length, light, radius, size, start, start_dark, start_styled};
+use common::{
+    bounds, css, dark, drawn_over, length, light, radius, size, start, start_dark, start_styled,
+};
 use nsh_core::{Command, MountItem, NodeId, prelude::*};
 use nsh_longbridge::{
     DatePicker, DatePickerEvent, DateRangePreset, DateTime, HourCycle, PickedDate, ScopeTokens,
     Size, TimePrecision, button,
     chrono::NaiveDate,
     components::{calendar::CALENDAR_SELECTED, date_picker::DATE_PICKER_SEGMENT_FOCUS},
-    date_picker, field, field_label,
+    date_picker, dialog, dialog_content, dialog_title, field, field_label,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_PLACEHOLDER_FOREGROUND},
         menu::{MENU_ITEM_FOCUS, MENU_ITEM_RADIUS},
@@ -261,14 +264,20 @@ fn screen_readers_get_a_combobox_with_the_value() {
     assert!(app.screen().matches("role:columnheader").unwrap());
 }
 
+/// Delete and Backspace on the closed field clear nothing: `nsh/base`
+/// clears with them only a `cleanable` picker, which the library's is not
+/// yet (NSH gaps 16).
 #[test]
-fn delete_on_the_closed_field_clears_it() {
+fn delete_and_backspace_do_not_clear_it() {
     let mut app = start::<Pickers>(true);
     // The first stop of Tab.
     app.press_key("tab").unwrap();
     app.press_key("delete").unwrap();
-    app.wait_for("text:/change:None/").unwrap();
-    assert!(app.shows("Pick a date"));
+    app.press_key("backspace").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Oct 5, 2026"));
+    assert!(app.shows("log:"), "nothing reported");
+    assert!(!app.screen().matches("text:/change:/").unwrap());
 }
 
 #[test]
@@ -744,10 +753,13 @@ fn confirm_escape_drops_the_pending_value() {
 fn confirm_typed_fields_set_the_ends_and_return_applies() {
     let mut app = start::<Confirmed>(true);
     open(&mut app, "Period");
-    // An ISO date reads; a start after the end drops the end.
+    // An ISO date reads; a start after the end drops the end once the
+    // field is left.
     app.type_text("label:Start date", "2026-10-20").unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(field_text(&app, "Start date"), "2026-10-20");
+    app.press_key("tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(field_text(&app, "End date"), "");
     assert!(!apply_enabled(&app));
     // The field's format reads, in any case.
@@ -928,8 +940,11 @@ fn confirm_keeps_the_fields_combobox_and_its_keys() {
     assert!(app.shows("Oct 5, 2026 – Oct 9, 2026"));
 }
 
+/// With `confirm`, Escape gives the focus back to the field, where Return
+/// opens it again; Delete and Backspace clear nothing there either, as
+/// on the default path (NSH gaps 16).
 #[test]
-fn confirm_escape_gives_the_focus_back_and_delete_clears() {
+fn confirm_escape_gives_the_focus_back_and_delete_does_not_clear() {
     let mut app = start::<Confirmed>(true);
     app.press_key("tab").unwrap();
     app.press_key("enter").unwrap();
@@ -937,9 +952,15 @@ fn confirm_escape_gives_the_focus_back_and_delete_clears() {
     app.press_key("escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.screen().matches("role:button[Apply]").unwrap());
-    // The focus is back on the field: Delete on the closed field clears it.
     app.press_key("delete").unwrap();
-    app.wait_for("text:/change:None..None/").unwrap();
+    app.press_key("backspace").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Oct 5, 2026 – Oct 9, 2026"));
+    assert!(!app.screen().matches("text:/change:/").unwrap());
+    // The focus is back on the field: Return opens it again.
+    app.press_key("enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
 }
 
 #[test]
@@ -1036,4 +1057,409 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         app.screen().id(&combobox(name)).unwrap()
     });
+}
+
+/// A confirmed range with three presets.
+#[component]
+fn PresetKeysPicker() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        date_picker()
+            .range(true)
+            .confirm(true)
+            .first_day_of_week(Some(0))
+            .default_value(DateTime::from((d(2026, 10, 5), d(2026, 10, 9))))
+            .presets(vec![
+                DateRangePreset::range("First week", d(2026, 11, 1), d(2026, 11, 7)),
+                DateRangePreset::range("Second week", d(2026, 11, 8), d(2026, 11, 14)),
+                DateRangePreset::range("Third week", d(2026, 11, 15), d(2026, 11, 21)),
+            ])
+            .accessibility_label("Period"),
+    )
+}
+
+/// The presets are one stop of Tab (Shift+Tab from Start reaches them,
+/// Tab leaves them at once); the arrows, Home and End move among them and
+/// Return presses the one with the focus, filling the pending value.
+#[test]
+fn confirm_presets_are_one_stop_with_arrow_keys() {
+    let (mut app, styles) = start_styled::<PresetKeysPicker>(true);
+    open(&mut app, "Period");
+    app.press_key("shift+tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    // The keyboard's preset shows the ring.
+    let first = app.screen().id("role:button[First week]").unwrap();
+    assert!(common::focus_ring(&styles, first).is_some());
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, first).is_none());
+    let second = app.screen().id("role:button[Second week]").unwrap();
+    assert!(common::focus_ring(&styles, second).is_some());
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 15, 2026");
+    assert!(
+        app.screen()
+            .accessibility_state("role:button[Third week]")
+            .unwrap()
+            .selected
+    );
+    // Home, Up at the first stays, End.
+    app.press_key("Home").unwrap();
+    app.press_key("ArrowUp").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 1, 2026");
+    app.press_key("End").unwrap();
+    app.press_key("ArrowUp").unwrap();
+    app.press_key("Space").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 8, 2026");
+    // Tab leaves the presets at once: on to Start, whose text the keys
+    // replace (it selects its text as it takes the focus).
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "x");
+    // Back from Start, the lit preset is the stop.
+    app.press_key("shift+tab").unwrap();
+    app.press_key("Return").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Nov 8, 2026");
+}
+
+/// Typing a start after the end only waits (the field does not agree,
+/// Apply dims): the end stays while the user types on, and typing back to
+/// a start before it keeps the range. Leaving the field takes the start
+/// and drops the end.
+#[test]
+fn confirm_typing_a_start_after_the_end_keeps_the_end_until_left() {
+    let mut app = start::<Confirmed>(true);
+    open(&mut app, "Period");
+    let retype = |app: &mut Headless, text: &str| {
+        app.clear("label:Start date").unwrap();
+        app.type_text("label:Start date", text).unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    };
+    retype(&mut app, "Oct 20, 2026");
+    assert_eq!(field_text(&app, "End date"), "Oct 9, 2026");
+    assert!(!apply_enabled(&app));
+    // Back to a start before the end: the range as it was, with it.
+    retype(&mut app, "Oct 6, 2026");
+    assert_eq!(field_text(&app, "End date"), "Oct 9, 2026");
+    assert!(apply_enabled(&app));
+    retype(&mut app, "Oct 20, 2026");
+    app.press_key("tab").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "Start date"), "Oct 20, 2026");
+    assert_eq!(field_text(&app, "End date"), "");
+    assert!(!apply_enabled(&app));
+}
+
+/// Return in Start with no end yet moves on to End (Apply would wait);
+/// with an end it applies.
+#[test]
+fn confirm_return_in_start_without_an_end_moves_to_end() {
+    let mut app = start::<Confirmed>(true);
+    open(&mut app, "Period");
+    app.type_text("label:Start date", "Oct 20, 2026").unwrap();
+    app.submit("label:Start date").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "End date"), "");
+    assert!(
+        app.screen().matches("role:button[Apply]").unwrap(),
+        "still open"
+    );
+    // The keys type into End now.
+    app.press_key("x").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(field_text(&app, "End date"), "x");
+    assert_eq!(field_text(&app, "Start date"), "Oct 20, 2026");
+}
+
+/// The typed field's example is today where the app runs, not in UTC: at
+/// an hour where the two are different days.
+#[test]
+fn confirm_the_example_date_is_the_local_today() {
+    use nsh_longbridge::chrono::{Local, TimeZone, Utc};
+    let now = Utc::now();
+    let east = Local
+        .offset_from_utc_datetime(&now.naive_utc())
+        .local_minus_utc() as i64;
+    let midnight = now.date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc();
+    // Half the offset from the UTC day's end (east) or start (west): the
+    // local day is the next one, or the one before.
+    let at = if east >= 0 {
+        midnight + chrono_secs(86_400 - east / 2 - 1)
+    } else {
+        midnight + chrono_secs(-east / 2)
+    };
+    let mut app = start::<Confirmed>(true);
+    app.set_system_time(std::time::SystemTime::from(at))
+        .unwrap();
+    open(&mut app, "Due");
+    let local = Local.from_utc_datetime(&at.naive_utc()).date_naive();
+    let shown = local.format("%b %-d, %Y").to_string();
+    assert!(
+        app.screen()
+            .matches(&format!("label:Date >> text:{shown}"))
+            .unwrap()
+            || app.screen().matches(&format!("text:{shown}")).unwrap(),
+        "{shown} (UTC {})",
+        at.date_naive()
+    );
+    if east != 0 {
+        let utc = at.date_naive().format("%b %-d, %Y").to_string();
+        assert_ne!(utc, shown);
+        assert!(!app.screen().matches(&format!("text:{utc}")).unwrap());
+    }
+}
+
+fn chrono_secs(s: i64) -> nsh_longbridge::chrono::TimeDelta {
+    nsh_longbridge::chrono::TimeDelta::try_seconds(s).unwrap()
+}
+
+/// February 2026 from Sunday: four weeks; the months after it five and,
+/// in August, six. The default path and `confirm`.
+#[component]
+fn Weeks() -> impl IntoElement {
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            date_picker()
+                .first_day_of_week(Some(0))
+                .default_value(DateTime::from(d(2026, 2, 10)))
+                .accessibility_label("Plain"),
+        )
+        .child(
+            date_picker()
+                .confirm(true)
+                .first_day_of_week(Some(0))
+                .default_value(DateTime::from(d(2026, 2, 10)))
+                .accessibility_label("Confirmed"),
+        )
+}
+
+/// The popup keeps its height as the months turn, four weeks or six: the
+/// edge away from the field would move under the pointer otherwise (a
+/// popup above its field, a sheet).
+#[test]
+fn the_popup_keeps_six_weeks_height_as_the_months_turn() {
+    for name in ["Plain", "Confirmed"] {
+        let mut app = start::<Weeks>(true);
+        open(&mut app, name);
+        let popup = format!("view:{}", popup_of(&app, &day("2026-02-10")));
+        let mut heights = Vec::new();
+        // February (4 weeks), March to July (5), August (6).
+        for _ in 0..7 {
+            heights.push(bounds(&app, &popup).size.height.0);
+            app.press("role:button[Go to the next month]").unwrap();
+            app.run_for(Duration::from_millis(100)).unwrap();
+        }
+        assert!(app.screen().matches(&day("2026-08-31")).unwrap());
+        assert!(
+            heights.iter().all(|h| *h == heights[0]),
+            "{name}: {heights:?}"
+        );
+    }
+}
+
+/// A date and time picker writing down what it reports, and a date one.
+#[component]
+fn Timed() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            date_picker()
+                .first_day_of_week(Some(0))
+                .time_precision(Some(TimePrecision::Minute))
+                .hour_cycle(Some(HourCycle::H23))
+                .default_value(DateTime::from(
+                    d(2026, 11, 26).and_hms_opt(9, 30, 0).unwrap(),
+                ))
+                .accessibility_label("Meeting")
+                .on_change(move |picked: &PickedDate| {
+                    note(format!(
+                        "change:{:?}",
+                        picked.value.start().map(|v| v.date())
+                    ));
+                })
+                .on_open_change(move |e: &DatePickerEvent| {
+                    if let DatePickerEvent::OpenChange(open, reason) = e {
+                        note(format!("open:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into())),
+        )
+        .child(
+            date_picker()
+                .default_value(DateTime::from(d(2026, 11, 26)))
+                .accessibility_label("Day"),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With a time on desktops, a pick keeps the popup open for the time and
+/// Done under it closes it as a choice: `select`, no cancel. A date alone
+/// closes on a pick and has no Done.
+#[test]
+fn with_a_time_done_closes_the_popup_as_a_choice() {
+    let mut app = start::<Timed>(true);
+    open(&mut app, "Meeting");
+    assert!(app.screen().matches("role:button[Done]").unwrap());
+    app.press(&day("2026-11-27")).unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("log:open:true:TriggerPress,change:Some(2026-11-27)"));
+    assert!(
+        app.screen().matches("role:button[Done]").unwrap(),
+        "still open"
+    );
+    app.press("role:button[Done]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+    assert!(app.shows("log:open:true:TriggerPress,change:Some(2026-11-27),open:false:Select"));
+
+    open(&mut app, "Day");
+    assert!(app.screen().matches(&day("2026-11-27")).unwrap());
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+}
+
+/// On touch screens a tap on a day closes the sheet: no Done.
+#[test]
+fn with_a_time_the_sheet_has_no_done() {
+    let mut app = start::<Timed>(false);
+    open(&mut app, "Meeting");
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.screen().matches(&day("2026-11-27")).unwrap());
+    assert!(!app.screen().matches("role:button[Done]").unwrap());
+}
+
+/// A date picker in an open dialog (`confirm` with `confirm`), writing
+/// down the dialog's cancels and the changes.
+fn picker_in_dialog(confirm: bool) -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a day"))
+                        .child(
+                            date_picker()
+                                .confirm(confirm)
+                                .first_day_of_week(Some(0))
+                                .default_value(DateTime::from(d(2026, 10, 5)))
+                                .accessibility_label("Due")
+                                .on_change(move |picked: &PickedDate| {
+                                    let entry = format!(
+                                        "change:{:?}",
+                                        picked.value.start().map(|v| v.date())
+                                    );
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+#[component]
+fn InDialog() -> impl IntoElement {
+    picker_in_dialog(false)
+}
+
+#[component]
+fn ConfirmInDialog() -> impl IntoElement {
+    picker_in_dialog(true)
+}
+
+/// In a dialog, the popup is presented over it; Escape closes the popup
+/// only, the focus back on the field (Return opens it again); a day picks
+/// and the dialog stays; the next Escape closes the dialog.
+#[test]
+fn in_a_dialog_the_popup_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the field, the focus.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(
+        drawn_over(&app, &day("2026-10-12"), "text:Pick a day"),
+        "the popup is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(app.shows("Pick a day"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the field: Return opens the popup again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press(&day("2026-10-12")).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches(&day("2026-10-12")).unwrap());
+    assert!(app.shows("log:change:Some(2026-10-12)"));
+    assert!(app.shows("Pick a day"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a day"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:Some(2026-10-12),dialog-cancel"));
+}
+
+/// With `confirm` the same: the popover over the dialog, Escape closing it
+/// first and the focus back on the field; Apply commits and the dialog
+/// stays; the next Escape closes the dialog.
+#[test]
+fn confirm_in_a_dialog_the_popup_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<ConfirmInDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
+    assert!(
+        drawn_over(&app, "role:button[Apply]", "text:Pick a day"),
+        "the popup is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Apply]").unwrap());
+    assert!(app.shows("Pick a day"), "the dialog stays");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the field: Return opens the popup again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press(&day("2026-10-12")).unwrap();
+    app.press("role:button[Apply]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Apply]").unwrap());
+    assert!(app.shows("log:change:Some(2026-10-12)"));
+    assert!(app.shows("Pick a day"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a day"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:Some(2026-10-12),dialog-cancel"));
 }

@@ -15,7 +15,8 @@ use nsh_base::{
     terminal::is_terminal,
 };
 use nsh_core::{
-    element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle},
+    element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, layout_rtl},
+    keymap::When,
     prelude::*,
 };
 
@@ -28,25 +29,29 @@ use crate::{
     foundation::{
         class::Classes,
         field::{
-            self, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, Kind, field_button_frame,
-            field_button_hover, field_button_radius, field_button_side, field_rest,
-            popup_field_focus,
+            self, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING, Kind,
+            field_button_frame, field_button_hover, field_button_press, field_button_radius,
+            field_button_side, field_rest, popup_field_focus,
         },
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
         menu::{
-            ListLook, MENU_ITEM_GAP, MENU_ITEM_MATCH_FONT_WEIGHT, list_look, list_row_with,
-            matched_title, title_text,
+            ListLook, MENU_ITEM_GAP, MENU_ITEM_MATCH_FONT_WEIGHT, empty_state, list_look,
+            list_row_with, matched_title, title_text,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
-        size::Size,
+        press::press_by,
+        size::{Size, pointer},
         text_match,
         typography::{font_weight, line_height, medium},
     },
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{FOREGROUND, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, TEXT_SM, TEXT_XS},
+        semantic::{
+            BORDER_WIDTH, FOREGROUND, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RING, RING_WIDTH,
+            SCALE_ACTIVE_SM, TEXT_XS,
+        },
         theme,
     },
     tokens,
@@ -200,8 +205,9 @@ pub enum ComboboxEvent {
     #[args(value)]
     Confirm(Vec<SharedString>),
     /// The query changed: the user typed, the combobox's own query went
-    /// back to `defaultQuery` (opening, the list gone), or a created value
-    /// emptied it (`multiple`). The app makes it `query` when it sets one.
+    /// back to `defaultQuery` (opening, the list gone), or a choice or a
+    /// created value emptied it (`multiple`). The app makes it `query` when
+    /// it sets one.
     #[args(query)]
     QueryChange(SharedString),
     /// The create row was chosen (`creatable`): the query, without the
@@ -327,6 +333,9 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         .cleanable(props.cleanable)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
+        // A `Field`'s error while it shows, else its description: read
+        // after the input's name.
+        .accessibility_described_by(move || joined.described_by())
         .input_test_id(props.input_test_id)
         .placement(props.placement)
         .align(props.align)
@@ -348,7 +357,15 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
                 }
                 return;
             }
-            report(without_create(value))
+            report(without_create(value));
+            // Several values: a choice empties the query, so the next one
+            // is typed from the start (as after a creation).
+            if multiple && !query.with_untracked(|q| q.is_empty()) {
+                match props.query.get_untracked() {
+                    Some(_) => cx.emit(ComboboxEvent::QueryChange(SharedString::default())),
+                    None => reset_query(SharedString::default()),
+                }
+            }
         })
         .on_confirm(move |value: &Vec<SharedString>| {
             // After a creation `nsh/base`'s value may hold the create row's
@@ -471,21 +488,20 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             .inline_style(move || props.icon_style.get()),
     );
     if multiple {
-        root = root.prefix(chip_row(props.clone(), t, current, chips, report, disabled));
+        let active;
+        (root, active) = chip_keys(root, current, query, disabled, report);
+        root = root.prefix(chip_row(
+            props.clone(),
+            t,
+            current,
+            chips,
+            report,
+            disabled,
+            active,
+        ));
     }
     // The app's `empty` inherits the words' color and size, as Select's.
-    root = root.empty(
-        view()
-            .py(move || t.length(SPACING) * 2.0)
-            .items_center()
-            .text_size(move || t.length(TEXT_SM))
-            .line_height(move || line_height(t.length(TEXT_SM)))
-            .text_color(move || t.color(COMBOBOX_EMPTY_FOREGROUND))
-            .child(match props.empty.get_untracked() {
-                Some(_) => props.empty.place(|e| e).into_element(),
-                None => text(move || labels::text(Label::NoItems)).into_element(),
-            }),
-    );
+    root = root.empty(empty_state(t, COMBOBOX_EMPTY_FOREGROUND, props.empty));
     let input_style = move || {
         let s = StyleRefinement::default().flex_1();
         // Beside chips, a chip's height (the chips set the field's); else
@@ -626,6 +642,128 @@ fn create_row(t: Theme, size: Prop<Size>, query: SharedString) -> View {
         .child(title_text(words))
 }
 
+/// The chips' keys (`multiple`), bound while the input has the focus,
+/// nothing is typed and there are chips: Backspace removes the last chip
+/// (or the active one), Left makes the chip before the active one (the
+/// last at first) active, Right the one after it (past the last, the
+/// input again), Delete removes the active one. The keyboard focus stays
+/// in the input; the active chip is drawn as focused. Typing, the focus
+/// leaving and the chips going end it. Returns `root` and the active
+/// chip's index.
+fn chip_keys(
+    root: nsh_base::ComboboxElement,
+    current: Memo<Vec<SharedString>>,
+    query: Memo<SharedString>,
+    disabled: Memo<bool>,
+    report: impl Fn(Vec<SharedString>) + Copy + 'static,
+) -> (nsh_base::ComboboxElement, Signal<Option<usize>>) {
+    let active = signal(None::<usize>);
+    // `nsh/base` gives no handle on its input: the field's focus is
+    // watched on the combobox's node, which holds the input.
+    let field = element_ref();
+    let root = root.element_ref(&field);
+    let focused = signal(false);
+    field.on_focus_in(move || focused.set(true));
+    field.on_focus_out(move || {
+        batch(|| {
+            focused.set(false);
+            active.set(None);
+        })
+    });
+    effect(move || {
+        if !query.with(|q| q.is_empty()) {
+            untracked(|| active.set(None));
+        }
+    });
+    effect(move || {
+        let count = current.with(Vec::len);
+        untracked(|| {
+            if active.get().is_some_and(|at| at >= count) {
+                active.set(count.checked_sub(1));
+            }
+        });
+    });
+    let remove = move |at: usize| {
+        let mut next = current.get_untracked();
+        if at < next.len() {
+            next.remove(at);
+            report(next);
+        }
+    };
+    effect(move || {
+        if !focused.get()
+            || disabled.get()
+            || !query.with(|q| q.is_empty())
+            || current.with(Vec::is_empty)
+        {
+            return;
+        }
+        // Over the input's own keys, which do nothing with no text.
+        let bind = |key: &str, act: Rc<dyn Fn(usize, Option<usize>)>| {
+            on_key_with(
+                key,
+                KeyOptions {
+                    when: When::Always,
+                    repeat: true,
+                    ..Default::default()
+                },
+                move |_| {
+                    let count = current.with_untracked(Vec::len);
+                    if count > 0 {
+                        act(count, active.get_untracked());
+                    }
+                },
+            );
+        };
+        bind(
+            "backspace",
+            Rc::new(move |count, at| match at {
+                None => remove(count - 1),
+                Some(at) => {
+                    remove(at);
+                    // The chip before it, else the next one (now first).
+                    active.set(if at > 0 {
+                        Some(at - 1)
+                    } else if count > 1 {
+                        Some(0)
+                    } else {
+                        None
+                    });
+                }
+            }),
+        );
+        bind(
+            "delete",
+            Rc::new(move |count, at| {
+                if let Some(at) = at {
+                    remove(at);
+                    // The chip after it (now at its place), else the input.
+                    active.set((at + 1 < count).then_some(at));
+                }
+            }),
+        );
+        // Right to left, the chip before is to the right.
+        let (back, forth) = if layout_rtl() {
+            ("right", "left")
+        } else {
+            ("left", "right")
+        };
+        bind(
+            back,
+            Rc::new(move |count, at| {
+                active.set(Some(at.map_or(count - 1, |at| at.saturating_sub(1))))
+            }),
+        );
+        bind(
+            forth,
+            Rc::new(move |count, at| {
+                active.set(at.and_then(|at| (at + 1 < count).then_some(at + 1)))
+            }),
+        );
+    });
+    (root, active)
+}
+
 /// The chevron button: a square of the field with the ghost button's
 /// hover, holding the icon.
 fn button(
@@ -639,7 +777,7 @@ fn button(
         .style_with(move |s| field_button_frame(s, t, size()))
         .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size())))
         .hover(move |s| s.bg(move || t.color(BUTTON_GHOST_HOVER)))
-        .active(|s| s.bg(AdaptiveColor::TRANSPARENT))
+        .active(move |s| field_button_press(s, t))
         .child(
             icon_view(t, move || name, move || t.length(icon_size_token(size())))
                 .text_color(move || t.color(COMBOBOX_ICON_FOREGROUND))
@@ -657,6 +795,7 @@ fn chip_row(
     shown: Memo<bool>,
     report: impl Fn(Vec<SharedString>) + Copy + 'static,
     disabled: Memo<bool>,
+    active: Signal<Option<usize>>,
 ) -> impl IntoElement {
     let title_of = move |value: &SharedString| {
         props.items.with(|items| {
@@ -681,6 +820,12 @@ fn chip_row(
             |value: &SharedString| value.clone(),
             move |value: ReadSignal<SharedString>, _| {
                 let title = computed(move || title_of(&value.get()));
+                // The chip the keys reached (`chip_keys`).
+                let lit = computed(move || {
+                    active
+                        .get()
+                        .is_some_and(|at| value.with(|v| current.with(|c| c.get(at) == Some(v))))
+                });
                 let remove = {
                     move || {
                         let value = value.get_untracked();
@@ -704,6 +849,17 @@ fn chip_row(
                     // Concentric with the field's corners, as its buttons are.
                     .rounded(move || field_button_radius(t))
                     .bg(move || t.color(COMBOBOX_CHIP))
+                    // Drawn as focused: the field's ring; on touch screens
+                    // an edge in `ring`, as a field's focus colors its edge.
+                    .style_with(move |s| {
+                        if !lit.get() {
+                            s
+                        } else if pointer() {
+                            s.ring(t.length(RING_WIDTH)).ring_color(t.color(INPUT_RING))
+                        } else {
+                            s.ring(t.length(BORDER_WIDTH)).ring_color(t.color(RING))
+                        }
+                    })
                     .app_class(props.chip_class)
                     .inline_style(move || props.chip_style.get())
                     .child(
@@ -733,6 +889,9 @@ fn chip_row(
                             .hit_slop(move || vertical_hit_slop(t, chip_height()))
                             .opacity(0.5)
                             .hover(|s| s.opacity(1.0))
+                            // Held: as under the pointer (a touch screen's
+                            // only feedback), with a small control's sink.
+                            .active(move |s| press_by(s.opacity(1.0), t, SCALE_ACTIVE_SM, || false))
                             .on_press(remove)
                             .child(
                                 icon_view(t, || IconName::X, move || t.length(TEXT_XS))

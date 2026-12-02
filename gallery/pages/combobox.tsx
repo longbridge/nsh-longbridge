@@ -1,10 +1,23 @@
 // The Combobox page: a project's settings, several values as chips, the
 // matched part of each title, values made from the query, recent choices
 // while nothing is typed, sizes, groups and a long list, states, the empty
-// list.
+// list, in a dialog.
 
 import { signal, Text, View } from "nsh";
-import { Button, Combobox, Input, Label, type SelectItem, type Size } from "nsh-longbridge";
+import {
+  Button,
+  Combobox,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  type SelectItem,
+  type Size,
+} from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
@@ -150,6 +163,37 @@ export function ComboboxPage() {
 
       <Section title="States" description="Invalid turns the edge and the ring destructive; disabled dims it and does not open. With nothing matching, the list says so, in the app's words if it gives them.">
         <StatesDemo />
+      </Section>
+
+      <Section
+        title="In a dialog"
+        description="Opened in a dialog, the list is drawn over it. Escape closes the list first and leaves the focus in the field."
+      >
+        <Demo>
+          <Dialog trigger={<Button variant="outline"><Text>Label the issue</Text></Button>}>
+            <DialogContent class="max-w-sm">
+              <DialogHeader>
+                <DialogTitle>
+                  <Text>Label the issue</Text>
+                </DialogTitle>
+              </DialogHeader>
+              <View class="gap-2">
+                <Label>
+                  <Text>Labels</Text>
+                </Label>
+                <Combobox class="w-full" multiple items={labels} defaultValue={["bug"]} placeholder="Add a label" accessibilityLabel="Labels in a dialog" />
+              </View>
+              <DialogFooter>
+                <DialogClose>
+                  <Text>Cancel</Text>
+                </DialogClose>
+                <DialogClose variant="default">
+                  <Text>Save</Text>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </Demo>
       </Section>
 
       <TokensSection prefix="combobox" component="Combobox" note="The field reads Input's tokens and the list the menu's; these are the combobox's own." />

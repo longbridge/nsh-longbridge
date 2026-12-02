@@ -1,12 +1,18 @@
 // The DatePicker page: a meeting scheduled with a date and a time and a
 // report's period, sizes beside fields, states, ranges and presets, a
 // dashboard's period applied with Apply, dates and times, the app's own
-// trigger.
+// trigger, in a dialog.
 
 import { signal, Text, View } from "nsh";
 import {
   Button,
   DatePicker,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   type DatePickerValue,
   type DateRangePreset,
   Input,
@@ -134,7 +140,7 @@ export function DatePickerPage() {
 
       <Section
         title="A date and a time"
-        description="timePrecision adds a time row under the calendar: type the digits, or move with the arrows. On desktops the popup stays open for the time and a press on the picked day closes it. The hours follow the user's settings unless hourCycle sets them."
+        description="timePrecision adds a time row under the calendar: type the digits, or move with the arrows. On desktops the popup stays open for the time and Done under it (or a press on the picked day) closes it. The hours follow the user's settings unless hourCycle sets them."
       >
         <Demos>
           <Demo label={'hourCycle="h12"'}>
@@ -164,6 +170,54 @@ export function DatePickerPage() {
         description="The trigger prop places the app's own element, here an icon button in a toolbar; it opens the popup and screen readers hear it as the date field."
       >
         <ToolbarDemo />
+      </Section>
+
+      <Section
+        title="In a dialog"
+        description="Opened in a dialog, the popup is drawn over it, with Apply too. Escape closes the popup first and gives the focus back to the field; the next Escape closes the dialog."
+      >
+        <Demos>
+          <Demo label="A date">
+            <Dialog trigger={<Button variant="outline"><Text>Move the deadline</Text></Button>}>
+              <DialogContent class="max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>
+                    <Text>Move the deadline</Text>
+                  </DialogTitle>
+                </DialogHeader>
+                <DatePicker class="w-full" defaultValue="2026-11-20" accessibilityLabel="Deadline in a dialog" />
+                <DialogFooter>
+                  <DialogClose>
+                    <Text>Cancel</Text>
+                  </DialogClose>
+                  <DialogClose variant="default">
+                    <Text>Move</Text>
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </Demo>
+          <Demo label="A period, applied with Apply">
+            <Dialog trigger={<Button variant="outline"><Text>Filter by period</Text></Button>}>
+              <DialogContent class="max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>
+                    <Text>Filter by period</Text>
+                  </DialogTitle>
+                </DialogHeader>
+                <DatePicker class="w-full" range confirm defaultValue={["2026-11-02", "2026-11-08"]} accessibilityLabel="Period in a dialog" />
+                <DialogFooter>
+                  <DialogClose>
+                    <Text>Cancel</Text>
+                  </DialogClose>
+                  <DialogClose variant="default">
+                    <Text>Filter</Text>
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </Demo>
+        </Demos>
       </Section>
 
       <TokensSection

@@ -36,7 +36,7 @@ library adds the trigger it draws, the look of the list, its rows and headers, a
 |---|---|
 | Value | `value` (controlled, `null` for none) / `defaultValue`, `onChange({ value })` only when it changes (choosing the chosen item again only closes the list) |
 | Presentation | Desktops: a popup at the trigger, at least as wide as the trigger and as wide as its longest title, never taller than the room on its side, its rows scrolling. On macOS it opens with the chosen row **over the trigger** (the system's pop-up button); elsewhere below it (Windows', Linux's and browsers' drop-down lists). Touch screens: a sheet at the bottom over a backdrop |
-| Trigger keys | Down, Up, Return, Space open it (Down / Return / Space on the first enabled item when nothing is chosen, Up on the last); letters and digits choose by typeahead **without opening it**, as a native select |
+| Trigger keys | Down, Up, Return, Space open it (Down / Return / Space on the first enabled item when nothing is chosen, Up on the last); letters and digits choose by typeahead **without opening it**, as a native select (a capital with Shift too; a Space while a string is being typed goes on it rather than opening the list) |
 | List keys | Up / Down (around the ends), Home / End, Page Up / Down by the rows in view, typeahead; Return or a press chooses and closes (`"select"`); Escape, back and a press outside close (`"cancel"`, `"pressOutside"`); Tab moves on and closes (`"focus"`) |
 | Pointer | Moving over a row highlights it; desktops choose on press down |
 | Highlight | The chosen row on opening, revealed; the row's `focus:` state while highlighted, `selected:` while chosen, `disabled:` |
@@ -107,7 +107,8 @@ component cannot read its children's props. So:
   under the pointer as the query narrows it; and it opens on a side of the trigger unless the app sets `cover`
   (Decisions 6).
 - **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's "No items found." (`labels`, as
-  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits.
+  Combobox's), centered, in `select-empty-foreground` at 14, which the app's `empty` inherits; drawn by
+  `foundation::menu`'s empty state, which Combobox's list shares, so the two lists' empty states are one height.
 - **The clear button** (`cleanable`): `nsh/base`'s button, a sibling after the trigger in the root. The library places
   it over the trigger's end (absolute, `end` and `top` inset 4, logical so it follows a right-to-left layout), a square
   of the trigger's height less 8 with concentric corners, the ghost button's hover fill as a class made from the tokens
@@ -303,7 +304,7 @@ The trigger takes the field look's states (Input's table): rest, focus-visible (
 | Row disabled | `opacity-disabled`, never highlighted | `data-[disabled]:opacity-50` |
 | Row pressed on touch (`active:`) | As highlighted | — |
 | Clear button under the pointer | Fill `button-ghost-hover` (the cross unchanged) | `hover:bg-accent` |
-| Clear button pressed | No fill | — |
+| Clear button pressed | Fill `button-ghost-hover` kept, sinking to `scale-active-sm` (0.9, a small control's sink; none with reduced motion): the press shows on a touch screen too, which has no hover (Decisions 19) | — |
 | Clear button, select disabled | Dimmed with the trigger (`opacity-disabled`), no hover, no press | — |
 | Search matches nothing | The empty words in place of the rows | — |
 
@@ -553,6 +554,21 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     `clearButtonTestID`. A test finds them by role and name inside the select (`role:option[Banana]`,
     `role:button[Clear]`). A terminal's trigger is `nsh/base`'s too, so `triggerTestID` does not reach it there. An
     id field on `nsh/base`'s `SelectItem` and a `clearButtonTestID` on its `Select` would close it.
+11. **The highlight stays where the pointer left it** (nsh#3990). `nsh/base`'s rows set the highlight as the pointer
+    moves over them and never clear it: moving off the list, or onto a disabled row (which is never highlighted),
+    leaves the last row highlighted, and Return chooses it although the pointer is elsewhere. A highlight the pointer
+    gave cleared as the pointer leaves its row or reaches a disabled one (a highlight the keys gave kept), in
+    `nsh/base`'s list, would close it. `Combobox` shares the list.
+12. **Typeahead takes the keys `a`–`z` and `0`–`9` only** (nsh#3991). Since longbridge/nsh#4010 (nsh after 0.8.0) a
+    capital typed with Shift goes to typeahead as its letter, and a Space typed while a string is under way (within
+    typeahead's one-second pause) goes on the string ("New Z…") instead of choosing the highlighted row or opening the
+    list; after the pause Space chooses or opens again. What is left: `nsh/base` binds typeahead to those key names,
+    so an accented letter, another script's letter or a key of another keyboard layout does not reach it. Typeahead
+    from the characters typed, in `nsh/base`'s list and trigger, would close it.
+13. **Up and Down go around the ends; Page Up and Page Down stop there** (Built on; `nsh/base`'s design). `nsh/base`'s
+    list documents Up and Down as moving the highlight around the ends, as the desktops' menus do (a `Select` is a
+    menu on macOS), and WAI-ARIA's listbox allows it; Page Up and Page Down stop at the ends. So a held Down runs from
+    the last row back to the first. The library passes the keys on as they are. `Combobox` shares the list.
 
 ## Decisions
 
@@ -633,6 +649,12 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     into the next row, which drew over it. A one-line row keeps `menu-item-height-<size>`; a taller one keeps a
     one-line row's space above and below its content. The app's content still lays out its own text: a line it does
     not let wrap stays one line. No API changes.
+19. **A held clear button shows the press**: the hover's fill stays and the button sinks as a small control does
+    (`scale-active-sm`, 0.9), as Combobox's chevron and clear button, and as `Tabs`' close button. It used to lose its
+    fill while pressed (a web habit: a press that looked like the pointer leaving), and on a touch screen, without
+    hover, showed nothing at all (conventions.md: every state visible). The look is classes made from the tokens, as
+    its hover is (`nsh/base` knows the button's states): `active:` with the fill, `motion-safe:active:` with the
+    scale.
 
 ## Later
 

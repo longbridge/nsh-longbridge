@@ -5,19 +5,27 @@
 //! the app's data row, the boxes follow `checkedRows` through a sort, the
 //! "select all" box, column indexes as the app counts them), the empty
 //! state centered under the titles, figures of one width; the keyboard's
-//! focus ring, the selected row told from the checked ones, a selected
-//! column's cells, and a range of cells drawn in the app's columns.
+//! focus ring (out after the second Escape), the selected row told from
+//! the checked ones, a selected column's cells, a range of cells drawn in
+//! the app's columns; the
+//! title's box with rows not loaded, a Shift press's range of boxes, and
+//! the library's cells read as the table's own (font, rise and fall,
+//! place, a fit's width with the cells' padding).
 
 mod common;
 
 use std::sync::Mutex;
 
 use common::{Styles, bounds, fill, light, start, start_styled};
-use nsh_core::{Checked, FontVariant, NodeId, prelude::*};
+use nsh_core::{
+    Checked, FontVariant, NodeId,
+    element::{ComponentRef, component_ref},
+    prelude::*,
+};
 use nsh_longbridge::{
-    DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn, DataTableEvent,
-    DataTablePress, DataTableRows, DataTableSelection, DataTableSort, DataTableSortDirection,
-    ScopeTokens, ThemeAppearance,
+    DataTableCell, DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn,
+    DataTableEvent, DataTablePress, DataTableRows, DataTableSelection, DataTableSort,
+    DataTableSortDirection, ScopeTokens, ThemeAppearance,
     components::{
         data_table::{DATA_TABLE_RESIZE_HANDLE_HOVER, DATA_TABLE_SELECTION_OUTLINE},
         table::{TABLE_ROW_HOVER, TABLE_ROW_SELECTED},
@@ -393,6 +401,24 @@ fn the_keyboards_focus_shows_on_the_table_with_nothing_selected() {
     );
 }
 
+/// Escape with nothing selected gives the keyboard and the platform's
+/// focus up, so the ring drawn from `focus-within:` goes out with it (NSH
+/// gaps 10).
+#[test]
+fn the_second_escape_takes_the_focus_ring_away() {
+    let (mut app, styles) = start_styled::<Lone>(true);
+    let grid = "role:grid[Lone]";
+    app.press_key("Tab").unwrap();
+    app.press_key("ArrowDown").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(ring(&app, &styles, grid).is_some(), "the first keeps it");
+    app.press_key("Escape").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(ring(&app, &styles, grid), None, "the second takes it");
+    assert_ne!(Some(edge(&app, &styles, grid)), light(RING));
+}
+
 /// A checkbox column with Ada's row checked; a table whose columns select.
 #[component]
 fn Cursor() -> impl IntoElement {
@@ -548,4 +574,271 @@ fn a_range_of_cells_shows_in_the_apps_columns() {
         light(TABLE_ROW_SELECTED)
     );
     assert_eq!(fill_up(&app, "role:grid[Ranged] >> text:3"), None);
+}
+
+/// Six names with a checkbox column; `paged` serves the first four of ten
+/// rows (`rowCount`), the rest not loaded. The app keeps the checked data
+/// rows and shows them.
+fn boxes_table(label: &'static str, paged: bool) -> impl IntoElement {
+    let names = ["Ada", "Ben", "Cy", "Dee", "Eve", "Fay"];
+    let len = if paged { 4 } else { 6 };
+    let checked = signal(Vec::<u32>::new());
+    let mut table = data_table()
+        .app_class(Some("h-[280px]".into()))
+        .accessibility_label(label)
+        .checkbox_column(true)
+        .columns(vec![column("name", "Name")])
+        .data(DataTableRows::new(len).texts("name", names[..len].iter().copied()))
+        .checked_rows(move || {
+            let checked = checked.get();
+            (0..len as u32)
+                .map(|r| checked.contains(&r))
+                .collect::<Vec<_>>()
+        })
+        .on_checked_change(move |e: &DataTableEvent| {
+            let DataTableEvent::CheckedChange(row, on) = e else {
+                return;
+            };
+            checked.update(|c| {
+                c.retain(|r| r != row);
+                if *on {
+                    c.push(*row);
+                }
+            });
+        })
+        .on_checked_all_change(move |on: &bool| {
+            checked.set(if *on {
+                (0..len as u32).collect()
+            } else {
+                Vec::new()
+            });
+        });
+    if paged {
+        table = table.row_count(Some(10));
+    }
+    view().child(table).child(text(move || {
+        let mut c = checked.get();
+        c.sort();
+        format!("{label}: {c:?}")
+    }))
+}
+
+#[component]
+fn Boxed() -> impl IntoElement {
+    view()
+        .w(px(600.0))
+        .child(boxes_table("Loaded", false))
+        .child(boxes_table("Paged", true))
+}
+
+fn box_state(app: &Headless, grid: &str, name: &str) -> Option<Checked> {
+    app.screen()
+        .accessibility(Some(&format!("role:grid[{grid}] >> role:checkbox[{name}]")))
+        .unwrap()
+        .unwrap()
+        .checked
+}
+
+/// With rows outside `data` (`rowCount` past it), every loaded row checked
+/// leaves the title's box indeterminate, and a press on it unchecks them.
+#[test]
+fn the_title_box_is_indeterminate_while_rows_are_not_loaded() {
+    let mut app = start::<Boxed>(true);
+    let all = "role:grid[Paged] >> role:checkbox[Select all]";
+    app.press(all).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(
+        app.shows("Paged: [0, 1, 2, 3]"),
+        "{:?}",
+        app.screen().texts()
+    );
+    assert_eq!(box_state(&app, "Paged", "Select all"), Some(Checked::Mixed));
+    app.press(all).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(app.shows("Paged: []"), "{:?}", app.screen().texts());
+    assert_eq!(box_state(&app, "Paged", "Select all"), Some(Checked::False));
+    // Every row loaded: checked.
+    app.press("role:grid[Loaded] >> role:checkbox[Select all]")
+        .unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(box_state(&app, "Loaded", "Select all"), Some(Checked::True));
+}
+
+/// A press on a box with Shift held gives the rows from the box pressed
+/// before it to this one the value this one takes.
+#[test]
+fn a_shift_press_checks_the_rows_between() {
+    let mut app = start::<Boxed>(true);
+    let row = |n: u32| format!("role:grid[Loaded] >> role:checkbox[Select row {n}]");
+    app.press(&row(2)).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    app.hold_keys("shift", true).unwrap();
+    app.press(&row(5)).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(
+        app.shows("Loaded: [1, 2, 3, 4]"),
+        "{:?}",
+        app.screen().texts()
+    );
+    // From row 5 back to row 3, unchecking: rows 3 to 5.
+    app.press(&row(3)).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(app.shows("Loaded: [1]"), "{:?}", app.screen().texts());
+    // Without Shift, one row.
+    app.hold_keys("shift", false).unwrap();
+    app.press(&row(6)).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(app.shows("Loaded: [1, 5]"), "{:?}", app.screen().texts());
+}
+
+/// Quotes with a rising and a falling change, in a set font, the same
+/// table with and without the checkbox column (which draws the cells
+/// through the library's renderer instead of `nsh/base`'s text).
+fn quote_table(
+    label: &'static str,
+    boxed: bool,
+    own: bool,
+    api: ComponentRef<nsh_longbridge::DataTable>,
+) -> impl IntoElement {
+    let mut change = column("change", "Change");
+    change.positive_class = Some("text-green-600".into());
+    change.negative_class = Some("text-red-600".into());
+    change.align = nsh_longbridge::DataTableAlign::End;
+    let table = data_table()
+        .component_ref(&api)
+        .app_class(Some("h-[160px]".into()))
+        .accessibility_label(label)
+        .checkbox_column(boxed)
+        .font_family(Some("Menlo".into()))
+        .columns(vec![column("symbol", "Symbol"), change])
+        .data(
+            DataTableRows::new(2)
+                .texts("symbol", ["AAPL-LONGER-NAME", "MSFT"])
+                .numbers("change", [1.25, -0.5]),
+        );
+    if own {
+        table.render_cell(|cell: &DataTableCell| {
+            text(cell.text.clone()).number_of_lines(1).into_element()
+        })
+    } else {
+        table
+    }
+}
+
+#[component]
+fn Quotes() -> impl IntoElement {
+    let plain = component_ref::<nsh_longbridge::DataTable>();
+    let boxed = component_ref::<nsh_longbridge::DataTable>();
+    let fitted = signal(String::new());
+    view()
+        .w(px(700.0))
+        .child(quote_table("Plain quotes", false, false, plain))
+        .child(quote_table("Boxed quotes", true, false, boxed))
+        .child(quote_table("Own quotes", true, true, component_ref()))
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &nsh_longbridge::PressEvent| {
+                    let fit = |r: ComponentRef<nsh_longbridge::DataTable>| {
+                        r.api::<nsh_longbridge::DataTableApi>()
+                            .and_then(|api| api.fit_column("symbol".into()).ok())
+                            .map_or(0.0, |w| w.0)
+                    };
+                    fitted.set(format!("fitted {} {}", fit(plain), fit(boxed)));
+                })
+                .child("Fit"),
+        )
+        .child(text(move || fitted.get()))
+}
+
+/// ★ The cells the library draws (checkbox column on) read as
+/// `nsh/base`'s: the table's font, a rise's and a fall's classes, the text
+/// centered on the row and aligned in its cell; and `fitColumn` gives the
+/// same width either way, the text then whole in its cell.
+#[test]
+fn the_librarys_cells_read_as_the_tables_own() {
+    let mut app = start::<Quotes>(true);
+    let both = ["Plain quotes", "Boxed quotes"];
+    let cell = |grid: &str, text: &str| format!("role:grid[{grid}] >> role:cell[{text}]");
+    let label = |grid: &str, text: &str| format!("{} >> text:{text}", cell(grid, text));
+    for text in ["MSFT", "1.25", "-0.5"] {
+        let [a, b] = both.map(|g| app.screen().span_style(&label(g, text)).unwrap());
+        assert_eq!(a.font_family, b.font_family, "{text}: the table's font");
+        assert_eq!(a.color, b.color, "{text}: the same color");
+        // Where the text sits in its cell, across and down.
+        let [pa, pb] = both.map(|g| {
+            let c = bounds(&app, &cell(g, text));
+            let t = bounds(&app, &label(g, text));
+            let mid = |b: nsh_core::geometry::Bounds<Points>| {
+                (b.origin.y.0 + b.size.height.0 / 2.0) - (c.origin.y.0 + c.size.height.0 / 2.0)
+            };
+            (
+                mid(t),
+                c.origin.x.0 + c.size.width.0 - (t.origin.x.0 + t.size.width.0),
+            )
+        });
+        assert_eq!(pa, pb, "{text}: placed alike in its cell");
+    }
+    // The line's middle on the row's (the label's top and half its line
+    // height): `nsh/base`'s text, the library's, and an app's `renderCell`.
+    for g in ["Plain quotes", "Boxed quotes", "Own quotes"] {
+        let c = bounds(&app, &cell(g, "MSFT"));
+        let t = bounds(&app, &label(g, "MSFT"));
+        // No line height set: the line is the text's own height.
+        let line = match app
+            .screen()
+            .span_style(&label(g, "MSFT"))
+            .unwrap()
+            .line_height
+            .0
+        {
+            0.0 => t.size.height.0,
+            line => line,
+        };
+        let off = t.origin.y.0 + line / 2.0 - (c.origin.y.0 + c.size.height.0 / 2.0);
+        assert!(
+            off.abs() <= 0.5,
+            "{g}: the line {off} from the row's middle ({t:?} in {c:?})"
+        );
+    }
+    let rise = app
+        .screen()
+        .span_style(&label("Boxed quotes", "1.25"))
+        .unwrap()
+        .color;
+    let fall = app
+        .screen()
+        .span_style(&label("Boxed quotes", "-0.5"))
+        .unwrap()
+        .color;
+    assert_ne!(rise, fall, "a rise and a fall take their classes");
+    // Fitted: the same width either way, the text's own and the cell's
+    // padding, so the text is whole.
+    app.press("role:button[Fit]").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    let widths = both.map(|g| bounds(&app, &cell(g, "AAPL-LONGER-NAME")).size.width.0);
+    assert_eq!(widths[0], widths[1], "fitted alike");
+    let fitted = app
+        .screen()
+        .texts()
+        .into_iter()
+        .find(|t| t.starts_with("fitted"))
+        .unwrap()
+        .to_owned();
+    assert_eq!(fitted, format!("fitted {0} {0}", widths[0]));
+    // `nsh/base`'s measure of the text: the width with no padding asked.
+    let text = app
+        .screen()
+        .span_style(&label("Plain quotes", "AAPL-LONGER-NAME"))
+        .unwrap()
+        .font_size
+        .0
+        * 0.55
+        * "AAPL-LONGER-NAME".len() as f32;
+    for g in both {
+        let label = bounds(&app, &label(g, "AAPL-LONGER-NAME"));
+        assert!(
+            label.size.width.0 >= text.floor(),
+            "{g}: the text ({text}) is whole in its cell's {label:?}"
+        );
+    }
 }

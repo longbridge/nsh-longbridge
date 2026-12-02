@@ -21,13 +21,14 @@ use nsh_core::{
 };
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    FieldErrors, FieldLegendVariant, FieldOrientation, InputGroupAlign, SelectItem, Size, button,
-    checkbox, combobox,
+    FieldErrors, FieldLegendVariant, FieldOrientation, InputGroupAlign, SelectItem, Size,
+    SliderValue, button, checkbox, combobox,
     components::field::{FIELD_CHOICE_CARD_CHECKED, FIELD_LABEL_FOREGROUND_INVALID},
     dialog, dialog_content, dialog_title, field, field_content, field_description, field_error,
     field_group, field_label, field_legend, field_separator, field_set, field_title,
     foundation::field::INPUT_HEIGHT_MD,
-    input, input_group, input_group_addon, popover, radio_group, radio_group_item, select, switch,
+    input, input_group, input_group_addon, popover, radio_group, radio_group_item, select, slider,
+    switch,
 };
 use nsh_testing::Headless;
 
@@ -1036,6 +1037,109 @@ fn a_radio_groups_items_are_described_by_its_field() {
     }
 }
 
+/// A switch, a slider, a range slider and a combobox, each in a field with
+/// a description, and each in an invalid field with an error.
+#[component]
+fn ControlsDescribed() -> impl IntoElement {
+    let items = || vec![SelectItem::new("nl", "Netherlands")];
+    fn described(name: &'static str, control: impl IntoElement) -> impl IntoElement {
+        field()
+            .child(field_label().child(text(name)))
+            .child(control)
+            .child(field_description().child(text(format!("{name}, described."))))
+    }
+    fn failing(name: &'static str, control: impl IntoElement) -> impl IntoElement {
+        field()
+            .invalid(true)
+            .child(field_label().child(text(name)))
+            .child(control)
+            .child(field_error().child(text(format!("{name}, failing."))))
+    }
+    view()
+        .p(px(20.0))
+        .w(px(400.0))
+        .child(described(
+            "Alerts",
+            switch().checked(false).accessibility_label("Alerts"),
+        ))
+        .child(failing(
+            "Terms",
+            switch().checked(false).accessibility_label("Terms"),
+        ))
+        .child(described("Volume", slider().accessibility_label("Volume")))
+        .child(failing(
+            "Price",
+            slider()
+                .default_value(SliderValue::Range(20.0, 80.0))
+                .start_accessibility_label("Lowest")
+                .accessibility_label("Highest"),
+        ))
+        .child(described(
+            "Country",
+            combobox().items(items()).accessibility_label("Country"),
+        ))
+        .child(failing(
+            "Region",
+            combobox().items(items()).accessibility_label("Region"),
+        ))
+}
+
+/// Asserts that screen readers hear each control described by `words`.
+fn assert_described(app: &Headless, cases: &[(&str, &str)]) {
+    for (control, words) in cases {
+        assert_eq!(
+            app.screen()
+                .accessibility_description(control)
+                .unwrap()
+                .as_deref(),
+            Some(*words),
+            "{control}"
+        );
+    }
+}
+
+/// A switch's root, the element screen readers reach, is described by its
+/// field: the description, or the error while the field is invalid.
+#[test]
+fn a_switch_is_described_by_its_field() {
+    let app = start::<ControlsDescribed>(true);
+    assert_described(
+        &app,
+        &[
+            ("role:switch[Alerts]", "Alerts, described."),
+            ("role:switch[Terms]", "Terms, failing."),
+        ],
+    );
+}
+
+/// Each thumb of a slider, a range's two included, is described by its
+/// field.
+#[test]
+fn a_sliders_thumbs_are_described_by_their_field() {
+    let app = start::<ControlsDescribed>(true);
+    assert_described(
+        &app,
+        &[
+            ("role:adjustable[Volume]", "Volume, described."),
+            ("role:adjustable[Lowest]", "Price, failing."),
+            ("role:adjustable[Highest]", "Price, failing."),
+        ],
+    );
+}
+
+/// A combobox's input is described by its field.
+#[test]
+fn a_comboboxs_input_is_described_by_its_field() {
+    let app = start::<ControlsDescribed>(true);
+    assert_described(
+        &app,
+        &[
+            ("role:combobox[Country]", "Country, described."),
+            ("role:combobox[Region]", "Region, failing."),
+        ],
+    );
+}
+
 /// From TSX, as from Rust: a dialog opened from a disabled set is not
 /// disabled, and a popover's input in an invalid field is not its control.
 #[test]
@@ -1063,4 +1167,51 @@ fn from_tsx_an_overlays_content_is_not_part_of_the_field_around_it() {
             .unwrap(),
         None
     );
+}
+
+/// Where a press focuses what it lands on (Windows, Linux, the web), a
+/// press on a choice card focuses its control as a press on the control
+/// would: the arrows go on from it at once. The pointer's focus draws no
+/// ring. On macOS a press moves no focus, the card's either.
+#[test]
+fn a_choice_card_focuses_its_control_where_a_press_focuses() {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<Cards>())
+    };
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut app = Headless::start(config).unwrap();
+    let styles = common::watch_styles(&mut app);
+    app.first_render().unwrap();
+    app.press("text:A plan. >> nth=0").unwrap();
+    app.wait_for("text:plan:k8s backup:0").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let circle = |app: &Headless, name: &str| {
+        let item = app.screen().id(&format!("role:radio[{name}]")).unwrap();
+        app.screen()
+            .layout_nodes()
+            .iter()
+            .find(|n| n.parent == item)
+            .map(|n| n.id)
+            .unwrap()
+    };
+    let k8s = circle(&app, "Kubernetes");
+    assert_eq!(common::focus_ring(&styles, k8s), None, "no ring");
+    app.press_key("Down").unwrap();
+    app.wait_for("text:plan:vm backup:0").unwrap();
+    // The keyboard's focus rings.
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let vm = circle(&app, "Virtual machine");
+    assert!(
+        common::focus_ring(&styles, vm).is_some(),
+        "the keyboard's ring"
+    );
+
+    let mut app = start::<Cards>(true);
+    app.press("text:A plan. >> nth=0").unwrap();
+    app.wait_for("text:plan:k8s backup:0").unwrap();
+    app.press_key("Down").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("plan:k8s backup:0"));
 }

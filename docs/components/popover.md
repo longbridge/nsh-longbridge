@@ -119,8 +119,12 @@ motion is the library's look (`popover-animate: 0` turns it off).
 All are `nsh/base`'s, passed on: `onOpenChange({ open, reason })` (`"triggerPress"`, `"pressOutside"`, `"cancel"`),
 `onOpen`, `onClose`, `onCancel`, `onPosition({ placement, bounds, available })`. Rust: `PopoverEvent` with
 `OpenChange(bool, OpenChangeReason)`, `Open`, `Close`, `Cancel`, `Position(Placement, Bounds<Points>,
-Size<Points>)`. Each request is reported once, before the state changes (a library `Button` trigger's press too, and
-a second request before a controlling app answers is not reported again), as `Dialog`'s.
+Size<Points>)`. And the library's `onCloseAutoFocus` (`CloseAutoFocus`, no payload): the keyboard focus in the
+popover goes back as it closes (Escape or back, a choice in it, the app closing it; not a press outside), to the
+trigger unless a ref's `focus()` here moves it elsewhere; desktops only, where `nsh/base` gives the focus back. The
+rules are [DropdownMenu](dropdown-menu.md)'s "Where the focus goes as it closes". Each request is reported once,
+before the state changes (a library `Button` trigger's press too, and a second request before a controlling app
+answers is not reported again), as `Dialog`'s.
 
 ### Parts
 
@@ -207,7 +211,8 @@ No bottom-sheet form: `nsh/base` keeps a popover anchored everywhere, and phone 
 - The content is reached by Tab right after the trigger (`nsh/base`'s order); it is not a dialog for screen readers
   (`nsh/base`'s has no role). See NSH gaps 2.
 - `PopoverTitle` has no `header` role (it is a label inside a panel, not a heading of the page).
-- Escape closes it and the focus goes back to the trigger.
+- Escape closes it and the focus goes back to the trigger, or where the app puts it in `onCloseAutoFocus` (a field
+  the popover filled, the next step); not after a press outside, which keeps the focus where it pressed.
 
 ## Tokens
 
@@ -327,6 +332,15 @@ popover()
    it; `nsh/base` hides a submenu in that case, not a top-level popup. Not worked around in the library: an app that
    holds a popup open can close it as its trigger leaves (the gallery's held-open scenes do). The overlay hiding or
    closing a popup whose anchor is out of view would lift this.
+9. **The focus does not move in, and leaving does not close it** (`nsh/base`'s design). `nsh/base`'s `Popover` leaves
+   the focus where it is as it opens: an app focuses what it wants in `onOpen`. Its content follows the trigger in the
+   Tab order, Shift+Tab from it going back to the trigger and Tab past its last stop going on to what follows, with
+   the popover still open, as a non-modal popup does (WAI-ARIA's non-modal dialog; the web's `popover="auto"` does not
+   close as the focus leaves either). A screen reader hears the trigger's expanded state. The focus is `nsh/base`'s
+   (conventions, "What decides what"), so the library adds neither.
+10. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18. The
+    library follows the focus in its panel and emits `onCloseAutoFocus`; the app's `focus()` there outranks the
+    trigger's.
 
 ## Decisions
 

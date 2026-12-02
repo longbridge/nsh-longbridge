@@ -6,6 +6,18 @@
 
 A radio group: exactly one of a small set of options, all visible (a plan, a sort order, how often to notify).
 
+It is controlled: the app keeps `value` and sets it from `onChange`. A group given no `value` has nothing checked, and
+a press only reports what it asks for (Decisions):
+
+```tsx
+const plan = signal("monthly");
+
+<RadioGroup value={plan()} onChange={({ value }) => plan.set(value)} accessibilityLabel="Plan">
+  <RadioGroupItem value="monthly">Monthly</RadioGroupItem>
+  <RadioGroupItem value="yearly">Yearly</RadioGroupItem>
+</RadioGroup>
+```
+
 ## When not to use
 
 | Case | Use instead |

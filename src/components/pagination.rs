@@ -26,14 +26,13 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::BUTTON_SCALE,
         size::{Size, pointer},
         typography::{font_size_token, line_height, medium},
     },
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
-        semantic::{BORDER_WIDTH, OPACITY_DISABLED, RING_WIDTH},
+        semantic::{BORDER_WIDTH, OPACITY_DISABLED, RING_WIDTH, SCALE_ACTIVE},
         theme,
     },
     tokens,
@@ -190,7 +189,7 @@ fn item_class(t: Theme) -> Classes {
         c = c.push("selected:shadow-xs");
     }
     if !reduce_motion() {
-        c = c.number("active", "scale", BUTTON_SCALE);
+        c = c.number("active", "scale", t.number(SCALE_ACTIVE));
     }
     c = c.color(
         "selected:focus-visible",
@@ -201,6 +200,14 @@ fn item_class(t: Theme) -> Classes {
         c = c
             .length("focus-visible", "ring", t.length(RING_WIDTH))
             .color("focus-visible", "ring", t.color(BUTTON_RING));
+    } else {
+        // A touch screen draws focus as the edge alone, which a ghost page
+        // does not have: an edge's width inside it, taking no room (the
+        // current page's own edge turns `button-border-focus` instead).
+        c = c
+            .length("focus-visible", "inset-ring", t.length(BORDER_WIDTH))
+            .color("focus-visible", "inset-ring", t.color(BUTTON_BORDER_FOCUS))
+            .length("selected:focus-visible", "inset-ring", px(0.0));
     }
     c.push("transition-all ease-in-out")
         .push(&format!("duration-[{}ms]", motion::duration(t).round()))

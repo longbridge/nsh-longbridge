@@ -95,7 +95,13 @@ fn outside(part: &str) {
 /// Counts the current part in `count` while it is there.
 fn register(count: Signal<u32>) {
     count.update(|n| *n += 1);
-    cleanup(move || count.update(|n| *n = n.saturating_sub(1)));
+    cleanup(move || {
+        // The alert may go first (a page taken down whole): its count is
+        // gone then, nothing to take back.
+        if let Some(n) = untracked(|| count.try_get()) {
+            count.try_set(n.saturating_sub(1));
+        }
+    });
 }
 
 /// The props of [`Alert`].

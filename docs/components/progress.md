@@ -218,6 +218,11 @@ progress().indeterminate(true).accessibility_label("Connecting")
    track's width through a change of `value` (it is moved). If a later NSH animates widths, nothing changes in the API.
 3. **The track and the indicator are `nsh/base`'s parts** (conventions, "Drawing"): generated classes, and the
    indicator's move as a bound `indicatorStyle` with the app's merged after.
+4. **No motion under reduced motion on a part.** With reduced motion NSH drops every transition and keyframe
+   animation of a view, and a part of `nsh/base`'s takes classes and a style, not a motion the library plays
+   ignoring reduced motion (as `Spinner`'s own view does). So the indeterminate bar cannot keep a quiet sign of
+   activity there (a slow fade in and out, which moves nothing): a timer changing its opacity in steps would blink.
+   A motion slot on `nsh/base`'s parts (or an indicator the library draws) would allow it (Decisions 4).
 
 ## Decisions
 
@@ -229,3 +234,9 @@ Settled in review.
    rest.
 3. **`children` under the track**: `nsh/base` puts them after it; a label beside the bar is the app's row around a
    `Progress` without children.
+4. **Still under reduced motion, where `Spinner` keeps turning.** The indeterminate segment travels across the track,
+   the kind of movement reduced motion asks to remove; a spinner turns in place, and its turn is the only sign that
+   it is alive (a still spinner looks frozen). The still bar keeps a sign of its own: the whole track at 50%, which
+   reads as neither done (a full bar) nor not started (an empty one), and screen readers still hear it busy. A slow
+   fade in and out, which moves nothing, would be closer to the spinner; NSH does not allow it on `nsh/base`'s part
+   (NSH gaps 4).

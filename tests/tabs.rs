@@ -5,7 +5,10 @@
 //! list, a `line` tab underlined in a row and filled in a column), the
 //! indicator travelling to the selected tab, a scope's tokens reaching
 //! them, a trigger's own presses and focus, the focus kept in the list as
-//! the focused tab closes, a refused value not kept, and a held "×".
+//! the focused tab closes, a refused value not kept, a held "×" and a held
+//! tab, the middle button closing, the indicator placed at once where it
+//! first shows, a tab the arrows reach scrolled into view, and a panel as
+//! a stop of Tab with its ring.
 
 mod common;
 
@@ -13,8 +16,8 @@ use std::time::Duration;
 
 use common::{bounds, css, fill, length, light, radius, size, start, start_styled};
 use nsh_core::{
-    Checked, NodeId,
-    geometry::{Axis, Bounds},
+    Checked, EventKind, EventPayload, MountItem, MouseButton, MouseEvent, NodeId,
+    geometry::{Axis, Bounds, point},
     prelude::*,
     tailwind::state,
 };
@@ -23,7 +26,7 @@ use nsh_longbridge::{
     components::tabs::{
         TABS_CLOSE_HOVER, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_INDICATOR,
         TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_PADDING,
-        TABS_LIST_RADIUS, TABS_TRIGGER_SELECTED,
+        TABS_LIST_RADIUS, TABS_TRIGGER_HOVER_FOREGROUND, TABS_TRIGGER_SELECTED,
     },
     icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
@@ -238,11 +241,12 @@ fn indicator(app: &Headless, selector: &str) -> Option<(NodeId, Bounds<Points>)>
         .into_iter()
         .filter(|n| n.parent == list && !n.hidden)
         .find(|n| {
-            let style = screen
+            // A view made in this frame may have no style yet.
+            screen
                 .view_style(&format!("view:{}", n.id))
-                .unwrap()
-                .unwrap();
-            style.background_color.is_some() && style.opacity > 0.0
+                .ok()
+                .flatten()
+                .is_some_and(|style| style.background_color.is_some() && style.opacity > 0.0)
         })
         .map(|n| (n.id, n.bounds))
 }
@@ -1154,4 +1158,248 @@ fn a_held_close_shows_the_press() {
         "sinks: {:?}",
         held.transform
     );
+}
+
+/// Tabs made later (as in a dialog opening), their value let go of and
+/// taken again.
+#[component]
+fn Appearing() -> impl IntoElement {
+    let shown = signal(false);
+    let value = signal(Some(SharedString::from("two")));
+    let button =
+        |id: &'static str, f: Box<dyn Fn()>| view().test_id(id).w(px(40.0)).h(px(20.0)).on_press(f);
+    view()
+        .items_start()
+        .child(button("show", Box::new(move || shown.set(true))))
+        .child(button("none", Box::new(move || value.set(None))))
+        .child(button(
+            "pick-one",
+            Box::new(move || value.set(Some("one".into()))),
+        ))
+        .child(button(
+            "pick-three",
+            Box::new(move || value.set(Some("three".into()))),
+        ))
+        .child(dynamic(move || {
+            shown.get().then(|| {
+                tabs().value(move || value.get()).child(
+                    tabs_list()
+                        .accessibility_label("Late")
+                        .child(tabs_trigger().value("one").child("One"))
+                        .child(tabs_trigger().value("two").child("Two"))
+                        .child(tabs_trigger().value("three").child("Three")),
+                )
+            })
+        }))
+}
+
+/// The indicator is on its tab from the frame it shows in: tabs made
+/// later (as in a dialog opening), or a value taken again after none,
+/// place it at once rather than sliding it from the list's corner or from
+/// the tab selected before; only a move from one tab to another travels.
+/// The frames are the same in the end either way, so what is checked is
+/// whether a commit sent the indicator's frame with a layout animation.
+#[test]
+fn the_indicator_shows_on_its_tab_at_once() {
+    let mut app = start::<Appearing>(true);
+    let animated = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let seen = animated.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::LayoutAnimation(a) = item
+                && a.update.is_some()
+            {
+                seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    });
+    let count = || animated.load(std::sync::atomic::Ordering::Relaxed);
+    app.press("id:show").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let (_, segment) = indicator(&app, "role:tablist[Late]").unwrap();
+    assert_eq!(segment, bounds(&app, "role:tab[Two]"));
+    assert_eq!(count(), 0, "made later: placed at once");
+    app.press("id:none").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(indicator(&app, "role:tablist[Late]").is_none(), "hidden");
+    app.press("id:pick-three").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let (_, segment) = indicator(&app, "role:tablist[Late]").unwrap();
+    assert_eq!(segment, bounds(&app, "role:tab[Three]"));
+    assert_eq!(count(), 0, "taken again: placed at once");
+    app.press("id:pick-one").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(count(), 1, "from one tab to another: travels");
+}
+
+/// Many tabs in a narrow horizontal scroll view.
+#[component]
+fn Scrolling() -> impl IntoElement {
+    let tab = signal(SharedString::from("t0"));
+    view().items_start().child(
+        scroll().horizontal().test_id("strip").w(px(200.0)).child(
+            tabs()
+                .value(move || Some(tab.get()))
+                .on_change(move |v: &SharedString| tab.set(v.clone()))
+                .child(tabs_list().accessibility_label("Many").child(dynamic(|| {
+                    (0..12)
+                        .map(|i| {
+                            tabs_trigger()
+                                .value(format!("t{i}"))
+                                .child(format!("Tab {i}"))
+                                .into_element()
+                        })
+                        .collect::<Vec<_>>()
+                }))),
+        ),
+    )
+}
+
+/// The arrows moving the focus to a tab out of a scroll view's sight
+/// scroll it into view: the trigger asks the scroll views around it to
+/// reveal it (nearest, so a tab in sight stays), which not every platform
+/// does for a focus moved by `nsh/base`'s roving (the headless engine and
+/// the web do not).
+#[test]
+fn an_arrow_to_a_tab_out_of_sight_scrolls_it_into_view() {
+    let mut app = start::<Scrolling>(true);
+    app.press_key("Tab").unwrap();
+    for _ in 0..8 {
+        app.press_key("ArrowRight").unwrap();
+    }
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    let tab = app.screen().layout("role:tab[Tab 8]").unwrap().unwrap();
+    assert!(
+        !tab.clipped,
+        "{:?} in {:?}",
+        tab.bounds,
+        bounds(&app, "id:strip")
+    );
+}
+
+/// A held tab (the pressed state the platform reports) shows it before
+/// the release selects it: the hover's text, a touch screen's only
+/// feedback. The selected tab keeps its own.
+#[test]
+fn a_held_tab_shows_the_press() {
+    let mut app = start::<Settings>(false);
+    let text = |app: &Headless, words: &str| {
+        app.screen()
+            .span_style(&format!("text:{words}"))
+            .unwrap()
+            .color
+            .0
+    };
+    let rest = text(&app, "Password");
+    let id = app.screen().id("role:tab[Password]").unwrap();
+    app.engine().control().set_states(id, state::PRESSED);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let held = text(&app, "Password");
+    assert_ne!(held, rest, "darkens");
+    assert_eq!(Some(held), light(TABS_TRIGGER_HOVER_FOREGROUND));
+    let selected = text(&app, "One");
+    let id = app.screen().id("role:tab[One]").unwrap();
+    app.engine().control().set_states(id, state::PRESSED);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(text(&app, "One"), selected);
+}
+
+/// The middle button released over a closable tab closes it, as a
+/// browser's tabs do; not a tab with no `TabsClose`, nor a disabled one.
+#[test]
+fn the_middle_button_closes_a_closable_tab() {
+    let mut app = start::<Folder>(true);
+    let middle = |app: &mut Headless, selector: &str| {
+        let id = app.screen().id(selector).unwrap();
+        let at = bounds(app, selector).center();
+        app.engine().control().dispatch_event(
+            id,
+            EventKind::MouseUp,
+            EventPayload::Mouse(MouseEvent::released(
+                point(px(4.0), px(4.0)),
+                at,
+                Default::default(),
+                MouseButton::Middle,
+            )),
+        );
+        app.run_for(Duration::from_millis(100)).unwrap();
+    };
+    middle(&mut app, "role:tab[Pinned]");
+    middle(&mut app, "role:tab[Locked]");
+    app.wait_for("text:tab:report closed:").unwrap();
+    middle(&mut app, "role:tab[Notes]");
+    app.wait_for("text:tab:report closed:notes").unwrap();
+    assert_eq!(app.screen().count("role:tab[Notes]").unwrap(), 0);
+}
+
+/// A panel is a stop of Tab after the list, so a panel with nothing
+/// focusable in it is reached; with the keyboard's focus a `ring-width`
+/// band of the ring's color is drawn inside its edge, over its content
+/// (its last child), gone once the focus moves on. A radio list's panels
+/// are no tab panels, and no stops.
+#[test]
+fn a_panel_is_a_stop_of_tab_with_a_ring_inside() {
+    let (mut app, styles) = start_styled::<Variants>(true);
+    let panel = app.screen().id("role:tabpanel").unwrap();
+    let ring_view = app
+        .screen()
+        .layout_nodes()
+        .into_iter()
+        .rfind(|n| n.parent == panel)
+        .unwrap();
+    assert_eq!(ring_view.bounds, bounds(&app, "role:tabpanel"), "over it");
+    let id = ring_view.id;
+    let band = |styles: &common::Styles| {
+        let style = styles.lock().unwrap().get(&id).cloned().unwrap_or_default();
+        (style.borders.widths.top.0, style.borders.colors[0].0)
+    };
+    // The three lists, then the panel.
+    for _ in 0..3 {
+        common::tab(&mut app);
+    }
+    assert_eq!(band(&styles).0, 0.0);
+    common::tab(&mut app);
+    let (width, color) = band(&styles);
+    assert_eq!(width, 3.0, "a ring-width band");
+    assert!(color & 0xff != 0, "in a color that shows");
+    common::tab(&mut app);
+    assert_eq!(band(&styles).0, 0.0);
+
+    // Beside a radio list: no tab panel, no stop.
+    let (mut app, styles) = start_styled::<RadioPanel>(true);
+    assert_eq!(app.screen().count("role:tabpanel").unwrap(), 0);
+    let results = common::parent_of(&app, "id:results");
+    let ring_view = app
+        .screen()
+        .layout_nodes()
+        .into_iter()
+        .rfind(|n| n.parent == results)
+        .unwrap();
+    common::tab(&mut app);
+    common::tab(&mut app);
+    let width = styles
+        .lock()
+        .unwrap()
+        .get(&ring_view.id)
+        .map_or(0.0, |s| s.borders.widths.top.0);
+    assert_eq!(width, 0.0);
+}
+
+/// A radio list with a panel under it.
+#[component]
+fn RadioPanel() -> impl IntoElement {
+    tabs()
+        .default_value(Some(SharedString::from("all")))
+        .child(
+            tabs_list()
+                .role(Some(AccessibilityRole::Radiogroup))
+                .accessibility_label("Show")
+                .child(tabs_trigger().value("all").child("All"))
+                .child(tabs_trigger().value("open").child("Open")),
+        )
+        .child(
+            tabs_content()
+                .value("all")
+                .child(view().test_id("results").h(px(20.0))),
+        )
 }

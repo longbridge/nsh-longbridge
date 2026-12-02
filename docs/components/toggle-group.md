@@ -74,7 +74,7 @@ the gap or the joined look, and the items' look (Toggle's).
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `multiple` | `multiple` | `boolean` | `false` | Several values; without it one value at most. Read when made |
+| `multiple` | `multiple` | `boolean` | `false` | Several values; without it one value at most. Read when made: with `role`, it decides whether the row is built on `nsh/base`'s toolbar or its radio group |
 | `value` | `value` | `string[]` / `Prop<Option<Vec<SharedString>>>` | Uncontrolled | The pressed items' values (controlled): one at most without `multiple`. The app sets it in `onChange` |
 | `defaultValue` | `default_value` | `string[]` | `[]` | The first value while uncontrolled |
 | `variant` | `variant` | `"default"` \| `"outline"` (`ToggleVariant`) | `"default"` | The items' look ([Toggle](toggle.md)'s variants) |
@@ -263,6 +263,8 @@ list's: the tab-list look belongs to [Tabs](tabs.md), whose `tablist` role would
 5. **A component's name and description do not reach `nsh/base`'s toolbar**, and its `ToggleGroup` has no
    `accessibilityLabel`: the root is a named `group` around it, so screen readers meet a group, then the toolbar.
    If `nsh/base`'s group took `accessibilityLabel` (and a described-by), the wrapper would go.
+6. **No Home or End with `role="radiogroup"`.** The group is then `nsh/base`'s `RadioGroup`, whose keys are the
+   arrows only ([RadioGroup](radio-group.md)'s NSH gaps 7), so the Home and End the toolbar form has go with the role.
 
 ## Decisions
 

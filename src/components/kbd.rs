@@ -6,7 +6,9 @@ use nsh_core::prelude::*;
 use crate::{
     components::{
         button::button_foreground,
-        tooltip::{TOOLTIP_FOREGROUND, TOOLTIP_PADDING_Y, TOOLTIP_RADIUS, in_tooltip},
+        tooltip::{
+            TOOLTIP_BORDER_WIDTH, TOOLTIP_FOREGROUND, TOOLTIP_PADDING_Y, TOOLTIP_RADIUS, in_tooltip,
+        },
     },
     foundation::{
         icon::{provide_icon_size, provide_text_color},
@@ -37,10 +39,11 @@ tokens! {
     /// The cap's corner radius.
     KBD_RADIUS: Length = "kbd-radius" => |t| t.length(RADIUS_SM),
     /// The cap's corner radius inside a tooltip: concentric with the
-    /// bubble, which it fills from top to bottom but for its padding
-    /// (`tooltip-radius` − `tooltip-padding-y`), and no less than
-    /// `radius-xs`, so a cap never turns square.
-    KBD_TOOLTIP_RADIUS: Length = "kbd-tooltip-radius" => |t| t.max(t.length(TOOLTIP_RADIUS) - t.length(TOOLTIP_PADDING_Y), t.length(RADIUS_XS)),
+    /// bubble, which it fills from top to bottom but for its edge and
+    /// padding (`tooltip-radius` − `tooltip-border-width` −
+    /// `tooltip-padding-y`), and no less than `radius-xs`, so a cap never
+    /// turns square.
+    KBD_TOOLTIP_RADIUS: Length = "kbd-tooltip-radius" => |t| t.max(t.length(TOOLTIP_RADIUS) - t.length(TOOLTIP_BORDER_WIDTH) - t.length(TOOLTIP_PADDING_Y), t.length(RADIUS_XS)),
     /// The cap's height, and its least width (a single character is
     /// square).
     KBD_HEIGHT: Length = "kbd-height" => |t| t.length(SPACING) * 5.0,

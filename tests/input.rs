@@ -500,3 +500,46 @@ fn a_ring_inset_class_draws_the_ring_within_the_edge() {
         app.screen().id(&format!("label:{name}")).unwrap()
     });
 }
+
+/// An input made without `value` (uncontrolled), and one made with it,
+/// whose `value` the app gives or takes away later (`Load`).
+#[component]
+fn LateValue() -> impl IntoElement {
+    let loaded = signal(None::<SharedString>);
+    let dropped = signal(Some(SharedString::from("kept")));
+    view()
+        .child(
+            input()
+                .value(move || loaded.get())
+                .accessibility_label("Late"),
+        )
+        .child(
+            input()
+                .value(move || dropped.get())
+                .accessibility_label("Dropped"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| {
+                    loaded.set(Some("Ada".into()));
+                    dropped.set(None);
+                })
+                .child("Load"),
+        )
+}
+
+/// Whether a field is controlled is read when it is made: a `value`
+/// given or taken away later is not followed, and debug builds say so.
+#[test]
+fn a_value_given_or_taken_later_is_warned_about() {
+    common::warnings();
+    let mut app = common::start::<LateValue>(true);
+    assert!(!common::warned(
+        "an `Input`'s `value` went from unset to set"
+    ));
+    app.press("text:Load").unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert!(common::warned(
+        "an `Input`'s `value` went from unset to set"
+    ));
+}

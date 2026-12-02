@@ -12,6 +12,15 @@ in all three.
 A checkbox: accepting terms in a form, an item of a multiple selection, a "select all" row (indeterminate). The value
 takes effect when the form is submitted or confirmed.
 
+It is controlled: the app keeps `checked` and sets it from `onChange`. A checkbox given no `checked` stays unchecked,
+and a press only reports what it asks for (Decisions):
+
+```tsx
+const agreed = signal(false);
+
+<Checkbox checked={agreed()} onChange={({ checked }) => agreed.set(checked)}>Accept terms</Checkbox>
+```
+
 ## When not to use
 
 | Case | Use instead |
@@ -141,7 +150,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | Checked | `checkbox-checked` (`bg-primary`) | `checkbox-checked-border` (`border-primary`) | `check` in `checkbox-checked-foreground` (`text-primary-foreground`) | |
 | Indeterminate | as checked | as checked | `minus`, same color | `nsh/base` has the state, so the dash is drawn |
 | hover | none | | | A box's edge already says where it is |
-| active (pressed) | | | | foundation `press(0.9)` on the box; no scaling with reduced motion |
+| active (pressed) | | | | foundation `press_by(scale-active-sm)` (0.9) on the box; no scaling with reduced motion |
 | focus-visible (pointer) | | `checkbox-border-focus` while unchecked (`focus-visible:border-ring`); checked / indeterminate keep their border | | A ring outside the box: `ring-width` 3, color `checkbox-ring` (`ring-[3px] ring-ring/50`), outside layout |
 | focus-visible (touch) | | `checkbox-border-focus` in every state (`checkbox-border-invalid` while invalid) | | No ring |
 | invalid | | `checkbox-border-invalid` while unchecked (`aria-invalid:border-destructive`); checked / indeterminate keep their border | | With a pointer, the focus ring is `checkbox-ring-invalid` (`aria-invalid:ring-destructive/20 dark:…/40`) |
@@ -152,10 +161,11 @@ The border's precedence with a pointer (the order of the classes in Tailwind 4):
 > focus-visible > rest. On touch there is no ring, so the focus border wins over the checked one and yields only to
 invalid.
 
-Transitions: only the ring transitions (`transition-shadow`, over `duration`); fill, border and mark change
-with the value at once (the indicator is `transition-none`). The press's sink changes at once too: NSH takes one
-set of transitioned properties per view (the last `transition-*` wins), and shadow and transform together come only
-with colors (`transition`).
+Transitions: the ring (`transition-shadow`) and the press's sink (`transition-transform`) ease over `duration`;
+fill, border and mark change with the value at once. NSH takes one set of transitioned properties per view (the
+last `transition-*` wins), and shadow and transform together come only with colors (`transition`), so the sink is
+on a layer of its own around the box: `indicatorClass` and `indicatorStyle` still style the box, and a
+`transition-*` in them changes the box's set, not the sink's.
 
 Cursor: always the default arrow, disabled too.
 
@@ -312,3 +322,21 @@ view()
    is laid out at its widest (its text on one line), not narrowed to the line, so a view holding a title and a
    description does not wrap in a narrow column. A label with a description is a `Field` (horizontal, the box beside a
    `FieldContent`), which is the pattern anyway (When not to use); a string or a `<Text>` child wraps.
+5. **Return toggles too** (`nsh/base`'s design). nsh-core presses the focused control on Return as on Space, and
+   `nsh/base`'s `Checkbox` documents and takes both, as the components it follows do, on every platform. WAI-ARIA's
+   checkbox takes Space only, so Return on a checkbox in a form flips it instead of reaching the form's own Return
+   (its main action). `RadioGroupItem` is the same ([RadioGroup](radio-group.md)'s NSH gaps 6). The keys are
+   `nsh/base`'s; the library adds nothing. That Space acts as it goes down is every pressable's ([Button](button.md)'s
+   G9).
+
+## Decisions
+
+- **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Checkbox` keeps no value of its own, so
+  neither does this one. The type would not allow it either: `checked` is a `boolean`, `false` when left out, so a
+  checkbox cannot tell "not given" from `false`; an uncontrolled mode would need `checked` to become `boolean | null`
+  (a breaking change, V1) or a `defaultChecked` that silently turns `checked` off. Usage shows the controlled pair
+  first.
+- **The checked border wins over the invalid one** (States), the opposite of a radio's
+  ([RadioGroup](radio-group.md)'s Decisions): a checked box is filled, its edge the fill's color, and a red edge
+  around a filled box would read as another control. An invalid checkbox is nearly always an unchecked one (terms
+  not accepted), which shows the invalid edge.

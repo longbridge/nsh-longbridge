@@ -24,6 +24,7 @@ use nsh_core::{
 use super::{
     class::Classes,
     icon::{IconName, icon_size_token, icon_view},
+    labels::{self, Label},
     size::Size,
     text_match::{self, Occurrences},
     typography::{font_weight, line_height},
@@ -37,7 +38,7 @@ use crate::{
             ACCENT, ACCENT_FOREGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_XS, DESTRUCTIVE,
             FONT_SIZE_LG, FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FONT_WEIGHT_SEMIBOLD,
-            MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, TOUCH_TARGET,
+            MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, TEXT_SM, TOUCH_TARGET,
         },
     },
     tokens,
@@ -475,6 +476,36 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
             (t.length(BORDER_WIDTH) + t.length(MENU_PADDING) + t.length(MENU_ITEM_PADDING_X)) * 2.0;
         px(title.max(heading).0.ceil()) + sides
     }
+}
+
+/// What a list (a `Select`'s, a `Combobox`'s) shows while no row does:
+/// the app's `empty`, else "No items found." (`labels`), centered, 14, in
+/// `color`, which the app's words inherit. The words sit `spacing × 3`
+/// (12) from what is above them (the surface's edge, a search field's
+/// line) and from the surface's bottom edge: the empty list above them
+/// keeps its padding (twice `menu-padding`, `menu-sheet-padding` in a
+/// sheet), which the space above counts. The rows' padding at the sides.
+pub(crate) fn empty_state(t: Theme, color: Token<kind::Color>, empty: Prop<Option<Slot>>) -> View {
+    let space = move || t.length(SPACING) * 3.0;
+    view()
+        .pt(move || {
+            let list = if list_as_sheet() {
+                t.length(MENU_SHEET_PADDING)
+            } else {
+                t.length(MENU_PADDING)
+            };
+            (space() - list * 2.0).max(px(0.0))
+        })
+        .pb(space)
+        .px(move || t.length(MENU_ITEM_PADDING_X))
+        .items_center()
+        .text_size(move || t.length(TEXT_SM))
+        .line_height(move || line_height(t.length(TEXT_SM)))
+        .text_color(move || t.color(color))
+        .child(match empty.get_untracked() {
+            Some(_) => empty.place(|e| e).into_element(),
+            None => text(move || labels::text(Label::NoItems)).into_element(),
+        })
 }
 
 /// The scroll view of a list's rows: `menu-padding` around them

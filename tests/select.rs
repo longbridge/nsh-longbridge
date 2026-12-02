@@ -6,8 +6,8 @@
 //! row growing with it), the search field (filtering, its keys, the empty
 //! state, a list of thousands) and the clear button (its place, Delete and
 //! Backspace, disabled), the list's width against its titles and the
-//! trigger, no focus ring while the list is open, and the ids tests find
-//! the trigger and the search field by.
+//! trigger, no focus ring while the list is open, the ids tests find
+//! the trigger and the search field by, and the list in a dialog.
 
 mod common;
 
@@ -17,10 +17,12 @@ use std::{
     time::Duration,
 };
 
-use common::{bounds, css, light, size, start, start_on, start_styled};
+use common::{bounds, css, drawn_over, light, size, start, start_on, start_styled};
 use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
 use nsh_longbridge::{
     ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
+    components::button::BUTTON_GHOST_HOVER,
+    dialog, dialog_content, dialog_title,
     foundation::{field::INPUT_BORDER_FOCUS, menu::MENU_ITEM_FOCUS},
     select,
     theme::semantic::POPOVER,
@@ -785,6 +787,30 @@ fn a_search_that_matches_nothing_says_so() {
     assert!(app.shows("No items found."));
 }
 
+/// The empty words sit 12 from the search field's line and from the
+/// surface's bottom edge (inside its edge), as Combobox's do.
+#[test]
+fn the_empty_words_sit_12_below_the_search_and_above_the_edge() {
+    let mut app = start::<Filter>(true);
+    open(&mut app, "Fruit");
+    app.type_text("text:Search", "zzz").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    let words = bounds(&app, "text:No items found.");
+    let popup = bounds(
+        &app,
+        &format!("view:{}", popup_of(&app, "text:No items found.")),
+    );
+    // The search field: a band 32 tall, its line along its bottom.
+    let search = bounds(&app, "text:zzz");
+    let bottom = popup.origin.y + popup.size.height - words.origin.y - words.size.height;
+    // The popup's edge (1) under the words.
+    assert_eq!(bottom.0, 12.0 + 1.0);
+    assert_eq!(
+        (words.origin.y - search.origin.y - search.size.height).0,
+        12.0
+    );
+}
+
 #[test]
 fn escape_closes_the_list_and_the_next_opening_starts_empty() {
     let mut app = start::<Filter>(true);
@@ -844,6 +870,35 @@ fn the_clear_button_shows_with_a_value_and_clears_it() {
     app.press_key("ArrowDown").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.screen().matches("role:listbox").unwrap());
+}
+
+/// Held, the clear button keeps the hover's fill (a touch screen's only
+/// feedback) and sinks as a small control, as Combobox's buttons do.
+#[test]
+fn a_held_clear_button_shows_the_press() {
+    for desktop in [true, false] {
+        let (mut app, styles) = start_styled::<Filter>(desktop);
+        open(&mut app, "Fruit");
+        app.press("role:option[Carrot]").unwrap();
+        app.wait_for("text:/log:change:carrot/").unwrap();
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let clear = app.screen().id(CLEAR).unwrap();
+        app.engine()
+            .control()
+            .set_states(clear, nsh_core::tailwind::state::PRESSED);
+        app.run_for(Duration::from_millis(50)).unwrap();
+        let held = styles.lock().unwrap().get(&clear).cloned().unwrap();
+        assert_eq!(
+            Some(held.background_color.0),
+            light(BUTTON_GHOST_HOVER),
+            "desktop {desktop}"
+        );
+        assert!(
+            format!("{:?}", held.transform).contains("0.9"),
+            "desktop {desktop}: {:?}",
+            held.transform
+        );
+    }
 }
 
 #[test]
@@ -1219,4 +1274,73 @@ fn a_ring_inset_class_draws_the_triggers_ring_within_its_edge() {
     common::assert_rings_outside_then_inside(&mut app, &styles, |app, name| {
         app.screen().id(&format!("role:combobox[{name}]")).unwrap()
     });
+}
+
+/// A select in an open dialog, writing down the dialog's cancels and the
+/// choices.
+#[component]
+fn InDialog() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            dialog()
+                .default_open(true)
+                .on_cancel(move || log.update(|l| l.push("dialog-cancel".into())))
+                .child(
+                    dialog_content()
+                        .child(dialog_title().child("Pick a fruit"))
+                        .child(
+                            select()
+                                .items(fruits())
+                                .placeholder("Select a fruit")
+                                .accessibility_label("Fruit")
+                                .on_change(move |value: &Option<SharedString>| {
+                                    let entry =
+                                        format!("change:{}", value.clone().unwrap_or_default());
+                                    log.update(|l| l.push(entry));
+                                }),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// In a dialog, the list is presented over it; Escape closes the list
+/// only, the focus back on the trigger (Return opens it again); a row
+/// chooses and the dialog stays; the next Escape closes the dialog.
+#[test]
+fn in_a_dialog_the_list_is_on_top_and_escape_closes_it_first() {
+    let mut app = start::<InDialog>(true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    // The dialog gave its first control, the trigger, the focus.
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.screen().matches("role:option[Banana]").unwrap());
+    assert!(
+        drawn_over(&app, "role:option[Banana]", "text:Pick a fruit"),
+        "the list is presented over the dialog"
+    );
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:option[Banana]").unwrap());
+    assert!(app.shows("Pick a fruit"), "the dialog stays");
+    assert!(app.shows("log:"), "and was not cancelled");
+    assert!(!app.shows("dialog-cancel"));
+
+    // The focus is back on the trigger: Return opens the list again.
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press("role:option[Banana]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("log:change:banana"));
+    assert!(app.shows("Pick a fruit"));
+
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.shows("Pick a fruit"),
+        "the next Escape closes the dialog"
+    );
+    assert!(app.shows("log:change:banana,dialog-cancel"));
 }

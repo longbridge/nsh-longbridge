@@ -73,8 +73,9 @@ Building them:
   `ring-inset` in the class of the part that draws it: the root's `class` (`Input`, `Textarea`, `Combobox`,
   `InputGroup`, `Button`), `triggerClass` (`Select`, `DatePicker`). The ring keeps its width and colors, and nothing
   is drawn outside the bounds (Tailwind's `ring-inset`; WCAG 2.4.7, 2.4.11). Each of these controls' tests checks it.
-- A press goes through `foundation`'s `press(scale)`: 0.97 for buttons, 0.9 for small controls such as checkboxes and
-  radios; no scale with reduced motion. Color transitions take `duration`.
+- A press goes through `foundation`'s `press_by(token)`: `scale-active` (0.97) for buttons, `scale-active-sm` (0.9) for
+  small controls such as checkboxes and radios, so a theme can change or turn off the sink (tokens.md, "States"); no
+  scale with reduced motion. Color transitions take `duration`.
 - An endless loop (a skeleton's pulse, a spinner's turn, an indeterminate bar's segment, a shimmer's sweep) runs only
   while something can show it: it stops while `foundation`'s `motion::loops_paused()` holds, which is while the app is
   out of sight (`lifecycle()` is `background`: every window minimized, covered or hidden, a hidden browser tab) or while
@@ -151,7 +152,10 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
   tokens for their rows. A list of options is drawn by `menu::list_look!`, its group headings by the `menu-label-*`
   tokens; a list adds no `<component>-label-*` tokens of its own. A surface is built when it opens, so a theme change
   while it is open shows at the next open.
-- **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration`; modals fade (and
+- **Motion**: popups fade and zoom from 95% and slide 8 from the trigger's side over `duration` (a `Tooltip`, whose
+  final side `nsh/base` does not report, fades and zooms from its center without a slide: its spec's "Motion"); only
+  their look moves: their place, which the core sets as they follow the trigger (a scroll, a resize), is no style and
+  changes at once; modals fade (and
   zoom their panel) over `dialog-duration`, a `Sheet`'s panel slides in from its edge over `sheet-duration`; nothing moves with reduced motion; `<component>-animate` 0 turns it off.
   A bottom sheet moves with `nsh/base`'s motion alone (a slide, the backdrop fading with it): its look carries no
   transition, which would restart on each frame of that motion and drag the panel behind it.

@@ -98,6 +98,14 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   translatable).
 - **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title
   from `items`), each with a remove button; it wraps within the room left of the input (NSH gaps 2).
+- **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
+  has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
+  keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
+  then each one before it), Right the one after it (past the last, the input again), and Backspace or Delete remove
+  the active chip (Backspace then activates the chip before it, Delete the one after it). Right to left, Left and
+  Right swap. The keyboard focus stays in the input; the active chip is drawn as focused. Typing, the focus leaving
+  the field and the chip going end it. The field's focus is watched on the combobox's node (`ElementRef`'s focus in
+  and out), as `nsh/base` gives no handle on its input.
 - **The list**: Select's list drawing in `foundation::menu` (`list_look!`), which Select and Combobox call: the popup
   surface, `menu-padding`, the rows' look and highlight, the library's `renderItem` with the check (here shown for
   each value in the current value) and the group headings (`menu-label-*`), on `nsh/base`'s `popup*`, `list*`,
@@ -124,12 +132,14 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `multiple` the list closes as after a choice; with `multiple` it stays open and the query is emptied (reported by
   `onQueryChange({ query: "" })`, which an app that sets `query` follows), ready for the next one. The app adds the
   item (and, to choose it, its value) in `onCreate`.
-- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, centered, in
-  `combobox-empty-foreground` at 14, which the app's `empty` inherits (as Select's).
+- **Empty**: `nsh/base`'s `empty` slot, holding the app's `empty` or the library's words, drawn by
+  `foundation::menu`'s empty state, as Select's (only the color token differs), which the app's `empty` inherits.
 - **Text styles and scope**: the popup resets inherited text styles and reads the `ThemeScope` around the
   `Combobox`, as Select's.
-- **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`).
-  A label's press reaches nothing: `nsh/base` gives no handle on its input (NSH gaps 8).
+- **Field**: inside a [Field](field.md) the combobox joins it (`invalid`, `disabled`, and a `FieldSet`'s `disabled`),
+  and the field's `FieldError` while it shows, else its `FieldDescription`, describes the input through `nsh/base`'s
+  `accessibilityDescribedBy` (NSH gaps 6). A label's press reaches nothing: `nsh/base` gives no handle on its input
+  (NSH gaps 8).
 
 ## API
 
@@ -175,7 +185,7 @@ combobox, which draws its own field), `renderGroup` (the header is the group's t
 |---|---|---|---|
 | `onChange` | `Change(Vec<SharedString>)` | `{ value }` | A choice, a toggle, the clear button, a chip's remove button |
 | `onConfirm` | `Confirm(Vec<SharedString>)` | `{ value }` | The list closed: the value then, once per opening |
-| `onQueryChange` | `QueryChange(SharedString)` | `{ query }` | The user typed; the combobox's own query went back to `defaultQuery` (the list gone, or opening); a created value emptied it (`multiple`) |
+| `onQueryChange` | `QueryChange(SharedString)` | `{ query }` | The user typed; the combobox's own query went back to `defaultQuery` (the list gone, or opening); a choice or a created value emptied it (`multiple`) |
 | `onCreate` | `Create(SharedString)` | `{ query }` | The create row was chosen (`creatable`): the query, without spaces at its ends |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close the list |
 | `onOpen` / `onClose` / `onCancel` | `Open` / `Close` / `Cancel` | — | Shown / gone / dismissed without a choice |
@@ -217,8 +227,9 @@ No variants.
 - Height, text and padding are Input's tokens, so an Input, a Select and a Combobox of one `size` line up.
 - **The buttons** are squares of the field's height − 8, inset 4 from the field's end and centered (`md`: 24). Their
   corners are concentric with the field's: `input-radius − 4` (4 at `md`), clamped at 0. Hover fill
-  `button-ghost-hover` (the ghost button's), the icon `combobox-icon-foreground` (`muted-foreground`); pressed: no
-  fill. The input's end padding is 0 when a button follows (the button's inset is the gap).
+  `button-ghost-hover` (the ghost button's), the icon `combobox-icon-foreground` (`muted-foreground`); pressed: that
+  fill kept, sinking to `scale-active-sm` (0.9, a small control's sink; none with reduced motion), so a touch screen
+  shows the press too. The input's end padding is 0 when a button follows (the button's inset is the gap).
 - **Width**: as wide as its parent (`w-full min-w-0`, Input's), the app sets one with `class`: NSH's input has no
   intrinsic width to size it by.
 
@@ -228,7 +239,7 @@ No variants.
 |---|---|
 | Field | At least `input-height-<size>` tall, growing as chips wrap; while there are chips, padding 4 within the field (with its edge) at the start, top and bottom, the buttons' inset, so the chips sit centered beside the buttons and a one-row field keeps its size; chips and input `spacing × 1.5` (6) apart |
 | Chip | As tall as a button in the field (`input-height-<size>` − 8: 24 at `md`, 20 at `sm`; at least 16, its line of text), corners `input-radius − 4` (4), concentric with the field's like the buttons', fill `combobox-chip` (`muted`), text 12 (`text-xs`) `font-weight-medium` `combobox-chip-foreground` (`foreground`), padding `spacing × 1.5` (6) at the start, the title cut with an ellipsis |
-| Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer, no fill |
+| Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer and pressed (sinking to `scale-active-sm`, 0.9, while pressed, none with reduced motion), no fill |
 | Input | At least 64 wide, a chip's height, taking the room left |
 
 ### The list
@@ -241,8 +252,10 @@ weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below 
 `combobox-list-max-height` (348, its padding inside: about eight and a half rows at `md`, so a cut row shows there is
 more) and the room on its side; the popup shrinks with it.
 
-The empty state: padding 8 above and below, centered, 14, `combobox-empty-foreground` (`muted-foreground`); the app's
-`empty` inherits the color and size (Decisions 11).
+The empty state: Select's (`foundation::menu`'s, one drawing for both lists): the words centered, 14,
+`combobox-empty-foreground` (`muted-foreground`), `spacing × 3` (12) from the surface's top and bottom edges (the
+empty list's own padding counted), the rows' padding at the sides; the app's `empty` inherits the color and size
+(Decisions 11).
 
 **The matched part.** While the query has text, the first place it matches each title (as the filter matches:
 ignoring case) is drawn in `menu-item-match-font-weight` (`font-weight-semibold`, 600), the rest of the title in the
@@ -276,10 +289,13 @@ The field takes the field look's states (Input's table), its focus on the input 
 | Open | The input keeps the focus: the focus edge without the ring, so the 4 points to the list stay clear (Select's Decisions 2); the ring comes back when the list closes |
 | Placeholder | Input's placeholder color |
 | Button hover (pointer) | `button-ghost-hover` fill |
+| Button pressed (chevron, clear) | `button-ghost-hover` fill, sinking to `scale-active-sm` (0.9; none with reduced motion) |
 | Row highlighted, chosen, disabled, pressed on touch | Select's rows |
 | A title the query matches | The first match in `menu-item-match-font-weight`; the row's colors in every state |
 | Create row | A row as the others (highlight, press); the plus and the query's weight |
 | Chip remove hover | Icon at 100% |
+| Chip remove pressed | Icon at 100%, sinking to `scale-active-sm` (0.9; none with reduced motion) |
+| Chip active (the keys: Left, Right) | The field's focus ring around the chip (`ring-width` in `input-ring`); touch screens: an edge of `border-width` in `ring` (the chip has no edge of its own to color) |
 
 The field's colors, edge and ring transition over `duration` (the field look's); the rows' highlight changes at once.
 The cursor is the I-beam over the input (native), the arrow on the buttons, chips and rows.
@@ -306,7 +322,9 @@ a `listbox`, rows `option`s with `selected` / `disabled`, headers `header`s; the
 descendant. `invalid` shows as the red edge only: `nsh/base`'s input takes no `invalid` state (NSH gaps 3). The
 library hides its icons, names the clear button ("Clear"; `nsh/base` hides the button from screen readers, the input
 saying whether a value is set) and each chip's remove button ("Remove" and the title: a button screen readers reach,
-not a Tab stop). `accessibilityLabel` names the combobox (Input's G1). The matched part's emphasis is the look only:
+not a Tab stop). The chips' keys are the keyboard's way to the same buttons: the keyboard focus stays in the input,
+and the active chip is not announced (NSH gaps 4); a removed chip is heard as the input's value changing.
+`accessibilityLabel` names the combobox (Input's G1). The matched part's emphasis is the look only:
 a row is read as its title. The create row is an `option` read as its words, "Create “web”" (its item's title), and
 announced as the active descendant like any row.
 
@@ -490,10 +508,14 @@ combobox()
    not hear the combobox as invalid (the red edge shows). An `invalid` prop on `nsh/base`'s `Combobox` (as on its
    `Select`, which the library's trigger carries) would close it; the field's `FieldError` is still announced when it
    appears ([Field](field.md)).
-4. **No Backspace to remove the last chip**, no arrow keys between chips (web comboboxes often have both):
-   `nsh/base`'s combobox has neither. Chips are removed by their buttons or by choosing the item again in the list.
+4. **The chips' keys are the library's.** `nsh/base`'s combobox has no Backspace to remove the last chip and no arrow
+   keys between chips, so the library binds them over its input while nothing is typed (Implementation). Its input's
+   active descendant is `nsh/base`'s (the highlighted row), so screen readers are not told which chip the arrows
+   reached; they hear the value change when one is removed. Chips as the input's own (an active descendant the app
+   can set, or chips `nsh/base` draws) would close it.
 5. **No separators in the list** (Select's NSH gaps 3).
-6. **No described-by** on `nsh/base`'s combobox (Field's NSH gaps 5).
+6. **The described-by goes through `nsh/base`'s prop**: the input is `nsh/base`'s, so a field's description and error
+   reach it through its `Combobox`'s `accessibilityDescribedBy` (Field's NSH gaps 5).
 7. **The list's maximum height** goes on `nsh/base`'s list part (the scroll view of the rows). The headless test
    passes: the popup shrinks to the capped list (350 with its edges) rather than keeping the room's height, and to its
    rows for a short list.
@@ -520,6 +542,20 @@ combobox()
     Down or Up and the chevron button open it as elsewhere, and a touch screen's browser opens it on the tap's focus.
     A press reported by the web host to a text field that listens for one (the field still placing the caret) would
     close it.
+13. **The list's highlight and its ends are `Select`'s**: the highlight stays where the pointer left it (on leaving
+    the list or reaching a disabled row) and Return chooses it ([Select](select.md)'s NSH gaps 11, nsh#3990); Up and
+    Down go around the ends while Page Up and Page Down stop there, `nsh/base`'s design ([Select](select.md)'s NSH
+    gaps 13, the same `nsh/base` list).
+14. **A press on the input while the list is open closes it and drops the query** (nsh#3992). `nsh/base`'s input opens
+    and closes the list on each press, and a close ends what was typed: the input shows the chosen title again and the
+    library resets the query (Implementation). So a press to place the caret in a typed query closes the list and
+    loses the query. On the web the press does not reach the input (gap 12); on the native desktops and touch screens
+    it does. The input's press keeping the list open while a query is typed, in `nsh/base`, would close it.
+15. **To be confirmed: the clear button may open the list on a touch screen.** `nsh/base`'s clear button focuses the
+    input after clearing, on every platform (its chevron does so on the desktops only), and on a touch screen the
+    input's focus opens a closed list. If the platform reports that focus as the input's, a tap on the clear button
+    clears the value and brings up the list's sheet and the keyboard. Not checked on a device: the headless engine
+    does not tell. `nsh/base` focusing the input after a clear on the desktops only would rule it out.
 
 ## Decisions
 
@@ -528,7 +564,11 @@ Settled in the P3 review:
 1. **Options are data, the value a list** (`nsh/base`'s): as Select's Decisions 1; one value is `[value]`.
 2. **One popup look**: the popup surface and offset shared with Select, not a ring and a larger offset of the
    combobox's own.
-3. **The buttons are concentric with the field** (`input-radius − 4`): their corners follow the field's.
+3. **The buttons are concentric with the field** (`input-radius − 4`): their corners follow the field's. Pressed, the
+   chevron and the clear button keep the hover's fill and the chip's remove button its full opacity, all sinking as
+   small controls do (`scale-active-sm`, 0.9), as `Tabs`' close button. They used to show nothing of a press (the
+   buttons lost their fill, a web habit, and a touch screen, without hover, showed nothing at all: conventions.md,
+   every state visible).
 4. **A "popup" combobox** (a button-like trigger showing the value, the search field inside the popup) is not in P3:
    noted in [select.md](select.md)'s "Later" as a future `searchable` on `Select`.
 5. **No free-text mode.** Some web comboboxes keep typed text that matches no item; `nsh/base`'s chooses only
@@ -557,8 +597,8 @@ Added with the match highlight, the create row and recent items:
    a second "React"), last, so the matches come first and Return on a query with matches takes the first match; alone
    it is highlighted, so Return creates. The app makes the item (its value, perhaps from a server), so `onCreate`
    carries the query, not a value, and the library changes no value itself. With `multiple` the query is emptied after
-   a creation (the tag input's rhythm: type, Return, type the next); a choice of an existing item keeps it, as
-   `nsh/base` does.
+   a creation (the tag input's rhythm: type, Return, type the next), and after a choice of an existing item too
+   (Decisions 13).
 10. **Recent items are the app's items.** Nothing in the API stopped a recent group; what was missing was knowing when
     the query is empty, since the combobox's own query went back to `defaultQuery` silently. Its resets are now
     reported with `onQueryChange`, so an app gives a "Recent" group while the query it watches is empty, without
@@ -568,3 +608,20 @@ Added with the match highlight, the create row and recent items:
     library's do (and as Select's `empty` does), so `empty={<Text>No time zone matches.</Text>}` reads as the same
     quiet note, not as a row's text. A `<Text>` with its own color or size keeps them. Before, the app's words were the
     popup's foreground at the inherited size.
+    Its spacing is Select's too, from one drawing (`foundation::menu`): 12 from the surface's edges above and below.
+    It was 8 of its own, which the empty list's padding above made 16 over the words and 8 under them, so "No items
+    found." sat lower than in Select and the two popups differed in height.
+
+Added with the chips' keys:
+
+12. **Backspace and the arrows reach the chips, the focus staying in the input.** The keys of the common multi-value
+    comboboxes and tag inputs: Backspace in an empty input removes the last chip at once (no first press that only
+    selects it: the chip's title is what was just chosen, and the list gives it back), Left and Right walk the chips,
+    Backspace and Delete remove the walked one. The chips' buttons stay out of Tab's way (one Tab stop per field).
+    No new API: the keys and the active chip are the library's own state.
+13. **With `multiple`, a choice empties the query.** The common multi-value comboboxes clear what was typed once an
+    item is chosen, so the next value is typed from the start and the list shows every item again; keeping the query
+    (`nsh/base`'s own behavior, the library's before) left the typed text over a list the user had finished with. A
+    choice by the pointer empties it too: the list stays open and shows every item, the chosen one checked. One value
+    is unchanged: the choice closes the list, and the query goes back to `defaultQuery` as before. An app that holds
+    `query` gets `onQueryChange({ query: "" })` and sets it.

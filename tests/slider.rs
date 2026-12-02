@@ -605,6 +605,65 @@ fn an_always_shown_bubble_shows_the_apps_text_above_its_thumb() {
     );
 }
 
+/// A slider whose bubble always shows, and one in a scope that gives the
+/// tooltip an edge and a shadow (a light bubble in the `popover` colors).
+#[component]
+fn EdgedBubbles() -> impl IntoElement {
+    let bubbled = |value: f64, label: &'static str| {
+        view().w(px(200.0)).child(
+            slider()
+                .default_value(SliderValue::Single(value))
+                .bubble(SliderBubble::Always)
+                .accessibility_label(label),
+        )
+    };
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(40.0))
+        .p(px(40.0))
+        .child(bubbled(20.0, "Plain"))
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("tooltip-border", "#2563eb")
+                        .set("tooltip-border-width", "1px")
+                        .set("tooltip-shadow", "3"),
+                )
+                .child(bubbled(80.0, "Edged")),
+        )
+}
+
+/// The value bubble, drawn in the tooltip's colors, takes the tooltip's
+/// edge and shadow: none by default, and the ones a theme gives tooltips.
+#[test]
+fn the_bubble_follows_the_tooltips_edge_and_shadow() {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<EdgedBubbles>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    let styles = watch_styles(&mut app);
+    app.first_render().unwrap();
+    let pill = |label: &str| {
+        let text = app.screen().id(&format!("text:{label}")).unwrap();
+        let pill = parent(&app, text);
+        styles.lock().unwrap().get(&pill).cloned().unwrap()
+    };
+    let shadows = |s: &ViewStyle| s.effects.as_ref().map_or(0, |e| e.box_shadows.len());
+    let plain = pill("20");
+    assert_eq!(plain.borders.widths.top.0, 0.0);
+    assert_eq!(shadows(&plain), 0);
+    let edged = pill("80");
+    assert_eq!(edged.borders.widths.top.0, 1.0);
+    let blue = nsh_core::Color::parse("#2563eb").unwrap().0;
+    assert_eq!(edged.borders.colors[0].0, blue);
+    assert_eq!(shadows(&edged), 2, "`md`: two layers");
+}
+
 #[test]
 fn an_auto_bubble_shows_while_the_pointer_is_on_the_thumb() {
     let mut app = start::<Parts>(true);
@@ -810,4 +869,61 @@ fn crowded_mark_labels_keep_the_ends_and_drop_the_ones_between_that_touch() {
             "{pair:?}"
         );
     }
+}
+
+/// A slider made with no histogram, marks or bubble, given a bubble later
+/// (`Show`).
+#[component]
+fn LateParts() -> impl IntoElement {
+    let bubble = signal(SliderBubble::None);
+    view()
+        .w(px(300.0))
+        .child(
+            slider()
+                .default_value(SliderValue::Single(50.0))
+                .bubble(move || bubble.get())
+                .accessibility_label("Late"),
+        )
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &_| bubble.set(SliderBubble::Always))
+                .child("Show"),
+        )
+}
+
+/// Whether a slider has its parts is read when it is made: debug builds
+/// warn of parts given later, which it does not show.
+#[test]
+fn parts_given_later_are_warned_about() {
+    common::warnings();
+    let mut app = start::<LateParts>(true);
+    let words = "a `Slider` made without a histogram, marks or a bubble was given one later";
+    assert!(!common::warned(words));
+    app.press("text:Show").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(common::warned(words));
+}
+
+/// A tap whose focus the platform reports after the finger lifts (a
+/// mobile browser focuses what was tapped from the mouse events it makes
+/// of the touch, after `touchend`) is a pointer's: an `auto` bubble does
+/// not take it for the keyboard's and stay up. The keyboard's focus still
+/// shows it.
+#[test]
+fn an_auto_bubble_does_not_take_a_late_tap_focus_for_the_keyboards() {
+    let mut app = start::<OnDemand>(false);
+    app.press("label:Zoom").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let thumb = app.screen().id("label:Zoom").unwrap();
+    app.engine()
+        .control()
+        .set_states(thumb, nsh_core::tailwind::state::FOCUSED);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let shown = app
+        .screen()
+        .texts()
+        .into_iter()
+        .find(|t| t.parse::<f64>().is_ok())
+        .unwrap();
+    assert_eq!(bubble_style(&app, shown), 0.0, "a tap's focus: no bubble");
 }

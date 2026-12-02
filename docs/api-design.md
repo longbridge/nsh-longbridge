@@ -318,7 +318,12 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   unchanged. Rust listeners take the event: `.on_press(move || ..)` becomes `.on_press(move |_: &_| ..)` (`move |_|
   ..` does not compile: the argument must be a reference), or `.on_press(move |e: &PressEvent| ..)` to read it;
   with NSH's prelude glob-imported too, name `nsh_longbridge::PressEvent` by its path or rename it on import. The
-  only exception to V1 within `0.1.x`; a press event added later has the payload from its first release.
+  first exception to V1 within `0.1.x`; a press event added later has the payload from its first release.
+- **Delete and Backspace no longer clear a `DatePicker` (V1: an event no longer emitted where it was).** `nsh/base`
+  now clears with them only a `cleanable` picker, and the library's takes no `cleanable` yet, so neither path
+  (`confirm` included) reports `onChange(null)` for them. Followed on both paths, as the maintainer decided; an app
+  gives the user its own clear control until `cleanable` comes with its clear button
+  ([date-picker.md](components/date-picker.md), NSH gaps 16).
 
 ## What review checks
 

@@ -79,8 +79,9 @@ cells' padding and one-line text, and the caption's place.
   `nsh/base`'s part takes no accessibility state and a `selected` row must be announced selected.
 - Every child of `TableHead`, `TableCell` and `TableCaption` sits in a text part (conventions, "Styled parts"), so a
   string child takes the cell's text styles. In cells it is one line cut with an ellipsis through
-  `whitespace-nowrap overflow-hidden text-ellipsis`, not `truncate`: `truncate` also clamps the text to one line,
-  which a later `whitespace-normal` does not lift (NSH gaps 5).
+  `whitespace-nowrap overflow-hidden text-ellipsis line-clamp-1`: NSH draws the ellipsis only on a clamped text
+  (NSH gaps 7), and a later `whitespace-normal` does not lift a clamp, so an app `labelClass` that sets the wrapping
+  (`whitespace-normal`, `md:whitespace-pre-wrap`) gets `line-clamp-none` at the same variant before it (NSH gaps 5).
 - A cell that holds a library control (a `Checkbox`, which registers with it, or an overlay such as a `DropdownMenu`,
   which reports to it through `foundation::trigger`) places its children as they are, not inside the text part: a
   view inside a text sits on the text's baseline, which sets a box or a button about 2 points above the row's middle.
@@ -131,7 +132,7 @@ a cell.
 | `TableRow` | A row: min height, bottom edge, hover and selected fills | `class` / `style` |
 | `TableHead`, `TableCell` | A cell: padding, vertically centered, one line | `class` / `style` |
 | `TableCaption` | Muted text under the table | `class` / `style` |
-| `label` | In `TableHead`, `TableCell` and `TableCaption`: a text around each child, one line cut with an ellipsis in cells (`whitespace-nowrap overflow-hidden text-ellipsis`), wrapping in the caption; none in a cell holding a library control (Implementation) | `labelClass` / `labelStyle` |
+| `label` | In `TableHead`, `TableCell` and `TableCaption`: a text around each child, one line cut with an ellipsis in cells (`whitespace-nowrap overflow-hidden text-ellipsis line-clamp-1`; a `labelClass` setting `whitespace-*` lifts the clamp), wrapping in the caption; none in a cell holding a library control (Implementation) | `labelClass` / `labelStyle` |
 
 Column widths are the cells' (NSH gaps 1): by default every `TableHead` and `TableCell` takes an equal share of the
 row (`flex: 1 1 0`, `min-width: 0`); a column of its own width gives each of its cells the same classes:
@@ -197,6 +198,28 @@ horizontal `Scroll`; its fixed columns keep their widths, its shares divide the 
 A table that scrolls both ways (a long and wide one) nests the horizontal `Scroll` inside the page's vertical one,
 with `<TableHeader sticky>` keeping its titles; past a few hundred rows, or with columns that must stay at a side,
 it is a [DataTable](data-table.md).
+
+#### Long values
+
+A value longer than its cell is cut with an ellipsis (Decisions 6). Its whole text stays in the cell: screen readers
+read all of it, and a copy (below) takes all of it. Sighted users get it from the app, in one of three ways:
+
+- **A tooltip** on the cell, for a pointer: TSX's `tooltip` host prop works on `TableCell`
+  (`<TableCell tooltip={<Tooltip>{note}</Tooltip>}>{note}</TableCell>`). A Rust component takes no `tooltip`
+  ([Tooltip](tooltip.md) Decisions 6): the cell goes in a `view()` with the tooltip, `flex-row` and the column's
+  classes, and the cell inside takes `flex-1`. The cell's padding counts in a share's basis and the view's does not,
+  so a share column wrapped this way is a little narrower than its neighbors: wrap the column's header cell too, or
+  give the column a fixed width. A tooltip does not reach touch screens.
+- **Wrapping** the column: `labelClass="whitespace-normal"` on its cells; the row grows.
+- **A wider table** in a horizontal `Scroll` ("Wide tables"), or the full value in a detail view the row opens.
+
+#### Copying cell text
+
+Cell text selects as a browser page's does in desktop browsers (NSH's default for text there). On macOS, Windows,
+Linux, iOS and Android it does not select by default, as a native list's labels do not. A table whose values the user
+copies (IDs, amounts, addresses) goes in a selectable view: `<View selectable>` around the `Table` lets a drag select
+across cells and rows, and a copy separates cells with tabs, so it pastes into a spreadsheet as cells.
+`class="select-text"` on one `TableCell` makes its text selectable on its own instead.
 
 ## Variants and sizes
 
@@ -267,6 +290,8 @@ transition over `duration` (`transition-colors`), none with reduced motion. The 
 | Hover | The hover fill | None |
 | Controls in cells | Their own pointer sizes | Their own touch sizes and hit slop (a `Checkbox` alone gets 44 points, which may reach the next row at `xs` / `sm`: use `md` rows on touch screens) |
 | Wide tables | A min width on the `Table` (`class="min-w-[640px]"`) in a horizontal `Scroll` | The same; phones usually show fewer columns (`hidden md:flex` on a column's cells) |
+| A cut value | The app's `tooltip` on the cell shows it in full ("Long values") | No tooltip: a wrapping column or a detail view |
+| Selecting text | Desktop browsers: as a page; native desktops: in the app's `<View selectable>` ("Copying cell text") | The same; a long press selects in a selectable view |
 
 ## Accessibility
 
@@ -274,6 +299,7 @@ transition over `duration` (`transition-colors`), none with reduced motion. The 
 - A `selected` row is announced selected (`accessibilityState.selected`).
 - The caption is read as text after the table; it does not name it (set `accessibilityLabel` too).
 - A `Checkbox` alone in a cell needs its `accessibilityLabel` ("Select INV-002"): it has no label beside it.
+- A value cut with an ellipsis is read in full: the ellipsis is drawn, the text is whole.
 
 ## Tokens
 
@@ -459,10 +485,16 @@ their taller rows.
 5. ★ **A later class lifting a one-line label.** NSH's `truncate` also clamps the text to one line, which a later
    `whitespace-normal` does not lift. **Verified** with the label's one line written as `whitespace-nowrap
    overflow-hidden text-ellipsis`: `labelClass="whitespace-normal"` after it wraps (headless test). The fallback (a
-   bound style the app's `labelStyle` overrides) is not needed.
+   bound style the app's `labelStyle` overrides) is not needed. Since the label is also clamped (7), a `labelClass`
+   that sets `whitespace-*` gets `line-clamp-none` at its variant before it; the app's own `line-clamp-2` still wins.
 6. ★ **The last row's edge and the checkbox cell's padding** (2): headless tests that the body's last row draws no
    edge after rows are added and removed (`last:`), and that a cell holding a library `Checkbox` drops its end padding
    (context). **Verified**: both pass. (The fallback was the app's `class="border-b-0"` and `class="pr-0"`.)
+7. **An ellipsis only on a clamped text.** NSH cuts a text with its `textOverflow` only past its line clamp; a line
+   that does not wrap (`whitespace-nowrap`) runs past its box and `overflow-hidden` clips it there, mid-letter and
+   without an ellipsis, where a browser draws one. Workaround: the label is also clamped to one line
+   (`line-clamp-1`), which a wrapping `labelClass` lifts (5). Headless test: a cut value's text is clamped to a line
+   with an ellipsis at its end, a wrapping one is not clamped.
 
 ## Decisions
 
@@ -486,3 +518,9 @@ Settled in review.
    4 points above and below even an `xs` `Button` made a `md` row taller (33; a `md` one, 41). The edge is an inset
    shadow instead and a cell holding a control drops its padding above and below: the rows keep their heights
    (32 / 36), the cells get all of it.
+8. **No tooltip of its own on a cut value.** A web table shows the whole value in a `title` the app writes. NSH does not
+   tell a text that it was cut, and a tooltip on every cell would show on values that fit. The app puts one where its
+   values run long ("Long values"); screen readers read the whole value either way.
+9. **Cell text selects as the platform's text does**, without a prop of the table's: in desktop browsers as a page, on
+   native platforms in the app's selectable view. A selectable table on a native desktop would turn every row drag
+   into a selection; the app opts in where values are copied ("Copying cell text").

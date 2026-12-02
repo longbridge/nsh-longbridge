@@ -5,7 +5,11 @@
 //! panel's width and its layout on narrow and wide windows; a controlled
 //! dialog waits for its app; `dialog-animate: 0`; pressed open (from Rust
 //! and TSX), the panel grows out of the point pressed; on its way out its
-//! buttons take no keys and Escape is not another cancel.
+//! buttons take no keys and Escape is not another cancel; a drag between
+//! the overlay and the panel closes nothing; a press dragged off the
+//! trigger leaves no point to grow from; a held "×" shows the press; a
+//! long panel stays in the window's room and its body scrolls; Escape in
+//! a field leaves the field before it closes the dialog.
 
 mod common;
 
@@ -16,17 +20,19 @@ use std::{
 };
 
 use common::{bounds, light, start};
+use nsh_core::element::scroll;
 use nsh_core::{
     MountItem, NodeId, TransformKind, ViewStyle,
     animation::{AnimationOp, AnimationProp, Output},
     prelude::*,
+    tailwind::state,
 };
 use nsh_longbridge::{
     ButtonVariant, DialogEvent, DialogPlacement, ScopeTokens, ThemeAppearance, button,
     components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
-    dialog_footer, dialog_header, dialog_title, popover, theme_scope,
+    dialog_footer, dialog_header, dialog_title, input, popover, theme_scope,
 };
-use nsh_testing::Headless;
+use nsh_testing::{Headless, TouchAction, TouchPointer};
 
 /// A dialog opened by its trigger, writing down its events.
 #[component]
@@ -157,6 +163,66 @@ fn the_close_button_cancels() {
 fn a_press_on_the_overlay_closes_it() {
     let mut app = start::<Basic>(true);
     open(&mut app);
+    press_overlay(&mut app);
+    gone(&mut app);
+    app.wait_for("text:log:change:true:TriggerPress,open,cancel,change:false:BackdropPress,close")
+        .unwrap();
+}
+
+/// The overlay closes on a press, down and up on it: a drag from the
+/// overlay into the panel, or from the panel (a selection in a field) out
+/// onto the overlay, closes nothing; nor is it a close attempt.
+#[test]
+fn a_drag_between_the_overlay_and_the_panel_closes_nothing() {
+    let mut app = start::<Basic>(true);
+    open(&mut app);
+    let header = bounds(&app, "id:header");
+    // The window-sized view that takes presses itself.
+    let screen = app.screen();
+    let overlay = screen
+        .layout_nodes()
+        .iter()
+        .filter(|n| n.bounds.size.width.0 == 800.0 && n.bounds.size.height.0 == 600.0)
+        .find(|n| screen.press_target(&format!("view:{}", n.id)) == Ok(Some(n.id)))
+        .map(|n| format!("view:{}", n.id))
+        .expect("the overlay");
+    // From the overlay's top left corner into the panel's header, and from
+    // the header out to that corner.
+    let into_panel = point(header.origin.x + px(4.0), header.origin.y + px(4.0));
+    app.touch(&[TouchPointer::new(
+        1,
+        vec![
+            TouchAction::Down {
+                target: overlay,
+                position: Some(point(px(10.0), px(10.0))),
+            },
+            TouchAction::Move {
+                position: into_panel,
+            },
+            TouchAction::Up,
+        ],
+    )])
+    .unwrap();
+    app.touch(&[TouchPointer::new(
+        2,
+        vec![
+            TouchAction::Down {
+                target: "id:header".into(),
+                position: Some(point(px(4.0), px(4.0))),
+            },
+            TouchAction::Move {
+                // In the header's points: the window's (10, 10).
+                position: point(px(10.0) - header.origin.x, px(10.0) - header.origin.y),
+            },
+            TouchAction::Up,
+        ],
+    )])
+    .unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Make changes to your profile here."));
+    app.wait_for("text:log:change:true:TriggerPress,open")
+        .unwrap();
+    // A press on it, down and up there, closes it.
     press_overlay(&mut app);
     gone(&mut app);
     app.wait_for("text:log:change:true:TriggerPress,open,cancel,change:false:BackdropPress,close")
@@ -535,6 +601,81 @@ fn opened_from_the_keyboard_it_zooms_in_place() {
     assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
 }
 
+/// A pointer that went down on the trigger and came up off it pressed
+/// nothing, and leaves no point: the Return that opens the dialog soon
+/// after (within the second a press takes the point in) zooms it from 95%
+/// in place, not out of where that pointer went down.
+#[test]
+fn a_press_dragged_off_the_trigger_leaves_no_point() {
+    let mut app = start::<Basic>(true);
+    let graph = watch_graph(&mut app);
+    app.touch(&[TouchPointer::new(
+        1,
+        vec![
+            TouchAction::Down {
+                target: "role:button[Edit profile]".into(),
+                position: Some(point(px(6.0), px(5.0))),
+            },
+            TouchAction::Move {
+                position: point(px(400.0), px(300.0)),
+            },
+            TouchAction::Up,
+        ],
+    )])
+    .unwrap();
+    assert!(
+        !app.shows("Make changes to your profile here."),
+        "released off the trigger: no press"
+    );
+    // A moment later, within the second: a click focuses no button on
+    // macOS, so Tab reaches the trigger, and Return opens it.
+    app.run_for(Duration::from_millis(300)).unwrap();
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Make changes to your profile here."));
+    let panel = app.screen().id(&panel_selector(&app)).unwrap();
+    let g = graph.lock().unwrap();
+    assert!(g.transform(panel, TransformKind::TranslateX).is_empty());
+    assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
+}
+
+/// The "×" shows it is held (the pressed state the platform reports): opacity
+/// 1 (from `dialog-close-opacity`, 0.7) and sunk to `scale-active-sm` (0.9),
+/// a small control's press, which a touch screen, with no hover to light it first, shows too.
+#[test]
+fn the_close_button_sinks_while_held() {
+    let mut app = start::<Basic>(true);
+    let graph = watch_graph(&mut app);
+    open(&mut app);
+    let close = app.screen().id("role:button[Close]").unwrap();
+    let look = |app: &Headless| {
+        let opacity = app
+            .screen()
+            .view_style("role:button[Close]")
+            .unwrap()
+            .unwrap()
+            .opacity;
+        let g = graph.lock().unwrap();
+        let scale = g.styles[&close]
+            .transform
+            .ops()
+            .iter()
+            .find(|op| op.kind == TransformKind::Scale)
+            .map(|op| op.value);
+        (opacity, scale)
+    };
+    assert_eq!(look(&app), (0.7, None), "at rest");
+    app.engine().control().set_states(close, state::PRESSED);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let (opacity, scale) = look(&app);
+    assert_eq!(opacity, 1.0, "held");
+    assert!((scale.unwrap() - 0.9).abs() < 1e-4, "held: {scale:?}");
+    app.engine().control().set_states(close, 0);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(look(&app).0, 0.7, "let go");
+}
+
 /// `dialog-from-press: 0`: pressed open, it zooms from 95% in place.
 #[component]
 fn InPlace() -> impl IntoElement {
@@ -644,6 +785,140 @@ fn full_screen_the_panel_fills_the_window() {
     );
     assert!(g.transform(id, TransformKind::TranslateX).is_empty());
     assert_eq!(g.transform(id, TransformKind::Scale), [vec![1.0, 1.0]]);
+}
+
+/// A dialog at `placement` whose body (20 buttons, 36 apart: 720 high) is
+/// longer than the window, in a `Scroll` with `flex-auto`.
+fn long_dialog(placement: DialogPlacement) -> impl IntoElement {
+    dialog().default_open(true).child(
+        dialog_content()
+            .placement(placement)
+            .child(
+                dialog_header()
+                    .test_id("header")
+                    .child(dialog_title().child("Shipping address"))
+                    .child(dialog_description().child("Make changes to your profile here.")),
+            )
+            .child(
+                scroll()
+                    .test_id("body")
+                    .flex_auto()
+                    .child(view().flex_col().children((0..20).map(|i| {
+                        view()
+                            .h(px(36.0))
+                            .child(button().child(format!("Field {i}")))
+                            .into_element()
+                    }))),
+            )
+            .child(
+                dialog_footer()
+                    .test_id("footer")
+                    .child(dialog_close().child("Cancel")),
+            ),
+    )
+}
+
+#[component]
+fn Long() -> impl IntoElement {
+    long_dialog(DialogPlacement::Center)
+}
+
+#[component]
+fn LongAtTop() -> impl IntoElement {
+    long_dialog(DialogPlacement::Top)
+}
+
+fn bottom_of(b: nsh_core::geometry::Bounds<Points>) -> f32 {
+    b.origin.y.0 + b.size.height.0
+}
+
+/// The header, the "×" and the footer inside the panel, which runs from
+/// `top` to `bottom`; the body between them, shorter than its content.
+fn assert_fits(app: &Headless, top: f32, bottom: f32) {
+    let panel = panel(app);
+    assert_eq!(
+        (panel.origin.y.0, bottom_of(panel)),
+        (top, bottom),
+        "{panel:?}"
+    );
+    let header = bounds(app, "id:header");
+    let close = bounds(app, "role:button[Close]");
+    let body = bounds(app, "id:body");
+    let footer = bounds(app, "id:footer");
+    assert!(close.origin.y.0 >= top, "{close:?}");
+    assert!(
+        body.size.height.0 > 0.0 && body.size.height.0 < 720.0,
+        "{body:?}"
+    );
+    assert!(bottom_of(header) <= body.origin.y.0);
+    assert!(bottom_of(body) <= footer.origin.y.0);
+    // The panel's padding (24) and edge (1) under the footer.
+    assert_eq!(bottom_of(footer), bottom - 25.0, "{footer:?}");
+}
+
+/// A panel taller than the window keeps `dialog-margin` (16) from its top
+/// and bottom: the header and the footer stay on the screen, the body
+/// scrolls between them, and Tab brings a field it cuts into view.
+#[test]
+fn a_long_panel_stays_in_the_window_and_its_body_scrolls() {
+    let mut app = start::<Long>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 16.0, 584.0);
+    let clipped = |app: &Headless, field: &str| {
+        app.screen()
+            .layout(&format!("role:button[{field}]"))
+            .unwrap()
+            .unwrap()
+            .clipped
+    };
+    assert!(clipped(&app, "Field 19"), "past the body's end at first");
+    // The first field has the focus as it opens (NSH's); Tab walks on.
+    for _ in 0..19 {
+        app.press_key("Tab").unwrap();
+    }
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(!clipped(&app, "Field 19"), "Tab brought it into view");
+    assert_fits(&app, 16.0, 584.0);
+}
+
+/// At the top the panel starts `dialog-top-offset` (96) down and ends
+/// `dialog-margin` (16) above the window's bottom.
+#[test]
+fn a_long_panel_at_the_top_ends_above_the_windows_bottom() {
+    let mut app = start::<LongAtTop>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 96.0, 584.0);
+}
+
+/// `C` on an iPhone: 390 × 844, its status bar 47 and home indicator 34.
+fn phone<C: Component<Props = ()>>() -> Headless {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(390.0), px(844.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = nsh_core::platform::Os::Ios;
+    config.environment.safe_area.top = px(47.0);
+    config.environment.safe_area.bottom = px(34.0);
+    let mut app = Headless::start(config).unwrap();
+    app.first_render().unwrap();
+    app
+}
+
+/// On a phone the panel keeps `dialog-margin` beyond the status bar at
+/// its top and beyond the home indicator at its bottom, centered as it is
+/// (in the window's middle: twice the shorter half, 359 above it); with a
+/// software keyboard up, beyond the keyboard, centered above it.
+#[test]
+fn a_long_panel_keeps_clear_of_the_safe_area_and_the_keyboard() {
+    let mut app = phone::<Long>();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_fits(&app, 63.0, 781.0);
+    app.set_environment("keyboard", |e| e.keyboard_height = px(336.0))
+        .unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    // Centered in the 508 above it (at 254): 191 each way.
+    assert_fits(&app, 63.0, 445.0);
 }
 
 /// A dialog with no control focused as it opens, logging the focus its
@@ -827,4 +1102,81 @@ fn escape_twice(app: &mut Headless, selector: &str) {
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason.clone());
     control.dispatch_event(modal, nsh_core::EventKind::RequestClose, reason);
     app.settle();
+}
+
+/// A dialog holding a field, writing down the field's Escape and blur and
+/// the dialog's events.
+#[component]
+fn WithField() -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let note = move |s: String| log.update(|l| l.push(s));
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .child(
+            dialog()
+                .trigger(button().child("Open"))
+                .on_open_change(move |e: &DialogEvent| {
+                    if let DialogEvent::OpenChange(open, reason) = e {
+                        note(format!("change:{open}:{reason:?}"));
+                    }
+                })
+                .on_cancel(move || note("cancel".into()))
+                .on_close(move || note("close".into()))
+                .child(
+                    dialog_content()
+                        .child(dialog_header().child(dialog_title().child("Rename")))
+                        .child(
+                            input()
+                                .accessibility_label("Name")
+                                .on_key_press(move |key: &String| note(format!("key:{key}")))
+                                .on_blur(move || note("blur".into())),
+                        ),
+                ),
+        )
+        .child(text(move || format!("log:{}", log.get().join(","))))
+}
+
+/// With the focus in a field, the first Escape only leaves the field (it
+/// hears the key and gives up the focus) and the dialog stays open; the
+/// second closes it, one `onCancel` (NSH's order; NSH gaps 8).
+#[test]
+fn escape_in_a_field_leaves_it_first_and_closes_the_dialog_next() {
+    let mut app = start::<WithField>(true);
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    app.type_text("label:Name", "Ada").unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Rename"), "the first Escape keeps the dialog");
+    app.wait_for("text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename"), "the second closes it");
+    app.wait_for(
+        "text:log:change:true:TriggerPress,key:A,key:d,key:a,key:Escape,blur,cancel,change:false:Cancel,close",
+    )
+    .unwrap();
+}
+
+/// An open dialog whose button takes its page away (a router's page
+/// change): its title and description leave it alone once it is gone.
+#[test]
+fn a_page_taken_down_with_its_open_dialog_leaves_no_panic() {
+    use std::sync::atomic::Ordering;
+    let disposed = common::disposed_reads();
+    let mut app = common::start_tsx("tests/tsx/dialog_page.tsx", true);
+    for _ in 0..2 {
+        app.press("role:button[Edit profile]").unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Profile"));
+        app.press("id:leave-dialog").unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        assert!(app.shows("Another page"));
+        app.press("id:back").unwrap();
+        app.run_for(std::time::Duration::from_millis(100)).unwrap();
+    }
+    assert_eq!(disposed.load(Ordering::SeqCst), 0);
 }

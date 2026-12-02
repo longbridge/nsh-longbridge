@@ -36,6 +36,11 @@ chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 log = "0.4"
 serde_json = "1"
 
+# Today in the local time zone (`Local`; `DatePicker`'s example date), off
+# the web, as `nsh/base`'s calendar takes it: the web asks its host.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
+
 [dev-dependencies]
 nsh-core = { version = "0.8", features = ["declarations"] }
 nsh-engine = { version = "0.8", default-features = false }
@@ -45,23 +50,26 @@ nsh-testing = { version = "0.8", default-features = false, features = ["bundle"]
 # at a commit that focuses a dialog's first control when the dialog draws
 # its panel in an overlay of its own, which this crate's dialogs do, and
 # lets a dialog open with no control focused (`autoFocus`, which `Dialog`
-# and `AlertDialog` pass on). A patch applies only where this is the
-# workspace, never in an app that installs this crate, which keeps building
-# against its CLI's crates as above. The gallery's Pages build takes its CLI
-# from the commit given here (`.github/workflows/gallery-pages.yml`), and
-# the release once it is gone. Drop the patch when that release is out.
+# and `AlertDialog` pass on), with the interaction fixes the specs count on
+# (a submenu's pointer grace, Tab closing a menu, `DatePicker` clearing only
+# when `cleanable`, Tab leaving a `DataTable`, Escape leaving a field in the
+# headless driver). A patch applies only where this is the workspace, never
+# in an app that installs this crate, which keeps building against its CLI's
+# crates as above. The gallery's Pages build takes its CLI from the commit
+# given here (`.github/workflows/gallery-pages.yml`), and the release once
+# it is gone. Drop the patch when that release is out.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "de08d56fa27a0a53822e6d4d9e1d33e4ed98f046" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-package = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
+nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "395a4adb9c9a4dc64e8dc2e1505fc22fd54b8f2a" }
 
 [lints.rust]
 unsafe_code = "forbid"

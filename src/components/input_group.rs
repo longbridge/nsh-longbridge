@@ -33,14 +33,14 @@ use crate::{
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         motion,
-        press::{BUTTON_SCALE, PressEvent, Reports, press},
+        press::{PressEvent, Reports, press_by},
         size::Size,
         typography::{self, line_height, medium},
     },
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{BORDER_WIDTH, MUTED_FOREGROUND, OPACITY_DISABLED},
+        semantic::{BORDER_WIDTH, MUTED_FOREGROUND, OPACITY_DISABLED, SCALE_ACTIVE},
         theme,
     },
     tokens,
@@ -478,7 +478,7 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
             .text_color(move || if idle.get() { rest() } else { hover_text() })
         })
         .active(move |s| {
-            press(
+            press_by(
                 s.bg(move || {
                     if idle.get() {
                         rest_fill(t, variant.get())
@@ -486,7 +486,8 @@ fn button_look<E: Styled + ComponentBuilder>(el: E, look: Look) -> E {
                         hover_fill(t, variant.get())
                     }
                 }),
-                BUTTON_SCALE,
+                t,
+                SCALE_ACTIVE,
                 move || idle.get(),
             )
         })
@@ -508,7 +509,9 @@ pub struct InputGroupButtonProps {
     /// muted color at rest.
     #[prop(default = ButtonVariant::Ghost)]
     pub variant: Prop<ButtonVariant>,
-    /// A square showing its icon alone; give it an `accessibilityLabel`.
+    /// A square showing its icon alone (`icon`; without it, its element
+    /// children: an icon of the app's own set); give it an
+    /// `accessibilityLabel`.
     #[prop(default)]
     pub icon_only: Prop<bool>,
     /// An icon before the content.
@@ -587,7 +590,13 @@ pub fn InputGroupButton(
             })
         }))
         .children_each(props.children, move |child, _| {
-            content_part(child, props.label_class, props.label_style, props.icon_only)
+            content_part(
+                child,
+                props.label_class,
+                props.label_style,
+                props.icon_only,
+                move || props.icon.get().is_some(),
+            )
         })
 }
 
@@ -635,15 +644,10 @@ pub fn InputGroupPasswordToggle(
     let addon = addon();
     let size = computed(move || group.map_or(Size::Md, |g| g.size()));
     let disabled = move || props.disabled.get() || group.is_some_and(|g| g.disabled());
-    let controlled = props.shown.get_untracked().is_some();
+    // Controlled while `shown` is given (it may come or go: the toggle
+    // holds no text), else its own state.
     let own = signal(false);
-    let shown = computed(move || {
-        if controlled {
-            props.shown.get().unwrap_or(false)
-        } else {
-            own.get()
-        }
-    });
+    let shown = computed(move || props.shown.get().unwrap_or_else(|| own.get()));
     if let Some(g) = group {
         effect(move || {
             let on = shown.get();
@@ -669,7 +673,7 @@ pub fn InputGroupPasswordToggle(
     };
     let on_change = Rc::new(move |next: bool| {
         cx.emit(InputGroupPasswordToggleEvent::Change(next));
-        if !controlled {
+        if props.shown.get_untracked().is_none() {
             own.set(next);
         }
     });

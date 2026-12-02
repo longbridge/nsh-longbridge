@@ -1,5 +1,6 @@
 // The Dialog page: an edit form's panel, dialogs to open (a form, a long
-// text that scrolls, one without the "×", one the app opens), controlled.
+// text that scrolls, one without the "×", one the app opens), a panel
+// taller than the window, controlled.
 
 import { Scroll, type Signal, signal, Text, View } from "nsh";
 import {
@@ -60,6 +61,15 @@ export function DialogPage() {
         <Demo row class="gap-3">
           <SearchDialog />
           <PreviewDialog />
+        </Demo>
+      </Section>
+
+      <Section
+        title="Long content"
+        description="The panel is never taller than the window leaves it (less its margins and a software keyboard). A body in a Scroll with flex-auto shrinks to the room between the header and the footer and scrolls; Tab brings each control into view."
+      >
+        <Demo row class="gap-3">
+          <ShippingDialog />
         </Demo>
       </Section>
 
@@ -287,6 +297,58 @@ function FeedbackDialog() {
             }}
           >
             <Text>Send</Text>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const shippingFields = [
+  "Full name",
+  "Company",
+  "Street address",
+  "Apartment, suite",
+  "City",
+  "State or province",
+  "Postal code",
+  "Country",
+  "Phone",
+  "Email",
+  "Delivery notes",
+];
+
+/** A form longer than most windows: its body scrolls between the header and the footer. */
+function ShippingDialog() {
+  const billing = signal(true);
+  return (
+    <Dialog trigger={<Button variant="outline"><Text>Shipping address</Text></Button>}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <Text>Shipping address</Text>
+          </DialogTitle>
+          <DialogDescription>
+            <Text>Where the order goes. Tab moves through the fields and scrolls to each.</Text>
+          </DialogDescription>
+        </DialogHeader>
+        <Scroll class="flex-auto" contentClass="gap-4">
+          {shippingFields.map((field) => (
+            <View class="gap-2">
+              <Text class="text-sm font-medium">{field}</Text>
+              <Input accessibilityLabel={field} placeholder={field} />
+            </View>
+          ))}
+          <Checkbox checked={billing()} onChange={(e) => billing.set(e.checked)}>
+            <Text>Use as the billing address</Text>
+          </Checkbox>
+        </Scroll>
+        <DialogFooter>
+          <DialogClose>
+            <Text>Cancel</Text>
+          </DialogClose>
+          <DialogClose variant="default">
+            <Text>Save address</Text>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

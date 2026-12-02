@@ -32,7 +32,7 @@ item and part on its behavior, which is not rewritten:
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
 | Value | `value` (controlled) / `defaultValue`; one date, or with `range` a start and an end. A press picks a day; with `range` the first press starts a range and the second ends it (an earlier day starts it again). `onChange({ value })` reports a complete value only; a half range shows until it completes |
-| Views | The days of `numberOfMonths` months side by side; the twelve months of the shown year (the month toggle) or a page of twenty years of `yearRange` (the year toggle); picking a month or a year goes back to the days. Previous and Next turn the month, or the page of years |
+| Views | The days of `numberOfMonths` months side by side; the twelve months of the shown year (the month toggle) or a page of twenty years of `yearRange` (the year toggle); picking a month or a year goes back to the days, the focus on the days' stop when the pick had it. Previous and Next turn the month, or the page of years |
 | Disabled days | `disabledMatcher`: days of the week, before / after a date, a range, or a function, asked once per shown day |
 | Keys | The days are one Tab stop (the selected day, else today, else the first); arrows move a day or a week, Home / End to the week's ends, Page Up / Down a month (Shift: a year), Return and Space pick; disabled days are skipped; moving past the shown months turns them. Left and Right swap in a right-to-left layout |
 | States on each item | `selected:` (the date, every day of a range, the shown month or year, the open view's toggle), `disabled:`, `focus-visible:` (the day with the keyboard), and on the days the `data-*` attributes `data-range-start`, `data-range-end`, `data-range-middle`, `data-range-preview-start`, `-end`, `-middle` (a half range's start to the day under the pointer or the keyboard), `data-today`, `data-outside` |
@@ -256,7 +256,7 @@ The band fills the cell behind the square; the square is the ghost button. Later
 | Range start / end (`data-range-start` / `-end`) | `calendar-range` from the middle of the cell toward the range (start: its end half; end: its start half) | `calendar-selected` (`primary`) / `calendar-selected-foreground` (`primary-foreground`) |
 | Selected single (`selected:` without a `data-range-*`) | none | `calendar-selected` / `calendar-selected-foreground` |
 | Preview (`data-range-preview-middle` / `-end`, a half range) | `calendar-range` as a range's | as a range's middle; the preview's end square as hover (React Aria's look; `nsh/base` gives the preview) |
-| Focus-visible (keyboard) | — | a ring of `ring-width` (3) in `button-ring` (`ring` at 50%), drawn outside the square and over its neighbours; no edge (the square has none) |
+| Focus-visible (keyboard) | — | a ring of `ring-width` (3) in `button-ring` (`ring` at 50%), drawn outside the square and over its neighbours; no edge (the square has none). Touch screens (a tablet's keyboard): a line of `border-width` in `ring` around the square, drawn as a ring (Decisions 11, 13) |
 | Disabled (`disabled:`) | — | no hover / `calendar-outside-foreground` at `opacity-disabled` |
 
 - **The band's corners** are `button-radius` where the band ends: at a range's start and end (the square is round
@@ -266,6 +266,10 @@ The band fills the cell behind the square; the square is the ghost button. Later
 - A range of one day (start = end) has no band: both `data-range-start` and `-end` are set, the band halves cancel.
 - In a right-to-left layout the band's halves and corners mirror (`nsh/base` lays the weeks from the right).
 - No transitions on the days: a move of the keyboard across the grid should not trail.
+- **Six weeks' height in a date picker.** A month shows four to six weeks; `DatePicker`'s calendar (its popup and
+  sheet) keeps each month as tall as six weeks (the weekdays' row and six rows of cells, the rows `calendar-row-gap`
+  apart, as the month part's least height), so the popup's far edge stays put as the months turn
+  ([DatePicker](date-picker.md)'s Decisions 20). A `Calendar` keeps its month's height.
 
 ### Several months
 
@@ -294,7 +298,7 @@ The cursor is the arrow everywhere (gpui-kit's Design Guides: no pointing hand o
 | Cell | `control-height-<size>`: 24 / 28 / 32 / 36, square | `max(control-height-touch-<size>, touch-target)`: 44 / 44 / 44 / 48 tall; as wide as the row's share |
 | Width | Fits its content (`w-fit`) | The same; in a container that stretches it (a sheet, `class="w-full"`), the cells share the width and the squares stay centered in them, the band spanning the whole cell |
 | Hover | The ghost hover on days, toggles and arrows; a half range previews to the day under the pointer | None; a half range previews to the last day the keyboard reached |
-| Focus | Edge and ring on the keyboard's day | The edge color only (conventions) |
+| Focus | The ring on the keyboard's item (a day, an arrow, a toggle, a month or year) | A line of `border-width` in `ring` around it: conventions.md's "the edge color only" for items with no edge to color (Decisions 13) |
 | Several months | Side by side from `md` | One month below `md` (a phone) |
 
 ## Accessibility
@@ -448,6 +452,18 @@ calendar()
    under a scope (`tests/calendar.rs`); the fallback (that state's look on the item itself, losing the band's
    rounding at the week's ends) is not needed.
 8. **String children** do not apply (the labels are the library's); `renderItem`'s elements follow Button's G0.
+9. **The month and year views have no arrow keys** (nsh#3999). In `nsh/base`'s month and year views each month or year
+   is a Tab stop of its own, with no arrows, Home / End or pages, where the days are one stop the arrows move in:
+   reaching a year on a page of twenty takes up to twenty Tabs. The views moving the focus with the arrows, as the
+   days do, in `nsh/base` would close it.
+10. **Picking a month or a year keeps the focus (resolved by NSH).** Since longbridge/nsh#4005 (nsh after 0.8.0) a
+    month or a year picked with the keyboard (or pressed where a press takes the focus: Windows, Linux, the web) hands
+    the focus to the days' stop as the view goes back to the days, so the next Tab goes on from the calendar; a press
+    that left the focus elsewhere (macOS, iOS) leaves it there. The library adds nothing.
+11. **A range's second pick before its start starts it again** (Built on; `nsh/base`'s design): `nsh/base` ends a
+    range at a second day only when it is on or after the start, and previews nothing before the start, as its docs
+    say and as it chose in review; date pickers commonly do it either way. Picking the 20th, then the 15th, gives a
+    half range from the 15th, and the 20th has to be picked again.
 
 ## Decisions
 
@@ -477,3 +493,8 @@ Settled in implementation:
 12. **`renderItem` is called for days only**: a TSX renderer runs in JS and cannot hand an item back to the
     library's own label (`undefined`), so the weekdays, toggles and arrows keep the library's. The app's label is
     styled by the app (its second line's size and opacity are the app's classes).
+13. **On a touch screen the keyboard's item has a line around it.** Conventions.md draws no ring there and colors a
+    control's edge instead, but the days, the arrows and the toggles have no edge, so a tablet with a hardware
+    keyboard showed no focus at all. They take a line of `border-width` in `ring` (the color a focused field's edge
+    takes) around the item, drawn as a ring (outside the square, so the number does not move: Decisions 11), only
+    while the keyboard's focus is on it.

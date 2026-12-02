@@ -9,8 +9,10 @@
 
 ## When not to use
 
-- Tags that can be pressed, removed or selected (filters, entered keywords): a badge is not interactive. Those are a
-  later Tag / Toggle; for now use a `Button` with `size="xs"`.
+- Tags that can be pressed, removed or selected (filters, entered keywords): a badge is not interactive, and in a
+  pressable view it shows no hover, press or focus. A filter that is on or off is a [Toggle](toggle.md)
+  (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md); an entered
+  keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
 - A lone dot (online, unread): a round `view`, not an empty badge.
 - Market colors such as gains and losses: business components, not in this library. Do not add badge variants for them

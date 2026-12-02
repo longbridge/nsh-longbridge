@@ -326,6 +326,28 @@ pub fn parent_of(app: &Headless, selector: &str) -> NodeId {
         .parent
 }
 
+/// Whether the view `over` is drawn over the view `under`: the branch
+/// holding `over` comes after the one holding `under` where the two meet
+/// (a later child is drawn over the ones before it, and a popup opened in
+/// a dialog is a later layer of the dialog's modal).
+pub fn drawn_over(app: &Headless, over: &str, under: &str) -> bool {
+    let nodes = app.screen().layout_nodes();
+    let chain = |selector: &str| {
+        let mut id = app.screen().id(selector).unwrap();
+        let mut chain = vec![id];
+        while let Some(node) = nodes.iter().find(|n| n.id == id) {
+            id = node.parent;
+            chain.push(id);
+        }
+        chain.reverse();
+        chain
+    };
+    let (a, b) = (chain(over), chain(under));
+    let shared = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let place = |id: NodeId| nodes.iter().position(|n| n.id == id).unwrap();
+    place(a[shared]) > place(b[shared])
+}
+
 /// Tabs to the first control on the screen and then to the second, and
 /// checks the focus ring each draws while focused, on the node `frame`
 /// finds for it (the control, or the frame that draws its look): the
@@ -347,4 +369,56 @@ pub fn assert_rings_outside_then_inside(
     assert!(inner.inset, "inside the edge: {inner:?}");
     assert_eq!((inner.spread, inner.color), (ring.spread, ring.color));
     assert!(focus_ring(styles, outside).is_none());
+}
+
+/// The warnings the library has logged in this test process (debug
+/// builds' `log::warn!`), from the first call on: it installs a logger
+/// that keeps them. Tests run side by side, so a test looks for its own
+/// words.
+pub fn warnings() -> Vec<String> {
+    struct Keep;
+    static KEPT: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static KEEP: Keep = Keep;
+    impl log::Log for Keep {
+        fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
+            metadata.level() <= log::Level::Warn
+        }
+        fn log(&self, record: &log::Record<'_>) {
+            if self.enabled(record.metadata()) {
+                KEPT.lock().unwrap().push(record.args().to_string());
+            }
+        }
+        fn flush(&self) {}
+    }
+    static INSTALL: std::sync::Once = std::sync::Once::new();
+    INSTALL.call_once(|| {
+        log::set_logger(&KEEP).expect("another logger is installed");
+        log::set_max_level(log::LevelFilter::Warn);
+    });
+    KEPT.lock().unwrap().clone()
+}
+
+/// Whether a warning holding `words` was logged ([`warnings`]).
+pub fn warned(words: &str) -> bool {
+    warnings().iter().any(|w| w.contains(words))
+}
+
+/// Counts, from here on, the panics of a signal read or written after its
+/// owner was disposed. The engine catches a component's panic and carries
+/// on (headless, a binding's is only logged; on the web it stops the app),
+/// so only the panic hook sees one.
+pub fn disposed_reads() -> &'static std::sync::atomic::AtomicUsize {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static DISPOSED: AtomicUsize = AtomicUsize::new(0);
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if info.to_string().contains("after its owner was disposed") {
+                DISPOSED.fetch_add(1, Ordering::SeqCst);
+            }
+            previous(info);
+        }));
+    });
+    &DISPOSED
 }

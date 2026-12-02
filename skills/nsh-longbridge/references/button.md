@@ -17,6 +17,7 @@ icon button, loading button.
 | Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
 | Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
+| Say why an action is unavailable | A disabled button takes no focus, so the keyboard never reaches what explains it. A `Tooltip` on it shows under the pointer only ([Tooltip](tooltip.md), "States": no wrapper needed); say it in text beside the button too, or keep it enabled and explain on press |
 
 ## API
 
@@ -26,7 +27,7 @@ icon button, loading button.
 |---|---|---|---|---|
 | `variant` | `variant` | `"default"` \| `"secondary"` \| `"outline"` \| `"ghost"` \| `"destructive"` \| `"link"` (`ButtonVariant`) | `"default"` | The look; see Variants |
 | `size` | `size` | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` (`Size`) | `"md"` | Height, type, icon and padding together; see Sizes |
-| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); children are not shown. Its side is the height of its `size`. Needs an `accessibilityLabel` |
+| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); string children are not shown. Without `icon`, its element children are the icon (one of the app's own set), until a spinner takes their place while loading. Its side is the height of its `size`. Needs an `accessibilityLabel` |
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
@@ -88,7 +89,9 @@ No `onPressDown` / `onPressUp`: the library draws the press feedback itself. The
 Each string child (or `Text`) gets its own `label`: its text takes the label's text styles
 (`labelClass="text-base underline"` works). An element child (the library's `Icon`, a badge) is placed as it is, beside
 the labels, `gap` apart and centered on the button, never in a label: a text's line height is its line's on every
-platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no children.
+platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no string children,
+and its element children only without `icon`: then they are its icon, centered in the square (an icon of the app's own
+set; the library's `Icon` takes the button's icon size and color by itself, another one is sized by the app).
 
 ## Examples
 
@@ -102,6 +105,8 @@ import { Button } from "nsh-longbridge";
 <Button variant="secondary" size="sm" iconEnd="chevron-down">Options</Button>
 <Button variant="destructive" icon="trash-2" onPress={remove}>Delete</Button>
 <Button variant="ghost" iconOnly icon="plus" accessibilityLabel="Add" />
+// An icon of the app's own set (`CheckCheck`, one of its components): the element child is the square's icon.
+<Button variant="ghost" iconOnly accessibilityLabel="Mark all as read"><CheckCheck size={14} /></Button>
 <Button loading={saving()} onPress={save}>Saving…</Button>
 <Button variant="link" onPress={showTerms}>Terms of use</Button>
 

@@ -58,7 +58,7 @@ so here:
 
 - `#[component] fn Pagination` whose root is `nsh_base::pagination()`, every prop and `onChange` passed through.
 - **Items' look**: an `itemClass` generated from the resolved Button tokens, before the app's `itemClass`
-  (conventions, "Drawing": a part of an `nsh/base` component): the ghost look at rest, `hover:`, `active:` (with the press's `scale-[0.97]`, none with reduced
+  (conventions, "Drawing": a part of an `nsh/base` component): the ghost look at rest, `hover:`, `active:` (with the press's `scale-active`, 0.97, none with reduced
   motion), `selected:` the outline look (fill, edge, `xs` shadow, its own `hover:`), `focus-visible:` the ring and
   edge, `disabled:` `opacity-disabled` without hover; each appearance's color under `dark:`. The app's `itemClass`
   follows it (its classes win). Geometry (height, min width, radius, centered content, the text's size and weight)
@@ -115,7 +115,7 @@ No variants: the items' looks are fixed by their kind.
 | Page | `buttonVariants({ variant: "ghost", size: "icon" })`: `size-9 rounded-md`, `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50` | A square of `button-height-<size>`, corners `button-radius`, text `button-ghost-foreground` at `font-size-<size>`, `font-weight-medium`, centered; hover fill `button-ghost-hover`, text `button-ghost-hover-foreground` |
 | Current page | `variant: "outline"`, `aria-current="page"`: `border bg-background shadow-xs hover:bg-accent … dark:border-input dark:bg-input/30 dark:hover:bg-input/50` | The same square: fill `button-outline`, edge `border-width` × `button-outline-border`, shadow `button-outline-shadow` (1, `xs`), text `button-outline-foreground`; hover fill `button-outline-hover` |
 | Previous / Next | `variant: "ghost", size: "default"`, `gap-1 px-2.5`, `ChevronLeftIcon` + "Previous" (`hidden sm:block`), "Next" + `ChevronRightIcon` | Height `button-height-<size>`; a ghost Button with an icon of that size: its padding at the sides (6 / 10 / 12 / 16, `button-padding-x-<size>` less the icon's share) and its gap between the icon and the word (4 at `xs` and `sm`, 8 at `md` and `lg`), so a step changes with `size` as a Button does; the word hidden in a window narrower than 640 (then no padding: a square) |
-| Ellipsis | `flex size-9 items-center justify-center`, `MoreHorizontalIcon size-4`, `aria-hidden` | A square of `button-height-<size>`, the `ellipsis` icon at `icon-size-<size>`, no press, hidden from screen readers; it takes the items' hover fill (NSH gaps 4) |
+| Ellipsis | `flex size-9 items-center justify-center`, `MoreHorizontalIcon size-4`, `aria-hidden` | A square of `button-height-<size>`, the `ellipsis` icon at `icon-size-<size>`, no press, hidden from screen readers; it takes the items' hover fill and press (NSH gaps 4) |
 | Row | `nav`: `mx-auto flex w-full justify-center`; `ul`: `flex flex-row items-center gap-1` | A row, `w-full`, centered, `pagination-gap` (4) between items |
 
 ### Sizes
@@ -129,8 +129,8 @@ icons 12 / 14 / 16 / 16. `size-9` (36) is `lg` here; `md` (32) is one density st
 |---|---|---|
 | Page at rest | Ghost: no fill | Pressable |
 | hover (pointer) | Ghost's hover fill; the current page the outline's | Cursor: the arrow (buttons, not links: the desktops' habit) |
-| active (pressed) | The hover fill and a sink to 0.97 (none with reduced motion) | — |
-| focus-visible | A `ring-width` ring of `button-ring` outside the item; the current page's edge `button-border-focus` | Keyboard focus only; on touch screens the edge only |
+| active (pressed) | The hover fill and a sink to `scale-active` (0.97; none with reduced motion) | — |
+| focus-visible | A `ring-width` ring of `button-ring` outside the item; the current page's edge `button-border-focus` | Keyboard focus only; on touch screens the edge only: the current page's edge turns `button-border-focus`, and a ghost item, which has none, takes a `border-width` edge of `button-border-focus` inside it (`inset-ring`, taking no room) |
 | current (`selected:`) | The outline look | Pressing it reports nothing (`nsh/base`) |
 | disabled (Previous at the first page, Next at the last, everything with `disabled`) | `opacity-disabled`, no hover, no sink | No press, no focus |
 
@@ -142,7 +142,7 @@ Colors and the sink transition over `duration` (Button's), none with reduced mot
 |---|---|---|
 | Item height | 24 / 28 / 32 / 36 | 32 / 36 / 40 / 48 |
 | Hit area | The item | The item (40 at `md`): `nsh/base`'s items take no hit slop from the library (NSH gaps 4); `md` or `lg` on touch screens |
-| Focus | Ring, and the current page's edge | The current page's edge only |
+| Focus | Ring, and the current page's edge | An edge only: the current page's turns `button-border-focus`, the other items take one inside them |
 | Words of Previous / Next | Shown from a 640-wide window | Hidden on a phone's width; `compact` with "3 / 12" as children is the usual pager there |
 
 ## Accessibility
@@ -224,9 +224,16 @@ pagination()
    viewport ones; a pagination in a narrow panel of a wide window keeps its words. `compact` is the way there.
 4. **The ellipsis and the hit slop are `nsh/base`'s.** `itemClass` and `itemStyle` reach every item, the ellipsis
    included, and the ellipsis cannot be told apart in a class (it is neither `selected:` nor `disabled:`), so it takes
-   the pages' hover fill. `nsh/base`'s items take no hit slop from the library, so touch-screen items are their
+   the pages' hover fill, and their press: a platform sets `active:` on every view under a press that has an
+   `active:` style, pressable or not (the web's press chain), so a press on it fills it and sinks it as a page. `nsh/base`'s items take no hit slop from the library, so touch-screen items are their
    height (40 at `md`) and no slop is added below 44. An item kind variant, or a hit slop part prop, in `nsh/base`
    would allow both.
+5. **The number of items changes with the page** (`nsh/base`'s rule). `nsh/base`'s rule shows from 5 to 7 items
+   between Previous and Next at the default `visiblePages` (`1 2 3 … 10` on page 1, `1 2 3 4 … 10` on page 3, `1 … 3 4
+   5 … 10` on page 4), and the row is centered, so Previous and Next move under the pointer as the page changes:
+   pressing Next quickly from page 1 can land on a page instead. The rule is a public function of `nsh/base`
+   (`pagination_items`), whose output nsh keeps; it keeps the items' views across pages. Workaround:
+   `class="justify-end"` keeps Next in place (`justify-start`, Previous).
 
 ## Decisions
 

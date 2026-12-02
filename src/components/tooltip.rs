@@ -9,10 +9,10 @@ use nsh_core::{
 };
 
 use crate::{
-    foundation::{icon::provide_text_color, motion, popup, typography::line_height},
+    foundation::{icon::provide_text_color, motion, popup, shadow, typography::line_height},
     theme::{
         seeds::SPACING,
-        semantic::{BACKGROUND, FOREGROUND, RADIUS_SM},
+        semantic::{BACKGROUND, BORDER, FOREGROUND, RADIUS_SM},
         theme,
     },
     tokens,
@@ -24,6 +24,15 @@ tokens! {
     TOOLTIP: Color = "tooltip" => |t| t.color(FOREGROUND),
     /// The bubble's text.
     TOOLTIP_FOREGROUND: Color = "tooltip-foreground" => |t| t.color(BACKGROUND),
+    /// The bubble's edge, drawn `tooltip-border-width` wide.
+    TOOLTIP_BORDER: Color = "tooltip-border" => |t| t.color(BORDER),
+    /// The width of the bubble's edge: 0, none, as an inverted bubble
+    /// stands apart without one. A theme drawing the bubble light (in the
+    /// `popover` colors) sets it to `border-width`.
+    TOOLTIP_BORDER_WIDTH: Length = "tooltip-border-width" => |t| t.px(0.0),
+    /// The bubble's shadow level: 0, none (1 `xs` to 4 `lg`, as
+    /// `popover-shadow`).
+    TOOLTIP_SHADOW: Number = "tooltip-shadow" => |t| t.value(0.0),
     /// The bubble's corner radius: the tighter tier of a compact overlay
     /// (a 28-point bubble of 12-point text), well below half its height.
     TOOLTIP_RADIUS: Length = "tooltip-radius" => |t| t.length(RADIUS_SM),
@@ -122,6 +131,7 @@ pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement
     provide_context(InTooltip);
     let animate = move || t.number(TOOLTIP_ANIMATE) != 0.0;
     let font_size = move || t.length(TOOLTIP_FONT_SIZE);
+    let covered = popup::covered();
     let root = base_tooltip()
         .placement(props.placement)
         .align(props.align)
@@ -136,7 +146,7 @@ pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement
         .default_open(props.default_open)
         // Hidden while a popup of the library is open, unless it is in one:
         // a trigger's tooltip would show over the popup it opened.
-        .disabled(move || props.disabled.get() || popup::covered())
+        .disabled(move || props.disabled.get() || covered())
         .starting_class(move || animate().then(|| SharedString::from(HIDDEN_LOOK)))
         .ending_class(move || animate().then(|| SharedString::from(HIDDEN_LOOK)))
         .on_open_change(move |e: &BaseEvent| {
@@ -153,6 +163,14 @@ pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement
         .px(move || t.length(TOOLTIP_PADDING_X))
         .py(move || t.length(TOOLTIP_PADDING_Y))
         .rounded(move || t.length(TOOLTIP_RADIUS))
+        .border(move || t.length(TOOLTIP_BORDER_WIDTH))
+        .border_color(move || t.color(TOOLTIP_BORDER))
+        .style_with(move |s| {
+            s.shadow(shadow::box_shadows(
+                t,
+                shadow::level(t.number(TOOLTIP_SHADOW)),
+            ))
+        })
         .bg(move || t.color(TOOLTIP))
         .text_color(move || t.color(TOOLTIP_FOREGROUND))
         .text_size(font_size)

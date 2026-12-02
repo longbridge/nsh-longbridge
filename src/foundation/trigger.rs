@@ -21,7 +21,7 @@
 //! ([`provide_open_inside`]): each overlay reports its open state to the
 //! nearest one ([`report_open`]).
 
-use std::{rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 use nsh_core::{prelude::*, time::Instant};
 
@@ -134,12 +134,15 @@ pub(crate) fn report_open(open: impl Fn() -> bool + 'static) {
     let Some(OpenInside(count)) = use_context::<Option<OpenInside>>().flatten() else {
         return;
     };
-    let counted = stored(false);
+    // Not a value of the owner: the owner lets its values go before its
+    // cleanups run, and the cleanup reads this one.
+    let counted = Rc::new(Cell::new(false));
+    let was = counted.clone();
     effect(move || {
         let now = open();
         untracked(|| {
-            if now != counted.get() {
-                counted.replace(now);
+            if now != was.get() {
+                was.set(now);
                 count.update(|n| {
                     *n = if now { *n + 1 } else { n.saturating_sub(1) };
                 });
@@ -147,8 +150,12 @@ pub(crate) fn report_open(open: impl Fn() -> bool + 'static) {
         });
     });
     cleanup(move || {
-        if counted.get() {
-            count.update(|n| *n = n.saturating_sub(1));
+        // The container may go first (a page taken down whole): its count
+        // is gone then, nothing to take back.
+        if counted.get()
+            && let Some(n) = untracked(|| count.try_get())
+        {
+            count.try_set(n.saturating_sub(1));
         }
     });
 }

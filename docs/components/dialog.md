@@ -56,7 +56,7 @@ Dialog                        root: the open state, a view holding the trigger (
    └─ DialogContent           the overlay and the panel
       ├─ overlay              inset 0, `dialog-overlay` fill; presses: a close attempt ("backdropPress")
       └─ layer                inset 0, centered, pointer-events box-none, bottom padded by the software keyboard
-         └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button
+         └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button; no taller than the window's room
             └─ close          the "×" button at the top right (`showCloseButton`)
    └─ toasts                  the toast stack, while this is the topmost library dialog (toast.md, "Above dialogs")
 ```
@@ -111,7 +111,7 @@ form; this is the full one.
 | NSH element | `nsh/base`'s `Dialog` (the core's `Modal`), with the library's own motion and closing, as `nsh/base`'s `Sheet` | The core's overlay, through the `nsh/base` component (`Popover`, `Menu`, `Select`, `Tooltip`), whose presence (`popupStartingClass` / `popupEndingClass`) runs the motion |
 | Blocks the page | Yes: the overlay dims it and takes its presses; focus and screen readers stay inside | No: Tab goes on past it (its content follows its trigger in the Tab order); on the desktops a press outside closes it and goes on to what is under the pointer |
 | Surface | `dialog` fill (`background`), `border`, `radius-lg`, shadow 4 (`lg`) | `popover` fill, `border`, `radius-md`, shadow 3 (`md`); owned by `Popover`'s tokens (see [popover.md](popover.md)) |
-| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150) |
+| Motion | Overlay fades; panel fades and zooms from 95%, out of the point pressed when a pointer opened it; `dialog-duration` (200). A `Sheet`'s panel slides in from its edge over `sheet-duration` (300) | Fades and zooms from 95%, slides 8 from the trigger's side; `duration` (150). A `Tooltip` fades and zooms from its center, without a slide (tooltip.md "Motion") |
 
 **Stacking**, bottom to top, each layer above the ones opened before it:
 
@@ -129,10 +129,13 @@ showed covers them. A tooltip shows above the popup it belongs to only if NSH pu
 - Escape and the Android back button go to the topmost layer listening (NSH routes them so): Escape in a `Select`
   inside a dialog closes the list, a second Escape the dialog. Each layer has `closeOnEscape` (default true) and
   reports every attempt in `onCancel`, closed or not, while it is open: an Escape pressed again during its exit is
-  not another attempt.
+  not another attempt. With the focus in a text field the first Escape leaves the field and the second closes the
+  modal, NSH's convention on the desktops and the web (NSH gaps 8).
 - A press outside: a popup closes (`closeOnPressOutside`), on the desktops letting the press go on, on touch
   screens taking it (`nsh/base`'s transparent backdrop). A modal's overlay press closes it (`closeOnBackdropPress`,
-  default true; false and not a prop in `AlertDialog`).
+  default true; false and not a prop in `AlertDialog`). A popup closes as the pointer goes down outside it (the
+  core's press outside); a modal's overlay only on a press, the pointer going down and coming up on the overlay
+  (Decisions 13): a drag from the panel out onto the overlay, or from the overlay into the panel, closes nothing.
 - The app closes any layer by its `open` prop at any time; its exit runs.
 - Every request is reported once, as `onOpenChange({ open, reason })` with `nsh/base`'s `OpenChangeReason`
   (`"triggerPress"`, `"pressOutside"`, `"backdropPress"`, `"cancel"`, `"select"`, …), before the state changes; a
@@ -165,7 +168,10 @@ token (`dialog-shadow`, `popover-shadow`, `toast-shadow`), drawn by `foundation`
 `cubic-bezier(0.4, 0, 0.2, 1)`); a popup's over `duration` (150), a modal's over `dialog-duration` (200, `duration-200`:
 a larger layer moves a little longer), a sheet's slide over `sheet-duration` (300). With reduced motion every overlay shows and goes at once (the conventions' rule;
 `nsh/base`'s presence skips the states). Each component's `<component>-animate` token (1 / 0) turns its motion off, as
-`tooltip-animate` does.
+`tooltip-animate` does. A popup's transitions are of its look (opacity, scale, the slide, colors): its place, which
+the core sets as the popup follows its trigger (a scroll, a resize), is not a style, so a popup moves with its trigger
+at once rather than trailing it (NSH transitions no layout; on the web the popup's `left` / `top` are not among the
+transitioned properties).
 
 **Touch screens.** A layer keeps its form unless the platform's habit differs and `nsh/base` already does it: menus
 and `Select`'s list become bottom sheets (`nsh/base`); a `Popover` stays anchored (`nsh/base`); a `Dialog` stays a
@@ -270,8 +276,8 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 |---|---|---|
 | overlay | `fixed inset-0 z-50 bg-black/50` | `inset-0`, fill `dialog-overlay` (`overlay`, black at 50%) |
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
-| panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
-| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer and while focused; corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
+| panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; no taller than the window's room (see "Long content"), what it holds past that cut at its edge (`overflow: hidden`); corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
+| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then: "States"); corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
 | `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640; beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
@@ -288,15 +294,44 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 - It is read as the panel is laid out, so an app may switch it while the dialog is open (a panel that goes
   full screen on a narrow window: `placement={narrow() ? "fullScreen" : "center"}`); the entrance is chosen as the
   dialog opens.
-- At the top, the panel's `class` / `style` still set its width and a `max-h`; the dialog does not limit its height
-  (see below). A software keyboard takes the layer's bottom, not the panel's top.
+- At the top, the panel's `class` / `style` still set its width and a smaller `max-h`; the dialog holds its height to
+  the room below its top (see "Long content"). A software keyboard takes the layer's bottom, not the panel's top.
 - Full screen, the overlay is covered, so `closeOnBackdropPress` has nothing to press; keep the "×"
   (`showCloseButton`) or a `DialogClose` on touch devices other than Android, which have no back button.
 
 - `sm:` is the window's width, as NSH's Tailwind breakpoints are (NSH supports `sm:` in classes; the library reads
   the window's width in a binding with the same 640).
-- The panel's content is not scrolled by the dialog: a tall form puts its body in a `Scroll`
-  with a `max-h`. A panel taller than the window is cut at the window's edges.
+
+### Long content
+
+The panel is never taller than the room the window leaves it, so its header, its "×" and its footer stay on the
+screen on a short window, a phone held sideways or above a software keyboard:
+
+| Placement | The panel's greatest height |
+|---|---|
+| `center` | The window above a software keyboard, less `dialog-margin` (16) beyond the safe area at the top and beyond the keyboard (else the bottom safe area) at the bottom, as the layer centers it there: twice the shorter of the two half-heights, so it stays centered |
+| `top` | The window below `dialog-top-offset` (96, below the top safe area) and above the keyboard (else the bottom safe area), less `dialog-margin` at the bottom |
+| `fullScreen` | The layer's whole box (it fills it) |
+
+It follows the window, the keyboard and the safe area as they change. What the panel holds past that height is cut at
+its edge (`overflow: hidden`, inside its corners) rather than drawn past it. A body that can be long is the app's
+`Scroll` with `flex-auto` between the header and the footer: it shrinks to the room they leave and scrolls, while the
+header and the footer, which do not shrink, stay where they are (as a [`Sheet`](sheet.md)'s long body). A control the
+keyboard reaches in it (Tab, or `focus()`) scrolls into view: NSH brings a focused stop into view in the scroll views
+around it. A panel with a `max-h-*` class keeps the smaller of the two, as its own class wins over the dialog's height
+(the panel's own height, not a window's room, is then the app's to keep on the screen).
+
+```tsx
+<DialogContent>
+  <DialogHeader>…</DialogHeader>
+  <Scroll class="flex-auto" contentClass="gap-4">{/* a long form */}</Scroll>
+  <DialogFooter>…</DialogFooter>
+</DialogContent>
+```
+
+The dialog does not wrap its children in a scroll view itself: the header and the footer are the app's children
+among the others, and only the app knows which of them is the body. Without a `Scroll` a body taller than the room is
+cut at the panel's bottom, the footer with it.
 
 ### Motion
 
@@ -324,7 +359,10 @@ it animates back from where it is, and neither `onClose` nor `onOpen` fires. `di
 of the point it pressed, as a window grows out of what opened it, so the eye follows it from there. The dialog's own
 view around the trigger slot hears the pointer go down on the trigger or inside it (`onTouch`, which desktops report
 the mouse through, so a library `Button` there, which takes the press itself, counts too) and keeps where, in the
-window; the press that opens the dialog within a second takes it. It listens around the slot, not on it: in the nsh
+window, and when it comes up; the press that opens the dialog takes it if that pointer is still down (within a
+second of going down) or came up a moment ago (250 ms: a pointer's press comes as it comes up). A pointer that went
+down on the trigger and came up off it pressed nothing, so the keyboard's press after it, even within the second,
+finds no point; the system taking the touch over (a scroll) forgets it. It listens around the slot, not on it: in the nsh
 releases apps build with (0.7.0), a slot filled from TSX hears no touches until it is placed again, so the first press
 would find no point. The panel then moves by that point less its place (the middle of the window above a
 software keyboard, where the layer centers it) times `1 − fade`, before it is scaled, so its center runs straight from
@@ -339,7 +377,7 @@ taken as the panel is made: it closes back into the same point, even if the wind
 | Entering / exiting | See "Motion" |
 | Close button hover | Opacity 1 (pointer only) |
 | Close button focus-visible | Opacity 1 and the focus ring |
-| Close button pressed | Opacity 1; no scale (it is an icon, not a button look) |
+| Close button pressed | Opacity 1, and it sinks to `scale-active-sm` (0.9, a small control's sink; none with reduced motion): a touch screen, with no hover to light it first, shows the press too |
 
 The panel has no hover, focus or disabled state. The trigger is `expanded` while the dialog is open: a library
 `Button` keeps its hover fill then (button.md, "States"), and screen readers hear it expanded.
@@ -351,7 +389,7 @@ The panel has no hover, focus or disabled state. The trigger is `expanded` while
 | Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide |
 | Close | Escape, the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square); the look unchanged |
-| Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`) |
+| Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`), no taller than that room less its margins ("Long content") |
 | Swipe | — | None (a centered panel is not swiped away on either platform; `nsh/base`'s `Sheet` is) |
 
 The buttons in the footer take `control-height-touch-*` on touch screens by themselves.
@@ -458,6 +496,15 @@ const open = signal(false);
   </DialogContent>
 </Dialog>
 
+// A long form: the body scrolls between the header and the footer.
+<Dialog trigger={<Button variant="outline">Preferences</Button>}>
+  <DialogContent>
+    <DialogHeader>…</DialogHeader>
+    <Scroll class="flex-auto" contentClass="gap-4">{/* the fields */}</Scroll>
+    <DialogFooter>…</DialogFooter>
+  </DialogContent>
+</Dialog>
+
 // The whole window, on a narrow one.
 <DialogContent placement={narrow() ? "fullScreen" : "center"}>…</DialogContent>
 ```
@@ -509,11 +556,11 @@ dialog()
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
 2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
    inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
-   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `de08d56fa`, until the next 0.8.x release) it counts the overlay
-   this library draws the panel in, so `Dialog` needs no code of its own: its first enabled control takes the focus.
-   With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab enters the dialog. The app still
-   picks another control with a ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its
-   `AlertDialogCancel` through context (alert-dialog.md).
+   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `395a4adb9`, until the next 0.8.x
+   release) it counts the overlay this library draws the panel in, so `Dialog` needs no code of its own: its first
+   enabled control takes the focus. With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab
+   enters the dialog. The app still picks another control with a ref's `focus()` in `onOpen` or an `Input`'s
+   `autoFocus`; `AlertDialog` focuses its `AlertDialogCancel` through context (alert-dialog.md).
 3. **`nsh/base`'s popup machinery is private.** `OpenState`, `lifecycle`, `PopupPresence`, `keyboard_lift` and
    `focus_back` (hidden) live in `nsh-base`'s private `popup` module. The library re-implements a small open state
    (controlled or not, `request` with the reason), the presence (mounted while open or exiting) and its lifecycle
@@ -530,6 +577,16 @@ dialog()
 7. **A pressable in the trigger slot takes the press** (Popover's NSH gap 7): a library `Button` as the trigger, from
    TSX, opens the dialog through `foundation::trigger`; the modal's content ends that context, so `DialogClose` and
    the alert's buttons are not the trigger. A TSX test guards it.
+8. **Escape in a text field leaves the field first** (NSH's decision, not a gap to close). With the focus in a text
+   field in the panel (an `Input`, a `Combobox`'s field with its list closed), the first Escape only leaves the field
+   (it gives up the focus) and the second closes the dialog: NSH's platform docs give Escape that order on macOS,
+   Windows, Linux and the web (leave the focused field, else clear a text selection, then close the newest dialog or
+   go back), so Escape never takes the user away from what they are typing. The same holds for `Sheet` and
+   `AlertDialog`. A popup is not a place left this way: a `Popover` with the same field closes on the first Escape.
+   The library adds no binding of its own: it follows NSH's order, and a binding would also report `onCancel` a
+   second time. NSH's headless driver does the same since longbridge/nsh#4021 (the field reports the key and gives
+   up the focus; the next Escape is the dialog's), so headless tests of `Dialog`, `Sheet` and `AlertDialog` check
+   the order: the first Escape keeps the modal open, the second closes it with one `onCancel`.
 
 ## Decisions
 
@@ -581,3 +638,11 @@ Settled in review.
     opens, the choice that loses nothing; `false` turns that off with the modal's focus, for an alert that content
     the user does not control can open (a web page asking to open a link), where the focus must stay where it is
     until the user moves it in.
+
+13. **The overlay closes on a press, not as the pointer goes down.** A press on the overlay is the pointer going down
+    and coming up on it, as any press; a popup's press outside acts as the pointer goes down, because it goes on to
+    what is under the pointer and the popup holds nothing the user was working on. A dialog holds a form: a drag that
+    starts in a field (selecting its text) and ends past the panel's edge, or a press that starts on the overlay and
+    is dragged back into the panel, is no request to close it and lose what was typed. Closing as the pointer goes
+    down would throw the form away on the first of those drags. `Sheet` and `AlertDialog` (whose overlay press is a
+    close attempt it does not act on) share the overlay, and so the rule.

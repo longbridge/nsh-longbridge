@@ -10,12 +10,30 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
 app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
 
+### Breaking: Delete and Backspace no longer clear a `DatePicker`
+
+`nsh/base`'s `DatePicker` now clears the value with Delete or Backspace on its closed trigger only when it is
+`cleanable`, as its clear button does, so a required date is no longer one stray key from empty. The library's
+`DatePicker` does not take `cleanable` yet (it comes with a clear button and its look), so these keys clear nothing,
+with or without `confirm`, and `onChange` no longer reports `null` for them (on the default path with the nsh release
+after 0.8.0, which has the change; with `confirm` at once). An exception to "the API only grows"
+within `0.1.x`, approved by the maintainer ([docs/api-design.md](docs/api-design.md), "Exceptions";
+[date-picker.md](docs/components/date-picker.md), NSH gaps 16).
+
+Migration: an app that relied on Backspace to clear a date gives the user a control of its own until `cleanable`
+lands, such as a button beside the field that sets `value` to `null`:
+
+```tsx
+<DatePicker value={due()} onChange={({ value }) => setDue(value)} />
+<Button variant="ghost" iconOnly icon="x" accessibilityLabel="Clear date" onPress={() => setDue(null)} />
+```
+
 ### Breaking: press events carry a `PressEvent`
 
 Every press event of the library passes the press, as NSH's elements pass theirs to `onPress`: `onPress(e)` with
 `{ position, pagePosition, modifiers, clickCount, pointerType }`. `clickCount` is 0 when no pointer made the press
 (Enter or Space while focused, an assistive technology's activation); `pointerType` is `"mouse"`, `"pen"` or
-`"touch"`, `null` without a pointer. This is the one exception to "the API only grows" within `0.1.x`
+`"touch"`, `null` without a pointer. This is an exception to "the API only grows" within `0.1.x`
 ([docs/api-design.md](docs/api-design.md), E4, E5 and "Exceptions").
 
 Changed: `Button`, `AlertDialogAction`, `AlertDialogCancel`, `DialogClose` (`ButtonEvent::Press`),
@@ -45,6 +63,26 @@ Migration:
 
 ### Added
 
+- `DropdownMenu`, `ContextMenu` and `Popover`: `onCloseAutoFocus` (`CloseAutoFocus`), Radix's name: the keyboard focus
+  in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
+  the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a
+  trigger the choice disabled. An item that removes its menu (a deleted row) gives the focus in its `onSelect`.
+- `Tooltip`: tokens for the bubble's edge and shadow, `tooltip-border` (`border`), `tooltip-border-width` (0) and
+  `tooltip-shadow` (0, a shadow tier as `popover-shadow`'s). The defaults keep the inverted bubble as it was. A theme
+  drawing tooltips light (in the `popover` colors) sets them, so every bubble gets an edge, those the library shows
+  itself (in a `SelectionBar`) too; a `class="border"` on each tooltip did not reach those. A `Slider`'s value bubble,
+  drawn in the tooltip's colors, follows them through `slider-bubble-border`, `slider-bubble-border-width` and
+  `slider-bubble-shadow`; `kbd-tooltip-radius` takes the edge off, to stay concentric.
+- `DatePicker`: label `done` ("Done"), the button under the time that closes a date and time picker on desktops
+  (without `confirm`); `footerClass` / `footerStyle` reach its footer too.
+- Tokens `scale-active` (0.97) and `scale-active-sm` (derived from it, 0.9, kept between 0.8 and 1): how far a control
+  sinks while pressed, read by `Button`, `Toggle` (and `ToggleGroup`'s items), `InputGroupButton` and `Pagination`
+  (`scale-active`), and by the small controls `Checkbox`, `RadioGroup`, `TabsClose`, the close button of `Dialog` and
+  `Sheet`, and the field buttons of `Select` and `Combobox` with a chip's remove button (`scale-active-sm`; `-sm` is
+  not `size="sm"`). `scale-active: 1` turns every sink off, for a design system whose controls do not move when
+  pressed (a held `Switch`'s thumb still stretches: its own motion, not a sink); it was fixed in code, and a part an
+  app cannot reach with `active:scale-100` (a checkbox's box) always sank. `foundation::press::press_by` draws a sink
+  from a token; `press` and the `BUTTON_SCALE` / `SMALL_SCALE` constants stay as they were.
 - `Shimmer` (Rust `shimmer()`): shimmering text for a wait its words name ("Thinking…"), a highlight sweeping
   across them; its words are one string child. Tokens `shimmer-foreground`, `shimmer-highlight-foreground`,
   `shimmer-highlight-width`, `shimmer-duration` and `shimmer-animate`.
@@ -127,6 +165,9 @@ Migration:
 
 ### Changed
 
+- `Button` and `InputGroupButton` with `iconOnly` and no `icon`: their element children are the square's icon, so an
+  app with its own icon set (or a design's own glyph) gets the icon-only form. They used to be hidden, which left an
+  empty square. With `icon` the children stay hidden, as before; string children are never shown in the square.
 - `Toaster`: on the desktops, every toast's time stands still while the `Toaster`'s window does not have the keyboard
   focus (`window_state().focused` is false: another window or app in front), as Radix's and Base UI's toast viewports
   pause on `window` `blur`. A toast in a visible window that is not in front used to time out unread.
@@ -149,6 +190,11 @@ Migration:
 
 ### Fixed
 
+- `dismissToast()` from TSX closes the toast, from an event handler, an effect or a timer. It threw ("no reactive
+  runtime: signals are used on the engine thread, while components run") wherever it was called, and the toast
+  stayed: it ran in the JS call, where the toasts' state cannot be reached. It now runs with the UI's next update, in
+  order with what the app did before it (a `toast()` called just before it in the same handler shows first, so it is
+  closed too); its signature is unchanged (`void`).
 - `Button` in an overlay's `trigger` slot (`DropdownMenu`, `Popover`, `Dialog`, `DatePicker`) wrapped in a view of the
   app's (a badge over it): screen readers announce the button as opening a popup, expanded while it is open. The
   state was given only to the slot's element, the wrapping view, which has no role, so the button said neither.

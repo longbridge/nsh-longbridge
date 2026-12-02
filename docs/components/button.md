@@ -18,6 +18,7 @@ icon button, loading button.
 | Turn a state on or off (bold, mute) | `Toggle` or `Switch` |
 | Pick one of a set | `ToggleGroup` or `RadioGroup` |
 | A row of icon buttons in a toolbar | Still Button (`variant="ghost" iconOnly`), inside `nsh/base`'s `Toolbar` for arrow-key navigation |
+| Say why an action is unavailable | A disabled button takes no focus, so the keyboard never reaches what explains it. A `Tooltip` on it shows under the pointer only ([Tooltip](tooltip.md), "States": no wrapper needed); say it in text beside the button too, or keep it enabled and explain on press |
 
 ## Built on
 
@@ -49,7 +50,7 @@ G4).
 |---|---|---|---|---|
 | `variant` | `variant` | `"default"` \| `"secondary"` \| `"outline"` \| `"ghost"` \| `"destructive"` \| `"link"` (`ButtonVariant`) | `"default"` | The look; see Variants |
 | `size` | `size` | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` (`Size`) | `"md"` | Height, type, icon and padding together; see Sizes |
-| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); children are not shown. Its side is the height of its `size`. Needs an `accessibilityLabel` |
+| `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); string children are not shown. Without `icon`, its element children are the icon (one of the app's own set), until a spinner takes their place while loading. Its side is the height of its `size`. Needs an `accessibilityLabel` |
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
@@ -111,7 +112,9 @@ No `onPressDown` / `onPressUp`: the library draws the press feedback itself. The
 Each string child (or `Text`) gets its own `label`: its text takes the label's text styles
 (`labelClass="text-base underline"` works). An element child (the library's `Icon`, a badge) is placed as it is, beside
 the labels, `gap` apart and centered on the button, never in a label: a text's line height is its line's on every
-platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no children.
+platform, so an element in it would sit on that line (see NSH gaps, G1). An icon-only button shows no string children,
+and its element children only without `icon`: then they are its icon, centered in the square (an icon of the app's own
+set; the library's `Icon` takes the button's icon size and color by itself, another one is sized by the app).
 
 ## Variants and sizes
 
@@ -154,11 +157,11 @@ States).
 | State | Look | Behavior |
 |---|---|---|
 | hover (pointer) | See Variants | Cursor: a hand for `link`, an arrow for the others (desktop convention) |
-| active (pressed) | The hover fill, and a sink to 0.97 (foundation's `press`; no scaling with reduced motion) | — |
+| active (pressed) | The hover fill, and a sink to `scale-active` (0.97; foundation's `press_by`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
-| disabled | `opacity-disabled` (0.5), no hover, no sink | No presses, no focus |
-| loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either; announced as busy; still focusable |
+| disabled | `opacity-disabled` (0.5), no hover, no sink. The same when a disabled `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus; a tooltip still shows under the pointer |
+| loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either: Return or Space on the focused button gives no feedback (no sink, no fill), the spinner and the busy state already saying it is at work; announced as busy; still focusable, so the focus is not lost while it works |
 | expanded | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
@@ -255,6 +258,8 @@ import { Button } from "nsh-longbridge";
 <Button variant="secondary" size="sm" iconEnd="chevron-down">Options</Button>
 <Button variant="destructive" icon="trash-2" onPress={remove}>Delete</Button>
 <Button variant="ghost" iconOnly icon="plus" accessibilityLabel="Add" />
+// An icon of the app's own set (`CheckCheck`, one of its components): the element child is the square's icon.
+<Button variant="ghost" iconOnly accessibilityLabel="Mark all as read"><CheckCheck size={14} /></Button>
 <Button loading={saving()} onPress={save}>Saving…</Button>
 <Button variant="link" onPress={showTerms}>Terms of use</Button>
 
@@ -308,9 +313,8 @@ button()
   `[patch.crates-io]` in `Cargo.toml`, and the minimum `nsh-core` goes up to the release that has it.
 - **G2: font weight is not bindable.** `font_weight` takes a static value, so `font-weight-medium` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
-  binding and applies at once. Likewise the underline (`underline()` takes no binding) and the cursor follow the
-  `variant` the button was built with; a `variant` changed later to or from `link` keeps them until it is built
-  again.
+  binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
+  is a layer the `variant` switches (`style_when`), so a `variant` changed to or from `link` changes them at once.
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
   inline `Style`. The app's `style` still merges after it.
@@ -340,6 +344,13 @@ button()
 - **G8: a component's element takes no tooltip in Rust** (tooltip.md, NSH gaps 6): `button().tooltip(..)` does not
   exist, and a tooltip goes on a `View` around the button, which adds a layout node (`flex-1` and widths go on that
   view). An element-level `tooltip` for components needs NSH; nothing is added here.
+- **G9: Space presses as the key goes down** (nsh's decision). nsh-core presses the control with the keyboard focus on
+  a key down of Return or Space (`presses_focused_control`), as AppKit's and GTK's buttons act; the web host presses
+  on Space as it comes up. A Windows button acts on Space as it comes up, showing its pressed look while the key is
+  held and letting Tab or Escape take the press back. nsh keeps the key down there too: a small difference with little
+  effect, as a held key does not repeat the press. It is every pressable's (`Button`, `Toggle`, `Switch`, `Checkbox`,
+  a `RadioGroupItem`, a menu's trigger), not the library's. [Checkbox](checkbox.md)'s NSH gaps 5 is about Return on a
+  checkbox or a radio.
 
 ## Decisions
 
@@ -347,6 +358,10 @@ button()
   `size` is foundation's four-step `Size` in every component; putting a shape into it would make its values differ
   by component. `iconOnly` is orthogonal: `<Button iconOnly size="sm">` is a small square, with the same height,
   icon and press area as a text button of that size, so they line up in a row.
+- **An icon-only button's icon may be the app's own.** `icon` names the library's few icons; an app with its own icon
+  set (or a design's own glyph) gives the icon as an element child, and the square is the same as with `icon`. Only
+  without `icon`: with both, `icon` is the icon and the children stay hidden, as before. String children stay hidden
+  either way: an icon-only button's name is its `accessibilityLabel`, not a label drawn beside the icon.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.
