@@ -65,7 +65,8 @@ Migration:
   and the `BUTTON_SCALE` / `SMALL_SCALE` constants stay as they were.
 - Tokens `scale-active` (0.97) and `scale-active-sm` (derived from it, 0.9, kept between 0.8 and 1): how far a control
   sinks while pressed, read by `Button`, `Toggle` (and `ToggleGroup`'s items), `InputGroupButton` and `Pagination`
-  (`scale-active`), and by the small controls `Checkbox`, `RadioGroup` and `TabsClose` (`scale-active-sm`; `-sm` is
+  (`scale-active`), and by the small controls `Checkbox`, `RadioGroup`, `TabsClose`, the close button of `Dialog` and
+  `Sheet`, and the field buttons of `Select` and `Combobox` with a chip's remove button (`scale-active-sm`; `-sm` is
   not `size="sm"`). `scale-active: 1` turns every sink off, for a design system whose controls do not move when
   pressed (a held `Switch`'s thumb still stretches: its own motion, not a sink); it was fixed in code, and a part an
   app cannot reach with `active:scale-100` (a checkbox's box) always sank. `foundation::press::press_by` draws a sink
