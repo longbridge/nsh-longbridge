@@ -30,7 +30,9 @@ use nsh_core::{
 use super::{
     class::Classes,
     field_ref::{Press, register_control},
-    focus, motion, shadow,
+    focus, motion,
+    press::{SMALL_SCALE, press},
+    shadow,
     size::Size,
 };
 use crate::{
@@ -567,11 +569,25 @@ pub(crate) fn field_button_frame(s: StyleRefinement, t: Theme, size: Size) -> St
         .rounded(field_button_radius(t))
 }
 
-/// The ghost button's hover fill (none while pressed) on `classes`, as
-/// classes made from the tokens: for a button whose states only `nsh/base`
-/// knows (a clear button).
+/// The ghost button's hover fill on `classes`, kept while pressed (a touch
+/// screen's only feedback) with a small control's sink (none with reduced
+/// motion), as classes made from the tokens: for a button whose states
+/// only `nsh/base` knows (a clear button). [`field_button_press`] is its
+/// twin for a view of the library's.
 pub(crate) fn field_button_hover(classes: Classes, t: Theme) -> Classes {
+    let fill = t.color(BUTTON_GHOST_HOVER);
     classes
-        .color("hover", "bg", t.color(BUTTON_GHOST_HOVER))
-        .push("active:bg-transparent")
+        .color("hover", "bg", fill)
+        .color("active", "bg", fill)
+        .push(&format!("motion-safe:active:scale-[{SMALL_SCALE}]"))
+}
+
+/// [`field_button_hover`]'s press on a view of the library's (a
+/// combobox's chevron): the hover's fill and a small control's sink.
+pub(crate) fn field_button_press(s: StyleRefinement, t: Theme) -> StyleRefinement {
+    press(
+        s.bg(move || t.color(BUTTON_GHOST_HOVER)),
+        SMALL_SCALE,
+        || false,
+    )
 }

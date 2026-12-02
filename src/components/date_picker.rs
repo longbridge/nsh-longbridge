@@ -575,6 +575,7 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
                 ..Parts::default()
             },
             render_item: props.render_item,
+            six_weeks: true,
         },
     );
     let parts = root.__element().__props_mut();
@@ -1154,6 +1155,7 @@ fn confirmed(
                     ..Parts::default()
                 },
                 render_item: props.render_item,
+                six_weeks: true,
             },
         );
         let mut grid = base_calendar()

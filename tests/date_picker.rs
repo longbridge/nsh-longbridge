@@ -1107,3 +1107,51 @@ fn confirm_presets_are_one_stop_with_arrow_keys() {
     app.run_for(Duration::from_millis(100)).unwrap();
     assert_eq!(field_text(&app, "Start date"), "Nov 8, 2026");
 }
+
+/// February 2026 from Sunday: four weeks; the months after it five and,
+/// in August, six. The default path and `confirm`.
+#[component]
+fn Weeks() -> impl IntoElement {
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            date_picker()
+                .first_day_of_week(Some(0))
+                .default_value(DateTime::from(d(2026, 2, 10)))
+                .accessibility_label("Plain"),
+        )
+        .child(
+            date_picker()
+                .confirm(true)
+                .first_day_of_week(Some(0))
+                .default_value(DateTime::from(d(2026, 2, 10)))
+                .accessibility_label("Confirmed"),
+        )
+}
+
+/// The popup keeps its height as the months turn, four weeks or six: the
+/// edge away from the field would move under the pointer otherwise (a
+/// popup above its field, a sheet).
+#[test]
+fn the_popup_keeps_six_weeks_height_as_the_months_turn() {
+    for name in ["Plain", "Confirmed"] {
+        let mut app = start::<Weeks>(true);
+        open(&mut app, name);
+        let popup = format!("view:{}", popup_of(&app, &day("2026-02-10")));
+        let mut heights = Vec::new();
+        // February (4 weeks), March to July (5), August (6).
+        for _ in 0..7 {
+            heights.push(bounds(&app, &popup).size.height.0);
+            app.press("role:button[Go to the next month]").unwrap();
+            app.run_for(Duration::from_millis(100)).unwrap();
+        }
+        assert!(app.screen().matches(&day("2026-08-31")).unwrap());
+        assert!(
+            heights.iter().all(|h| *h == heights[0]),
+            "{name}: {heights:?}"
+        );
+    }
+}
