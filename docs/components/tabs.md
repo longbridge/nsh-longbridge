@@ -130,6 +130,7 @@ is its `Tabs`' value, and `nsh/base`'s `Tab` is a tab for screen readers: no `se
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `accessibilityLabel` | `accessibility_label` | `string` | "Close" (`close`, translatable) | What screen readers call it; put the tab's name in it ("Close Report.pdf") |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its bounds presses still count, closing the tab (`nsh/base`'s type, as the trigger's): a larger target than its 16 points without a larger look. Around it, in its tab, a press selects the tab, so the slop takes those presses (see Decisions) |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | | | The "×" |
 | `class` / `style` | `class` / `style` | | | The button (visibility on hover, its place) |
 
@@ -251,6 +252,7 @@ while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab
 |---|---|---|
 | List height | 24 / 28 / 32 / 36 | 32 / 36 / 40 / 48 |
 | Hit area | The trigger | The trigger (no hit slop: NSH gaps 4) |
+| Close hit area | The "×" (16 at `md`); `hitSlop` widens it, `4` reaching 24 (WCAG 2.5.8's minimum) | The same; `14` reaches 44 |
 | Focus | Edge and ring | Edge only |
 | Hover | Yes | No |
 | Many tabs | — | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page) |
@@ -466,3 +468,10 @@ tabs()
     named for what the user asked (E1). Delete and Backspace close the focused tab, as WAI-ARIA's tabs pattern
     says; the "×" is no Tab stop, so the list stays one stop. Whether a closed tab's neighbor is selected is the
     app's: it owns the list of tabs and the value.
+11. **`TabsClose.hitSlop` is the trigger's type, 0 by default.** The "×" is as large as the tab's icon (16 at `md`),
+    under the 24-point minimum target (WCAG 2.5.8) with a pointer and the 44 of a touch screen. Widening its box with a
+    class (a negative margin and padding) widens the hover fill drawn on it, so the press area is its own prop, as
+    React Native's `Pressable` and `nsh/base`'s `Button` and `Tab` take one (shadcn/ui widens a small target with
+    an `after:` area for the same reason). It is not automatic: the "×" sits in its trigger, and every point of its
+    slop is taken from the presses that select the tab, which only the app can weigh. `0` says "none", as in
+    Decisions 8.

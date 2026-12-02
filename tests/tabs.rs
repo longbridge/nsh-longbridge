@@ -952,3 +952,78 @@ fn taking_a_closable_strip_down_whole_leaves_no_panic() {
     assert_eq!(app.screen().count("role:tab").unwrap(), 0);
     assert_eq!(DISPOSED.load(Ordering::SeqCst), 0);
 }
+
+/// Two closable tabs: one "×" with the press area that reaches 24 with a
+/// pointer, one without.
+#[component]
+fn WideClose() -> impl IntoElement {
+    let closed = signal(Vec::<&'static str>::new());
+    let trigger = move |value: &'static str, slop: f32| {
+        tabs_trigger()
+            .value(value)
+            .on_close(move || closed.update(|c| c.push(value)))
+            .child(value)
+            .child(
+                tabs_close()
+                    .accessibility_label(format!("Close {value}"))
+                    .hit_slop(EdgeInsets::all(px(slop))),
+            )
+    };
+    view()
+        .items_start()
+        .child(
+            tabs().default_value(Some("wide".into())).child(
+                tabs_list()
+                    .accessibility_label("Files")
+                    .child(trigger("wide", 4.0))
+                    .child(trigger("plain", 0.0)),
+            ),
+        )
+        .child(text(move || format!("closed:{}", closed.get().join(","))))
+}
+
+#[test]
+fn a_tabs_close_takes_presses_around_it_without_growing() {
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<WideClose>())
+    };
+    config.environment.os = nsh_core::platform::Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    // The press area the host last got for each view.
+    let slops = Arc::new(Mutex::new(HashMap::<NodeId, EdgeInsets>::new()));
+    let seen = slops.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewProps { id, props } = item {
+                seen.lock().unwrap().insert(*id, props.hit_slop);
+            }
+        }
+    });
+    app.first_render().unwrap();
+    let slop = |app: &Headless, selector: &str| {
+        let id = app.screen().id(selector).unwrap();
+        slops.lock().unwrap().get(&id).copied().unwrap_or_default()
+    };
+    assert_eq!(
+        slop(&app, "role:button[Close wide]"),
+        EdgeInsets::all(px(4.0))
+    );
+    assert_eq!(
+        slop(&app, "role:button[Close plain]"),
+        EdgeInsets::default()
+    );
+    // 24 to press, 16 to see: the look keeps its size.
+    assert_eq!(size(&app, "role:button[Close wide]"), (16.0, 16.0));
+    assert_eq!(
+        size(&app, "role:button[Close wide]"),
+        size(&app, "role:button[Close plain]")
+    );
+    app.press("role:button[Close wide]").unwrap();
+    app.wait_for("text:closed:wide").unwrap();
+}
