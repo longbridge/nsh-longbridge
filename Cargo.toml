@@ -65,17 +65,17 @@ nsh-testing = { version = "0.8", default-features = false, features = ["bundle"]
 # takes its CLI from the commit given here
 # (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-package = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
+nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "4cd59ced002ebaee04e5c7fc67277c1a2774b1d8" }
 
 [lints.rust]
 unsafe_code = "forbid"

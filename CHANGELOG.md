@@ -9,14 +9,14 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 On the web, an app's runtime links only the components the app imports, and those used only by code loaded with
 `import()` come with that code: an app that renders one `Button` no longer ships every component. Native builds, and
-apps whose root is Rust, link every component as before. This needs the NSH release after 0.8.0, which splits a UI
-set by the components it registers: install the library in an app built with that CLI or a later one. The public API
-does not change.
+apps whose root is Rust, link every component as before. It needs the NSH release after 0.8.0 to link only the
+components an app imports: that release splits a UI set by the components it registers. With 0.8.0 the library still
+works, linked whole. The public API does not change.
 
 ### NSH 0.8
 
-The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`), and since the change above the release after
-0.8.0; an app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
+The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`); an app on NSH 0.7 keeps an earlier commit of
+this crate. The public API does not change.
 
 ### Breaking: Delete and Backspace no longer clear a `DatePicker`
 
