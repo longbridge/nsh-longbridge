@@ -165,6 +165,7 @@ pub fn Sheet(props: SheetProps, cx: Scope<SheetEvent>) -> impl IntoElement {
             close_on_backdrop_press: Some(props.close_on_backdrop_press),
             auto_focus: props.auto_focus,
             accessibility_label: props.accessibility_label,
+            press_position: Prop::new(None),
             toasts: props.toasts,
             children: props.children,
         },

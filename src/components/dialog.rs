@@ -414,9 +414,13 @@ pub(crate) struct DialogContext {
     /// The buttons an `AlertDialog` focuses as it opens: its cancel, else
     /// its first action.
     pub(crate) answers: Signal<Vec<Answer>>,
-    /// Where the pointer pressed the trigger that asked to open it, until
-    /// the panel takes it as it is made (it grows from there).
-    pub(crate) pressed: Stored<Option<Point<Points>>>,
+    /// Its trigger asked to open it (`Some`), with where a pointer
+    /// pressed it (none from the keyboard), until the panel takes it as it
+    /// is made (it grows from there); `None` when the app opened it.
+    pub(crate) pressed: Stored<Option<Option<Point<Points>>>>,
+    /// The app's point for an opening that is not its trigger's
+    /// (`pressPosition`).
+    press_position: Prop<Option<Point<Points>>>,
     /// The contents (`DialogContent`, `SheetContent`, …) there now.
     contents: Signal<u32>,
     /// The modal around a content's overlay and panel.
@@ -452,6 +456,16 @@ fn alert_focus(answers: &[Answer]) -> Option<ElementRef> {
 }
 
 impl DialogContext {
+    /// Where, in the window, the panel being made grows out of: the point
+    /// a pointer pressed its trigger at when the trigger opened it (none
+    /// from the keyboard), else the app's `pressPosition`. Taken once.
+    pub(crate) fn take_pressed(&self) -> Option<Point<Points>> {
+        match self.pressed.replace(None) {
+            Some(by_trigger) => by_trigger,
+            None => self.press_position.get_untracked(),
+        }
+    }
+
     /// Closed, or on its way out: its buttons take no more presses, from
     /// the pointer or the keys, so a Return pressed again during the exit
     /// answers nothing twice.
@@ -542,6 +556,10 @@ pub(crate) struct RootProps {
     /// control has it until Tab.
     pub(crate) auto_focus: Prop<bool>,
     pub(crate) accessibility_label: Prop<Option<SharedString>>,
+    /// Where, in the window, a pointer pressed what opened it, when that
+    /// was not its trigger (`Dialog`'s `pressPosition`); always `None`
+    /// for a `Sheet`, which slides in from its edge.
+    pub(crate) press_position: Prop<Option<Point<Points>>>,
     /// Toasts show above it while it is the topmost (`Dialog`'s `toasts`).
     pub(crate) toasts: Prop<bool>,
     pub(crate) children: Prop<Children>,
@@ -579,7 +597,7 @@ pub(crate) fn root_moving(
     let title = signal(None::<ElementRef>);
     let description = signal(None::<ElementRef>);
     let answers = signal(Vec::<Answer>::new());
-    let pressed = stored(None::<Point<Points>>);
+    let pressed = stored(None::<Option<Point<Points>>>);
     let contents = signal(0u32);
     // The title's text, read once the content is there.
     let title_text = signal(None::<SharedString>);
@@ -711,6 +729,7 @@ pub(crate) fn root_moving(
         description,
         answers,
         pressed,
+        press_position: p.press_position,
         contents,
         modal,
     });
@@ -718,12 +737,23 @@ pub(crate) fn root_moving(
     let one = trigger::OnePress::new();
     let toggle = change.clone();
     // A press that asks to open it leaves where the pointer went down on
-    // the trigger, for the panel to grow from.
+    // the trigger, for the panel to grow from, and that the trigger asked:
+    // the app's `pressPosition` is for its other openings. An app that
+    // declines the request (keeping `open` false) drops it once it has
+    // answered, so its own later opening is not taken for the trigger's.
     let down = PointerDown::new();
+    let owner = Owner::current();
     let press = move || {
         let at = down.take();
         if !open.get_untracked() {
-            pressed.replace(at);
+            pressed.replace(Some(at));
+            owner.run(|| {
+                after_answer(move || {
+                    if !open.get_untracked() {
+                        pressed.replace(None);
+                    }
+                })
+            });
         }
     };
     trigger::provide(
@@ -798,6 +828,15 @@ pub struct DialogProps {
     /// Its name for screen readers, when it has no `DialogTitle` or the
     /// title should not be its name; else the title's text.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// Where, in the window, a pointer pressed what opens it, when that is
+    /// not its trigger: a menu item, a button elsewhere, a command palette's
+    /// row (the press's `pagePosition`). A centered panel the app opens
+    /// with `open` while this is set grows out of the point and goes back
+    /// into it, as one its trigger's press opens (`dialog-from-press`).
+    /// Null (the default) when the keyboard, an assistive technology or
+    /// the app itself opens it: it zooms from its center. Read as the
+    /// panel is made; its trigger's own openings do not use it.
+    pub press_position: Prop<Option<Point<Points>>>,
     /// Toasts show above it while it is the topmost open dialog (default
     /// true). False for a dialog toasts must not cover, such as a command
     /// palette at the window's top whose field and results sit where the
@@ -856,6 +895,7 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
             close_on_backdrop_press: Some(props.close_on_backdrop_press),
             auto_focus: props.auto_focus,
             accessibility_label: props.accessibility_label,
+            press_position: props.press_position,
             toasts: props.toasts,
             children: props.children,
         },
@@ -1030,7 +1070,7 @@ fn content_placed(
     // A panel grows out of the press toward the window's middle: one
     // placed elsewhere (as it is made) zooms in place, and one that fills
     // the window only fades (a zoom would show the page around it).
-    let pressed = d.pressed.replace(None);
+    let pressed = d.take_pressed();
     let (scale, shift) = if untracked(|| placed.full()) {
         let still = fade.interpolate(&[0.0, 1.0], &[1.0, 1.0]);
         (

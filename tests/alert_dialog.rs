@@ -7,11 +7,16 @@
 //! another cancel; the focus goes to Cancel once, and never to the
 //! action past a Cancel that cannot take it; one Escape in a field closes
 //! the alert, or only reports it with `closeOnEscape` false, after a list
-//! open in it.
+//! open in it; opened by the app from TSX, its panel grows out of
+//! `pressPosition`.
 
 mod common;
 
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use common::{bounds, light, start};
 use nsh_core::prelude::*;
@@ -779,4 +784,105 @@ fn from_tsx_one_escape_in_its_field_closes_it() {
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.shows("Delete the project?"), "one Escape closes it");
+}
+
+/// The outputs of the interpolations bound to `view`'s transform entries
+/// of `kind`, as the commits since `watch` set them.
+fn transform(
+    graph: &Mutex<Graph>,
+    view: nsh_core::NodeId,
+    kind: nsh_core::TransformKind,
+) -> Vec<Vec<f32>> {
+    let g = graph.lock().unwrap();
+    let ops = g.styles[&view].transform;
+    g.bindings
+        .get(&view)
+        .into_iter()
+        .flatten()
+        .filter_map(|(prop, node)| match prop {
+            nsh_core::animation::AnimationProp::Transform(n)
+                if ops.ops()[*n as usize].kind == kind =>
+            {
+                g.outputs.get(node).cloned()
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// What the commits said about the animation graph: each view's last
+/// style and bindings, and each interpolation's outputs.
+#[derive(Default)]
+struct Graph {
+    styles: HashMap<nsh_core::NodeId, nsh_core::ViewStyle>,
+    bindings: HashMap<
+        nsh_core::NodeId,
+        Vec<(
+            nsh_core::animation::AnimationProp,
+            nsh_core::animation::NodeId,
+        )>,
+    >,
+    outputs: HashMap<nsh_core::animation::NodeId, Vec<f32>>,
+}
+
+fn watch(app: &mut Headless) -> Arc<Mutex<Graph>> {
+    use nsh_core::{
+        MountItem,
+        animation::{AnimationOp, Output},
+    };
+    let graph = Arc::new(Mutex::new(Graph::default()));
+    let seen = graph.clone();
+    app.observe(move |_, batch| {
+        let mut g = seen.lock().unwrap();
+        for item in &batch.items {
+            match item {
+                MountItem::ViewStyle { id, style } => {
+                    g.styles.insert(*id, (**style).clone());
+                }
+                MountItem::AnimationBindings { id, bindings } => {
+                    g.bindings.insert(*id, bindings.clone());
+                }
+                MountItem::Animation(AnimationOp::CreateInterpolate {
+                    node,
+                    output: Output::Numbers(numbers),
+                    ..
+                }) => {
+                    g.outputs.insert(*node, numbers.clone());
+                }
+                _ => {}
+            }
+        }
+    });
+    graph
+}
+
+/// From TSX, an alert the app opens from a button outside it grows out of
+/// the press's `pagePosition`, given as `pressPosition`: its center starts
+/// there (in an 800 × 600 window whose middle is its place) at
+/// `dialog-from-press-scale` (0.2).
+#[test]
+fn from_tsx_opened_by_the_app_it_grows_out_of_press_position() {
+    use nsh_core::TransformKind;
+    let mut app = common::start_tsx("tests/tsx/alert_dialog_press_position.tsx", true);
+    let graph = watch(&mut app);
+    let delete = bounds(&app, "role:button[Delete]");
+    let at = point(px(delete.size.width.0 - 4.0), px(6.0));
+    app.press_at("role:button[Delete]", at).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Delete 3 files?"));
+    let header = app.screen().id("id:header").unwrap();
+    let nodes = app.screen().layout_nodes();
+    let panel = nodes.iter().find(|n| n.id == header).unwrap().parent;
+    assert_eq!(
+        transform(&graph, panel, TransformKind::TranslateX),
+        [vec![delete.origin.x.0 + at.x.0 - 400.0, 0.0]]
+    );
+    assert_eq!(
+        transform(&graph, panel, TransformKind::TranslateY),
+        [vec![delete.origin.y.0 + at.y.0 - 300.0, 0.0]]
+    );
+    assert_eq!(
+        transform(&graph, panel, TransformKind::Scale),
+        [vec![0.2, 1.0]]
+    );
 }

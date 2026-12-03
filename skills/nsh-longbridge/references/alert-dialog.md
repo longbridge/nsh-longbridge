@@ -46,6 +46,7 @@ an app using both renames one (`import { AlertDialog as SystemAlert } from "nsh/
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it (a way out without choosing); either way `onCancel` hears them |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its `AlertDialogCancel`, else its first `AlertDialogAction`. `false` opens it with no control focused until Tab moves the focus in, for an alert that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing answers nothing. Closing still gives the focus back (Decisions 5) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | As `Dialog` |
+| `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | As `Dialog`: where, in the window, a pointer pressed what opens it when that is not its trigger (the press's `pagePosition`); the panel the app opens with `open` grows out of it and goes back into it (dialog.md "Motion", Decisions 15) |
 | `children` | `.child(..)` | elements | — | Usually one `AlertDialogContent`; made on each opening |
 
 No `closeOnBackdropPress`: an alert dialog is answered with a button, so a press outside does nothing.
