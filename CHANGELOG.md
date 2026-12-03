@@ -13,6 +13,18 @@ apps whose root is Rust, link every component as before. It needs the NSH releas
 components an app imports: that release splits a UI set by the components it registers. With 0.8.0 the library still
 works, linked whole. The public API does not change.
 
+### Tab leaves a menu in one press, and Escape passes a tooltip by
+
+Two behavior changes of `nsh/base`'s, in the NSH release after 0.8.0; the public API does not change:
+
+- `DropdownMenu`, `ContextMenu`: Tab and Shift+Tab in an open menu close every level, as before, and in the same
+  press move the focus on to the stop after the trigger (before it, on Shift+Tab), as WAI-ARIA's menu button does
+  (nsh#4015). The focus used to stop on the trigger, so leaving took a second Tab. `onCloseAutoFocus` is still heard
+  first, and a `focus()` there still wins ([dropdown-menu.md](docs/components/dropdown-menu.md), Decisions 17).
+- `Tooltip`: a shown tooltip binds no key (nsh#4163), so Escape does what it does without one on the first press
+  (clears a field, closes a popup, `SelectionBar`'s `onClear`), and the tooltip stays. `onOpenChange` no longer
+  reports `"cancel"` ([tooltip.md](docs/components/tooltip.md), Decisions 6).
+
 ### NSH 0.8
 
 The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
