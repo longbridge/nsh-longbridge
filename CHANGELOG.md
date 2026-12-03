@@ -15,8 +15,8 @@ works, linked whole. The public API does not change.
 
 ### NSH 0.8
 
-The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`); an app on NSH 0.7 keeps an earlier commit of
-this crate. The public API does not change.
+The library requires NSH 0.8 (`nsh-core = "0.8"`, `nsh-base = "0.8"`). Install it in an app built with a 0.8 CLI; an
+app on NSH 0.7 keeps an earlier commit of this crate. The public API does not change.
 
 ### Breaking: Delete and Backspace no longer clear a `DatePicker`
 
