@@ -48,6 +48,7 @@
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's). `false` opens it with no control focused until Tab moves the focus in, for a confirmation that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing confirms nothing. Closing still gives the focus back (Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
+| `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | Where, in the window, a pointer pressed what opens it when that is not its trigger (a menu item, a button outside the slot, a command palette's row): the press's `pagePosition`. A centered panel the app opens with `open` grows out of it and goes back into it, as one its trigger's press opens; `null` (opened from the keyboard, by an assistive technology or by the app on its own) zooms from its center. Read as the panel is made; the trigger's own openings do not use it. See "Motion" and Decisions 15 |
 | `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open dialog; `false` keeps them below it, under its overlay (a command palette whose field sits where the stack is; Decisions 11) |
 | `children` | `.child(..)` | elements | — | Usually one `DialogContent`; made on each opening (lazy) |
 
@@ -159,6 +160,16 @@ const open = signal(false);
 
 // The whole window, on a narrow one.
 <DialogContent placement={narrow() ? "fullScreen" : "center"}>…</DialogContent>
+
+// Opened from elsewhere: it grows out of the point pressed, and zooms in place when the keyboard opened it.
+const renaming = signal(false);
+const pressedAt = signal<Point | null>(null); // `Point` from "nsh"
+<Button variant="ghost" onPress={(e) => { pressedAt.set(e.pointerType ? e.pagePosition : null); renaming.set(true); }}>
+  Rename
+</Button>
+<Dialog open={renaming()} pressPosition={pressedAt()} onOpenChange={({ open: next }) => renaming.set(next)}>
+  <DialogContent>…</DialogContent>
+</Dialog>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps), G0).
