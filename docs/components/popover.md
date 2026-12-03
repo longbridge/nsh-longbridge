@@ -298,11 +298,12 @@ popover()
 ## NSH gaps
 
 1. **A trigger's tooltip above its open popover** (Tooltip's NSH gap 4; reproduced on NSH 0.7.0). A button with a
-   tooltip, focused from the keyboard, opens a popover: the tooltip stays shown over it (Escape still reaches the
-   popover first). The library's fallback is in place: its popups count themselves open in a surface global and
-   provide an "inside an open popup" context to their content (`foundation::popup::hold_open`); while one is open, a
-   library `Tooltip` not inside an open popup is `disabled`. A test guards it. A tooltip of the app's own (not the
-   library's) is not covered; the NSH fix would be a hint not shown while a popup anchored to its element is open.
+   tooltip, focused from the keyboard, opens a popover: the tooltip stays shown over it (Escape is the popover's: a
+   shown tooltip binds no key, [Tooltip](tooltip.md)'s Decisions 6). The library's fallback is in place: its popups
+   count themselves open in a surface global and provide an "inside an open popup" context to their content
+   (`foundation::popup::hold_open`); while one is open, a library `Tooltip` not inside an open popup is `disabled`. A
+   test guards it. A tooltip of the app's own (not the library's) is not covered; the NSH fix would be a hint not
+   shown while a popup anchored to its element is open.
 2. **No role on the popover's content.** On the web it would be a `dialog` for screen readers; `nsh/base`'s is a
    plain overlay. Noted; the library adds none (a non-modal `dialog` role would make screen readers treat it as
    modal on some platforms).
