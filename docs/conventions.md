@@ -20,14 +20,8 @@ The rules of the public API (names, events and payloads, controlled values, defa
 accessibility props, tokens, versions) are [api-design.md](api-design.md); `tests/api.rs` checks what it can. In
 short:
 
-- **One component per file**, `src/components/<name>.rs`, registered in its part of the root's `#[native_module]`. The
-  JS export is the type's name; Rust re-exports the component, its element, builder, props, events and ref API from the
-  root.
-- **One set part per file**: the set is a module of parts, a `#[part] fn <name>(registry)` for each file that defines
-  components or modules, registering what that file defines (a component with its family). The part is named after
-  the file's path under `src/` without the `components/` and `foundation/` levels, other directories joined with `_`
-  (`button`, `icon`, `theme_scope`). A new component file adds its part; a web app links only the parts it imports.
-  `tests/api.rs` checks that every public component and module under `src/` is registered, in the part of its file.
+- **One component per file**, `src/components/<name>.rs`, registered in the root's `#[native_module]`. The JS export
+  is the type's name; Rust re-exports the component, its element, builder, props, events and ref API from the root.
 - **Props are a struct**, events an enum, choices a `PropEnum`; the TypeScript declarations are generated from them,
   so every field and variant has an English doc comment.
 - **NSH's names**: `nsh/base`'s name for the same thing first, then NSH's `docs/dev/api-naming.md`. Controlled values

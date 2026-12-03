@@ -7,12 +7,11 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ### Web apps link only the components they import
 
-The UI set is made of parts, one per file that defines components or modules (`#[native_module]` on a module, a
-`#[part]` per file). On the web, an app's runtime links only the parts the app imports, and the parts used only by
-code loaded with `import()` come with that code: an app that renders one `Button` no longer ships every component.
-Native builds, and apps whose root is Rust, link every part as before. This needs the NSH release after 0.8.0, the
-first that builds a UI set made of a module: install the library in an app built with that CLI or a later one. The
-public API does not change.
+On the web, an app's runtime links only the components the app imports, and those used only by code loaded with
+`import()` come with that code: an app that renders one `Button` no longer ships every component. Native builds, and
+apps whose root is Rust, link every component as before. This needs the NSH release after 0.8.0, which splits a UI
+set by the components it registers: install the library in an app built with that CLI or a later one. The public API
+does not change.
 
 ### NSH 0.8
 

@@ -47,35 +47,35 @@ nsh-engine = { version = "0.8", default-features = false }
 nsh-testing = { version = "0.8", default-features = false, features = ["bundle"] }
 
 # Until the next 0.8.x release: this repository builds and tests against nsh
-# at a commit that builds a UI set made of a module (`#[native_module]` on
-# `mod native`, a `#[part]` per file, which `src/lib.rs` uses), and so links
-# only the parts a web app imports; it also focuses a dialog's first control
-# when the dialog draws its panel in an overlay of its own, which this
-# crate's dialogs do, and lets a dialog open with no control focused
+# at a commit that splits a UI set by the components its `#[native_module]`
+# function registers, so a web app links only the components it imports
+# (`src/lib.rs` needs no change for it); it also focuses a dialog's first
+# control when the dialog draws its panel in an overlay of its own, which
+# this crate's dialogs do, and lets a dialog open with no control focused
 # (`autoFocus`, which `Dialog` and `AlertDialog` pass on), with the
 # interaction fixes the specs count on (a submenu's pointer grace, Tab
 # closing a menu, `DatePicker` clearing only when `cleanable`, Tab leaving a
 # `DataTable`, Escape leaving a field in the headless driver). The commit is
-# the head of the nsh pull request that adds the module form: move it to
-# that change's merged commit before this is merged. A patch applies only
-# where this is the workspace, never in an app that installs this crate,
-# which builds against its CLI's crates, so such an app needs that release.
-# When the release is out, drop the patch and raise `nsh-core` and
-# `nsh-base` above (and the dev-dependencies) to that release. The gallery's
-# Pages build takes its CLI from the commit given here
+# the head of the nsh pull request that splits UI sets: move it to that
+# change's merged commit before this is merged. A patch applies only where
+# this is the workspace, never in an app that installs this crate, which
+# builds against its CLI's crates, so such an app needs that release. When
+# the release is out, drop the patch and raise `nsh-core` and `nsh-base`
+# above (and the dev-dependencies) to that release. The gallery's Pages build
+# takes its CLI from the commit given here
 # (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "52cb27b4b83bc3ee5a6a81b59bbf2f51b07f12eb" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-package = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
+nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "2dbbab548be34df34674054ea1f523cfca175f9f" }
 
 [lints.rust]
 unsafe_code = "forbid"
