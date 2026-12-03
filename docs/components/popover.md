@@ -338,7 +338,7 @@ popover()
    the popover still open, as a non-modal popup does (WAI-ARIA's non-modal dialog; the web's `popover="auto"` does not
    close as the focus leaves either). A screen reader hears the trigger's expanded state. The focus is `nsh/base`'s
    (conventions, "What decides what"), so the library adds neither.
-10. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18. The
+10. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 17. The
     library follows the focus in its panel and emits `onCloseAutoFocus`; the app's `focus()` there outranks the
     trigger's.
 

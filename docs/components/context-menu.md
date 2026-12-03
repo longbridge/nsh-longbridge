@@ -215,9 +215,7 @@ context_menu()
    onto an item and letting go chooses nothing: an item chooses on its own press, which has to start on it. A
    desktop's native context menus choose the item under that release (not Windows', which opens as the button comes
    up). [DropdownMenu](dropdown-menu.md)'s gap 15 says why nsh keeps it.
-6. **Tab closes the menu, and stops where the focus goes back** (nsh#3989): [DropdownMenu](dropdown-menu.md)'s gap
-   16. The focus goes back as on Escape (opened by a pointer: where it was before the menu opened).
-7. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 18, with
+6. **Where the focus goes as it closes is `nsh/base`'s, privately**: [DropdownMenu](dropdown-menu.md)'s gap 17, with
    the same `onCloseAutoFocus`.
 
 ## Decisions
@@ -244,3 +242,6 @@ context_menu()
    system's context menus do; a finger that moves past the 10 points (a scroll starting) opens nothing. A finger
    resting that long on a row of a scrolling list does open it, as it would open the system's menu there. The timing
    is `nsh/base`'s, not a prop of this library (conventions.md, "What decides what").
+7. **Tab leaves the menu in one press**: [DropdownMenu](dropdown-menu.md)'s Decisions 17, `nsh/base`'s menu behavior
+   since nsh#4015. Tab and Shift+Tab close every level and move the focus on to the stop after the trigger (before
+   it, on Shift+Tab), whether the keys or a pointer opened the menu.
