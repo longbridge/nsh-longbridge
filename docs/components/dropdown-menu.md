@@ -37,7 +37,7 @@ is `nsh/base`'s:
 |---|---|
 | Presentation | Desktops and an iPad in a regular width: a popup at the trigger (`placement`, `align`), on the side where it fits whole, never taller than the room on its side (its items scroll, without a scroll bar). Phones, other tablets, an iPad in a compact width: a sheet at the bottom over a backdrop, below the status bar at most |
 | Opening | A press on the trigger opens it with no item focused; Return, Space or Down on the focused trigger opens it on its first enabled item, Up on its last (WAI-ARIA's menu button) |
-| Keys | Up / Down (around the ends), Home / End, Page Up / Page Down a view at a time, the item reached scrolled into view; letters and digits by typeahead on the items' text (or `accessibilityLabel`); Return / Space choose; Escape closes; Tab and Shift+Tab close every level (`"focus"`), the focus back on the trigger (NSH gaps 16) |
+| Keys | Up / Down (around the ends), Home / End, Page Up / Page Down a view at a time, the item reached scrolled into view; letters and digits by typeahead on the items' text (or `accessibilityLabel`); Return / Space choose; Escape closes; Tab and Shift+Tab close every level (`"focus"`) and, in the same press, move the focus on to the stop after the trigger (before it, on Shift+Tab: Decisions 17) |
 | Pointer | Moving over an item gives it the keyboard focus (`focus:` is the highlight), so the keys go on from it |
 | Choosing | An item's press reports `onSelect` and closes the menu (`"select"`) unless `closeOnSelect` is false |
 | Submenus | Desktop popups cascade beside their trigger item, its first item level with it, on hover (once the pointer rests on the trigger; one heading toward an open submenu keeps it: NSH gaps 14), press, Right / Return / Space; Left or Escape go back with the focus on the trigger. In a sheet a submenu replaces its menu's items, with a back row first; Escape and back go up a level |
@@ -92,7 +92,7 @@ Every other part is a child component in its place: `DropdownMenuItem`, `Dropdow
 - **The focus as it closes**: the items sit in a plain view of the library's inside the scroll view, whose focus
   (`ElementRef::on_focus_in` / `on_focus_out`) tells whether the keyboard focus is in the menu as it closes
   (`foundation::popup::CloseFocus`, shared with `ContextMenu` and `Popover`, whose panel is that view); with the close
-  request's reason, it decides `onCloseAutoFocus` (NSH gaps 18).
+  request's reason, it decides `onCloseAutoFocus` (NSH gaps 17).
 - **Terminal**: in a terminal (`nsh_base::terminal::is_terminal()`) the library passes no indicators, draws no look
   and sets no popup classes: `nsh/base`'s terminal rows apply.
 
@@ -345,7 +345,7 @@ The motion is [Popover](popover.md)'s, shared by every popup; the menu defines n
 | Destructive item | Text and icon `menu-item-destructive-foreground`; highlighted fill `menu-item-destructive-focus`, text unchanged | `text-destructive focus:bg-destructive/10 dark:…/20` |
 | Disabled item | `opacity-disabled`, no highlight; cursor stays the arrow | `data-[disabled]:opacity-50` |
 | Checked (checkbox, radio) | The check shown in the box at the row's end; the row as at rest | — |
-| Sub trigger, disabled | `opacity-disabled`, never highlighted, the arrow cursor; it keeps the pointer as a disabled item does, so its `tooltip` (why it is off) shows under it, while `nsh/base`'s disabled submenu neither opens nor takes the focus for it. The pointer over it leaves a submenu of another row open (NSH gaps 17) | `data-[disabled]:opacity-50` |
+| Sub trigger, disabled | `opacity-disabled`, never highlighted, the arrow cursor; it keeps the pointer as a disabled item does, so its `tooltip` (why it is off) shows under it, while `nsh/base`'s disabled submenu neither opens nor takes the focus for it. The pointer over it leaves a submenu of another row open (NSH gaps 16) | `data-[disabled]:opacity-50` |
 | Sub trigger, focused or submenu open | As highlighted, while the focus is on it or in its submenu and while the submenu is open: the row is the item, so its own `focus:` and `expanded:` match; `DropdownMenuSub` also tracks them (its focus-within and open state) and tells the row, which shows itself hovered while lit, so its icons light with it on the row's `group-hover` (NSH gaps 11) | `data-[state=open]:bg-accent` |
 | Trigger, menu open (`expanded:`) | The library's `Button` keeps its hover fill while its popup is open ([Button](button.md)'s States; Decisions 3) | none |
 
@@ -400,6 +400,8 @@ listener, or one that moves nothing, the focus goes to the trigger as before.
 
 - **Escape (or back), an item chosen, a press on the trigger, the app closing it** (`open` set false): heard, when
   the focus is in the menu.
+- **Tab or Shift+Tab**: heard; with no listener, or one that moves nothing, the focus goes on to the stop after the
+  trigger (before it, on Shift+Tab) rather than to the trigger (Decisions 17).
 - **A press outside**: not heard; the focus stays where the press put it. A controlled menu that refuses it (stays
   open) forgets it: the app's own close later is heard.
 - **A sheet** (wherever the menu shows as one: phones, other tablets, an iPad in a compact width): not heard;
@@ -409,7 +411,7 @@ listener, or one that moves nothing, the focus goes to the trigger as before.
 - **The choice removes the menu** (the trigger's row deleted): the menu's events stop with it, so nothing is heard.
   The item gives the focus in its own `onSelect`; a focus moved out of the menu there outranks the trigger's too.
 - **An item that opens a dialog**: the dialog takes the focus as it opens. Leave it there in the listener, and move
-  it from the dialog's `onClose`: once the dialog closes, the menu has nothing more to give back (NSH gaps 18).
+  it from the dialog's `onClose`: once the dialog closes, the menu has nothing more to give back (NSH gaps 17).
 
 ## Tokens
 
@@ -701,20 +703,14 @@ dropdown_menu()
     where a desktop's native menus choose that item; and the menu appears only as the button comes up. nsh keeps it
     so: a press, a move and a release followed across the trigger and the items, with exceptions per platform (a
     Windows context menu opens as the button comes up), cost more than the gesture gives.
-16. **Tab closes the menu on its trigger, and stops there** (nsh#3989). Since longbridge/nsh#4008 (nsh after 0.8.0)
-    Tab and Shift+Tab in an open menu close every level (reason `"focus"`, as `Select`'s list closes) and the focus
-    goes back to the trigger, as on Escape (`onCloseAutoFocus` as for any close with the focus in the menu). What is
-    left: the key stops on the trigger, where WAI-ARIA's menu button goes on to the stop after (or before) it in the
-    same press, so leaving takes a second Tab. `nsh/base` moving the focus on from the trigger would close it; nothing
-    is worked around here.
-17. **The pointer over a disabled submenu's trigger leaves another row's submenu open.** A `MenuItem` the pointer
+16. **The pointer over a disabled submenu's trigger leaves another row's submenu open.** A `MenuItem` the pointer
     enters closes the open submenu of its level (after the grace of 14), a disabled one too, but a `Submenu`'s trigger
     does so only while it is enabled (its hover asks to open it, and a disabled one asks nothing): so a pointer moving
     from an open submenu's trigger onto a disabled submenu's trigger keeps the first submenu open, where it moving
     onto a disabled item closes it. The trigger row keeps the pointer (its tooltip shows, "States"); `nsh/base`'s
     disabled `Submenu` closing the other submenus of its level on hover, as a disabled `MenuItem` does, would close
     this.
-18. **Where the focus goes as it closes is `nsh/base`'s, privately.** `PopupPresence::focus_back_on_close` and the
+17. **Where the focus goes as it closes is `nsh/base`'s, privately.** `PopupPresence::focus_back_on_close` and the
     trigger it gives the focus to are in `nsh-base`'s private `popup` module, and NSH's events cannot be cancelled.
     The library follows the focus in its own view around the items and the close requests' reasons, and emits
     `onCloseAutoFocus` as the menu closes with the focus in it, not after a press outside; the app's `focus()` there
@@ -797,3 +793,10 @@ dropdown_menu()
     alone lets the app choose, as Radix's does. A `returnFocus` ref prop would need NSH to focus a TSX `ViewRef` from
     Rust, which it does not offer (`NodeRef` only scrolls). The name is Radix's (A3); `ContextMenu` and `Popover` have
     the same event.
+17. **Tab leaves the menu in one press**, `nsh/base`'s menu behavior since nsh#4015 (nsh after 0.8.0), as WAI-ARIA's
+    menu button has it: Tab and Shift+Tab in an open menu, from any level, close every level (reason `"focus"`, as
+    `Select`'s list closes) and move the focus on to the stop after the trigger (before it, on Shift+Tab; the window's
+    stops, or the dialog's the menu is in, wrapping around at the ends), however the menu opened. `onCloseAutoFocus`
+    is heard first, and a `focus()` the app asks for there outranks the move. The items are no Tab stops, and a menu
+    left open would cover where the focus went. Before it (nsh#3989, nsh#4008) the key stopped on the trigger, so
+    leaving took a second Tab. The keys are `nsh/base`'s; the library adds nothing.

@@ -785,7 +785,7 @@ pub fn SelectionBarAction(
     // The label is the tooltip of an action showing its icon alone; the
     // tooltip is the button's own hint, so the button stays the root (a
     // menu's trigger is placed and pressed as its slot's root). Mounted
-    // only then: a hint that is there takes Escape before the bar.
+    // only then: an action showing its words needs no hint repeating them.
     let hint = when(
         move || alone.get(),
         move || vec![tooltip().child(text(move || label.get())).into_element()],

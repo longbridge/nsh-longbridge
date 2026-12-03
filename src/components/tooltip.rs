@@ -108,8 +108,8 @@ pub struct TooltipProps {
 pub enum TooltipEvent {
     /// The user asks to show or hide it: the pointer rested on the element,
     /// or left or pressed it (`reason` `"hover"`); the keyboard moved the
-    /// focus to it or away (`"focus"`); Escape (`"cancel"`). Not when the
-    /// app changes `open`.
+    /// focus to it or away (`"focus"`). Not Escape, which a shown tooltip
+    /// leaves to the rest of the app, nor when the app changes `open`.
     #[args(open, reason)]
     OpenChange(bool, OpenChangeReason),
     /// It is shown.

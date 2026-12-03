@@ -68,7 +68,7 @@ the motion off, set `tooltip-animate: 0` in a scope (see "Tokens").
 
 | TSX | Rust (`TooltipEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open: boolean, reason: "hover" \| "focus" \| "cancel" }` (the type is `nsh/base`'s `OpenChangeReason`, which names every popup's reasons; a tooltip reports these three) | The user asks to open or close: the pointer rested long enough, left or pressed (`"hover"`); the keyboard focus came or went (`"focus"`); Escape (`"cancel"`). The app changing `open` itself is not reported |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open: boolean, reason: "hover" \| "focus" }` (the type is `nsh/base`'s `OpenChangeReason`, which names every popup's reasons; a tooltip reports these two) | The user asks to open or close: the pointer rested long enough, left or pressed (`"hover"`); the keyboard focus came or went (`"focus"`). Escape is not reported: it does not hide a tooltip (Decisions 6). The app changing `open` itself is not reported |
 | `onOpen` | `Open` | | It is shown |
 | `onClose` | `Close` | | It is entirely gone (after its exit), whoever closed it |
 

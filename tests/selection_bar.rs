@@ -212,18 +212,14 @@ fn the_arrows_move_between_the_actions_without_pressing() {
     assert!(log(&app).contains("archive:None"), "{}", log(&app));
 }
 
-/// On Windows, whose keyboard focus shows a tooltip, so the first Escape
-/// has one to hide: on macOS only the pointer does.
+/// On Windows, whose keyboard focus shows a tooltip: the shown tooltip
+/// binds no key (nsh#4163), so the first Escape is the bar's.
 #[test]
 fn escape_in_the_bar_asks_to_clear() {
     let mut app = start_on::<Window>(Os::Windows);
     select(&mut app, 2);
     app.press_key("Tab").unwrap();
     app.press_key("Tab").unwrap();
-    // The first Escape hides the focused "×"'s tooltip, the next, once
-    // the tooltip is gone (a hint on its way out still takes Escape), is
-    // the bar's.
-    app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(log(&app).starts_with("count:2 "), "{}", log(&app));
     app.press_key("Escape").unwrap();

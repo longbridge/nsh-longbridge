@@ -26,8 +26,8 @@ The library's first popup.
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
 | Showing | After the pointer rests on the element for `delay` ms; leaving or pressing it hides the tooltip |
-| Reading along | When the pointer leaves an element **whose tooltip showed** and enters another within 300 ms, that one shows at once (the core's fixed grace period), so the tools of a toolbar can be swept in turn; a press or Escape ends the grace period |
-| Keyboard | Except on macOS and iOS, whose tooltips follow only the pointer (AppKit's `toolTip`), shows **at once** when the keyboard moves the focus to the element (Tab, an arrow, a shortcut, the app's `focus()` after a key) and hides when the focus leaves; focus from a click does not count (as `focus-visible:`), so the tooltip does not linger after a click, and neither does a focus before any input (an `autoFocus` at launch); Escape hides it |
+| Reading along | When the pointer leaves an element **whose tooltip showed** and enters another within 300 ms, that one shows at once (the core's fixed grace period), so the tools of a toolbar can be swept in turn; a press ends the grace period |
+| Keyboard | Except on macOS and iOS, whose tooltips follow only the pointer (AppKit's `toolTip`), shows **at once** when the keyboard moves the focus to the element (Tab, an arrow, a shortcut, the app's `focus()` after a key) and hides when the focus leaves; focus from a click does not count (as `focus-visible:`), so the tooltip does not linger after a click, and neither does a focus before any input (an `autoFocus` at launch). Escape does not hide it: a shown tooltip binds no key (Decisions 6) |
 | Position | On the element's `placement` side, flipped to the opposite side when only that one has room; aligned along the side by `align`; `offset` from the element and at least `margin` from the safe area's edges; above everything |
 | Out of the way | Takes no pointer events (`pointer-events: none`); the element stays pressable and hoverable |
 | Control | `open` / `defaultOpen` / `onOpenChange`, `disabled` |
@@ -125,7 +125,7 @@ the motion off, set `tooltip-animate: 0` in a scope (see "Tokens").
 
 | TSX | Rust (`TooltipEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open: boolean, reason: "hover" \| "focus" \| "cancel" }` (the type is `nsh/base`'s `OpenChangeReason`, which names every popup's reasons; a tooltip reports these three) | The user asks to open or close: the pointer rested long enough, left or pressed (`"hover"`); the keyboard focus came or went (`"focus"`); Escape (`"cancel"`). The app changing `open` itself is not reported |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open: boolean, reason: "hover" \| "focus" }` (the type is `nsh/base`'s `OpenChangeReason`, which names every popup's reasons; a tooltip reports these two) | The user asks to open or close: the pointer rested long enough, left or pressed (`"hover"`); the keyboard focus came or went (`"focus"`). Escape is not reported: it does not hide a tooltip (Decisions 6). The app changing `open` itself is not reported |
 | `onOpen` | `Open` | | It is shown |
 | `onClose` | `Close` | | It is entirely gone (after its exit), whoever closed it |
 
@@ -202,7 +202,7 @@ No invalid / loading.
 | | Desktops (and desktop browsers) | Phones and tablets |
 |---|---|---|
 | Shows | After the pointer rests for `delay`; at once on keyboard focus, except on macOS | At once when a hardware keyboard moves the focus to it, except on iOS; otherwise only on the app's `open` |
-| Hides | Pointer leaves or presses; focus leaves; Escape | Focus leaves; Escape; the app sets `open=false` |
+| Hides | Pointer leaves or presses; focus leaves | Focus leaves; the app sets `open=false` |
 | Long press | — | **Does not show it.** NSH does not do it, and neither do the iOS and Android system controls (Android's long-press hint on toolbar icons is system behavior the app does not draw); a long press means other things on touch screens (context menus, dragging) |
 | Form | A bubble | The same bubble, same size (it only shows with a keyboard attached, when the user sits about as far from the screen as at a desktop) |
 | Hit area | The trigger itself | Same |
@@ -222,7 +222,8 @@ again. Use `Popover` for that.
   accessible name (an icon button's `accessibilityLabel`), its `accessibilityHint`, text in the interface, or a
   `Popover` for more. A tooltip repeats or shortens what is there; it never holds the only copy (a shortcut, why a
   control is off, a truncated title's full text also shown where it is opened).
-- Escape hides the current tooltip (`onOpenChange` with `reason` `"cancel"`); the focus stays.
+- Escape does not hide a tooltip: a shown tooltip binds no key, so Escape does what it does without one (clears a
+  field, closes the popup it is in, the app's own binding) on the first press (Decisions 6).
 - Screen readers: see "NSH gaps" 2. Until that is confirmed, this library requires **the trigger to carry its full
   accessible name** (an icon button's `accessibilityLabel`) and any extra explanation in `accessibilityHint`
   (`nsh/base`'s `Button` has it), without relying on the tooltip being read.
@@ -372,3 +373,11 @@ view().tooltip(
 5. **`radius-sm` (6), not `rounded-md`'s 8**: the bubble is 28 high (12-point text, 6 above and below), so 8 rounded
    it more than a 32-point button's 8 and close to half its height; gpui-kit's Design Guides give compact overlays the
    tighter tier and keep a tooltip from reading as a capsule. A bubble with a `Kbd` (32 high) keeps the same corners.
+6. **Escape is never the tooltip's**, `nsh/base`'s tooltip behavior since nsh#4163 (nsh after 0.8.0): a shown tooltip
+   binds no key, as the desktops' own tooltips (AppKit's `toolTip`, Win32's tooltip controls) take no part in key
+   routing. A tooltip the user may not have noticed (one the resting pointer showed) no longer takes the first
+   Escape from a focused field, a popup's `onCancel`, a view capturing Escape or a `SelectionBar`; `onOpenChange`
+   no longer reports `"cancel"`, and Escape no longer ends the grace period. The tooltip still hides when the pointer
+   leaves or presses its element, or when the keyboard focus that showed it leaves. WCAG 1.4.13 asks web content
+   shown on hover or focus to be dismissible without moving the pointer or the focus; the library follows
+   `nsh/base` here (conventions, "What decides what").

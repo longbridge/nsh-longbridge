@@ -221,9 +221,10 @@ stays in the bar until it goes, so its actions and its "×" drop them, and a Ret
   selection grown row by row (Shift and the arrows, a range of boxes) is heard once, at its end, not at every row.
   Clearing announces nothing (the bar goes).
 - Escape reports `onClear` while the keyboard focus is in the bar; a menu or popover opened from the bar takes it
-  first. On a focused "×" (or icon-only action) whose tooltip shows, the first Escape hides the tooltip, the next is
-  the bar's. Escape in the list or a field beside it is the app's: listen on the list (`onKeyDown` on a view around
-  it bubbles from its rows) and clear there, as the gallery's example does (Decisions 9).
+  first. On a focused "×" (or icon-only action) whose tooltip shows, the first Escape is the bar's too: a shown
+  tooltip binds no key ([Tooltip](tooltip.md)'s Decisions 6). Escape in the list or a field beside it is the app's:
+  listen on the list (`onKeyDown` on a view around it bubbles from its rows) and clear there, as the gallery's
+  example does (Decisions 9).
 - The number alone (a narrow bar) is still named by the words: screen readers say "12 selected".
 - Tab reaches the bar where the app placed the component: place it right after what it acts on (the table), so Tab
   goes from the rows to the actions.
@@ -379,10 +380,7 @@ selection_bar()
    selection only while the keyboard focus is in the bar, which on a touch screen it hardly ever is. A contextual
    action bar is expected to leave selection mode on back: the app listens to back itself (NSH's back listeners)
    while items are selected. A component-level "while shown, back is mine" listener would let the bar do it.
-7. **A hint on its way out takes Escape.** While a tooltip hidden by Escape plays its exit, NSH still counts it as
-   shown and gives it the next Escape, so two Escapes in quick succession (within its exit) on a focused "×" hide
-   the tooltip only.
-8. **No mask on Windows and GPUI.** NSH draws `maskLinear` on the other platforms only; there the scrolled strip
+7. **No mask on Windows and GPUI.** NSH draws `maskLinear` on the other platforms only; there the scrolled strip
    ends at a hard edge (step 4 still scrolls).
 
 ## Decisions
@@ -423,3 +421,7 @@ selection_bar()
 10. **An action may take a `size`.** Slot content does not see the context a component provides
     ([conventions](../conventions.md)), so an action in a `DropdownMenu`'s `trigger` cannot read the bar's size; an
     optional `size` (left out: the bar's) lets the app match it, without a size on every action.
+11. **The first Escape on a focused action is the bar's, its tooltip up or not**, `nsh/base`'s tooltip behavior since
+    nsh#4163 (nsh after 0.8.0): a shown tooltip binds no key ([Tooltip](tooltip.md)'s Decisions 6). Before it, on
+    Windows (whose keyboard focus shows a tooltip) the first Escape on the "×" only hid its tooltip, and while the
+    tooltip played its exit the next one did too, so clearing took a second Escape once the tooltip was gone.

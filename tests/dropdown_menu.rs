@@ -2121,8 +2121,8 @@ fn a_refused_press_outside_leaves_the_apps_close_heard() {
 }
 
 /// A menu with a submenu whose trigger logs the focus it takes, writing
-/// down the menu's open changes and `onCloseAutoFocus`, with a button after
-/// it.
+/// down the menu's open changes and `onCloseAutoFocus`, between a button
+/// before it and one after it.
 #[component]
 fn TabOut() -> impl IntoElement {
     let log = signal(String::from("log"));
@@ -2132,6 +2132,11 @@ fn TabOut() -> impl IntoElement {
         .pl(px(40.0))
         .items_start()
         .child(text(move || log.get()))
+        .child(
+            button()
+                .on_focus(move || note("before".into()))
+                .child("Before"),
+        )
         .child(
             dropdown_menu()
                 .on_open_change(move |e: &DropdownMenuEvent| {
@@ -2161,12 +2166,17 @@ fn TabOut() -> impl IntoElement {
 }
 
 /// Tab and Shift+Tab in an open menu, from inside its submenu, close
-/// every level (`"focus"`) and give the focus back to the trigger, with
-/// `onCloseAutoFocus` (NSH gaps 16); the next Tab goes on from there.
+/// every level (`"focus"`) with `onCloseAutoFocus` and, in the same press,
+/// move the focus on to the stop after the trigger (before it, on
+/// Shift+Tab), as WAI-ARIA's menu button does (nsh#4015).
 #[test]
-fn tab_from_a_submenu_closes_every_level_and_the_focus_goes_to_the_trigger() {
-    for key in ["Tab", "Shift+Tab"] {
+fn tab_from_a_submenu_closes_every_level_and_the_focus_moves_past_the_trigger() {
+    for (key, to, back) in [
+        ("Tab", "after", "Shift+Tab"),
+        ("Shift+Tab", "before", "Tab"),
+    ] {
         let mut app = start::<TabOut>(true);
+        app.press_key("Tab").unwrap();
         app.press_key("Tab").unwrap();
         app.press_key("ArrowDown").unwrap();
         app.run_for(Duration::from_millis(300)).unwrap();
@@ -2179,12 +2189,10 @@ fn tab_from_a_submenu_closes_every_level_and_the_focus_goes_to_the_trigger() {
         app.run_for(Duration::from_millis(400)).unwrap();
         assert!(!app.shows("Email"), "{key}: the submenu closed");
         assert!(!app.shows("Profile"), "{key}: the menu closed");
-        assert!(
-            app.shows("log trigger open:true:TriggerPress open:false:Focus auto trigger"),
-            "{key}: {:?}",
-            app.screen().texts()
-        );
-        app.press_key("Tab").unwrap();
-        app.wait_for("text:/ after$/").unwrap();
+        let log = format!("log before trigger open:true:TriggerPress open:false:Focus auto {to}");
+        assert!(app.shows(&log), "{key}: {:?}", app.screen().texts());
+        // The other key from there goes back to the trigger.
+        app.press_key(back).unwrap();
+        app.wait_for("text:/ trigger$/").unwrap();
     }
 }
