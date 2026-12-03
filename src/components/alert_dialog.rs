@@ -72,6 +72,15 @@ pub struct AlertDialogProps {
     /// Its name for screen readers, when it has no `AlertDialogTitle`;
     /// else the title's text.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// Where, in the window, a pointer pressed what opens it, when that is
+    /// not its trigger: a menu item, a button elsewhere (the press's
+    /// `pagePosition`). The panel the app opens with `open` while this is
+    /// set grows out of the point and goes back into it, as one its
+    /// trigger's press opens (`dialog-from-press`). Null (the default)
+    /// when the keyboard, an assistive technology or the app itself opens
+    /// it: it zooms from its center. Read as the panel is made; its
+    /// trigger's own openings do not use it.
+    pub press_position: Prop<Option<Point<Points>>>,
     /// Its content: usually one `AlertDialogContent`, made on each opening.
     #[prop(lazy)]
     pub children: Prop<Children>,
@@ -124,6 +133,7 @@ pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl
             // that and the modal's focus off.
             auto_focus: props.auto_focus,
             accessibility_label: props.accessibility_label,
+            press_position: props.press_position,
             toasts: Prop::new(true),
             children: props.children,
         },

@@ -71,6 +71,11 @@ Migration:
 
 ### Added
 
+- `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
+  pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
+  palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's
+  press opens (`dialog-from-press`); `null`, the default, keeps the zoom in place, for openings no pointer made. The
+  trigger's own openings do not use it.
 - `DropdownMenu`, `ContextMenu` and `Popover`: `onCloseAutoFocus` (`CloseAutoFocus`), Radix's name: the keyboard focus
   in the popup goes back as it closes (Escape or back, a choice, the app closing it; not after a press outside), to
   the trigger unless the app moves it elsewhere there with a ref's `focus()`: a list whose rows take no focus, a

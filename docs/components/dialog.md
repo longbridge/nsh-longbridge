@@ -213,6 +213,7 @@ later `Drawer`); toasts span the width of a narrow window.
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's). `false` opens it with no control focused until Tab moves the focus in, for a confirmation that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing confirms nothing. Closing still gives the focus back (Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
+| `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | Where, in the window, a pointer pressed what opens it when that is not its trigger (a menu item, a button outside the slot, a command palette's row): the press's `pagePosition`. A centered panel the app opens with `open` grows out of it and goes back into it, as one its trigger's press opens; `null` (opened from the keyboard, by an assistive technology or by the app on its own) zooms from its center. Read as the panel is made; the trigger's own openings do not use it. See "Motion" and Decisions 15 |
 | `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open dialog; `false` keeps them below it, under its overlay (a command palette whose field sits where the stack is; Decisions 11) |
 | `children` | `.child(..)` | elements | — | Usually one `DialogContent`; made on each opening (lazy) |
 
@@ -346,7 +347,7 @@ cut at the panel's bottom, the footer with it.
 |---|---|
 | Overlay | Opacity 0 → 1 / 1 → 0 over `dialog-duration` |
 | Panel | Opacity 0 → 1 and scale 0.95 → 1, back on exit, over `dialog-duration` (200), from the panel's center |
-| Panel, pressed open | Grows out of the point the pointer pressed on the trigger: its center starts there at `dialog-from-press-scale` (0.2) and moves to its place as it grows to 1; on exit it goes back into that point |
+| Panel, pressed open | Grows out of the point the pointer pressed on the trigger, or, opened by the app, out of its `pressPosition`: its center starts there at `dialog-from-press-scale` (0.2) and moves to its place as it grows to 1; on exit it goes back into that point |
 | Panel, `placement="top"` | Fades and zooms from 95% in place, pressed open or not: it does not travel from the press to the top |
 | Panel, `placement="fullScreen"` | Fades only: a panel that covers the window does not zoom (its edges would show the page for the length of the entrance) |
 | Reduced motion | No motion: shown and gone at once |
@@ -373,9 +374,22 @@ finds no point; the system taking the touch over (a scroll) forgets it. It liste
 releases apps build with (0.7.0), a slot filled from TSX hears no touches until it is placed again, so the first press
 would find no point. The panel then moves by that point less its place (the middle of the window above a
 software keyboard, where the layer centers it) times `1 − fade`, before it is scaled, so its center runs straight from
-the point to its place while it grows. Opened from the keyboard, by an assistive technology or by the app (`open`),
-there is no point and it zooms from 95% in place, as does every dialog with `dialog-from-press: 0`. The point is
-taken as the panel is made: it closes back into the same point, even if the window changed since.
+the point to its place while it grows. Opened from the keyboard or by an assistive technology there is no point and it
+zooms from 95% in place, as does every dialog with `dialog-from-press: 0`; opened by the app (`open`), it grows out of
+`pressPosition` when the app gives one (below), else it zooms in place too. The point is taken as the panel is made:
+it closes back into the same point, even if the window changed since.
+
+**Opened from elsewhere.** The trigger slot hears only the presses on the trigger. A dialog the app opens with `open`
+from somewhere else (a menu item, a toolbar button outside the slot, a command palette's row, a shortcut) has no
+trigger press, and the library cannot tell which press, if any, made the opening. The app can: it gives the press's
+`pagePosition` (its `PressEvent`'s, or a pointer it heard go down) as `pressPosition` with the `open` it sets, and
+`null` when no pointer made the opening (a `PressEvent` with `pointerType: null`, a key, an assistive technology).
+The panel takes it as it takes the trigger's point: as it is made, centered panels only (`placement="top"` and
+`"fullScreen"` do not use it), off with `dialog-from-press: 0`, and it closes back into the same point. An opening by
+the trigger uses the trigger's own point (none from the keyboard), never `pressPosition`, so a value the app left set
+does not stand in for a keyboard press on the trigger; a request of the trigger that a controlled dialog's app
+declines is forgotten once the app has answered. The point is in the window: a press in another dialog is in that
+dialog's root view, which covers the window too.
 
 ## States
 
@@ -514,6 +528,16 @@ const open = signal(false);
 
 // The whole window, on a narrow one.
 <DialogContent placement={narrow() ? "fullScreen" : "center"}>…</DialogContent>
+
+// Opened from elsewhere: it grows out of the point pressed, and zooms in place when the keyboard opened it.
+const renaming = signal(false);
+const pressedAt = signal<Point | null>(null); // `Point` from "nsh"
+<Button variant="ghost" onPress={(e) => { pressedAt.set(e.pointerType ? e.pagePosition : null); renaming.set(true); }}>
+  Rename
+</Button>
+<Dialog open={renaming()} pressPosition={pressedAt()} onOpenChange={({ open: next }) => renaming.set(next)}>
+  <DialogContent>…</DialogContent>
+</Dialog>
 ```
 
 With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
@@ -664,3 +688,22 @@ Settled in review.
     nothing with Escape, the modal hears it as before. The binding is the focused field's, so it comes before an
     app's own binding of Escape made for that field (`keymap.bind` in TSX; a Rust `on_key` older than the focus):
     inside a dialog, Escape in a library field is the dialog's.
+15. **`pressPosition` on the root, given by the app**, not a record the library keeps of the window's last press. A
+    dialog opened with `open` (a menu item, a toolbar button outside the trigger slot, a command palette's row, a
+    shortcut) grows out of the point pressed only if something knows that point. The library could keep the last
+    pointer press anywhere in the window and take it for any opening that follows soon after, but it would be
+    guessing which press made the opening: a menu item chosen with the keys a moment after a click elsewhere, a
+    shortcut typed while the mouse rests, a press dragged off what it started on (which pressed nothing, the rule the
+    trigger keeps). A wrong guess flies the panel in from an unrelated place, worse than zooming in place, and the
+    library hears only the presses its own views hear. The app knows what opened the dialog and how, as Material's
+    container transform grows from the element the app names; Radix, Base UI and React Aria leave a dialog's
+    entrance to the app's styles. So the app passes the point, with the `open` it goes with, and `null` when no
+    pointer made the opening, which keeps the keyboard's and assistive technologies' openings zooming in place. It
+    is on the root, beside `open`, because it belongs to the opening, not to the layout `DialogContent` owns
+    (Decisions 10); `AlertDialog` takes it too (alert-dialog.md). The trigger's own openings keep the trigger's
+    point (none from the keyboard), so a value left set never stands in for a key. The name: a point is a
+    `<what>Position` (api-design.md N4, NSH's `position` / `pagePosition`), here the press's, as the
+    `dialog-from-press` tokens say; it is a point in the window, the one space a dialog covering it has, so the app
+    passes a press's `pagePosition`. `Point | null`, `null` by default: not given means no point (D4). `Sheet` does
+    not take it: its panel slides in from its edge. `CommandDialog` does not either: its panel is at the top, which
+    zooms in place.

@@ -10,7 +10,9 @@
 //! trigger leaves no point to grow from; a held "×" shows the press; a
 //! long panel stays in the window's room and its body scrolls; one Escape
 //! in a field (an `Input`, a `Textarea`, a `Combobox`) closes the dialog,
-//! or only reports it with `closeOnEscape` false, after a list open in it.
+//! or only reports it with `closeOnEscape` false, after a list open in it;
+//! opened by the app, the panel grows out of `pressPosition`, zooms in
+//! place without one, and its trigger's openings never use it.
 
 mod common;
 
@@ -29,7 +31,7 @@ use nsh_core::{
     tailwind::state,
 };
 use nsh_longbridge::{
-    ButtonVariant, DialogEvent, DialogPlacement, ScopeTokens, ThemeAppearance, button,
+    ButtonVariant, DialogEvent, DialogPlacement, PressEvent, ScopeTokens, ThemeAppearance, button,
     components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
     dialog_footer, dialog_header, dialog_title, input, popover, theme_scope,
 };
@@ -1359,4 +1361,169 @@ fn from_tsx_one_escape_in_its_field_closes_it() {
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.shows("Profile"), "one Escape closes it");
+}
+
+/// A dialog the app opens from a button outside it ("Rename"), passing
+/// where a pointer pressed that button as `pressPosition` (none from the
+/// keyboard). With `trigger`, it also has an "Edit profile" trigger whose
+/// requests the app declines.
+fn opened_elsewhere(trigger: bool) -> impl IntoElement {
+    let open = signal(false);
+    let at = signal(None::<Point<Points>>);
+    let d = dialog()
+        .open(move || Some(open.get()))
+        .press_position(move || at.get())
+        .on_open_change(move |e: &DialogEvent| {
+            // Only closing is followed: the trigger's requests to open are
+            // declined.
+            if let DialogEvent::OpenChange(false, _) = e {
+                open.set(false);
+            }
+        })
+        .child(
+            dialog_content().child(
+                dialog_header()
+                    .test_id("header")
+                    .child(dialog_title().child("Rename file")),
+            ),
+        );
+    let d = if trigger {
+        d.trigger(button().child("Edit profile"))
+    } else {
+        d
+    };
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .on_press(move |e: &PressEvent| {
+                    at.set(e.pointer_type.map(|_| e.page_position));
+                    open.set(true);
+                })
+                .child("Rename"),
+        )
+        .child(d)
+}
+
+#[component]
+fn FromElsewhere() -> impl IntoElement {
+    opened_elsewhere(false)
+}
+
+#[component]
+fn FromElsewhereDeclined() -> impl IntoElement {
+    opened_elsewhere(true)
+}
+
+/// Presses "Rename" off its center and checks that the panel grows out
+/// of that point, the app's `pressPosition`.
+fn grows_out_of_press_position(app: &mut Headless) {
+    let graph = watch_graph(app);
+    let rename = bounds(app, "role:button[Rename]");
+    let at = point(px(rename.size.width.0 - 4.0), px(6.0));
+    app.press_at("role:button[Rename]", at).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Rename file"));
+    let panel = app.screen().id(&panel_selector(app)).unwrap();
+    let g = graph.lock().unwrap();
+    let dx = rename.origin.x.0 + at.x.0 - 400.0;
+    let dy = rename.origin.y.0 + at.y.0 - 300.0;
+    assert_eq!(
+        g.transform(panel, TransformKind::TranslateX),
+        [vec![dx, 0.0]]
+    );
+    assert_eq!(
+        g.transform(panel, TransformKind::TranslateY),
+        [vec![dy, 0.0]]
+    );
+    assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.2, 1.0]]);
+}
+
+/// Opened by the app from a press elsewhere, the panel grows out of the
+/// `pressPosition` the app gives, as from its trigger's press.
+#[test]
+fn opened_by_the_app_it_grows_out_of_press_position() {
+    let mut app = start::<FromElsewhere>(true);
+    grows_out_of_press_position(&mut app);
+}
+
+/// Opened by the app from the keyboard, the app gives no point: the panel
+/// zooms from 95% in place.
+#[test]
+fn opened_by_the_app_without_press_position_it_zooms_in_place() {
+    let mut app = start::<FromElsewhere>(true);
+    let graph = watch_graph(&mut app);
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Rename file"));
+    let panel = app.screen().id(&panel_selector(&app)).unwrap();
+    let g = graph.lock().unwrap();
+    assert!(g.transform(panel, TransformKind::TranslateX).is_empty());
+    assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
+}
+
+/// A trigger's request the app declined is forgotten once it answered:
+/// the app's own opening after it grows out of `pressPosition`, not out
+/// of where the trigger was pressed.
+#[test]
+fn a_declined_trigger_press_leaves_press_position_to_the_app() {
+    let mut app = start::<FromElsewhereDeclined>(true);
+    app.press("role:button[Edit profile]").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Rename file"), "declined");
+    grows_out_of_press_position(&mut app);
+}
+
+/// A dialog its trigger opens, with a `pressPosition` the app left set.
+#[component]
+fn TriggerWithPressPosition() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dialog()
+            .trigger(button().child("Edit profile"))
+            .press_position(Some(point(px(700.0), px(500.0))))
+            .child(
+                dialog_content().child(
+                    dialog_header()
+                        .test_id("header")
+                        .child(dialog_title().child("Profile")),
+                ),
+            ),
+    )
+}
+
+/// Its trigger's openings never use `pressPosition`: from the keyboard it
+/// zooms in place, and pressed by a pointer it grows out of that press.
+#[test]
+fn the_triggers_openings_do_not_use_press_position() {
+    let mut app = start::<TriggerWithPressPosition>(true);
+    let graph = watch_graph(&mut app);
+    app.press_key("Tab").unwrap();
+    app.press_key("Enter").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Profile"));
+    {
+        let panel = app.screen().id(&panel_selector(&app)).unwrap();
+        let g = graph.lock().unwrap();
+        assert!(g.transform(panel, TransformKind::TranslateX).is_empty());
+        assert_eq!(g.transform(panel, TransformKind::Scale), [vec![0.95, 1.0]]);
+    }
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.shows("Profile"));
+
+    let trigger = bounds(&app, "role:button[Edit profile]");
+    let at = point(px(6.0), px(5.0));
+    app.press_at("role:button[Edit profile]", at).unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let panel = app.screen().id(&panel_selector(&app)).unwrap();
+    let g = graph.lock().unwrap();
+    assert_eq!(
+        g.transform(panel, TransformKind::TranslateX),
+        [vec![trigger.origin.x.0 + at.x.0 - 400.0, 0.0]]
+    );
 }
