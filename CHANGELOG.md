@@ -83,6 +83,15 @@ Migration:
 
 ### Added
 
+- `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
+  `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
+  wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,
+  `onPress(e)` with a `PressEvent`, `hitSlop`, automatic on touch screens when left out); `BreadcrumbPage` the current
+  page (`current="page"`, no press); the separator a chevron by default or its children; the ellipsis stands for levels
+  left out, inside a `Button` in a `DropdownMenu`'s trigger to open a menu of them. `Breadcrumb`'s `accessibilityLabel`
+  ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
+  `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
+  `breadcrumb-gap`, `breadcrumb-item-gap`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

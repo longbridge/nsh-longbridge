@@ -381,6 +381,15 @@ fn the_progress_token_table_is_current() {
 }
 
 #[test]
+fn the_breadcrumb_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/breadcrumb.md"),
+        "breadcrumb",
+        &token_table(nsh_longbridge::components::breadcrumb::TOKENS),
+    );
+}
+
+#[test]
 fn the_pagination_token_table_is_current() {
     check_block(
         &root().join("docs/components/pagination.md"),

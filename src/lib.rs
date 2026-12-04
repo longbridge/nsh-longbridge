@@ -51,6 +51,16 @@ pub use crate::{
             avatar_group_count,
         },
         badge::{Badge, BadgeElement, BadgeProps, BadgeVariant, badge},
+        breadcrumb::{
+            Breadcrumb, BreadcrumbElement, BreadcrumbEllipsis, BreadcrumbEllipsisElement,
+            BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemElement, BreadcrumbItemProps,
+            BreadcrumbLink, BreadcrumbLinkElement, BreadcrumbLinkEvent, BreadcrumbLinkProps,
+            BreadcrumbList, BreadcrumbListElement, BreadcrumbListProps, BreadcrumbPage,
+            BreadcrumbPageElement, BreadcrumbPageProps, BreadcrumbProps, BreadcrumbSeparator,
+            BreadcrumbSeparatorElement, BreadcrumbSeparatorProps, breadcrumb, breadcrumb_ellipsis,
+            breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page,
+            breadcrumb_separator,
+        },
         button::{Button, ButtonElement, ButtonEvent, ButtonProps, ButtonVariant, button},
         calendar::{
             Calendar, CalendarElement, CalendarEntry, CalendarEvent, CalendarItemKind,
@@ -252,6 +262,13 @@ fn native(registry: &mut Registry) {
         .register::<AvatarGroup>()
         .register::<AvatarGroupCount>()
         .register::<Badge>()
+        .register::<Breadcrumb>()
+        .register::<BreadcrumbList>()
+        .register::<BreadcrumbItem>()
+        .register::<BreadcrumbLink>()
+        .register::<BreadcrumbPage>()
+        .register::<BreadcrumbSeparator>()
+        .register::<BreadcrumbEllipsis>()
         .register::<Button>()
         .register::<Calendar>()
         .register::<Card>()
