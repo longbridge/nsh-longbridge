@@ -284,6 +284,7 @@ const about: Record<string, [Kind, string]> = {
   toggle: ["Actions", "A button that stays on or off."],
   "toggle-group": ["Actions", "A set of toggles, one or several on."],
   tooltip: ["Overlays", "A short hint where the pointer rests."],
+  tree: ["Display", "Folders that expand, an item selected."],
 };
 
 function Components() {

@@ -725,6 +725,15 @@ fn nsh_reads_every_preset_whole() {
 }
 
 #[test]
+fn the_tree_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/tree.md"),
+        "tree",
+        &token_table(nsh_longbridge::components::tree::TOKENS),
+    );
+}
+
+#[test]
 fn the_toggle_token_table_is_current() {
     check_block(
         &root().join("docs/components/toggle.md"),
