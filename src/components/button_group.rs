@@ -3,8 +3,10 @@
 //! with shared outer corners and one line between items. `nsh/base` has no
 //! counterpart. The group is a view with the `group` role; it provides a
 //! context the library's `Button`, `Input`, `Select` and `DropdownMenu`
-//! read ([`join`]): inside it they drop their inner corners and the edge
-//! they would share with the item before them, by their place in the row.
+//! read ([`join`]): inside it they drop their inner corners, and one with
+//! an edge steps back over the item before it, so a boundary is one line,
+//! by their place in the row. The library's components that are not items
+//! end the group for what they hold ([`clear`]).
 //! API:
 //! `docs/components/button-group.md`.
 //!
@@ -79,7 +81,7 @@ impl InGroup {
 
 /// Where an item is in its group, measured from its root's frame: for an
 /// item whose drawn part `first:` and `last:` cannot reach. Unknown until
-/// the first layout, it is drawn as a middle item until then.
+/// the first layout, it is drawn as alone until then.
 #[derive(Clone, Copy)]
 pub(crate) struct Place {
     group: InGroup,
@@ -95,10 +97,12 @@ impl Place {
     }
 
     /// Whether it is at the group's leading edge (`lead`: start or top) or
-    /// at its trailing one.
+    /// at its trailing one. Both until it is measured: it is drawn as
+    /// alone until then (whole corners, no step back), so a frame drawn
+    /// before the first layout shows a whole control, not a cut one.
     fn at(&self, lead: bool) -> bool {
         let (Some(frame), Some(size)) = (self.frame.get(), self.group.size.get()) else {
-            return false;
+            return true;
         };
         let (from, length, whole) = if self.group.vertical() {
             (frame.origin.y.0, frame.size.height.0, size.height.0)
@@ -158,57 +162,47 @@ impl Join {
         self.joined() && !self.vertical()
     }
 
-    /// Whether it draws its leading edge (`start`: the start edge, else the
-    /// top one) as a typed style. Alone, every edge. In a group, the edges
-    /// across the row (top and bottom of a row's item), and the one before
-    /// it only when it is first: a child's first edge comes from its place
-    /// class ([`Join::place_class`]).
-    fn leading_edge(self, start: bool) -> bool {
-        match self {
-            Join::Alone => true,
-            Join::Child(g) => start == g.vertical(),
-            Join::Placed(p) => start == p.group.vertical() || p.first(),
-        }
-    }
-
     /// A child's place classes, for corners `radius` and an edge `border`
     /// wide (0 without one): the first item's start corners (top in a
-    /// column) and its leading edge, the last item's end corners (bottom).
+    /// column), the last item's end corners (bottom), and for an item with
+    /// an edge but the first, a step back of `border` over the item before
+    /// it.
     fn place_class(g: InGroup, radius: Points, border: Points) -> SharedString {
-        let (lead, trail, edge) = if g.vertical() {
-            ("rounded-t", "rounded-b", "border-t")
+        let (lead, trail, back) = if g.vertical() {
+            ("rounded-t", "rounded-b", "mt")
         } else {
-            ("rounded-s", "rounded-e", "border-s")
+            ("rounded-s", "rounded-e", "ms")
         };
         Classes::new()
             .length("first", lead, radius)
             .length("last", trail, radius)
-            .push_if(border.0 > 0.0, &format!("first:{edge}-[{}px]", border.0))
+            .push_if(
+                border.0 > 0.0,
+                &format!("-{back}-[{}px] first:{back}-0", border.0),
+            )
             .build()
     }
 
-    /// `el`'s corners (`radius`) and edge (`border` wide, its sides typed):
-    /// whole alone; in a group, by its place: no inner corners, and no
-    /// leading edge but the first item's, so each boundary has one line.
-    /// A child's place goes in its class (`app_class`), so the caller sets
-    /// no class of its own on `el`.
+    /// `el`'s corners (`radius`) and edge (`border` wide, on all four
+    /// sides): whole alone; in a group, by its place: no inner corners, and
+    /// an item with an edge but the first steps back over the item before
+    /// it by its edge's width. So the edges at a boundary between two edged
+    /// items are one line, and an edged item after a filled one (`default`,
+    /// `secondary`) still closes its start side. In a group the focus ring
+    /// is drawn inside the edge (`ring-inset`): outside, the next item
+    /// would cover part of it. A child's place goes in its class
+    /// (`app_class`), so the caller sets no class of its own on `el`.
     pub(crate) fn edged<E: Styled + Element>(
         self,
         el: E,
         radius: impl Fn() -> Points + Copy + 'static,
         border: impl Fn() -> Points + Copy + 'static,
     ) -> E {
-        let el = el
-            .border_e(border)
-            .border_b(border)
-            .style_when(move || self.leading_edge(true), move |s| s.border_s(border))
-            .style_when(
-                move || self.leading_edge(false),
-                move |s| s.border_t(border),
-            );
+        let el = el.border(border);
         match self {
             Join::Alone => el.rounded(radius),
             Join::Child(g) => el
+                .ring_inset()
                 .rounded(px(0.0))
                 .app_class(move || Some(Self::place_class(g, radius(), border()))),
             Join::Placed(p) => {
@@ -224,10 +218,15 @@ impl Join {
                     let round = if lead { p.first() } else { p.last() };
                     if round { radius() } else { px(0.0) }
                 };
-                el.rounded_tl(move || corner(true, true))
+                let back = move || border().0 > 0.0 && !p.first();
+                let step = move || px(-border().0);
+                el.ring_inset()
+                    .rounded_tl(move || corner(true, true))
                     .rounded_tr(move || corner(true, false))
                     .rounded_bl(move || corner(false, true))
                     .rounded_br(move || corner(false, false))
+                    .style_when(move || back() && !p.group.vertical(), move |s| s.ms(step))
+                    .style_when(move || back() && p.group.vertical(), move |s| s.mt(step))
             }
         }
     }
@@ -280,7 +279,9 @@ pub(crate) fn provide_place(place: Place) {
 }
 
 /// Ends the group for what is made below: an item's own content, an
-/// overlay's content (`field::clear`), an input group's parts.
+/// overlay's content (`field::clear`), an input group's parts, and what a
+/// component that is not an item holds (a popover's or a dialog's
+/// trigger, a combobox's parts).
 pub(crate) fn clear() {
     provide_context(None::<InGroup>);
     provide_context(None::<Place>);

@@ -1,11 +1,12 @@
 //! `ButtonGroup` in a headless engine: what screen readers get, the joined
-//! shape of a row (corners, one line per boundary, the items touching), a
-//! split button's menu trigger joined by its measured place and opening its
+//! shape of a row (corners, one line per boundary: an edged item steps back
+//! over the one before it), mixed variants, a split button's menu trigger
+//! joined by its measured place (whole until measured) and opening its
 //! menu, a field filling what the buttons leave, a select and a text item,
 //! a column, a right-to-left row, the place following an item that comes
-//! and goes, the Tab order through the items, the hit slop on
-//! touch screens, a scope reaching the look, and a popover's content
-//! (inside an item) not joining.
+//! and goes, the Tab order through the items and their rings drawn inside
+//! their edges, the hit slop on touch screens, a scope reaching the look,
+//! and a popover (its trigger and its content) not joining.
 
 mod common;
 
@@ -98,6 +99,17 @@ fn Groups() -> impl IntoElement {
         )
         .child(
             button_group()
+                .accessibility_label("Mixed")
+                .child(outline("Draft"))
+                .child(
+                    button()
+                        .accessibility_label("Publish")
+                        .child(text("Publish")),
+                )
+                .child(outline("Preview")),
+        )
+        .child(
+            button_group()
                 .orientation(Axis::Vertical)
                 .accessibility_label("Zoom")
                 .child(outline("Zoom in"))
@@ -165,6 +177,8 @@ impl Shown {
 const START: (f32, f32, f32, f32) = (8.0, 8.0, 0.0, 0.0);
 const MIDDLE: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 0.0);
 const END: (f32, f32, f32, f32) = (0.0, 0.0, 8.0, 8.0);
+const WHOLE: (f32, f32, f32, f32) = (8.0, 8.0, 8.0, 8.0);
+const ALL: (f32, f32, f32, f32) = (1.0, 1.0, 1.0, 1.0);
 
 #[test]
 fn screen_readers_get_a_named_group_of_their_own_controls() {
@@ -194,13 +208,14 @@ fn a_row_is_one_shape_with_one_line_per_boundary() {
     assert_eq!(s.corners("role:button[Undo]"), START);
     assert_eq!(s.corners("role:button[Redo]"), MIDDLE);
     assert_eq!(s.corners("role:button[Copy]"), END);
-    assert_eq!(s.edges("role:button[Undo]"), (1.0, 1.0, 1.0, 1.0));
-    assert_eq!(s.edges("role:button[Redo]"), (0.0, 1.0, 1.0, 1.0));
-    assert_eq!(s.edges("role:button[Copy]"), (0.0, 1.0, 1.0, 1.0));
-    // The items touch.
+    for item in ["Undo", "Redo", "Copy"] {
+        assert_eq!(s.edges(&format!("role:button[{item}]")), ALL, "{item}");
+    }
+    // Each item but the first steps back over the one before it by its
+    // edge: the two edges at a boundary are one line.
     let undo = common::bounds(app, "role:button[Undo]");
     let redo = common::bounds(app, "role:button[Redo]");
-    assert_eq!(undo.origin.x + undo.size.width, redo.origin.x);
+    assert_eq!(undo.origin.x + undo.size.width - px(1.0), redo.origin.x);
 }
 
 #[test]
@@ -247,12 +262,13 @@ fn a_field_fills_what_the_buttons_leave() {
     let app = &s.app;
     assert_eq!(s.corners("label:Query"), START);
     assert_eq!(s.corners("role:button[Go]"), END);
-    assert_eq!(s.edges("label:Query").0, 1.0);
-    assert_eq!(s.edges("role:button[Go]").0, 0.0);
+    assert_eq!(s.edges("label:Query"), ALL);
+    assert_eq!(s.edges("role:button[Go]"), ALL);
     let query = common::bounds(app, "label:Query");
     let go = common::bounds(app, "role:button[Go]");
-    assert_eq!(query.origin.x + query.size.width, go.origin.x);
-    assert_eq!((query.size.width + go.size.width).0, 320.0);
+    assert_eq!(query.origin.x + query.size.width - px(1.0), go.origin.x);
+    // 320 wide: the button's 1 point back over the field.
+    assert_eq!((query.size.width + go.size.width).0, 321.0);
     assert_eq!(query.size.height, go.size.height);
 }
 
@@ -263,8 +279,12 @@ fn a_text_and_a_select_join_the_row() {
     assert_eq!(s.corners("id:sort-by"), START);
     assert_eq!(s.corners("role:combobox[Order]"), MIDDLE);
     assert_eq!(s.corners("role:button[Apply]"), END);
-    assert_eq!(s.edges("id:sort-by"), (1.0, 1.0, 1.0, 1.0));
-    assert_eq!(s.edges("role:combobox[Order]"), (0.0, 1.0, 1.0, 1.0));
+    assert_eq!(s.edges("id:sort-by"), ALL);
+    assert_eq!(s.edges("role:combobox[Order]"), ALL);
+    // The select's trigger steps back over the text, by its measured place.
+    let by = common::bounds(app, "id:sort-by");
+    let order = common::bounds(app, "role:combobox[Order]");
+    assert_eq!(by.origin.x + by.size.width - px(1.0), order.origin.x);
     // One height: a text, a select and a button of one size.
     for item in ["id:sort-by", "role:combobox[Order]", "role:button[Apply]"] {
         assert_eq!(size(app, item).1, 32.0, "{item}");
@@ -278,12 +298,15 @@ fn a_column_rounds_its_top_and_bottom_and_is_as_wide_as_its_widest_item() {
     // Top left, bottom left, top right, bottom right.
     assert_eq!(s.corners("role:button[Zoom in]"), (8.0, 0.0, 8.0, 0.0));
     assert_eq!(s.corners("role:button[Out]"), (0.0, 8.0, 0.0, 8.0));
-    assert_eq!(s.edges("role:button[Zoom in]"), (1.0, 1.0, 1.0, 1.0));
-    assert_eq!(s.edges("role:button[Out]"), (1.0, 0.0, 1.0, 1.0));
+    assert_eq!(s.edges("role:button[Zoom in]"), ALL);
+    assert_eq!(s.edges("role:button[Out]"), ALL);
     let zoom_in = common::bounds(app, "role:button[Zoom in]");
     let out = common::bounds(app, "role:button[Out]");
     assert_eq!(zoom_in.size.width, out.size.width);
-    assert_eq!(zoom_in.origin.y + zoom_in.size.height, out.origin.y);
+    assert_eq!(
+        zoom_in.origin.y + zoom_in.size.height - px(1.0),
+        out.origin.y
+    );
 }
 
 #[test]
@@ -294,9 +317,88 @@ fn a_right_to_left_row_starts_at_the_right() {
     // The measured trigger too: last, on the left.
     assert_eq!(s.corners("role:button[Save]"), END);
     assert_eq!(s.corners("role:button[More]"), START);
-    // The first item's start edge is its right one.
-    assert_eq!(s.edges("role:button[Undo]").2, 1.0);
-    assert_eq!(s.edges("role:button[Redo]").2, 0.0);
+    // The second item steps back over the first from the left.
+    let app = &s.app;
+    let undo = common::bounds(app, "role:button[Undo]");
+    let redo = common::bounds(app, "role:button[Redo]");
+    assert_eq!(redo.origin.x + redo.size.width - px(1.0), undo.origin.x);
+}
+
+/// A filled item has no edge to share: an edged one after it draws its
+/// own start edge (over the fill's last point), and one before it its end
+/// edge, so no side of an edged item is left open.
+#[test]
+fn an_edged_item_beside_a_filled_one_keeps_every_side() {
+    let s = shown();
+    let app = &s.app;
+    assert_eq!(s.edges("role:button[Draft]"), ALL);
+    assert_eq!(s.edges("role:button[Preview]"), ALL);
+    assert_eq!(s.edges("role:button[Publish]"), (0.0, 0.0, 0.0, 0.0));
+    let draft = common::bounds(app, "role:button[Draft]");
+    let publish = common::bounds(app, "role:button[Publish]");
+    let preview = common::bounds(app, "role:button[Preview]");
+    // The filled one starts where the edged one ends; the next edged one
+    // steps back over it.
+    assert_eq!(draft.origin.x + draft.size.width, publish.origin.x);
+    assert_eq!(
+        publish.origin.x + publish.size.width - px(1.0),
+        preview.origin.x
+    );
+}
+
+/// The split button's trigger, whose place is measured: the first style
+/// the host gets for it is already joined. The engine lays the frame out
+/// and runs `onLayout` before it sends the frame, so no frame shows the
+/// trigger unmeasured.
+#[test]
+fn a_measured_item_is_joined_from_the_first_frame() {
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Groups>())
+    };
+    config.environment.os = Os::MacOs;
+    let mut app = Headless::start(config).unwrap();
+    // The host's observer is one: keep the first style of each node beside
+    // the last.
+    let first = Arc::new(Mutex::new(HashMap::<NodeId, ViewStyle>::new()));
+    let styles = Styles::default();
+    let (seen, last) = (first.clone(), styles.clone());
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewStyle { id, style } = item {
+                seen.lock().unwrap().entry(*id).or_insert((**style).clone());
+                last.lock().unwrap().insert(*id, (**style).clone());
+            }
+        }
+    });
+    app.first_render().unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let more = app.screen().id("role:button[More]").unwrap();
+    let r = first.lock().unwrap()[&more].radii();
+    let corners = (
+        r.top_left.0,
+        r.bottom_left.0,
+        r.top_right.0,
+        r.bottom_right.0,
+    );
+    assert_eq!(corners, END);
+    let s = Shown { app, styles };
+    assert_eq!(s.corners("role:button[More]"), END);
+}
+
+/// In a group the focus ring is drawn inside the item's edge, so the item
+/// after it (drawn over it) covers none of it: a child's and a measured
+/// trigger's alike.
+#[test]
+fn a_focused_items_ring_is_inside_its_edge() {
+    let mut s = shown();
+    for name in ["Undo", "Redo", "Copy", "Save", "More"] {
+        common::tab(&mut s.app);
+        let id = s.app.screen().id(&format!("role:button[{name}]")).unwrap();
+        let ring = common::focus_ring(&s.styles, id).expect(name);
+        assert!(ring.inset, "{name}: {ring:?}");
+    }
 }
 
 /// Tab goes through the items in the order they are written, each its own
@@ -317,12 +419,16 @@ fn tab_goes_through_every_item_in_order() {
     assert_eq!(order, ["Undo", "Redo", "Copy", "Save", "More"]);
 }
 
-#[test]
-fn on_touch_screens_the_slop_does_not_reach_along_the_group() {
+/// Left, top, right and bottom.
+type Sides = (f32, f32, f32, f32);
+
+/// `C` on an iPhone, and the hit slop of the node a selector names (left,
+/// top, right, bottom).
+fn on_touch<C: Component<Props = ()>>() -> (Headless, impl Fn(&Headless, &str) -> Sides) {
     let mut config = EngineConfig {
         viewport: Viewport::new(px(800.0), px(600.0)),
         clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
-        ..EngineConfig::new(nsh_testing::windowed_root::<Groups>())
+        ..EngineConfig::new(nsh_testing::windowed_root::<C>())
     };
     config.environment.os = Os::Ios;
     let mut app = Headless::start(config).unwrap();
@@ -336,11 +442,17 @@ fn on_touch_screens_the_slop_does_not_reach_along_the_group() {
         }
     });
     app.first_render().unwrap();
-    let slop = |app: &Headless, selector: &str| {
+    let slop = move |app: &Headless, selector: &str| {
         let id = app.screen().id(selector).unwrap();
         let s = slops.lock().unwrap().get(&id).copied().unwrap_or_default();
         (s.left.0, s.top.0, s.right.0, s.bottom.0)
     };
+    (app, slop)
+}
+
+#[test]
+fn on_touch_screens_the_slop_does_not_reach_along_the_group() {
+    let (app, slop) = on_touch::<Groups>();
     // 40 tall, 44 to press: 2 above and below a row's item, none at its
     // sides; at the sides of a column's.
     assert_eq!(slop(&app, "role:button[Redo]"), (0.0, 2.0, 0.0, 2.0));
@@ -395,11 +507,21 @@ fn WithPopover() -> impl IntoElement {
     )
 }
 
+/// A popover is not an item: neither its trigger nor its content joins
+/// the group it is in. Its trigger keeps its corners, and on a touch
+/// screen its whole hit slop.
 #[test]
-fn an_overlays_content_does_not_join() {
+fn a_popover_in_a_group_does_not_join() {
     let mut s = show::<WithPopover>(Os::MacOs, false);
+    // The item before it is the group's first, and keeps its end corners
+    // for the popover's.
+    assert_eq!(s.corners("role:button[Reset]"), START);
+    assert_eq!(s.corners("role:button[Filter]"), WHOLE);
+    assert_eq!(s.edges("role:button[Filter]"), ALL);
     s.app.press("role:button[Filter]").unwrap();
     s.app.wait_for("role:button[Inside]").unwrap();
-    assert_eq!(s.corners("role:button[Inside]"), (8.0, 8.0, 8.0, 8.0));
-    assert_eq!(s.edges("role:button[Inside]"), (1.0, 1.0, 1.0, 1.0));
+    assert_eq!(s.corners("role:button[Inside]"), WHOLE);
+    assert_eq!(s.edges("role:button[Inside]"), ALL);
+    let (app, slop) = on_touch::<WithPopover>();
+    assert_eq!(slop(&app, "role:button[Filter]"), (2.0, 2.0, 2.0, 2.0));
 }

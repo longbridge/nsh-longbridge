@@ -48,14 +48,18 @@ child selectors, so the group cannot style its children itself:
 
 - **The group's own children** (`Button`, `Input`, `ButtonGroupText`) take their place in it from NSH's `first:` and
   `last:` variants: no corners but the first item's start corners and the last item's end corners (top and bottom in
-  a column), and no leading edge but the first item's, so each boundary has one line. The corners and the first edge
-  are classes made from the tokens (`button-radius` / `input-radius`, `border-width` / `input-border-width`), as
+  a column). An item with an edge keeps it on all four sides and, but the first, steps back over the item before it
+  by its edge's width (a negative start margin, top in a column), so two edges at a boundary are one line, and an
+  edged item after a filled one closes its own start side. The corners and the step are classes made from the
+  tokens (`button-radius` / `input-radius`, `border-width` / `input-border-width`), as
   [ToggleGroup](toggle-group.md)'s joined items do.
 - **Items drawn inside `nsh/base`'s views** (a `Select`'s trigger, a `DropdownMenu`'s `Button` trigger) cannot read
   their place that way: those views do not hand their place in the row on to what is inside them (NSH gaps 1). The
   component's root, the group's child, measures where it is in the group (its frame against the group's, after each
-  layout that changes either), and the trigger draws the same corners and edge from that. Until the first layout it
-  draws as a middle item (square, no leading edge).
+  layout that changes either), and the trigger draws the same corners and step from that.
+- **Only the items join.** The group reaches its direct children; the library's other components that may sit in a
+  group (`Popover`, `Tooltip`, `Dialog`, `AlertDialog`, `Sheet`, `ContextMenu`, `Combobox`, `DatePicker`) end it for
+  what they hold, so a `Button` trigger of a popover in a group keeps its corners, edge and hit slop.
 - On a touch screen an item's hit slop does not reach along the row (it would take its neighbors' presses), as a
   joined toggle's.
 - Inside an item nothing joins (a button's content, an `InputGroup`'s field and buttons), nor in an overlay's content
@@ -118,9 +122,9 @@ The items are the app's components, styled by their own props.
 |---|---|
 | Group | A row (`orientation="vertical"`: a column), items stretched across it, no gap, as wide as its items (`w-fit`); a field in a wider group fills the room the buttons leave |
 | Corners | The first item's start corners and the last item's end corners (a column: top, bottom), each item's own radius (`button-radius`, `input-radius`: 8); none between items. Logical: in a right-to-left layout the first item is on the right |
-| Edges | One line per boundary: an item with an edge (an `outline` button, a field, a select, a text) draws no leading edge but the first one; the edge of the item before draws the line |
+| Edges | One line per boundary: an item with an edge (an `outline` button, a field, a select, a text) keeps all four sides and, but the first, steps back over the item before it by its edge's width, its start side drawn over the item before's end side. Mixed variants keep every side: an edged item after a filled one (`default`, `secondary`) draws its start side over the fill's last point; before one, its end side |
 | Shadows | Each item keeps its own (`outline` buttons and fields: `xs`, which falls below them only) |
-| Separator | `border-width` thick, `button-group-separator` (`input`), across the group; between `default`, `secondary` or `destructive` buttons, whose fills would run together. Between two edged items it adds a second line: leave it out there |
+| Separator | `border-width` thick, `button-group-separator` (`input`), across the group; between `default`, `secondary` or `destructive` buttons, whose fills would run together. Before an edged item it is covered by that item's step back: leave it out there |
 | Text | A `Button`'s height, padding and type at its `size` (24 / 28 / 32 / 36, touch 32 / 36 / 40 / 48), `button-group-text` (`muted`) fill, `button-group-text-foreground` words, the outline button's edge and shadow (`button-outline-border`, `button-outline-shadow`), medium weight, never wrapped |
 
 Sizes come from the items: a `Button`, an `Input`, a `Select` and a `ButtonGroupText` of one `size` are one height.
@@ -128,9 +132,9 @@ Sizes come from the items: a `Button`, an `Input`, a `Select` and a `ButtonGroup
 ## States
 
 The group has none: each item keeps its states (hover, pressed, focus-visible, disabled, invalid, a select's or
-menu's open look). A focused item's edge turns to its focus color on the sides it draws; the line before it is its
-neighbor's. Its ring shows on its other three sides; on the side it shares with the next item, that item, drawn after
-it, covers the ring (NSH gaps 4), and the focus edge still marks it.
+menu's open look). In a group, an item's focus ring is drawn inside its edge (`ring-inset`, conventions.md
+"Drawing"), the width and colors it has alone, so no neighbor covers any of it (NSH gaps 4). Its edge turns to its
+focus color; at its end side, an edged item after it draws its own start side over it.
 
 ## Pointer and touch
 
@@ -255,19 +259,26 @@ button_group()
 1. **`nsh/base`'s views around a trigger do not hand their place on.** A `Select`'s trigger and a `DropdownMenu`'s
    trigger slot sit inside views `nsh/base` makes; NSH's `first:` / `last:` on the trigger read its place among those
    views' children (the only one), not the component's place in the group. The component measures its place instead
-   (How items join), which costs one layout before the trigger's corners settle. If those views handed their place on
-   to their content (as NSH's `Each` rows do), the triggers would take the classes the other items take.
+   (How items join). The engine lays a frame out and runs `onLayout` before it sends that frame, so the first frame
+   the host draws already shows the trigger joined (a test checks the first style the host gets). Should a frame ever
+   be drawn unmeasured, the trigger draws as alone (whole corners, no step back), never cut. If those views handed
+   their place on to their content (as NSH's `Each` rows do), the triggers would take the classes the other items
+   take.
 2. **The items' places are read from `first:` and `last:`** ([ToggleGroup](toggle-group.md)'s NSH gaps 1): an item
    the app wraps in a view of its own is the first and last child of that view. Keep the items direct children (or in
    `Each`).
 3. **Only the library's items join.** `nsh/base`'s controls and the app's own views in a group keep their corners;
    other library components (`Combobox`, `DatePicker`, `InputGroup`, `Toggle`, a `Popover`'s or `Tooltip`'s trigger)
-   are placed as they are, for now.
+   are placed as they are, for now: they end the group for what they hold (How items join). NSH has no way to tell
+   a group's child from a deeper descendant, so an app's own component in a group passes the group on to the library
+   items it makes: right for one that makes a single item, wrong for one that makes a structure of its own (keep
+   such a component out of a group, or its items direct children).
 4. **A raised item leaves the Tab order.** A focused item is not raised over its neighbors (as a joined
    [ToggleGroup](toggle-group.md) item is): NSH moves a view whose `zIndex` changes to the end of its parent's native
    children, which is also the order Tab follows, so a raised button would send Tab from the first item past its
-   neighbors. A toggle group is one Tab stop and does not meet it. If a `zIndex` changed only the stacking, a focused
-   item would be raised and its ring drawn on all four sides.
+   neighbors. A toggle group is one Tab stop and does not meet it. The ring is drawn inside the item's edge instead
+   (States). If a `zIndex` changed only the stacking, a focused item could be raised and its ring drawn outside, as
+   alone.
 
 ## Decisions
 
