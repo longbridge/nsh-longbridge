@@ -11,7 +11,7 @@ function App() {
     <View style={{ width: 400 }}>
       <View style={{ height: 200 }}>
         <ResizablePanelGroup
-          withHandle
+          handleThumb
           handleAccessibilityLabel="Width"
           onResize={({ sizes }) => reported.set(sizes.map((s) => Math.round(s)).join(", "))}
         >

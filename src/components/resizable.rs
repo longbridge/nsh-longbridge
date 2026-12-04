@@ -3,23 +3,17 @@
 //! `nsh/base`'s resizable panels (the layout, the handles on every
 //! boundary, the drag followed in the core, what screen readers adjust).
 //! The library adds the look: the line, its color while held, and the grip
-//! (`withHandle`). API: `docs/components/resizable.md`.
+//! (`handleThumb`). API: `docs/components/resizable.md`.
 
-use nsh_base::{
-    ResizeHandleContext, resizable_panel as base_panel, resizable_panel_group as base_group,
-};
-use nsh_core::{
-    element::{ImageSrc, Style},
-    geometry::{Axis, radians},
-    prelude::*,
-};
+use nsh_base::{resizable_panel as base_panel, resizable_panel_group as base_group};
+use nsh_core::{StyleKey, StyleValue, element::Style, geometry::Axis, prelude::*};
 
 use crate::{
     foundation::class::Classes,
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{BORDER, BORDER_WIDTH, FOREGROUND, OPACITY_DISABLED, RADIUS_XS, RING},
+        semantic::{BORDER, BORDER_WIDTH, FOREGROUND, MUTED, OPACITY_DISABLED, RADIUS_XS, RING},
         theme,
     },
     tokens,
@@ -32,22 +26,21 @@ tokens! {
     RESIZABLE_HANDLE_ACTIVE: Color = "resizable-handle-active" => |t| t.color(RING),
     /// The line's thickness, across the boundary.
     RESIZABLE_HANDLE_THICKNESS: Length = "resizable-handle-thickness" => |t| t.length(BORDER_WIDTH),
-    /// The grip's fill (`withHandle`).
-    RESIZABLE_HANDLE_THUMB: Color = "resizable-handle-thumb" => |t| t.color(BORDER),
+    /// The grip's fill (`handleThumb`): opaque in the dark too, where
+    /// `border` is see-through and would show the line through the grip.
+    RESIZABLE_HANDLE_THUMB: Color = "resizable-handle-thumb" => |t| t.light_dark(t.color(BORDER), t.color(MUTED)),
     /// The grip's dots.
     RESIZABLE_HANDLE_THUMB_FOREGROUND: Color = "resizable-handle-thumb-foreground" => |t| t.color(FOREGROUND),
-    /// The grip's width, across the line (its height on a stacked group).
+    /// The grip's width, across the line (drawn upright, turned on a
+    /// stacked group).
     RESIZABLE_HANDLE_THUMB_WIDTH: Length = "resizable-handle-thumb-width" => |t| t.length(SPACING) * 3.0,
     /// The grip's height, along the line.
     RESIZABLE_HANDLE_THUMB_HEIGHT: Length = "resizable-handle-thumb-height" => |t| t.length(SPACING) * 4.0,
     /// The grip's corner radius.
     RESIZABLE_HANDLE_THUMB_RADIUS: Length = "resizable-handle-thumb-radius" => |t| t.length(RADIUS_XS),
-    /// The size of the grip's dots, as an icon.
-    RESIZABLE_HANDLE_THUMB_ICON_SIZE: Length = "resizable-handle-thumb-icon-size" => |t| t.length(SPACING) * 2.5,
+    /// The diameter of the grip's dots, two columns of three, a dot apart.
+    RESIZABLE_HANDLE_THUMB_DOT_SIZE: Length = "resizable-handle-thumb-dot-size" => |t| t.length(BORDER_WIDTH) * 1.5,
 }
-
-/// Lucide's `grip-vertical`: the grip's six dots.
-const GRIP: &str = include_str!("../foundation/icons/grip-vertical.svg");
 
 /// The props of [`ResizablePanelGroup`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -61,9 +54,10 @@ pub struct ResizablePanelGroupProps {
     /// default cursor, the grip dimmed.
     #[prop(default)]
     pub disabled: Prop<bool>,
-    /// A grip on each handle's line, showing that it can be dragged.
+    /// The grip on each handle's line, showing that it can be dragged:
+    /// the library's thumb (default false, the line alone).
     #[prop(default)]
-    pub with_handle: Prop<bool>,
+    pub handle_thumb: Prop<bool>,
     /// What screen readers say for each handle: what it resizes ("Sidebar
     /// width").
     pub handle_accessibility_label: Prop<Option<SharedString>>,
@@ -75,11 +69,14 @@ pub struct ResizablePanelGroupProps {
     /// The inline style of each handle's line, merged last.
     #[prop(default)]
     pub handle_style: Prop<Style>,
-    /// Tailwind classes of each grip (`withHandle`), after its look; it is
-    /// drawn upright and turned a quarter on a vertical group, so one class
-    /// fits both.
+    /// Tailwind classes of each handle's thumb, `nsh/base`'s: a grip
+    /// centered on the line, drawn upright and turned a quarter on a
+    /// vertical group, so one class fits both; `group-hover:` and
+    /// `group-active:` restyle and transition it. Given, a thumb shows
+    /// even without `handleThumb`; with it, after the library's look.
     pub handle_thumb_class: Prop<Option<SharedString>>,
-    /// The inline style of each grip, merged last.
+    /// The inline style of each handle's thumb, merged last; given, a thumb
+    /// shows, as with `handleThumbClass`.
     #[prop(default)]
     pub handle_thumb_style: Prop<Style>,
     /// The panels: `ResizablePanel`s, its direct children.
@@ -100,7 +97,7 @@ pub enum ResizablePanelGroupEvent {
 /// Panels in a row (or a column) that the user resizes by dragging the
 /// line between two of them: a handle on every boundary, a thin line in
 /// the `border` color that marks the boundary held while it is dragged, a
-/// grip on it with `withHandle`. Fills its parent; its panels are
+/// grip on it with `handleThumb`. Fills its parent; its panels are
 /// `ResizablePanel`s. Groups nest: a vertical group in a panel of a
 /// horizontal one.
 #[component]
@@ -111,30 +108,36 @@ pub fn ResizablePanelGroup(
     let t = theme();
     let axis = props.axis;
     let disabled = props.disabled;
-    let with_handle = props.with_handle;
+    let shown = props.handle_thumb;
     let thumb_class = props.handle_thumb_class;
-    let thumb_style = props.handle_thumb_style;
     let mut root = base_group()
         .axis(axis)
         .disabled(disabled)
         .handle_accessibility_label(props.handle_accessibility_label)
         .handle_class(move || Some(line_class(t, axis.get()).then(props.handle_class.get())))
+        // `nsh/base`'s thumb, one view per handle that stays as the
+        // handle's state changes: the library's grip while `handleThumb`,
+        // the app's classes over it (or alone, as `nsh/base` takes them).
+        .handle_thumb_class(move || match shown.get() {
+            true => Some(thumb_class_of(t, disabled.get()).then(thumb_class.get())),
+            false => thumb_class.get(),
+        })
         .on_resize(move |sizes: &Vec<Points>| {
             cx.emit(ResizablePanelGroupEvent::Resize(sizes.clone()))
         })
         .child(props.children);
     let parts = root.__element().__props_mut();
     parts.handle_style = props.handle_style;
-    parts.render_handle = Prop::from(Some(Renderer::new(
-        move |handle: &ResizeHandleContext| -> AnyElement {
-            let axis = handle.axis;
-            when(
-                move || with_handle.get(),
-                move || grip(t, axis, disabled, thumb_class, thumb_style),
-            )
-            .into_element()
-        },
-    )));
+    // The grip's dots, under the app's style (NSH gaps 2: a class draws
+    // one gradient).
+    let thumb_style = props.handle_thumb_style;
+    parts.handle_thumb_style =
+        Prop::from(IntoReactive::<Style>::into_reactive(move || {
+            match shown.get() {
+                true => dots(t).then(&thumb_style.get()),
+                false => thumb_style.get(),
+            }
+        }));
     root
 }
 
@@ -142,89 +145,78 @@ pub fn ResizablePanelGroup(
 /// spans the boundary along it), its fill, and its fill while the handle
 /// is pressed or dragged (`nsh/base`'s band is the group).
 fn line_class(t: Theme, axis: Axis) -> Classes {
-    // The line puts what it holds (the renderer's box, with the grip) in
-    // its middle along it, the box stretched across it: a column on a
-    // horizontal group's vertical line, a row on a vertical one's.
-    let (across, flow) = match axis {
-        Axis::Horizontal => ("w", "justify-center"),
-        Axis::Vertical => ("h", "flex-row justify-center"),
+    let across = match axis {
+        Axis::Horizontal => "w",
+        Axis::Vertical => "h",
     };
     Classes::new()
-        .push(flow)
         .length("", across, t.length(RESIZABLE_HANDLE_THICKNESS))
         .color("", "bg", t.color(RESIZABLE_HANDLE))
         .color("group-active", "bg", t.color(RESIZABLE_HANDLE_ACTIVE))
 }
 
-/// The grip, centered on the line. Its anchor spans the line across (the
-/// renderer's box is in the line's middle along it, stretched across it:
-/// `line_class`), moved by half its own size across it, a point on the
-/// line's middle whatever its thickness (the app's `handleClass` may change
-/// it), by a transform, which layout does not round (so a 1-point line's
-/// middle is not rounded off); the grip is moved back by half its own size
-/// around it, and turned a quarter on a vertical group. It takes no
-/// touches: the handle's band does.
-fn grip(
-    t: Theme,
-    axis: Axis,
-    disabled: Prop<bool>,
-    class: Prop<Option<SharedString>>,
-    style: Prop<Style>,
-) -> View {
-    let icon = move || t.length(RESIZABLE_HANDLE_THUMB_ICON_SIZE);
-    view()
-        .absolute()
-        .left(px(0.0))
-        .top(px(0.0))
-        .pointer_events(PointerEvents::None)
-        .accessible(false)
-        .accessibility_elements_hidden(true)
-        .map(|v| match axis {
-            Axis::Horizontal => v.w(relative(1.0)).h(px(0.0)).translate_x(relative(0.5)),
-            Axis::Vertical => v.h(relative(1.0)).w(px(0.0)).translate_y(relative(0.5)),
-        })
-        .child(
-            view()
-                .absolute()
-                .left(px(0.0))
-                .top(px(0.0))
-                .translate_x(relative(-0.5))
-                .translate_y(relative(-0.5))
-                .map(|v| match axis {
-                    Axis::Horizontal => v,
-                    Axis::Vertical => v.rotate(radians(std::f32::consts::FRAC_PI_2)),
-                })
-                .child(
-                    view()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .app_class(move || Some(thumb_class(t, disabled.get()).then(class.get())))
-                        .inline_style(style)
-                        .child(
-                            svg(ImageSrc::svg_markup(GRIP))
-                                .w(icon)
-                                .h(icon)
-                                .flex_shrink_0(),
-                        ),
-                ),
-        )
-}
-
-/// The grip's classes: its size, corners, fill and the dots' color,
-/// dimmed while the group is disabled.
-fn thumb_class(t: Theme, disabled: bool) -> Classes {
+/// The grip's classes on `nsh/base`'s thumb (which centers it on the line
+/// and turns it on a vertical group): its size, corners and fill, dimmed
+/// while the group is disabled. Its dots are its style ([`dots`]).
+fn thumb_class_of(t: Theme, disabled: bool) -> Classes {
     let c = Classes::new()
         .length("", "w", t.length(RESIZABLE_HANDLE_THUMB_WIDTH))
         .length("", "h", t.length(RESIZABLE_HANDLE_THUMB_HEIGHT))
         .length("", "rounded", t.length(RESIZABLE_HANDLE_THUMB_RADIUS))
-        .color("", "bg", t.color(RESIZABLE_HANDLE_THUMB))
-        .color("", "text", t.color(RESIZABLE_HANDLE_THUMB_FOREGROUND));
+        .color("", "bg", t.color(RESIZABLE_HANDLE_THUMB));
     if disabled {
         c.number("", "opacity", t.number(OPACITY_DISABLED))
     } else {
         c
     }
+}
+
+/// The grip's dots, drawn over its fill (the thumb holds no views: it
+/// stays one view as the handle's state changes): two columns of three
+/// dots of `resizable-handle-thumb-dot-size`, a dot apart, around the
+/// middle of the grip, each a radial gradient centered there (as a share of
+/// the grip, so a grip the app resizes keeps them in its middle) with a
+/// half-point edge, in `resizable-handle-thumb-foreground`. A style, as a
+/// class takes one gradient (NSH gaps 2); the app's `handleThumbStyle` goes
+/// over it.
+fn dots(t: Theme) -> Style {
+    let (w, h) = (
+        t.length(RESIZABLE_HANDLE_THUMB_WIDTH).0,
+        t.length(RESIZABLE_HANDLE_THUMB_HEIGHT).0,
+    );
+    let color = t.color(RESIZABLE_HANDLE_THUMB_FOREGROUND);
+    let shown = if dark() { color.dark } else { color.light };
+    let (solid, clear) = (shown.to_hex(), shown.alpha(0.0).to_hex());
+    let d = t.length(RESIZABLE_HANDLE_THUMB_DOT_SIZE).0;
+    let r = d / 2.0;
+    let share = |at: f32, of: f32| {
+        if of > 0.0 {
+            ((at / of) * 10000.0).round() / 100.0
+        } else {
+            50.0
+        }
+    };
+    let mut layers = Vec::new();
+    for dx in [-d, d] {
+        for dy in [-2.0 * d, 0.0, 2.0 * d] {
+            layers.push(format!(
+                "radial-gradient(circle at {}% {}%, {solid} {}px, {clear} {}px)",
+                share(w / 2.0 + dx, w),
+                share(h / 2.0 + dy, h),
+                round(r - 0.25),
+                round(r + 0.25),
+            ));
+        }
+    }
+    let layers = layers.join(", ");
+    match StyleKey::BackgroundImage.parse_value(StyleValue::Str(&layers)) {
+        Ok(value) => Style::default().with(StyleKey::BackgroundImage, value),
+        Err(_) => Style::default(),
+    }
+}
+
+fn round(n: f32) -> f32 {
+    (n.max(0.0) * 1000.0).round() / 1000.0
 }
 
 /// The props of [`ResizablePanel`].

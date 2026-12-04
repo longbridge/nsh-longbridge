@@ -29,12 +29,12 @@ export function ResizablePage() {
     >
       <Demo hero class="items-stretch">
         <View class={`${frame} h-[320px] max-w-[560px] self-center`}>
-          <ResizablePanelGroup withHandle handleAccessibilityLabel="Sidebar width">
+          <ResizablePanelGroup handleThumb handleAccessibilityLabel="Sidebar width">
             <ResizablePanel preferredSize={180} minSize={120} maxSize={280}>
               <Pane label="Sidebar" />
             </ResizablePanel>
             <ResizablePanel>
-              <ResizablePanelGroup axis="vertical" withHandle handleAccessibilityLabel="Output height">
+              <ResizablePanelGroup axis="vertical" handleThumb handleAccessibilityLabel="Output height">
                 <ResizablePanel>
                   <Pane label="Editor" />
                 </ResizablePanel>
@@ -87,7 +87,7 @@ export function ResizablePage() {
           <View class="w-full gap-3">
             <View class={`${frame} h-[160px]`}>
               <ResizablePanelGroup
-                withHandle
+                handleThumb
                 handleAccessibilityLabel="Column width"
                 onResize={({ sizes: s }) => sizes.set(s.map((n) => Math.round(n)).join(" · "))}
               >
@@ -126,7 +126,7 @@ export function ResizablePage() {
           </Demo>
           <Demo label="disabled" class="items-stretch">
             <View class={`${frame} h-[160px]`}>
-              <ResizablePanelGroup disabled withHandle handleAccessibilityLabel="Width">
+              <ResizablePanelGroup disabled handleThumb handleAccessibilityLabel="Width">
                 <ResizablePanel preferredSize={120}>
                   <Pane label="Fixed" />
                 </ResizablePanel>

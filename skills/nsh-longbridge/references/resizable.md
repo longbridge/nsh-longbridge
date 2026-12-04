@@ -36,10 +36,10 @@
 |---|---|---|---|---|
 | `axis` | `axis` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | Side by side (dragged left and right) or stacked (dragged up and down) |
 | `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, the grip dimmed |
-| `withHandle` | `with_handle` | `boolean` | `false` | A grip on each handle's line, showing that it can be dragged |
+| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged (Decisions 4) |
 | `handleAccessibilityLabel` | `handle_accessibility_label` | `string` | — | What screen readers say for each handle: what it resizes ("Sidebar width") |
 | `handleClass` / `handleStyle` | `handle_class` / `handle_style` | | — | Each handle's line: thickness (`w-[3px]`), color; after its look |
-| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each grip, while `withHandle`; after its look. Drawn upright and turned a quarter on a vertical group, so one class fits both |
+| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
 | `class` / `style` | `class` / `style` | | — | The group, which fills its parent (`size-full`) unless its class says otherwise |
 | `children` | `.child(..)` | `ResizablePanel`s | — | The panels, its direct children |
 
@@ -70,7 +70,7 @@ No `size` and no variants: a group has one look; the line's thickness and the gr
 |---|---|---|
 | root | The group | `class` / `style` |
 | `handle` | The line on each boundary, in the middle of the handle's band | `handleClass` / `handleStyle` |
-| `handleThumb` | The grip on each line, while `withHandle` | `handleThumbClass` / `handleThumbStyle` |
+| `handleThumb` | The grip on each line: the library's while `handleThumb`, the app's with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
 | panel | Each `ResizablePanel` | its `class` / `style` |
 
 `handleClass` reaches `nsh/base`'s band as a group: `group-hover:` restyles the line while the pointer is over the
@@ -87,7 +87,7 @@ import { ResizablePanel, ResizablePanelGroup } from "nsh-longbridge";
 const sidebar = signal(240);
 
 <View class="h-80 rounded-lg border border-border">
-  <ResizablePanelGroup withHandle handleAccessibilityLabel="Sidebar width">
+  <ResizablePanelGroup handleThumb handleAccessibilityLabel="Sidebar width">
     <ResizablePanel
       preferredSize={sidebar()}
       minSize={160}
@@ -119,7 +119,7 @@ use nsh_longbridge::{resizable_panel, resizable_panel_group};
 let sidebar = signal(px(240.0));
 
 resizable_panel_group()
-    .with_handle(true)
+    .handle_thumb(true)
     .handle_accessibility_label("Sidebar width")
     .child(
         resizable_panel()
@@ -144,7 +144,7 @@ As elsewhere in the gallery, string children of Rust components are written in a
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `resizable-handle`, `resizable-handle-active`, `resizable-handle-thickness`, `resizable-handle-thumb`, `resizable-handle-thumb-foreground`, `resizable-handle-thumb-width`, `resizable-handle-thumb-height`, `resizable-handle-thumb-radius`, `resizable-handle-thumb-icon-size`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `resizable-handle`, `resizable-handle-active`, `resizable-handle-thickness`, `resizable-handle-thumb`, `resizable-handle-thumb-foreground`, `resizable-handle-thumb-width`, `resizable-handle-thumb-height`, `resizable-handle-thumb-radius`, `resizable-handle-thumb-dot-size`.
 
 ## Full spec
 

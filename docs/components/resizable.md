@@ -39,7 +39,7 @@ have no look; this library adds it. What `nsh/base` already does, not rewritten:
 | Terminal | Each handle is a `│` / `─` line a Cell wide, focusable, moved by the arrows; this library's look does not apply there |
 
 This library adds the look: the line on each boundary, its color while pressed or dragged, and the grip
-(`withHandle`).
+(`handleThumb`).
 
 ### Props and `nsh/base`'s
 
@@ -47,9 +47,9 @@ This library adds the look: the line on each boundary, its color while pressed o
 |---|---|---|
 | `ResizablePanelGroup` `axis`, `disabled`, `onResize` | The same | A1 |
 | `handleClass` / `handleStyle` | The same: the line on each boundary | A1, P2; the library's look comes first, the app's after it |
-| `handleThumbClass` / `handleThumbStyle` | The same: the grip, drawn while `withHandle` | A1, P2 |
+| `handleThumbClass` / `handleThumbStyle` | The same, with `nsh/base`'s meaning: given, a thumb shows on each handle, the app's alone; with `handleThumb`, after the library's grip | A1, P2, S3 |
 | `handleAccessibilityLabel` | The same | A1, R3 |
-| `renderHandle` | Not exposed | The grip is the library's (`withHandle`); its look is `handleThumbClass`. A render prop for a grip of the app's can be added later (V2) |
+| `renderHandle` | Not exposed | The grip is `nsh/base`'s thumb (`handleThumb`, `handleThumbClass`); a render prop for content of the app's inside the line can be added later (V2) |
 | `children` | The same: the panels | |
 | `ResizablePanel` `size` | `preferredSize` | `size` is the library's `Size` everywhere (`tests/api.rs`, T1), and `defaultSize` would claim a controlled `size` (C1). `nsh/base` calls it "the size it wants" (Decisions 2) |
 | `minSize`, `maxSize`, `fixed`, `onResize({ size })` | The same | A1 |
@@ -60,7 +60,7 @@ This library adds the look: the line on each boundary, its color while pressed o
 
 Web libraries have the app write a handle between two panels (`<ResizableHandle withHandle />`). `nsh/base`'s group
 places a handle on every boundary itself and draws them all from the group's props, so this library has no handle
-component: the grip is the group's `withHandle`, and the handles' parts are the group's. A handle component would only
+component: the grip is the group's `handleThumb`, and the handles' parts are the group's. A handle component would only
 carry a look, matched to a boundary by its place, and leaving it out would still leave a handle there (Decisions 1).
 
 ### Implementation
@@ -76,15 +76,18 @@ carry a look, matched to a boundary by its place, and leaving it out would still
   across the boundary (`w-[1px]`, `h-[1px]` on a vertical group), the whole boundary along it, fill
   `resizable-handle`, and `group-active:` fill `resizable-handle-active` (the band is `nsh/base`'s group: pressed or
   dragged). `handleStyle` is merged last.
-- **The grip** is drawn by the library in `nsh/base`'s `renderHandle` while `withHandle`: a box of
-  `resizable-handle-thumb-width` × `-height` (12 × 16) with `resizable-handle-thumb-radius` corners and fill
-  `resizable-handle-thumb`, holding a grip of six dots (lucide's `grip-vertical`, `resizable-handle-thumb-icon-size`,
-  in `resizable-handle-thumb-foreground`), as generated classes before `handleThumbClass`, `handleThumbStyle` last. The
-  line puts the renderer's content in its middle along it (`justify-center`, a row on a stacked group), stretched
-  across it; the grip's anchor spans the line across and is moved by half its own size, a point on the line's middle
-  whatever its thickness (an app's `handleClass="w-[3px]"` included), by a transform, which layout does not round (a
-  1-point line's middle stays half a point in, as `nsh/base` centers its thumb); the grip is moved back by half its
-  own size around it, turned a quarter on a stacked group, and takes no touches (the band does).
+- **The grip** is `nsh/base`'s handle thumb, one view per handle that stays as the handle's state changes (so
+  `group-hover:` / `group-active:` changes of its classes transition), which `nsh/base` centers on the line and turns
+  a quarter on a stacked group. While `handleThumb`, the library gives it its look as generated classes before the
+  app's `handleThumbClass`: `resizable-handle-thumb-width` × `-height` (12 × 16), `resizable-handle-thumb-radius`
+  corners, fill `resizable-handle-thumb` (`border`; `muted` in dark, where `border` is see-through and would show the
+  line through the grip), `opacity-disabled` while `disabled`. Its six dots are drawn over the fill as
+  six radial gradients (two columns of three, `resizable-handle-thumb-dot-size` across and a dot apart, in
+  `resizable-handle-thumb-foreground`, placed as shares of the grip so a grip the app resizes keeps them in its
+  middle): the thumb holds no views. They are its style, under the app's `handleThumbStyle` (NSH gaps 2). No icon is
+  drawn: the grip has no SVG and adds no `IconName`.
+- `handleThumbClass` and `handleThumbStyle` mean what they mean in `nsh/base`: either given, each handle has a thumb,
+  the app's alone without `handleThumb`.
 
 ## API
 
@@ -101,10 +104,10 @@ carry a look, matched to a boundary by its place, and leaving it out would still
 |---|---|---|---|---|
 | `axis` | `axis` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | Side by side (dragged left and right) or stacked (dragged up and down) |
 | `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, the grip dimmed |
-| `withHandle` | `with_handle` | `boolean` | `false` | A grip on each handle's line, showing that it can be dragged |
+| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged (Decisions 4) |
 | `handleAccessibilityLabel` | `handle_accessibility_label` | `string` | — | What screen readers say for each handle: what it resizes ("Sidebar width") |
 | `handleClass` / `handleStyle` | `handle_class` / `handle_style` | | — | Each handle's line: thickness (`w-[3px]`), color; after its look |
-| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each grip, while `withHandle`; after its look. Drawn upright and turned a quarter on a vertical group, so one class fits both |
+| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
 | `class` / `style` | `class` / `style` | | — | The group, which fills its parent (`size-full`) unless its class says otherwise |
 | `children` | `.child(..)` | `ResizablePanel`s | — | The panels, its direct children |
 
@@ -135,7 +138,7 @@ No `size` and no variants: a group has one look; the line's thickness and the gr
 |---|---|---|
 | root | The group | `class` / `style` |
 | `handle` | The line on each boundary, in the middle of the handle's band | `handleClass` / `handleStyle` |
-| `handleThumb` | The grip on each line, while `withHandle` | `handleThumbClass` / `handleThumbStyle` |
+| `handleThumb` | The grip on each line: the library's while `handleThumb`, the app's with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
 | panel | Each `ResizablePanel` | its `class` / `style` |
 
 `handleClass` reaches `nsh/base`'s band as a group: `group-hover:` restyles the line while the pointer is over the
@@ -149,7 +152,7 @@ band, `group-active:` while it is pressed or dragged.
 |---|---|---|
 | line | `bg-border w-px` (`h-px` stacked) | `resizable-handle` (`border`), `resizable-handle-thickness` (1) across, the whole boundary along it |
 | line, pressed or dragged | — | `resizable-handle-active` (`ring`): the boundary the user holds is marked while it moves |
-| grip | `bg-border h-4 w-3 rounded-xs border`, a `grip-vertical` icon of 10 | Fill `resizable-handle-thumb` (`border`), 12 × 16 (`resizable-handle-thumb-width` / `-height`), corners `resizable-handle-thumb-radius` (`radius-xs`), six dots of `resizable-handle-thumb-icon-size` (10) in `resizable-handle-thumb-foreground` (`foreground`); turned a quarter when stacked |
+| grip | `bg-border h-4 w-3 rounded-xs border`, a `grip-vertical` icon of 10 | Fill `resizable-handle-thumb` (`border`; opaque `muted` in dark), 12 × 16 (`resizable-handle-thumb-width` / `-height`), corners `resizable-handle-thumb-radius` (`radius-xs`), six dots of `resizable-handle-thumb-dot-size` (1.5) a dot apart, in `resizable-handle-thumb-foreground` (`foreground`), drawn as gradients (no icon); turned a quarter when stacked |
 
 The line is drawn over the boundary between two panels (half a point on either side of it), not between them: the
 panels touch, so a panel's own edge or fill meets the line.
@@ -189,12 +192,12 @@ Values are those of `nsh/base`'s default theme.
 | `resizable-handle` | color | `border` |  |
 | `resizable-handle-active` | color | `ring` |  |
 | `resizable-handle-thickness` | length | `border-width` | 1 |
-| `resizable-handle-thumb` | color | `border` |  |
+| `resizable-handle-thumb` | color | `light_dark(border, muted)` |  |
 | `resizable-handle-thumb-foreground` | color | `foreground` |  |
 | `resizable-handle-thumb-width` | length | `spacing × 3` | 12 |
 | `resizable-handle-thumb-height` | length | `spacing × 4` | 16 |
 | `resizable-handle-thumb-radius` | length | `radius-xs` | 2 |
-| `resizable-handle-thumb-icon-size` | length | `spacing × 2.5` | 10 |
+| `resizable-handle-thumb-dot-size` | length | `border-width × 1.5` | 1.5 |
 <!-- /tokens -->
 
 - `resizable-handle` is the line (the handle's bare name, tokens.md); its thickness is drawn across the boundary,
@@ -212,7 +215,7 @@ import { ResizablePanel, ResizablePanelGroup } from "nsh-longbridge";
 const sidebar = signal(240);
 
 <View class="h-80 rounded-lg border border-border">
-  <ResizablePanelGroup withHandle handleAccessibilityLabel="Sidebar width">
+  <ResizablePanelGroup handleThumb handleAccessibilityLabel="Sidebar width">
     <ResizablePanel
       preferredSize={sidebar()}
       minSize={160}
@@ -244,7 +247,7 @@ use nsh_longbridge::{resizable_panel, resizable_panel_group};
 let sidebar = signal(px(240.0));
 
 resizable_panel_group()
-    .with_handle(true)
+    .handle_thumb(true)
     .handle_accessibility_label("Sidebar width")
     .child(
         resizable_panel()
@@ -276,14 +279,22 @@ As elsewhere in the gallery, string children of Rust components are written in a
    can (`increment` / `decrement`). The fix belongs in `nsh/base` (a focusable band that binds its axis's arrows while
    focused, as its `Slider`'s thumbs do and its terminal band already does); the library then adds the ring
    (`group-focus-visible:` on the line) with no API change.
-2. **No look for a handle's hover only.** `group-hover:` holds while the pointer is over the band, also while it
+2. **A class draws one gradient.** NSH's `bg-[image:…]` class takes a single gradient (it checks the value as one), so
+   the grip's six dots cannot be a generated class before the app's: they are the thumb's style, under the app's
+   `handleThumbStyle`. An app's class does not remove them (`handleThumbStyle={{ backgroundImage: "none" }}` does).
+   When a class takes several gradients, the dots move into the generated class with no API change.
+3. **A thumb centered on a 1-point line.** `nsh/base` centers a thumb half a point into the line, the middle of its
+   default 1-point line, not of the line the app's `handleClass` draws: on a 3-point line (`w-[3px]`) the grip sits
+   a point off its middle. Centering on the line's own thickness (a transform of half the line's size, which layout
+   does not round) belongs in `nsh/base`.
+4. **No look for a handle's hover only.** `group-hover:` holds while the pointer is over the band, also while it
    presses; the library draws no hover look (the cursor says it), so nothing depends on it.
 
 ## Decisions
 
 1. **No `ResizableHandle`.** `nsh/base`'s group places and draws every handle; a handle component written between
    panels would only carry a look matched to a boundary by its place (fragile when a panel comes and goes), and
-   leaving it out would not remove the handle. The grip is the group's `withHandle`, the handles' parts the group's
+   leaving it out would not remove the handle. The grip is the group's `handleThumb`, the handles' parts the group's
    (`nsh/base`'s names). If a group needs a grip on one handle only, `handleThumbClass` can't single one out; a
    render prop could (V2).
 2. **`preferredSize`, not `size`.** `size` is the library's `Size` (`xs` to `lg`) on every component that has it, and
@@ -295,7 +306,9 @@ As elsewhere in the gallery, string children of Rust components are written in a
    removes (`<If>`): the group orders panels by where they are laid out, the others take its space, and it comes
    back at its `preferredSize`. `nsh/base`'s `visible` keeps a hidden panel's content alive; it can be added under a
    name of the rules later (V2) if apps need that.
-4. **`withHandle`** is web libraries' name (A3) for whether the grip shows; `false` by default, as there, since the
-   line alone is the usual look and the grip a choice for a group whose boundaries the user may not find.
+4. **`handleThumb`, `false` by default.** Whether the grip shows is a boolean named after its part (N2), the handle's
+   thumb (`handleThumbClass`), rather than web libraries' `withHandle`. N2 and D3 make a part's visibility `true` by
+   default; this one is `false`, as web libraries' grip is: the line alone is the usual look, the grip a choice for a
+   group whose boundaries the user may not find, and `true` would change every group's look for the rare one.
 5. **The line marks a drag** (`resizable-handle-active`), where web libraries' line does not change: the panels move
    with the pointer, and the marked line shows which boundary is held (desktop conventions: every state visible).

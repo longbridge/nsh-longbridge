@@ -84,7 +84,7 @@ Migration:
 ### Added
 
 - `ResizablePanelGroup` and `ResizablePanel`: panels side by side or stacked that the user resizes by dragging the
-  line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`withHandle`), the line
+  line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`handleThumb`), the line
   marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
   `resizable-*` tokens.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer

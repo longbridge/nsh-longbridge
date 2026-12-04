@@ -1,7 +1,7 @@
 //! `ResizablePanelGroup` and `ResizablePanel` in a headless engine: the
 //! props reaching `nsh/base`'s layout, a drag reported by the group and
 //! the panel, the handles' names, the line's look (thickness, fill, the
-//! app's class and a scope's token over it), the grip (`withHandle`):
+//! app's class and a scope's token over it), the grip (`handleThumb`):
 //! its size, its place on the line, turned on a stacked group, dimmed and
 //! not dragged while disabled; nested groups, and the same from TSX.
 
@@ -48,7 +48,7 @@ fn Columns() -> impl IntoElement {
         .child(
             view().w(px(400.0)).h(px(100.0)).child(
                 resizable_panel_group()
-                    .with_handle(true)
+                    .handle_thumb(true)
                     .handle_accessibility_label("Sidebar width")
                     .on_resize(move |sizes: &Vec<Points>| reported.set(shown(sizes)))
                     .child(
@@ -81,13 +81,11 @@ fn line_and_grip(app: &Headless, handle: &str) -> (NodeId, Option<NodeId>) {
             .collect::<Vec<_>>()
     };
     let line = children(band)[0];
-    // The line holds the renderer's box, which holds the grip's anchor
-    // (while `withHandle`), which holds the turning box, which holds the
-    // grip.
+    // The line holds `nsh/base`'s thumb (while it has a class or a style):
+    // its anchor, which holds the turning box, which holds the thumb.
     let grip = children(line)
         .first()
-        .and_then(|&rendered| children(rendered).first().copied())
-        .and_then(|anchor| children(anchor).first().copied())
+        .and_then(|&anchor| children(anchor).first().copied())
         .and_then(|turn| children(turn).first().copied());
     (line, grip)
 }
@@ -187,10 +185,10 @@ fn frame(app: &Headless, id: NodeId) -> Bounds<Points> {
         .bounds
 }
 
-/// `withHandle`: a 12 × 16 grip centered on the line, in
-/// `resizable-handle-thumb`: laid out with its corner on a point half way
-/// along the line, moved half the line's thickness across it, and back by
-/// half its own size.
+/// `handleThumb`: a 12 × 16 grip on `nsh/base`'s thumb, centered on the
+/// line (its anchor half way along the line, half a point into it; the
+/// grip moved back by half its own size), in `resizable-handle-thumb`,
+/// its six dots drawn over the fill.
 #[test]
 fn the_grip_sits_on_the_middle_of_the_line() {
     let (app, styles) = start_styled::<Columns>(true);
@@ -209,11 +207,7 @@ fn the_grip_sits_on_the_middle_of_the_line() {
         .unwrap()
         .parent;
     let a = frame(&app, anchor);
-    // Across the line, in its middle along it; moved half its width.
-    assert_eq!(
-        (a.origin.x.0, a.origin.y.0, a.size.width.0),
-        (l.origin.x.0, center(l).1, l.size.width.0)
-    );
+    assert_eq!((a.origin.x.0, a.origin.y.0), (l.origin.x.0, center(l).1));
     assert_eq!(moves(&styles, anchor), [(TransformKind::TranslateX, 0.5)]);
     let back = moves(&styles, turn);
     assert_eq!(
@@ -225,6 +219,34 @@ fn the_grip_sits_on_the_middle_of_the_line() {
         common::fill(&app, &format!("view:{grip}")),
         light(RESIZABLE_HANDLE_THUMB)
     );
+    assert_eq!(dots(&styles, grip), 6);
+}
+
+/// How many gradients node `id` draws over its fill.
+fn dots(styles: &common::Styles, id: NodeId) -> usize {
+    styles.lock().unwrap()[&id]
+        .effects
+        .as_ref()
+        .map_or(0, |e| e.background_images.len())
+}
+
+/// The grip is one view for the handle's life: pressing and dragging the
+/// handle restyle it, never make it again.
+#[test]
+fn the_grip_stays_as_the_handle_is_dragged() {
+    let mut app = start::<Columns>(true);
+    let (_, before) = line_and_grip(&app, "role:adjustable[Sidebar width]");
+    app.drag_and_hold(
+        "role:adjustable[Sidebar width]",
+        point(px(20.0), px(0.0)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    let (_, held) = line_and_grip(&app, "role:adjustable[Sidebar width]");
+    app.drop_held().unwrap();
+    let (_, after) = line_and_grip(&app, "role:adjustable[Sidebar width]");
+    assert!(before.is_some());
+    assert_eq!((held, after), (before, before));
 }
 
 /// While a handle is held and dragged its line is in
@@ -261,10 +283,19 @@ fn Looks() -> impl IntoElement {
             view().h(px(200.0)).child(
                 resizable_panel_group()
                     .axis(Axis::Vertical)
-                    .with_handle(grips)
+                    .handle_thumb(grips)
                     .handle_accessibility_label("Stacked")
                     .handle_class(Some("h-[3px] bg-[#16a34a]".into()))
-                    .handle_thumb_class(Some("bg-[#2563eb]".into()))
+                    .handle_thumb_class(move || grips.get().then(|| "bg-[#2563eb]".into()))
+                    .child(resizable_panel())
+                    .child(resizable_panel()),
+            ),
+        )
+        .child(
+            view().h(px(100.0)).child(
+                resizable_panel_group()
+                    .handle_accessibility_label("Own thumb")
+                    .handle_thumb_class(Some("w-[3px] h-5 rounded-full bg-[#2563eb]".into()))
                     .child(resizable_panel())
                     .child(resizable_panel()),
             ),
@@ -285,7 +316,7 @@ fn Looks() -> impl IntoElement {
             view().h(px(100.0)).child(
                 resizable_panel_group()
                     .disabled(true)
-                    .with_handle(true)
+                    .handle_thumb(true)
                     .handle_accessibility_label("Locked")
                     .child(resizable_panel().preferred_size(Some(px(150.0))))
                     .child(resizable_panel()),
@@ -300,21 +331,21 @@ fn Looks() -> impl IntoElement {
 }
 
 /// Stacked: the line is across the group's width, the app's class over
-/// its thickness and fill; the grip comes with `withHandle`, turned a
-/// quarter (16 wide, 12 high, as the box drawn upright and turned), in
-/// the app's color.
+/// its thickness and fill; the grip comes with `handleThumb`, laid out
+/// upright and turned a quarter, the app's `handleThumbClass` over its
+/// fill, on the line's top point as `nsh/base` centers a thumb.
 #[test]
 fn a_stacked_groups_line_and_grip_follow_the_apps_classes() {
     let (mut app, styles) = start_styled::<Looks>(true);
     let (line, grip) = line_and_grip(&app, "role:adjustable[Stacked]");
-    assert!(grip.is_none(), "no grip without withHandle");
+    assert!(grip.is_none(), "no grip without handleThumb");
     let l = bounds(&app, &format!("view:{line}"));
     assert_eq!((l.size.width.0, l.size.height.0), (400.0, 3.0));
     assert_eq!(common::fill(&app, &format!("view:{line}")), css("#16a34a"));
 
     app.press("id:grips").unwrap();
     let (line, grip) = line_and_grip(&app, "role:adjustable[Stacked]");
-    let grip = grip.expect("a grip with withHandle");
+    let grip = grip.expect("a grip with handleThumb");
     let selector = format!("view:{grip}");
     assert_eq!(common::fill(&app, &selector), css("#2563eb"));
     // Laid out upright, turned by a transform.
@@ -331,16 +362,26 @@ fn a_stacked_groups_line_and_grip_follow_the_apps_classes() {
         "{:?}",
         turned.transform
     );
-    // Its anchor half way along the line, across the app's 3-point line,
-    // moved by half its height: the middle of the thicker line.
+    // Its anchor half way along the line, half a point into it (where
+    // `nsh/base` centers a thumb, on a 1-point line's middle).
     let anchor = common::parent_of(&app, &format!("view:{turn}"));
     let a = frame(&app, anchor);
     let l = bounds(&app, &format!("view:{line}"));
-    assert_eq!(
-        (a.origin.x.0, a.origin.y.0, a.size.height.0),
-        (center(l).0, l.origin.y.0, 3.0)
-    );
-    assert_eq!(moves(&styles, anchor), [(TransformKind::TranslateY, 1.5)]);
+    assert_eq!((a.origin.x.0, a.origin.y.0), (center(l).0, l.origin.y.0));
+    assert_eq!(moves(&styles, anchor), [(TransformKind::TranslateY, 0.5)]);
+}
+
+/// `handleThumbClass` means what it means in `nsh/base`: given alone, a
+/// thumb of the app's shows (no library look on it).
+#[test]
+fn the_apps_thumb_class_alone_shows_a_thumb() {
+    let (app, styles) = start_styled::<Looks>(true);
+    let (_, grip) = line_and_grip(&app, "role:adjustable[Own thumb]");
+    let grip = grip.expect("the app's thumb");
+    let g = bounds(&app, &format!("view:{grip}"));
+    assert_eq!((g.size.width.0, g.size.height.0), (3.0, 20.0));
+    assert_eq!(common::fill(&app, &format!("view:{grip}")), css("#2563eb"));
+    assert_eq!(dots(&styles, grip), 0, "no library dots");
 }
 
 /// A scope's `resizable-handle` reaches the line.
