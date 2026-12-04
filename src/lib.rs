@@ -219,6 +219,7 @@ pub use crate::{
             toggle_group_item,
         },
         tooltip::{Tooltip, TooltipElement, TooltipEvent, TooltipProps, tooltip},
+        tree::{Tree, TreeApi, TreeElement, TreeEntry, TreeEvent, TreeItem, TreeProps, tree},
     },
     foundation::{
         FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
@@ -349,6 +350,7 @@ fn native(registry: &mut Registry) {
         .register::<ToggleGroup>()
         .register::<ToggleGroupItem>()
         .register::<Tooltip>()
+        .register::<Tree>()
         .register::<Toaster>()
         .register::<ToasterOutlet>()
         .module::<foundation::labels::Labels>()

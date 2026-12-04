@@ -46,6 +46,7 @@ import { ToastPage } from "./pages/toast";
 import { TogglePage } from "./pages/toggle";
 import { ToggleGroupPage } from "./pages/toggle-group";
 import { TooltipPage } from "./pages/tooltip";
+import { TreePage } from "./pages/tree";
 import { TypographyPage } from "./pages/typography";
 
 export interface PageEntry {
@@ -112,6 +113,7 @@ export const catalog: PageGroup[] = [
       { id: "toggle", label: "Toggle", page: TogglePage },
       { id: "toggle-group", label: "Toggle Group", page: ToggleGroupPage },
       { id: "tooltip", label: "Tooltip", page: TooltipPage },
+      { id: "tree", label: "Tree", page: TreePage },
     ],
   },
   {

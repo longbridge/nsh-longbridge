@@ -14,7 +14,7 @@ const components = [
   "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Field", "Input", "Input Group", "Kbd",
   "Label", "Pagination", "Popover", "Progress", "Radio Group", "Select", "Selection Bar", "Separator", "Sheet",
   "Shimmer", "Skeleton", "Slider", "Spinner", "Switch", "Table", "Tabs", "Textarea", "Toast", "Toggle",
-  "Toggle Group", "Tooltip",
+  "Toggle Group", "Tooltip", "Tree",
 ];
 const foundation = ["Colors", "Typography", "Radius and sizes", "Icons"];
 

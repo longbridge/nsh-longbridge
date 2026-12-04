@@ -101,6 +101,12 @@ pub enum IconName {
     /// `user`.
     #[prop(rename = "user")]
     User,
+    /// `folder`: a folder in a file tree.
+    #[prop(rename = "folder")]
+    Folder,
+    /// `file`: a file in a file tree.
+    #[prop(rename = "file")]
+    File,
 }
 
 nsh_core::static_reactive!(IconName: IconName);
@@ -137,6 +143,8 @@ impl IconName {
             IconName::Download => include_str!("icons/download.svg"),
             IconName::Tag => include_str!("icons/tag.svg"),
             IconName::User => include_str!("icons/user.svg"),
+            IconName::Folder => include_str!("icons/folder.svg"),
+            IconName::File => include_str!("icons/file.svg"),
         }
     }
 }
