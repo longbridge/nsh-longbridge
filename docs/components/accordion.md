@@ -50,7 +50,10 @@ padding and text, and the reveal's timing as tokens.
   rotated 180° while the item is open, the rotation a transition of `accordion-duration`.
 - **`AccordionPanel`** is `nsh_base::accordion_panel()` with `reveal` while `accordion-animate` is not 0, on a spring
   whose response is `accordion-duration` (critically damped: a height does not overshoot), and a view inside it that
-  carries the padding and the text style, as `nsh/base` asks (the panel is zero high while closed).
+  carries the padding and the text style, as `nsh/base` asks (the panel is zero high while closed). `nsh/base`'s
+  region clips while it reveals; once an opening has settled (the spring's settle time after the press, at once
+  without a reveal) the panel adds `overflow-visible` to it, and drops it the moment the item closes, so the region
+  clips only while its height moves (NSH gaps 5).
 - An item outside an `Accordion`, or a trigger or panel outside an item, stays closed (`nsh/base`'s behavior).
 
 ### Compared with `nsh/base`
@@ -135,7 +138,7 @@ No events: the accordion reports `onChange`. The other host props go to the head
 | trigger | `nsh/base`'s trigger: the title row | `AccordionTrigger`'s `class` / `style` |
 | `label` | A text around each string child of the trigger | `labelClass` / `labelStyle` |
 | `icon` | The chevron at the trigger's end | `iconClass` / `iconStyle` |
-| region | `nsh/base`'s panel: clips the content while it moves | Not exposed |
+| region | `nsh/base`'s panel: clips the content while its height moves, not once open | Not exposed |
 | content | The content's box, its padding and text | `AccordionPanel`'s `class` / `style` |
 
 ## Variants and sizes
@@ -265,6 +268,12 @@ accordion()
    (`aria-labelledby`); NSH has `accessibilityDescribedBy` and `accessibilityControls` but no labelled-by, and the
    library cannot read the text of the app's title to name it. Screen readers announce an unnamed region. When NSH
    adds a labelled-by, the panel points its region at its item's trigger, with no new prop.
+5. **A line can be drawn wider than it was measured.** On the web at a device scale above 1, NSH measures a line of
+   text a few percent narrower than the browser draws it, so the end of a line that fills its width runs past the
+   text's box. NSH's overflow clips both axes or neither (no `overflow-x` / `overflow-y`), and `nsh/base`'s panel
+   clips for its reveal, so an open panel would cut the overflowing glyphs. The panel clips only while its height
+   moves (Implementation): once open, such a line shows whole; while it opens or closes its end may be cut for that
+   moment. Nothing changes when NSH measures text as the browser draws it.
 
 ## Decisions
 

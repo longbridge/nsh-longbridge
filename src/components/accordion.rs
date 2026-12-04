@@ -6,6 +6,8 @@
 //! and text, and the reveal's timing as tokens. API:
 //! `docs/components/accordion.md`.
 
+use std::time::Duration;
+
 use nsh_base::{
     accordion as base_accordion, accordion_header as base_header, accordion_item as base_item,
     accordion_panel as base_panel, accordion_trigger as base_trigger,
@@ -343,10 +345,13 @@ pub struct AccordionPanelProps {
 #[component]
 pub fn AccordionPanel(props: AccordionPanelProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
-    if use_context::<ItemContext>().is_none() {
+    let item = use_context::<ItemContext>();
+    if item.is_none() {
         #[cfg(debug_assertions)]
         log::warn!("an `AccordionPanel` is outside an `AccordionItem`: it is never shown");
     }
+    let open = move || item.is_some_and(|i| i.open.get());
+    let settled = settled_open(t, open);
     let font_size = move || t.length(ACCORDION_PANEL_FONT_SIZE);
     let look = move || {
         let size = font_size();
@@ -359,10 +364,16 @@ pub fn AccordionPanel(props: AccordionPanelProps, _cx: Scope<NoEvent>) -> impl I
         )
     };
     // `nsh/base`'s region clips the content and springs its height; it is
-    // zero high while closed, so the padding is on the content's box.
+    // zero high while closed, so the padding is on the content's box. Once
+    // it has opened it stops clipping, so a line a platform draws a little
+    // wider than it measured is not cut at the panel's side; it clips again
+    // the moment it starts to close.
+    let unclipped =
+        move || (open() && settled.get()).then(|| SharedString::from("overflow-visible"));
     base_panel()
         .reveal(move || animated(t))
         .reveal_spring(move || Some(Spring::new(t.number(ACCORDION_DURATION))))
+        .app_class(unclipped)
         .child(
             view()
                 .flex_col()
@@ -374,4 +385,37 @@ pub fn AccordionPanel(props: AccordionPanelProps, _cx: Scope<NoEvent>) -> impl I
                     label_or_as_is(child, || text(""))
                 }),
         )
+}
+
+/// Whether an open panel's reveal has run its course: on at once while
+/// open without a reveal (reduced motion, `accordion-animate: 0`), once the
+/// spring has settled after it opens with one, and off as it closes.
+fn settled_open(t: Theme, open: impl Fn() -> bool + 'static) -> Signal<bool> {
+    let initial = untracked(&open);
+    let settled = signal(initial);
+    let shown = stored(initial);
+    // Each change of `open` ends what an opening reveal waits for.
+    let generation = stored(0u64);
+    effect(move || {
+        let open = open();
+        untracked(|| {
+            if shown.replace(open) == open {
+                return;
+            }
+            let current = generation.get().wrapping_add(1);
+            generation.replace(current);
+            if !open || !animated(t) {
+                settled.set(open);
+                return;
+            }
+            settled.set(false);
+            let run = Spring::new(t.number(ACCORDION_DURATION)).settle_ms();
+            set_timeout(Duration::from_millis(run.ceil() as u64), move || {
+                if generation.get() == current {
+                    settled.set(true);
+                }
+            });
+        });
+    });
+    settled
 }

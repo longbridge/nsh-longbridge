@@ -88,7 +88,7 @@ No events: the accordion reports `onChange`. The other host props go to the head
 | trigger | `nsh/base`'s trigger: the title row | `AccordionTrigger`'s `class` / `style` |
 | `label` | A text around each string child of the trigger | `labelClass` / `labelStyle` |
 | `icon` | The chevron at the trigger's end | `iconClass` / `iconStyle` |
-| region | `nsh/base`'s panel: clips the content while it moves | Not exposed |
+| region | `nsh/base`'s panel: clips the content while its height moves, not once open | Not exposed |
 | content | The content's box, its padding and text | `AccordionPanel`'s `class` / `style` |
 
 ## Examples

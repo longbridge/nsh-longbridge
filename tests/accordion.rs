@@ -1,7 +1,8 @@
 //! `Accordion` in a headless engine: one item open at a time or several,
 //! an open item closing again, disabled items and accordions, the keyboard,
 //! what screen readers get, the reveal on `accordion-duration`'s spring and
-//! none with reduced motion or `accordion-animate: 0`, the chevron's turn,
+//! none with reduced motion or `accordion-animate: 0`, the panel's clip
+//! (only while it springs), the chevron's turn,
 //! the dividers (none on the last item, the app's class removing one, a
 //! scope's color reaching them), the trigger's height and the app's class
 //! over it, the content's padding, and the TSX face.
@@ -165,6 +166,25 @@ impl App {
     fn style(&self, selector: &str) -> ViewStyle {
         let id = self.app.screen().id(selector).unwrap();
         self.seen.styles.lock().unwrap()[&id].clone()
+    }
+
+    /// Whether the view with the test id `id` clips its children, as the
+    /// host last got its style (a view whose style never came does not).
+    fn clips(&self, id: &str) -> bool {
+        let node = self
+            .app
+            .screen()
+            .layout_nodes()
+            .into_iter()
+            .find(|n| n.test_id.as_deref() == Some(id))
+            .unwrap_or_else(|| panic!("no view `{id}`"))
+            .id;
+        self.seen
+            .styles
+            .lock()
+            .unwrap()
+            .get(&node)
+            .is_some_and(|s| s.overflow_hidden)
     }
 
     /// How many views are turned half a turn (an open item's chevron).
@@ -345,6 +365,37 @@ fn the_content_springs_on_the_accordion_duration_and_stays_until_closed() {
     assert!(!removes(&closed), "kept while its panel closes");
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(removes(&app.take()), "out once closed");
+}
+
+#[test]
+fn an_open_panel_clips_only_while_it_springs() {
+    let mut app = start(HarnessProps::default());
+    app.toggle("Shipping");
+    assert!(app.clips("panel-shipping"), "clipped while it opens");
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(
+        !app.clips("panel-shipping"),
+        "a line drawn past its box shows once open"
+    );
+    app.toggle("Shipping");
+    assert!(app.clips("panel-shipping"), "clipped again as it closes");
+    // Opened again before the last opening settled: unclipped only once
+    // the latest one has.
+    app.toggle("Shipping");
+    app.run_for(Duration::from_millis(100)).unwrap();
+    app.toggle("Shipping");
+    app.toggle("Shipping");
+    app.run_for(Duration::from_millis(200)).unwrap();
+    assert!(app.clips("panel-shipping"));
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.clips("panel-shipping"));
+}
+
+#[test]
+fn with_reduced_motion_an_open_panel_does_not_clip() {
+    let mut app = start_with(HarnessProps::default(), true);
+    app.toggle("Shipping");
+    assert!(!app.clips("panel-shipping"));
 }
 
 #[test]
