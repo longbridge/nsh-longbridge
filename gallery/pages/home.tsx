@@ -257,6 +257,7 @@ const about: Record<string, [Kind, string]> = {
   dialog: ["Overlays", "A modal panel that holds the focus."],
   "dropdown-menu": ["Actions", "Commands and settings in a menu."],
   field: ["Forms", "Label, control, help and error."],
+  "hover-card": ["Overlays", "A preview while the pointer rests on a link."],
   input: ["Forms", "One line of text, in all its states."],
   kbd: ["Display", "A key or a shortcut: ⌘K, Ctrl+K."],
   label: ["Forms", "Names a control; a press focuses it."],

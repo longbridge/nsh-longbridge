@@ -6,7 +6,7 @@
 use nsh_base::{HoverCardEvent as BaseEvent, OpenChangeReason, hover_card as base_hover_card};
 use nsh_core::{element::Style, prelude::*};
 
-use super::dialog::OpenState;
+use super::{dialog::OpenState, popover::POPOVER_PADDING};
 use crate::{
     foundation::{
         field,
@@ -19,10 +19,9 @@ use crate::{
 };
 
 tokens! {
-    /// The card's width (`w-64`).
+    /// The card's width (`w-64`); its padding is a popover's
+    /// (`popover-padding`).
     HOVER_CARD_WIDTH: Length = "hover-card-width" => |t| t.length(SPACING) * 64.0,
-    /// The card's padding (`p-4`).
-    HOVER_CARD_PADDING: Length = "hover-card-padding" => |t| t.length(SPACING) * 4.0,
 }
 
 /// The props of [`HoverCard`].
@@ -72,8 +71,9 @@ pub struct HoverCardProps {
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum HoverCardEvent {
     /// It asks to open or close, with why (`"hover"`, `"triggerPress"` on
-    /// touch screens, `"pressOutside"`, `"cancel"`): set `open` to follow
-    /// it.
+    /// touch screens, `"pressOutside"`, `"cancel"`; `"focus"` in a
+    /// terminal, where the focus on the trigger shows it): set `open` to
+    /// follow it.
     #[args(open, reason)]
     OpenChange(bool, OpenChangeReason),
     /// It is shown.
@@ -112,11 +112,18 @@ pub fn HoverCard(props: HoverCardProps, cx: Scope<HoverCardEvent>) -> impl IntoE
         class: props.class,
         style: props.style,
     });
-    // Made on each opening: counted among the open popups while it is
-    // there.
+    let desktop = is_desktop();
+    // Made on each opening. Counted among the open popups (which hide the
+    // library's tooltips outside them) only on touch screens, where a
+    // press opens it as a popover's: on the desktops the pointer opens it,
+    // and while it closes (`closeDelay`, then its exit) a tooltip the
+    // pointer moved on to would be asked to show while hidden, which
+    // `nsh/base`'s tooltip drops for good.
     let panel = move || {
         untracked(|| {
-            popup::hold_open();
+            if !desktop {
+                popup::hold_open();
+            }
             hover_card_panel().child(props.children)
         })
     };
@@ -130,7 +137,7 @@ pub fn HoverCard(props: HoverCardProps, cx: Scope<HoverCardEvent>) -> impl IntoE
     // A press opens it on touch screens only: on the desktops a press on
     // the trigger is the trigger's own, and the pointer resting on it
     // reaches the slot's element through a `Button` in it.
-    if !is_desktop() {
+    if !desktop {
         trigger::provide(
             move || change(!state.get_untracked(), OpenChangeReason::TriggerPress),
             is_open,
@@ -198,7 +205,7 @@ fn HoverCardPanel(props: HoverCardPanelProps, _cx: Scope<NoEvent>) -> impl IntoE
     popup::surface(view(), t)
         .flex_col()
         .w(move || t.length(HOVER_CARD_WIDTH))
-        .p(move || t.length(HOVER_CARD_PADDING))
+        .p(move || t.length(POPOVER_PADDING))
         .app_class(look.class)
         .inline_style(move || look.style.get())
         .child(props.children)

@@ -5,8 +5,8 @@
 //! through, `onOpenChange` before the state changes; a controlled card
 //! waits for the app; the popup surface reaches the card at its width; a
 //! scope around the trigger reaches it; its entrance slides from the side
-//! it went on; a tooltip outside it stays hidden while it is open and one
-//! inside it shows. On a phone a press on the trigger, a library `Button`
+//! it went on; a tooltip inside it shows, and one beside its trigger
+//! shows while it closes and after. On a phone a press on the trigger, a library `Button`
 //! from TSX included, opens and closes it, and the trigger says so.
 
 mod common;
@@ -432,49 +432,76 @@ fn a_flipped_card_slides_from_the_side_it_went_on() {
     assert!(translate_y > 0.0, "it starts below its place: {first:?}");
 }
 
-/// A tooltip on a view beside the card's trigger, and one inside the
-/// card.
+/// A card that stays until Escape, with a tooltip on a view inside it.
 #[component]
-fn Tips() -> impl IntoElement {
-    view()
-        .pt(px(100.0))
-        .pl(px(100.0))
-        .items_start()
-        .gap(px(40.0))
-        .child(
-            hover_card()
-                .open_delay(0.0)
-                .close_delay(f64::INFINITY)
-                .trigger(view().test_id("trigger").w(px(80.0)).h(px(24.0)))
-                .child(
-                    view()
-                        .test_id("follow")
-                        .tooltip(tooltip().delay(0.0).child("Follow them"))
-                        .child(text("Follow")),
-                ),
-        )
-        .child(
-            view()
-                .test_id("beside")
-                .tooltip(tooltip().delay(0.0).child("Beside"))
-                .w(px(80.0))
-                .h(px(24.0)),
-        )
+fn TipInside() -> impl IntoElement {
+    view().pt(px(100.0)).pl(px(100.0)).items_start().child(
+        hover_card()
+            .open_delay(0.0)
+            .close_delay(f64::INFINITY)
+            .trigger(view().test_id("trigger").w(px(80.0)).h(px(24.0)))
+            .child(
+                view()
+                    .test_id("follow")
+                    .tooltip(tooltip().delay(0.0).child("Follow them"))
+                    .child(text("Follow")),
+            ),
+    )
 }
 
-/// While the card is open it counts among the open popups: a tooltip
-/// outside it stays hidden, one inside it shows.
+/// A tooltip inside an open card shows: its content knows it is in a
+/// popup, though `nsh/base` places it under its own popup.
 #[test]
-fn tooltips_outside_an_open_card_stay_hidden_and_inside_show() {
-    let mut app = start::<Tips>(true);
+fn a_tooltip_inside_the_card_shows() {
+    let mut app = start::<TipInside>(true);
     app.hover("id:trigger").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.shows("Follow"));
     app.hover("id:follow").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
-    assert!(app.shows("Follow them"), "a tooltip inside it shows");
+    assert!(app.shows("Follow them"));
+}
+
+/// A card on a mention with its default delays, and a button with a
+/// tooltip right after the mention.
+#[component]
+fn TipBeside() -> impl IntoElement {
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .flex_row()
+        .items_start()
+        .child(
+            hover_card()
+                .trigger(view().test_id("trigger").w(px(80.0)).h(px(24.0)))
+                .child(text("Ada Lovelace")),
+        )
+        .child(
+            view()
+                .test_id("beside")
+                .tooltip(tooltip().delay(0.0).child("Reply"))
+                .w(px(80.0))
+                .h(px(24.0)),
+        )
+}
+
+/// On a desktop an open card does not hide the tooltips outside it: the
+/// pointer moving from the trigger onto a button beside it shows the
+/// button's tooltip while the card still waits out its close delay and
+/// exit, and the tooltip stays once the card is gone (the spec's
+/// Decisions 6; `nsh/base`'s tooltip would drop a hint asked for while
+/// hidden and never show it).
+#[test]
+fn a_tooltip_beside_shows_while_the_card_closes_and_after() {
+    let mut app = start::<TipBeside>(true);
+    app.hover("id:trigger").unwrap();
+    app.run_for(Duration::from_millis(700)).unwrap();
+    assert!(app.shows("Ada Lovelace"));
     app.hover("id:beside").unwrap();
-    app.run_for(Duration::from_millis(300)).unwrap();
-    assert!(app.shows("Follow"), "an infinite close delay keeps it");
-    assert!(!app.shows("Beside"), "one outside stays hidden");
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(app.shows("Ada Lovelace"), "the card is still closing");
+    assert!(app.shows("Reply"), "the tooltip shows at once");
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert!(!app.shows("Ada Lovelace"), "the card is gone");
+    assert!(app.shows("Reply"), "the tooltip stays");
 }

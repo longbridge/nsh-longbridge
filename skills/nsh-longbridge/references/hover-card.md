@@ -100,7 +100,7 @@ hover_card()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `hover-card-width`, `hover-card-padding`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `hover-card-width`.
 
 ## Full spec
 

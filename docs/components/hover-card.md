@@ -1,6 +1,6 @@
 # HoverCard
 
-Status: implemented (P3, under review). A preview of what its trigger points at (a profile, a link, a repository),
+Status: implemented (P3). A preview of what its trigger points at (a profile, a link, a repository),
 shown in a card next to the trigger while the pointer rests on it.
 
 The card is a popup of the library: its surface, motion and layer rules are [Popover](popover.md)'s "The popup
@@ -25,7 +25,7 @@ surface" and [dialog.md](dialog.md)'s "Overlays: what every layer shares".
 ## Built on
 
 `nsh/base`'s `HoverCard` (`crates/nsh-base/src/hover_card.rs`). This library adds the look (the popup surface, a
-width and a padding) and the motion; all behavior is `nsh/base`'s:
+width) and the motion; all behavior is `nsh/base`'s:
 
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
@@ -72,11 +72,12 @@ The card's layout (a picture beside a name and a few lines) is the app's views: 
   and passes it to `nsh/base`'s card controlled, each request reported once, before the state changes.
 - The popup (the box the core places) carries the motion: its starting and ending looks from the side it went on and
   `popover-animate`, its transitions and its scale origin (`foundation::popup`). Inside it the library draws a
-  **panel**: the popup surface (`foundation::popup::surface`), `hover-card-width` wide, `hover-card-padding` around,
-  then the app's `class` and `style`, merged last. The panel is made on each opening; it ends the trigger's and any
-  field's context for what is inside (`trigger::clear`, `field::clear`), and counts among the open popups
-  (`foundation::popup::hold_open`), so a library `Tooltip` outside it stays hidden while it is open and one inside it
-  shows.
+  **panel**: the popup surface (`foundation::popup::surface`), `hover-card-width` wide, `popover-padding` around, then
+  the app's `class` and `style`, merged last. The panel is made on each opening; it ends the trigger's and any field's
+  context for what is inside (`trigger::clear`, `field::clear`) and tells it that it is in a popup
+  (`foundation::popup::inside`), so a library `Tooltip` inside it shows. On touch screens only, where a press opens it
+  as a popover's, it also counts among the open popups (`foundation::popup::hold_open`), which keeps a library
+  `Tooltip` outside every open popup hidden; on the desktops it does not (Decisions 6).
 - On touch screens, where a press opens it, the library gives the slot's content the toggle and the open state
   (`foundation::trigger`), so a library `Button` as the trigger, which takes the press itself, opens and closes it
   too and is lit while it is open (Popover's NSH gaps 7). On the desktops it does not: a press there is the
@@ -128,7 +129,7 @@ No `variant`, no `size`.
 
 | Part | Classes | Layout |
 |---|---|---|
-| card | `z-50 w-64 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden` | The popup surface (Popover's "The popup surface"), width `hover-card-width` (256), padding `hover-card-padding` (16); text `popover-foreground` at 14 / 20; content in a column |
+| card | `z-50 w-64 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden` | The popup surface (Popover's "The popup surface"), width `hover-card-width` (256), padding `popover-padding` (16); text `popover-foreground` at 14 / 20; content in a column |
 
 The width is fixed (`w-64`), so a card does not jump with its content; a content-sized card sets `class="w-auto"`, a
 wider one `class="w-80"` or `hover-card-width` in a scope. The core lays an anchored popup out inside the safe area
@@ -184,10 +185,9 @@ The card's fill, edge, corners, shadow, offset, margin and motion are the popup 
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `hover-card-width` | length | `spacing × 64` | 256 |
-| `hover-card-padding` | length | `spacing × 4` | 16 |
 <!-- /tokens -->
 - Other tokens it reads: `popover`, `popover-foreground`, `popover-border`, `popover-radius`, `popover-shadow`,
-  `popover-offset`, `popover-margin`, `popover-animate`, `border-width`, `text-sm`, `duration`, `shadow`.
+  `popover-padding`, `popover-offset`, `popover-margin`, `popover-animate`, `border-width`, `text-sm`, `duration`, `shadow`.
 
 ## Examples
 
@@ -243,17 +243,22 @@ hover_card()
 
 ## Decisions
 
-Under review.
-
 1. **One component, no parts**: the trigger is a `trigger` slot, the content the children, `class` / `style` the
    card, as `nsh/base`'s `HoverCard` and this library's `Popover`.
 2. **`openDelay` and `closeDelay` are props with `nsh/base`'s defaults** (600, 300), not tokens: they differ between
    uses on one screen (a mention, a link), unlike a tooltip's one delay (`tooltip-delay`). Tokens could be added later
    (V2: a token whose default keeps the behavior).
 3. **The popup surface's tokens**, not `hover-card-*` colors: a hover card is a popup of the library and changes with
-   `popover-radius`, `popover-border` and the rest. It adds only its width and padding, which differ from a
-   popover's (`w-64` against `w-72`).
+   `popover-radius`, `popover-border` and the rest. It adds only its width, which differs from a popover's
+   (`w-64` against `w-72`); its padding is `popover-padding` (`p-4` for both), as tokens.md's families rule asks: a
+   member adds tokens only for what it alone has.
 4. **Anchored on touch screens too, opened by a press** (`nsh/base`'s choice), no sheet.
 5. **Not counted as an open overlay by a container** (a `TableRow` lit while a menu in it is open): a hover card
    opens under the pointer, which already lights the row; on touch screens, where a press opens it, it is counted as
    a trigger's overlay (`foundation::trigger`).
+6. **Not among the open popups on the desktops.** An open popup of the library hides every library `Tooltip` outside
+   open popups (Popover's NSH gaps 1), and `nsh/base`'s tooltip drops a hint asked for while it is hidden and does not
+   ask again. A hover card opened by the pointer stays for `closeDelay` and its exit after the pointer left: counted,
+   it would keep hidden the tooltip of a button next to its trigger that the pointer moved on to, which then never
+   showed. So it counts only on touch screens, where a press opens it as a popover's; a `Tooltip` inside the card shows
+   everywhere (`popup::inside`). A test guards both.

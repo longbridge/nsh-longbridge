@@ -83,6 +83,12 @@ Migration:
 
 ### Added
 
+- `HoverCard` (new): a preview of what a mention, a name or a link points at, shown in a card next to it while the
+  pointer rests on it, on `nsh/base`'s `HoverCard`: `trigger` (a slot), `open` / `defaultOpen`, `openDelay` (600) /
+  `closeDelay` (300), `placement`, `align`, `class` / `style` (the card); `onOpenChange({ open, reason })`, `onOpen`,
+  `onClose`, `onPosition({ placement, bounds, available })`. The keyboard focus opens nothing; on touch screens a press
+  on the trigger opens and closes it. The card is the popup surface (`popover-*`, `popover-padding`); token
+  `hover-card-width`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's
