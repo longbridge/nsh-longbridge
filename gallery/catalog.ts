@@ -20,6 +20,7 @@ import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
 import { FieldPage } from "./pages/field";
 import { HomePage } from "./pages/home";
+import { HoverCardPage } from "./pages/hover-card";
 import { IconsPage } from "./pages/icons";
 import { InputPage } from "./pages/input";
 import { InputGroupPage } from "./pages/input-group";
@@ -88,6 +89,7 @@ export const catalog: PageGroup[] = [
       { id: "dialog", label: "Dialog", page: DialogPage },
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
       { id: "field", label: "Field", page: FieldPage },
+      { id: "hover-card", label: "Hover Card", page: HoverCardPage },
       { id: "input", label: "Input", page: InputPage },
       { id: "input-group", label: "Input Group", page: InputGroupPage },
       { id: "kbd", label: "Kbd", page: KbdPage },

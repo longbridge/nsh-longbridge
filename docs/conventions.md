@@ -131,7 +131,7 @@ Every overlay follows these rules; [dialog.md](components/dialog.md) has the ful
 
 - **Two kinds of layers.** A modal layer (`Dialog`, `AlertDialog`, `Sheet`, later `Drawer`) is `nsh/base`'s
   `Dialog` with the library's own motion and closing: it dims and blocks the page, traps the focus and gives it back.
-  A popup layer (`Popover`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, `ContextMenu`) is the
+  A popup layer (`Popover`, `HoverCard`, `Tooltip`, `DropdownMenu`, `Select`'s and `Combobox`'s lists, `ContextMenu`) is the
   `nsh/base` component's overlay: it does not trap the focus, and on the desktops a press outside closes it and goes
   on.
 - **The trigger is a `trigger` slot** of the component, not a `…Trigger` part (an NSH child component cannot fill

@@ -149,6 +149,8 @@
       "popover-width": "calc(var(--spacing) * 72)",
       "popover-padding": "calc(var(--spacing) * 4)",
       "popover-header-gap": "calc(var(--spacing))",
+      "hover-card-width": "calc(var(--spacing) * 64)",
+      "hover-card-padding": "calc(var(--spacing) * 4)",
       "dialog-radius": "calc(var(--radius-lg))",
       "dialog-shadow": "4",
       "dialog-padding": "calc(var(--spacing) * 6)",
