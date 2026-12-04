@@ -1,6 +1,6 @@
 # Empty
 
-Status: implemented (P3, under review). An empty state: what is missing and what to do about it, centered in the area
+Status: implemented (P3). An empty state: what is missing and what to do about it, centered in the area
 it fills, as a media (an icon in a tinted square, or an image or avatars as they are), a title, a description and
 actions. No behavior.
 
@@ -59,7 +59,8 @@ No behavior: not focusable, no presses; the controls in `EmptyContent` work as u
   `variant="icon"` it is a square `empty-media-size` (40), `empty-media` fill, `radius-lg` corners, its content
   centered in `empty-media-foreground`, and gives the icons inside `empty-media-icon-size` (24) when they have no
   `size` of their own (`AlertDialogMedia`'s way). With `default` its content is placed as it is (an `Image`, an
-  `AvatarGroup`, an icon at its own size), centered.
+  `AvatarGroup`, an icon at its own size), centered. Its margin, and with `icon` its side, corners, fill and text
+  color, are generated classes: the app's `class` goes over them (`class="size-12 rounded-full bg-primary/10"`).
 - **`EmptyTitle` and `EmptyDescription` are a `text` each**; their children are its content (a string child's text
   takes their styles).
 - **`EmptyContent`** is a column as wide as the header may be (`w-full max-w-sm`), its children `empty-content-gap`
@@ -119,8 +120,9 @@ write a string child inside `<Text>` (`Button`'s G0).
 | `EmptyDescription` | `text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary` | `empty-description-font-size` (14) on its line height (20), `empty-description-foreground` |
 | `EmptyContent` | `flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance` | A column, centered, `empty-content-gap` (16) apart, as wide as its parent up to `empty-max-width`; text `text-sm` (14) on its line height (20) |
 
-- The widths (`w-full`, `max-w-…`), the root's `flex-auto min-w-0`, padding, corners and edge are generated classes,
-  so the app's class goes over them; the rest is drawn as typed styles.
+- The widths (`w-full`, `max-w-…`), the root's `flex-auto min-w-0`, padding, corners and edge, and the media's
+  margin, side, corners, fill and text color are generated classes, so the app's class goes over them; the rest
+  (layout, gaps, text sizes) is drawn as typed styles.
 - shadcn/ui's `tracking-tight` on the title is not drawn: the library sets no letter spacing on its titles
   (`CardTitle`, `AlertTitle`).
 - shadcn/ui's `text-sm/relaxed` description (a 1.625 line) takes the foundation's line height for 14 (20): components
@@ -145,8 +147,8 @@ does nothing extra.
 - `EmptyMedia` is decorative: hidden from screen readers, its content included (an icon, an illustration, avatars
   that only decorate). What is missing is said by the title and the description.
 - The root and the other parts have no role. The root is not a live region: an empty state that replaces a list
-  after a search is found where the list was; an app that wants it announced gives the root `role="summary"`
-  (a host prop).
+  after a search is found where the list was; an app that wants it announced gives the root `accessibilityLiveRegion="polite"`
+  (a host prop: read once the user is idle).
 
 ## Tokens
 

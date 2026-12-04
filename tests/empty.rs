@@ -12,7 +12,9 @@ use nsh_core::{BorderStyle, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     EmptyMediaVariant, IconName, ScopeTokens, button, card, card_content,
-    components::empty::{EMPTY_BORDER, EMPTY_DESCRIPTION_FOREGROUND, EMPTY_MEDIA},
+    components::empty::{
+        EMPTY_BORDER, EMPTY_DESCRIPTION_FOREGROUND, EMPTY_MEDIA, EMPTY_MEDIA_FOREGROUND,
+    },
     empty, empty_content, empty_description, empty_header, empty_media, empty_title, icon,
     theme::semantic::FOREGROUND,
     theme_scope,
@@ -199,29 +201,52 @@ fn parts_are_spaced_by_tokens() {
     assert!(bounds(&app, "id:header").size.width.0 <= 384.0);
 }
 
+/// An empty state in a 300-wide column, for its padding.
+#[component]
+fn Narrow() -> impl IntoElement {
+    view().w(px(300.0)).child(
+        empty()
+            .test_id("empty")
+            .child(empty_content().test_id("content").child(view().h(px(10.0)))),
+    )
+}
+
+/// The content's inset from the root's left edge.
+fn inset(app: &Headless) -> f32 {
+    bounds(app, "id:content").origin.x.0 - bounds(app, "id:empty").origin.x.0
+}
+
 #[test]
 fn the_padding_doubles_in_a_wide_window() {
-    #[component]
-    fn Narrow() -> impl IntoElement {
-        view().w(px(300.0)).child(
-            empty()
-                .test_id("empty")
-                .child(empty_content().test_id("content").child(view().h(px(10.0)))),
-        )
-    }
     // 800 wide (at least 768): 48 on each side.
     let app = start_sized::<Narrow>(800.0, 600.0);
     let root = bounds(&app, "id:empty");
     let content = bounds(&app, "id:content");
-    assert_eq!(content.origin.x.0 - root.origin.x.0, 48.0);
+    assert_eq!(inset(&app), 48.0);
     assert_eq!(content.size.width.0, 300.0 - 96.0);
     assert_eq!(content.origin.y.0 - root.origin.y.0, 48.0);
     // 700 wide: `empty-padding` (24).
     let app = start_sized::<Narrow>(700.0, 600.0);
-    let root = bounds(&app, "id:empty");
-    let content = bounds(&app, "id:content");
-    assert_eq!(content.origin.x.0 - root.origin.x.0, 24.0);
-    assert_eq!(content.size.width.0, 300.0 - 48.0);
+    assert_eq!(inset(&app), 24.0);
+    assert_eq!(bounds(&app, "id:content").size.width.0, 300.0 - 48.0);
+}
+
+/// The window resized across 768 after the first frame: the padding
+/// follows it both ways.
+#[test]
+fn the_padding_follows_a_resized_window() {
+    let mut app = start_sized::<Narrow>(800.0, 600.0);
+    assert_eq!(inset(&app), 48.0);
+    app.set_viewport(Viewport::new(px(700.0), px(600.0)))
+        .unwrap();
+    assert_eq!(inset(&app), 24.0);
+    // 768 itself is wide.
+    app.set_viewport(Viewport::new(px(768.0), px(600.0)))
+        .unwrap();
+    assert_eq!(inset(&app), 48.0);
+    app.set_viewport(Viewport::new(px(767.0), px(600.0)))
+        .unwrap();
+    assert_eq!(inset(&app), 24.0);
 }
 
 #[test]
@@ -361,4 +386,52 @@ fn stacked_ones_keep_their_content() {
             "{id}"
         );
     }
+}
+
+/// The app's class goes over the media's generated look: its side,
+/// corners, fill, text color and margin.
+#[test]
+fn the_apps_class_goes_over_the_media() {
+    #[component]
+    fn Media() -> impl IntoElement {
+        empty().child(
+            empty_header()
+                .child(
+                    empty_media()
+                        .test_id("media")
+                        .variant(EmptyMediaVariant::Icon)
+                        .app_class(Some(
+                            "size-12 rounded-full bg-[#2563eb] text-[#e11d48] mb-0".into(),
+                        ))
+                        .child(icon().test_id("media-icon").name(IconName::Search)),
+                )
+                .child(empty_title().test_id("title").child("Classed")),
+        )
+    }
+    let (app, styles) = start_styled::<Media>(true);
+    assert_eq!(common::size(&app, "id:media"), (48.0, 48.0));
+    assert!(common::radius(&app, &styles, "id:media") >= 24.0);
+    assert_eq!(fill(&app, "id:media"), css("#2563eb"));
+    // `mb-0`: only the header's gap (8) above the title.
+    assert_eq!(
+        bounds(&app, "id:title").origin.y.0 - bottom(&app, "id:media"),
+        8.0
+    );
+    // The icon keeps the tile's icon size, centered.
+    assert_eq!(common::size(&app, "id:media-icon"), (24.0, 24.0));
+    let (app, strokes) = common::start_dark::<Media>();
+    assert_eq!(
+        Some(common::stroke(&app, &strokes, "id:media-icon").0),
+        css("#e11d48")
+    );
+}
+
+/// The tile's icon takes `empty-media-foreground` (`foreground`).
+#[test]
+fn the_tiles_icon_is_media_foreground() {
+    let (app, strokes) = common::start_dark::<Full>();
+    assert_eq!(
+        common::stroke(&app, &strokes, "id:media-icon"),
+        common::dark(EMPTY_MEDIA_FOREGROUND)
+    );
 }

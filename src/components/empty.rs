@@ -180,18 +180,20 @@ pub fn EmptyMedia(props: EmptyMediaProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .items_center()
         .justify_center()
         .flex_shrink_0()
-        .mb(move || t.length(SPACING) * 2.0)
-        .style_with(move |s| {
-            if icon() {
-                let side = t.length(EMPTY_MEDIA_SIZE);
-                s.w(side)
-                    .h(side)
-                    .rounded(t.length(RADIUS_LG))
-                    .bg(t.color(EMPTY_MEDIA))
-                    .text_color(t.color(EMPTY_MEDIA_FOREGROUND))
+        // Classes, so the app's class goes over them (`size-12
+        // rounded-full bg-primary/10`, `mb-0`).
+        .app_class(move || {
+            let classes = Classes::new().length("", "mb", t.length(SPACING) * 2.0);
+            let classes = if icon() {
+                classes
+                    .length("", "size", t.length(EMPTY_MEDIA_SIZE))
+                    .length("", "rounded", t.length(RADIUS_LG))
+                    .color("", "bg", t.color(EMPTY_MEDIA))
+                    .color("", "text", t.color(EMPTY_MEDIA_FOREGROUND))
             } else {
-                s
-            }
+                classes
+            };
+            Some(classes.build())
         })
         .child(props.children)
 }
