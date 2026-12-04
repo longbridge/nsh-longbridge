@@ -83,6 +83,23 @@ Migration:
 
 ### Added
 
+- `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
+  `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
+  wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,
+  `onPress(e)` with a `PressEvent`, `hitSlop`, automatic on touch screens when left out); `BreadcrumbPage` the current
+  page (`current="page"`, no press); the separator a chevron by default or its children; the ellipsis stands for levels
+  left out, inside a `Button` in a `DropdownMenu`'s trigger to open a menu of them. `Breadcrumb`'s `accessibilityLabel`
+  ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
+  `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
+  `breadcrumb-gap`, `breadcrumb-item-gap`.
+- `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
+  empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
+  actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content
+  as it is, `icon` draws an icon in a tinted square; it is hidden from screen readers, and `EmptyTitle` is a heading.
+  `class="border"` draws a dashed box. Tokens `empty-border`, `empty-description-foreground`, `empty-media`,
+  `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
+  `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
+  `empty-description-font-size`.
 - `NumberInput` (new): a number typed into a field or stepped with buttons and keys (a quantity, a price, a size), on
   `nsh/base`'s `NumberInput` (`value` / `defaultValue`, `min`, `max`, `step`, `readonly`, `placeholder`,
   `controlsRight`, the `prefix` and `suffix` slots, `onChange({ value })`, `onSubmit({ value })`, `onFocus`,

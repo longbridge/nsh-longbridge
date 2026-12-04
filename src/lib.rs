@@ -51,6 +51,16 @@ pub use crate::{
             avatar_group_count,
         },
         badge::{Badge, BadgeElement, BadgeProps, BadgeVariant, badge},
+        breadcrumb::{
+            Breadcrumb, BreadcrumbElement, BreadcrumbEllipsis, BreadcrumbEllipsisElement,
+            BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemElement, BreadcrumbItemProps,
+            BreadcrumbLink, BreadcrumbLinkElement, BreadcrumbLinkEvent, BreadcrumbLinkProps,
+            BreadcrumbList, BreadcrumbListElement, BreadcrumbListProps, BreadcrumbPage,
+            BreadcrumbPageElement, BreadcrumbPageProps, BreadcrumbProps, BreadcrumbSeparator,
+            BreadcrumbSeparatorElement, BreadcrumbSeparatorProps, breadcrumb, breadcrumb_ellipsis,
+            breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page,
+            breadcrumb_separator,
+        },
         button::{Button, ButtonElement, ButtonEvent, ButtonProps, ButtonVariant, button},
         calendar::{
             Calendar, CalendarElement, CalendarEntry, CalendarEvent, CalendarItemKind,
@@ -116,6 +126,13 @@ pub use crate::{
             dropdown_menu_label, dropdown_menu_radio_group, dropdown_menu_radio_item,
             dropdown_menu_separator, dropdown_menu_shortcut, dropdown_menu_sub,
             dropdown_menu_sub_trigger,
+        },
+        empty::{
+            Empty, EmptyContent, EmptyContentElement, EmptyContentProps, EmptyDescription,
+            EmptyDescriptionElement, EmptyDescriptionProps, EmptyElement, EmptyHeader,
+            EmptyHeaderElement, EmptyHeaderProps, EmptyMedia, EmptyMediaElement, EmptyMediaProps,
+            EmptyMediaVariant, EmptyProps, EmptyTitle, EmptyTitleElement, EmptyTitleProps, empty,
+            empty_content, empty_description, empty_header, empty_media, empty_title,
         },
         field::{
             Field, FieldContent, FieldContentElement, FieldContentProps, FieldDescription,
@@ -256,6 +273,13 @@ fn native(registry: &mut Registry) {
         .register::<AvatarGroup>()
         .register::<AvatarGroupCount>()
         .register::<Badge>()
+        .register::<Breadcrumb>()
+        .register::<BreadcrumbList>()
+        .register::<BreadcrumbItem>()
+        .register::<BreadcrumbLink>()
+        .register::<BreadcrumbPage>()
+        .register::<BreadcrumbSeparator>()
+        .register::<BreadcrumbEllipsis>()
         .register::<Button>()
         .register::<Calendar>()
         .register::<Card>()
@@ -290,6 +314,12 @@ fn native(registry: &mut Registry) {
         .register::<DropdownMenuShortcut>()
         .register::<DropdownMenuSub>()
         .register::<DropdownMenuSubTrigger>()
+        .register::<Empty>()
+        .register::<EmptyContent>()
+        .register::<EmptyDescription>()
+        .register::<EmptyHeader>()
+        .register::<EmptyMedia>()
+        .register::<EmptyTitle>()
         .register::<Field>()
         .register::<FieldContent>()
         .register::<FieldDescription>()

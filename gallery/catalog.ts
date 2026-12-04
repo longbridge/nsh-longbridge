@@ -5,6 +5,7 @@ import { AlertPage } from "./pages/alert";
 import { AlertDialogPage } from "./pages/alert-dialog";
 import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
+import { BreadcrumbGalleryPage } from "./pages/breadcrumb";
 import { ButtonPage } from "./pages/button";
 import { CalendarPage } from "./pages/calendar";
 import { CardPage } from "./pages/card";
@@ -18,6 +19,7 @@ import { DataTablePage } from "./pages/data-table";
 import { DatePickerPage } from "./pages/date-picker";
 import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
+import { EmptyPage } from "./pages/empty";
 import { FieldPage } from "./pages/field";
 import { HomePage } from "./pages/home";
 import { IconsPage } from "./pages/icons";
@@ -77,6 +79,7 @@ export const catalog: PageGroup[] = [
       { id: "alert-dialog", label: "Alert Dialog", page: AlertDialogPage },
       { id: "avatar", label: "Avatar", page: AvatarPage },
       { id: "badge", label: "Badge", page: BadgePage },
+      { id: "breadcrumb", label: "Breadcrumb", page: BreadcrumbGalleryPage },
       { id: "button", label: "Button", page: ButtonPage },
       { id: "calendar", label: "Calendar", page: CalendarPage },
       { id: "card", label: "Card", page: CardPage },
@@ -88,6 +91,7 @@ export const catalog: PageGroup[] = [
       { id: "date-picker", label: "Date Picker", page: DatePickerPage },
       { id: "dialog", label: "Dialog", page: DialogPage },
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
+      { id: "empty", label: "Empty", page: EmptyPage },
       { id: "field", label: "Field", page: FieldPage },
       { id: "input", label: "Input", page: InputPage },
       { id: "input-group", label: "Input Group", page: InputGroupPage },
