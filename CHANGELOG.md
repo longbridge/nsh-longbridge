@@ -83,6 +83,13 @@ Migration:
 
 ### Added
 
+- `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText` (new): buttons, a split button (a `Button` and a
+  `DropdownMenu` whose trigger is a `Button`), an `Input` and a `Select` joined into one row or column
+  (`orientation`: `"horizontal"` | `"vertical"`), with shared outer corners and one line between items; the root is a
+  `group` named by `accessibilityLabel`, and each item keeps its own Tab stop. `ButtonGroupSeparator` draws a line
+  between filled buttons, across the group; `ButtonGroupText` (`size`, `labelClass` / `labelStyle`) puts words in a
+  box joined to its neighbors. Tokens `button-group-text`, `button-group-text-foreground`, `button-group-separator`.
+  `Button`, `Input`, `Select` and `DropdownMenu` join a group they are in; outside one nothing changes.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

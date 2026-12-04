@@ -52,6 +52,12 @@ pub use crate::{
         },
         badge::{Badge, BadgeElement, BadgeProps, BadgeVariant, badge},
         button::{Button, ButtonElement, ButtonEvent, ButtonProps, ButtonVariant, button},
+        button_group::{
+            ButtonGroup, ButtonGroupElement, ButtonGroupProps, ButtonGroupSeparator,
+            ButtonGroupSeparatorElement, ButtonGroupSeparatorProps, ButtonGroupText,
+            ButtonGroupTextElement, ButtonGroupTextProps, button_group, button_group_separator,
+            button_group_text,
+        },
         calendar::{
             Calendar, CalendarElement, CalendarEntry, CalendarEvent, CalendarItemKind,
             CalendarProps, CalendarValue, Date, Matcher, YearRange, calendar,
@@ -253,6 +259,9 @@ fn native(registry: &mut Registry) {
         .register::<AvatarGroupCount>()
         .register::<Badge>()
         .register::<Button>()
+        .register::<ButtonGroup>()
+        .register::<ButtonGroupSeparator>()
+        .register::<ButtonGroupText>()
         .register::<Calendar>()
         .register::<Card>()
         .register::<CardAction>()

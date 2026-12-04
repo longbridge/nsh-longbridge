@@ -5,6 +5,7 @@ pub mod alert_dialog;
 pub mod avatar;
 pub mod badge;
 pub mod button;
+pub mod button_group;
 pub mod calendar;
 pub mod card;
 pub mod checkbox;

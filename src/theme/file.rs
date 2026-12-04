@@ -19,6 +19,7 @@ pub fn registry() -> Vec<TokenDecl> {
         crate::foundation::field::TOKENS,
         crate::components::badge::TOKENS,
         crate::components::button::TOKENS,
+        crate::components::button_group::TOKENS,
         crate::components::label::TOKENS,
         crate::components::textarea::TOKENS,
         crate::components::input_group::TOKENS,

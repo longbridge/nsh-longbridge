@@ -21,7 +21,10 @@ use nsh_core::{
 pub use nsh_base::{SelectEntry, SelectItem, SelectValue};
 
 use crate::{
-    components::input::{self, InputVariant, vertical_hit_slop},
+    components::{
+        button_group::{self, Join},
+        input::{self, InputVariant, vertical_hit_slop},
+    },
     foundation::{
         class::Classes,
         field::{
@@ -260,6 +263,12 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         joined,
     });
     let disabled = move || props.disabled.get() || joined.disabled();
+    // An item of a `ButtonGroup`: `nsh/base`'s view around the trigger
+    // does not hand it the select's place in the group, so the select
+    // measures it and draws the trigger by it.
+    let place = button_group::current().map(|g| g.measure());
+    button_group::clear();
+    let join = place.map_or(Join::Alone, Join::Placed);
     // The value the trigger and the checks show: the app's, else its own.
     let own = signal(props.default_value.get_untracked());
     let current = computed(move || match props.value.get() {
@@ -364,9 +373,13 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         current,
         trigger_ref,
         joined,
+        join,
         clear_shown,
         is_open,
     ));
+    if let Some(place) = place {
+        root = root.on_layout(move |frame: &Bounds<Points>| place.record(frame));
+    }
     // Delete and Backspace on the focused trigger clear the value: the
     // keyboard's way to the clear button, which is no stop of Tab
     // (Decisions 9).
@@ -516,12 +529,14 @@ fn clear_class(t: Theme, disabled: bool) -> SharedString {
 /// The trigger's view carries `trigger_ref` and the field's described-by
 /// target: `nsh/base`'s slot binds them to the combobox element it makes of
 /// it.
+#[allow(clippy::too_many_arguments)]
 fn trigger(
     props: SelectProps,
     t: Theme,
     current: Memo<Option<SharedString>>,
     trigger_ref: ElementRef,
     joined: Joined,
+    join: Join,
     clear_shown: impl Fn() -> bool + Copy + 'static,
     open: impl Fn() -> bool + Copy + 'static,
 ) -> impl IntoElement {
@@ -572,7 +587,7 @@ fn trigger(
     let el = if bare {
         el.text_color(move || t.color(INPUT_FOREGROUND))
     } else {
-        framed(el, t, size, invalid, open)
+        framed(el, t, size, invalid, open, join)
     };
     let words = move || {
         text(move || {
@@ -642,6 +657,7 @@ fn framed(
     size: impl Fn() -> Size + Copy + 'static,
     invalid: impl Fn() -> bool + Copy + 'static,
     open: impl Fn() -> bool + Copy + 'static,
+    join: Join,
 ) -> View {
     let el = el
         .px(move || t.length(input::padding_token(size())))
@@ -655,7 +671,7 @@ fn framed(
                 }
             })
         });
-    popup_field_look(el, t, invalid, open)
+    popup_field_look(el, t, invalid, open, join)
 }
 
 /// Rust: `label().html_for(country)` with `country` this select's ref.
