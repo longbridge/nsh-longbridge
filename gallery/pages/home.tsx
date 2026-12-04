@@ -273,6 +273,7 @@ const about: Record<string, [Kind, string]> = {
   table: ["Display", "Rows and columns the app writes."],
   tabs: ["Actions", "Views of one page, one at a time."],
   textarea: ["Forms", "Lines of text that grow as you type."],
+  "time-field": ["Forms", "A time of day, typed a segment at a time."],
   toast: ["Overlays", "A brief note, and the time it has left."],
   toggle: ["Actions", "A button that stays on or off."],
   "toggle-group": ["Actions", "A set of toggles, one or several on."],

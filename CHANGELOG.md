@@ -83,6 +83,13 @@ Migration:
 
 ### Added
 
+- `TimeField` (new): a time of day typed or stepped a segment at a time (hours, minutes, with `precision="second"`
+  seconds, on a 12-hour clock AM / PM) in an `Input`'s field look, on `nsh/base`'s `TimeField`. `value` /
+  `defaultValue` / `onChange({ value })` (`"HH:MM"` or `"HH:MM:SS"`, 24-hour), `min`, `max`, `precision`,
+  `hourCycle` (the user's when left out, as `DatePicker`'s), `size`, `disabled` and `invalid` (or'ed with a `Field`'s),
+  `accessibilityLabel` ("Time" by default), parts `segment` and `separator`; tokens `time-field-segment-focus` and
+  `time-field-segment-focus-foreground`. `DatePicker`'s time row is drawn by the same code, and its
+  `date-picker-segment-focus` tokens now derive from these (the same values).
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

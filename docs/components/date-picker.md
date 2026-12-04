@@ -263,7 +263,7 @@ and the open state:
 | Presets (desktops) | A column before the calendar, a menu's list: padding `menu-padding` (4), the presets touching, at least `menu-min-width` (128) wide, an edge of `border-width` in `border` between it and the calendar; each preset a row `button-height-sm` tall with a menu row's corners (`menu-item-radius`, so the first one is concentric with the popup's corner) and padding (`menu-item-padding-x`, 8), text 13 start-aligned in `popover-foreground`, hover a menu row's highlight (`menu-item-focus`, `menu-item-focus-foreground`), so it matches Select's and DropdownMenu's rows in both appearances. Beside the calendar is `nsh/base`'s place (a desktop range picker's habit) |
 | Time row | Under the calendar: an edge of `border-width` in `border` above, padding `calendar-padding`, a row with "Time" at the start (`text-sm` / 20, `font-weight-medium`, as `Label`) and the time field at the end, gap 8 |
 | Done (a time, desktops) | Without `confirm`, with `timePrecision`: under the time row, `nsh/base`'s `footer`, the same edge and padding as `confirm`'s footer (an edge of `border-width` in `border` above, padding `calendar-padding`), Done (`default`, `sm`) at the end |
-| Time field | The field look (as Input) at the picker's `size`, as wide as its segments plus `input-padding-x-<size>`; its edge color is a generated class (`focus-within:` changes it, which an inline color would override), the focus edge and (with a pointer) ring on `focus-within:` while the native field inside has the focus |
+| Time field | A [TimeField](time-field.md)'s look: the field look (as Input) at the picker's `size`, as wide as its segments plus `input-padding-x-<size>`; its edge color is a generated class (`focus-within:` changes it, which an inline color would override), the focus edge and (with a pointer) ring on `focus-within:` while the native field inside has the focus |
 | Segments | Padding 2 at the sides, corners `radius-xs`, text `input-font-size-<size>` with tabular figures; the edited one (`focus:`) `date-picker-segment-focus` / `-foreground`; `:` between them in `input-placeholder-foreground` |
 
 With `confirm`, the popup's parts are the same, and:
@@ -364,13 +364,15 @@ sheet's presets Button's outline tokens. Its own tokens are what the picker alon
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `date-picker-trigger-hover` | color | `select-trigger-hover` |  |
-| `date-picker-segment-focus` | color | `menu-item-focus` |  |
-| `date-picker-segment-focus-foreground` | color | `menu-item-focus-foreground` |  |
+| `date-picker-segment-focus` | color | `time-field-segment-focus` |  |
+| `date-picker-segment-focus-foreground` | color | `time-field-segment-focus-foreground` |  |
 | `date-picker-preset-description` | color | `muted-foreground` |  |
 <!-- /tokens -->
 
 - `date-picker-trigger-hover` follows Select's trigger: two fields that open a list look the same under the pointer.
-- The segment's highlight is the menu's row highlight (`accent`), the "the keys act here" color across the library.
+- The segment's highlight is a [TimeField](time-field.md)'s (`time-field-segment-focus`, the menu's row highlight,
+  `accent`), the "the keys act here" color across the library: the time row is a time field, drawn by the same
+  functions; the picker's own tokens win over it here.
 - `date-picker-preset-description` is the muted text of descriptions across the library (`popover-description-foreground`,
   a field's description).
 - No `date-picker-radius`, `-height-*` or `-border`: the field is a field, the popup a popup, the calendar a calendar;
