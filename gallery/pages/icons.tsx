@@ -35,6 +35,7 @@ const icons: { name: IconName; for: string }[] = [
   { name: "user", for: "Assigning a selection" },
   { name: "archive", for: "Archiving" },
   { name: "download", for: "Downloading, exporting" },
+  { name: "chevron-up", for: "A number input's increment" },
   { name: "folder", for: "A folder in a Tree" },
   { name: "file", for: "A file in a Tree" },
 ];

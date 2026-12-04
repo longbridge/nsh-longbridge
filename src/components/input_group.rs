@@ -20,6 +20,7 @@ use super::{
         BUTTON_BORDER_FOCUS, BUTTON_GHOST_HOVER_FOREGROUND, BUTTON_OUTLINE_BORDER, ButtonVariant,
         content_part, hover_fill, hover_foreground, rest_fill, rest_foreground, ring,
     },
+    button_group,
     input::{InputVariant, font_size_token, height_token, padding_token, vertical_hit_slop},
 };
 use crate::{
@@ -223,6 +224,8 @@ pub struct InputGroupProps {
 #[component]
 pub fn InputGroup(props: InputGroupProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
+    // Its field and buttons are its own parts, not a button group's items.
+    button_group::clear();
     let bare = props.variant.get_untracked() == InputVariant::Unstyled;
     let group = Group {
         size: computed(move || props.size.get()),
@@ -358,7 +361,7 @@ pub fn InputGroupAddon(props: InputGroupAddonProps, _cx: Scope<NoEvent>) -> impl
 
 /// The gap of a group of `size`: `input-group-gap`, three quarters of it
 /// at `xs` and `sm`.
-fn gap(t: Theme, size: Size) -> Points {
+pub(crate) fn gap(t: Theme, size: Size) -> Points {
     t.length(INPUT_GROUP_GAP) * size.pick(0.75, 0.75, 1.0, 1.0)
 }
 
