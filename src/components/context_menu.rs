@@ -105,6 +105,9 @@ pub enum ContextMenuEvents {
 /// [`DropdownMenuItem`]: super::dropdown_menu::DropdownMenuItem
 #[component]
 pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     let t = theme();
     provide_menu_look(move || props.size.get());
     // The side of the pointer the popup went on, for its zoom's origin.

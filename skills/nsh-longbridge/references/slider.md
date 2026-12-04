@@ -17,7 +17,7 @@
 
 | Need | Use instead |
 |---|---|
-| An exact number, typed or stepped by one | `nsh/base`'s `NumberInput` (wrapped by this library later); the gallery's `Stepper` is that |
+| An exact number, typed or stepped by one | [NumberInput](number-input.md) |
 | Progress the user does not change | `Progress` |
 | A few named steps | [ToggleGroup](toggle-group.md), [RadioGroup](radio-group.md) |
 | A media timeline with buffering and chapters | The app's own control on `nsh/base`'s `Slider` |

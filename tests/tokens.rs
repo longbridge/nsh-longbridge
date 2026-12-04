@@ -141,6 +141,15 @@ fn the_alert_token_table_is_current() {
 }
 
 #[test]
+fn the_empty_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/empty.md"),
+        "empty",
+        &token_table(nsh_longbridge::components::empty::TOKENS),
+    );
+}
+
+#[test]
 fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),
@@ -200,6 +209,15 @@ fn the_input_group_token_table_is_current() {
         &root().join("docs/components/input-group.md"),
         "input-group",
         &token_table(nsh_longbridge::components::input_group::TOKENS),
+    );
+}
+
+#[test]
+fn the_number_input_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/number-input.md"),
+        "number-input",
+        &token_table(nsh_longbridge::components::number_input::TOKENS),
     );
 }
 
@@ -386,6 +404,15 @@ fn the_progress_token_table_is_current() {
         &root().join("docs/components/progress.md"),
         "progress",
         &token_table(nsh_longbridge::components::progress::TOKENS),
+    );
+}
+
+#[test]
+fn the_breadcrumb_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/breadcrumb.md"),
+        "breadcrumb",
+        &token_table(nsh_longbridge::components::breadcrumb::TOKENS),
     );
 }
 
@@ -703,6 +730,15 @@ fn the_toggle_token_table_is_current() {
         &root().join("docs/components/toggle.md"),
         "toggle",
         &token_table(nsh_longbridge::components::toggle::TOKENS),
+    );
+}
+
+#[test]
+fn the_button_group_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/button-group.md"),
+        "button-group",
+        &token_table(nsh_longbridge::components::button_group::TOKENS),
     );
 }
 
