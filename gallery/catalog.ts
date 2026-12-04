@@ -5,7 +5,9 @@ import { AlertPage } from "./pages/alert";
 import { AlertDialogPage } from "./pages/alert-dialog";
 import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
+import { BreadcrumbGalleryPage } from "./pages/breadcrumb";
 import { ButtonPage } from "./pages/button";
+import { ButtonGroupPage } from "./pages/button-group";
 import { CalendarPage } from "./pages/calendar";
 import { CardPage } from "./pages/card";
 import { CheckboxPage } from "./pages/checkbox";
@@ -18,6 +20,7 @@ import { DataTablePage } from "./pages/data-table";
 import { DatePickerPage } from "./pages/date-picker";
 import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
+import { EmptyPage } from "./pages/empty";
 import { FieldPage } from "./pages/field";
 import { HomePage } from "./pages/home";
 import { IconsPage } from "./pages/icons";
@@ -25,6 +28,7 @@ import { InputPage } from "./pages/input";
 import { InputGroupPage } from "./pages/input-group";
 import { KbdPage } from "./pages/kbd";
 import { LabelPage } from "./pages/label";
+import { NumberInputPage } from "./pages/number-input";
 import { PaginationPage } from "./pages/pagination";
 import { PopoverPage } from "./pages/popover";
 import { ProgressPage } from "./pages/progress";
@@ -43,6 +47,7 @@ import { SwitchPage } from "./pages/switch";
 import { TablePage } from "./pages/table";
 import { TabsPage } from "./pages/tabs";
 import { TextareaPage } from "./pages/textarea";
+import { TimeFieldPage } from "./pages/time-field";
 import { ToastPage } from "./pages/toast";
 import { TogglePage } from "./pages/toggle";
 import { ToggleGroupPage } from "./pages/toggle-group";
@@ -77,7 +82,9 @@ export const catalog: PageGroup[] = [
       { id: "alert-dialog", label: "Alert Dialog", page: AlertDialogPage },
       { id: "avatar", label: "Avatar", page: AvatarPage },
       { id: "badge", label: "Badge", page: BadgePage },
+      { id: "breadcrumb", label: "Breadcrumb", page: BreadcrumbGalleryPage },
       { id: "button", label: "Button", page: ButtonPage },
+      { id: "button-group", label: "Button Group", page: ButtonGroupPage },
       { id: "calendar", label: "Calendar", page: CalendarPage },
       { id: "card", label: "Card", page: CardPage },
       { id: "checkbox", label: "Checkbox", page: CheckboxPage },
@@ -88,11 +95,13 @@ export const catalog: PageGroup[] = [
       { id: "date-picker", label: "Date Picker", page: DatePickerPage },
       { id: "dialog", label: "Dialog", page: DialogPage },
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
+      { id: "empty", label: "Empty", page: EmptyPage },
       { id: "field", label: "Field", page: FieldPage },
       { id: "input", label: "Input", page: InputPage },
       { id: "input-group", label: "Input Group", page: InputGroupPage },
       { id: "kbd", label: "Kbd", page: KbdPage },
       { id: "label", label: "Label", page: LabelPage },
+      { id: "number-input", label: "Number Input", page: NumberInputPage },
       { id: "pagination", label: "Pagination", page: PaginationPage },
       { id: "popover", label: "Popover", page: PopoverPage },
       { id: "progress", label: "Progress", page: ProgressPage },
@@ -110,6 +119,7 @@ export const catalog: PageGroup[] = [
       { id: "table", label: "Table", page: TablePage },
       { id: "tabs", label: "Tabs", page: TabsPage },
       { id: "textarea", label: "Textarea", page: TextareaPage },
+      { id: "time-field", label: "Time Field", page: TimeFieldPage },
       { id: "toast", label: "Toast", page: ToastPage },
       { id: "toggle", label: "Toggle", page: TogglePage },
       { id: "toggle-group", label: "Toggle Group", page: ToggleGroupPage },

@@ -167,7 +167,7 @@ export function ButtonPage() {
         </Demo>
       </Section>
 
-      <TokensSection prefix="button" component="Button" />
+      <TokensSection prefix="button" component="Button" exclude={["button-group"]} />
     </Page>
   );
 }

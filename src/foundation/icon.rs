@@ -101,6 +101,10 @@ pub enum IconName {
     /// `user`.
     #[prop(rename = "user")]
     User,
+    /// `chevron-up`: a number input's increment with its controls at the
+    /// end.
+    #[prop(rename = "chevron-up")]
+    ChevronUp,
 }
 
 nsh_core::static_reactive!(IconName: IconName);
@@ -123,6 +127,7 @@ impl IconName {
             IconName::OctagonX => include_str!("icons/octagon-x.svg"),
             IconName::ChevronRight => include_str!("icons/chevron-right.svg"),
             IconName::ChevronLeft => include_str!("icons/chevron-left.svg"),
+            IconName::ChevronUp => include_str!("icons/chevron-up.svg"),
             IconName::Ellipsis => include_str!("icons/ellipsis.svg"),
             IconName::Settings => include_str!("icons/settings.svg"),
             IconName::LogOut => include_str!("icons/log-out.svg"),

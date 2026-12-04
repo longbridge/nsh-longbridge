@@ -82,7 +82,7 @@ Building them:
   the app says so with `motion::set_loops_paused(..)` (what only it knows: one hidden window of several, a pane behind
   another, a power-saving mode). Each loop also has a number token, `<component>-animate` (0 stops it), so a
   `ThemeScope` stills the loops of one part of a screen. A stopped loop costs no frames and no timers.
-- Fields (`Input`, `Textarea`, `Select`'s trigger, `Combobox`, `DatePicker`'s trigger, and later `NumberInput`) share
+- Fields (`Input`, `Textarea`, `Select`'s trigger, `Combobox`, `DatePicker`'s trigger, `NumberInput`) share
   `foundation`'s field look (edge, fill, shadow, focus, invalid, disabled) on the `input-*` tokens, rather than each
   drawing its own.
 - Icons: sized by `icon-size-*` with the control's `size`, from the context when not given; colored as their text,

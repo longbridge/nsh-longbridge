@@ -15,7 +15,7 @@ use nsh_core::{
 
 use std::{cell::Cell, rc::Rc};
 
-use super::{dialog, input_group};
+use super::{button_group, dialog, input_group};
 use crate::{
     foundation::{
         debug,
@@ -23,7 +23,7 @@ use crate::{
             self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
             INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
             INPUT_PADDING_X_LG, INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_look,
+            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, joined_field_look,
         },
         field_ref::FieldRef,
         size::{Size, pointer},
@@ -413,6 +413,9 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
     let t = theme();
     // Inside an `InputGroup`: the group draws the frame and sets the size.
     let group = input_group::current();
+    // An item of a `ButtonGroup` (outside an input group, whose frame is
+    // the field's look).
+    let item = button_group::join();
     let size = move || group.map_or_else(|| props.size.get(), |g| g.size());
     let height = move || t.length(height_token(size()));
     let field = element_ref();
@@ -536,8 +539,9 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
             let el = el
                 .w_full()
                 // Beside a label in a horizontal field: an equal share of
-                // the row.
-                .style_when(move || joined.in_row(), |s| s.flex_1())
+                // the row. In a button group's row: the room its buttons
+                // leave.
+                .style_when(move || joined.in_row() || item.along_row(), |s| s.flex_1())
                 .h(height);
             if props.variant.get_untracked() == InputVariant::Unstyled {
                 // The frame is drawn around it: only its text is its own.
@@ -546,7 +550,7 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                     .text_color(move || t.color(INPUT_FOREGROUND));
             }
             let el = el.px(move || t.length(padding_token(size())));
-            field_look(el, t, invalid)
+            joined_field_look(el, t, invalid, item)
         }
     }
 }
