@@ -26,6 +26,12 @@ pub use chrono;
 
 pub use crate::{
     components::{
+        accordion::{
+            Accordion, AccordionElement, AccordionEvent, AccordionItem, AccordionItemElement,
+            AccordionItemProps, AccordionPanel, AccordionPanelElement, AccordionPanelProps,
+            AccordionProps, AccordionTrigger, AccordionTriggerElement, AccordionTriggerProps,
+            accordion, accordion_item, accordion_panel, accordion_trigger,
+        },
         alert::{
             Alert, AlertAction, AlertActionElement, AlertActionProps, AlertDescription,
             AlertDescriptionElement, AlertDescriptionProps, AlertElement, AlertProps, AlertTitle,
@@ -234,6 +240,10 @@ pub use crate::{
 #[native_module("nsh-longbridge")]
 fn native(registry: &mut Registry) {
     registry
+        .register::<Accordion>()
+        .register::<AccordionItem>()
+        .register::<AccordionPanel>()
+        .register::<AccordionTrigger>()
         .register::<Alert>()
         .register::<AlertAction>()
         .register::<AlertDescription>()
