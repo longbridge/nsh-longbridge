@@ -83,6 +83,13 @@ Migration:
 
 ### Added
 
+- `Stepper` and `StepperItem` (Rust `stepper()`, `stepper_item()`): the steps of a flow and where the user is in
+  it. `Stepper` takes `step` (the current step, from 1, controlled), `orientation` (`Axis`, `"horizontal"` by
+  default) and `selectable` (done steps take a press that reports `onChange({ step })`); `StepperItem` takes `step`,
+  `icon` (`IconName`), `description`, `invalid` and the `indicator`, `label` and `description` parts. Done steps are
+  checked, the current one filled and announced as the current step (`aria-current="step"`), an `invalid` one
+  crossed; a line joins each step to the next. Labels `step-of` ("Step {step} of {count}") and `step-of-completed`;
+  the `stepper-*` tokens.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

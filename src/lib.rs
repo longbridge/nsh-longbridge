@@ -187,6 +187,10 @@ pub use crate::{
             SliderProps, SliderScale, SliderValue, slider,
         },
         spinner::{Spinner, SpinnerElement, SpinnerProps, spinner},
+        stepper::{
+            Stepper, StepperElement, StepperEvent, StepperItem, StepperItemElement,
+            StepperItemProps, StepperProps, stepper, stepper_item,
+        },
         switch::{Switch, SwitchApi, SwitchElement, SwitchEvent, SwitchProps, switch},
         table::{
             Table, TableBody, TableBodyElement, TableBodyProps, TableCaption, TableCaptionElement,
@@ -329,6 +333,8 @@ fn native(registry: &mut Registry) {
         .register::<Skeleton>()
         .register::<Slider>()
         .register::<Spinner>()
+        .register::<Stepper>()
+        .register::<StepperItem>()
         .register::<Switch>()
         .register::<Table>()
         .register::<TableBody>()
