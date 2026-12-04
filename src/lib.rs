@@ -160,6 +160,10 @@ pub use crate::{
             RadioGroup, RadioGroupElement, RadioGroupEvent, RadioGroupItem, RadioGroupItemElement,
             RadioGroupItemProps, RadioGroupProps, radio_group, radio_group_item,
         },
+        scroll_area::{
+            ScrollArea, ScrollAreaElement, ScrollAreaOrientation, ScrollAreaProps, ScrollbarMode,
+            scroll_area,
+        },
         select::{
             Select, SelectApi, SelectElement, SelectEntry, SelectEvent, SelectItem, SelectProps,
             SelectValue, select,
@@ -313,6 +317,7 @@ fn native(registry: &mut Registry) {
         .register::<Progress>()
         .register::<RadioGroup>()
         .register::<RadioGroupItem>()
+        .register::<ScrollArea>()
         .register::<Select>()
         .register::<SelectionBar>()
         .register::<SelectionBarAction>()

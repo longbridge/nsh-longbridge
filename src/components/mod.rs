@@ -24,6 +24,7 @@ pub mod pagination;
 pub mod popover;
 pub mod progress;
 pub mod radio_group;
+pub mod scroll_area;
 pub mod select;
 pub mod selection_bar;
 pub mod separator;

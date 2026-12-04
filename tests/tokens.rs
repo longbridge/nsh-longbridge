@@ -698,6 +698,15 @@ fn the_toggle_token_table_is_current() {
 }
 
 #[test]
+fn the_scroll_area_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/scroll-area.md"),
+        "scroll-area",
+        &token_table(nsh_longbridge::components::scroll_area::TOKENS),
+    );
+}
+
+#[test]
 fn the_selection_bar_token_table_is_current() {
     check_block(
         &root().join("docs/components/selection-bar.md"),
