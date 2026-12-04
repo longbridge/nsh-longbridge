@@ -150,6 +150,15 @@ fn the_empty_token_table_is_current() {
 }
 
 #[test]
+fn the_accordion_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/accordion.md"),
+        "accordion",
+        &token_table(nsh_longbridge::components::accordion::TOKENS),
+    );
+}
+
+#[test]
 fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),

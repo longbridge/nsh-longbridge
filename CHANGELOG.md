@@ -83,6 +83,16 @@ Migration:
 
 ### Added
 
+- `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionPanel` (new): stacked sections that each expand and
+  collapse under a title, on `nsh/base`'s `Accordion` (its part names). `value` (the open items' values, controlled
+  only, as `nsh/base`'s) with `onChange({ value })`, `multiple`, `disabled`; `AccordionItem`'s `value` and `disabled`;
+  `AccordionTrigger`'s `class` / `style` (the pressable row), `testID` and `accessibilityLabel` (forwarded to it),
+  `labelClass` / `labelStyle`, `iconClass` / `iconStyle` (the chevron); `AccordionPanel`'s `class` / `style` (the
+  content's box). A heading of level 3 around each trigger, a chevron that turns as its item opens, a divider between
+  items, the content's height springing open and shut (none with reduced motion). Tokens `accordion-border`,
+  `accordion-trigger-padding-y`, `accordion-trigger-radius`, `accordion-trigger-font-size`, `accordion-trigger-ring`,
+  `accordion-trigger-icon-foreground`, `accordion-panel-font-size`, `accordion-panel-padding-bottom`,
+  `accordion-duration`, `accordion-animate`.
 - `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
   `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
   wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,

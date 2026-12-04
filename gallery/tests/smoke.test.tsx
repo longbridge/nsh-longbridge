@@ -10,9 +10,9 @@ import { FILTER, HEIGHT, SHOTS, show, WIDTH } from "./gallery";
 // page's count of components (`catalog.ts`'s) checks this list keeps up.
 const overview = ["Home", "Customize"];
 const components = [
-  "Alert", "Alert Dialog", "Avatar", "Badge", "Breadcrumb", "Button", "Button Group", "Calendar", "Card", "Checkbox",
-  "Combobox", "Command", "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Empty", "Field",
-  "Input", "Input Group", "Kbd", "Label", "Number Input", "Pagination", "Popover", "Progress", "Radio Group",
+  "Accordion", "Alert", "Alert Dialog", "Avatar", "Badge", "Breadcrumb", "Button", "Button Group", "Calendar", "Card",
+  "Checkbox", "Combobox", "Command", "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Empty",
+  "Field", "Input", "Input Group", "Kbd", "Label", "Number Input", "Pagination", "Popover", "Progress", "Radio Group",
   "Resizable", "Scroll Area", "Select", "Selection Bar", "Separator", "Sheet", "Shimmer", "Skeleton", "Slider",
   "Spinner", "Stepper", "Switch", "Table", "Tabs", "Textarea", "Time Field", "Toast", "Toggle", "Toggle Group",
   "Tooltip", "Tree",

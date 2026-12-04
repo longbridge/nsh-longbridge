@@ -366,7 +366,14 @@
       "field-description-font-size": "calc(var(--text-sm))",
       "field-error-font-size": "calc(var(--text-sm))",
       "field-choice-card-radius": "calc(var(--radius-md))",
-      "field-choice-card-padding": "calc(var(--spacing) * 4)"
+      "field-choice-card-padding": "calc(var(--spacing) * 4)",
+      "accordion-trigger-padding-y": "calc(var(--spacing) * 4)",
+      "accordion-trigger-radius": "calc(var(--radius-md))",
+      "accordion-trigger-font-size": "calc(var(--text-sm))",
+      "accordion-panel-font-size": "calc(var(--text-sm))",
+      "accordion-panel-padding-bottom": "calc(var(--spacing) * 4)",
+      "accordion-duration": "calc(var(--duration) * 4 / 3)",
+      "accordion-animate": "1"
     },
     "light": {
       "background": "oklch(1 0 0)",
@@ -661,7 +668,10 @@
       "field-separator-content-background": "var(--background)",
       "field-choice-card-border": "var(--border)",
       "field-choice-card-checked": "color-mix(in oklab, var(--primary) 5%, transparent)",
-      "field-choice-card-checked-border": "var(--primary)"
+      "field-choice-card-checked-border": "var(--primary)",
+      "accordion-border": "var(--border)",
+      "accordion-trigger-ring": "color-mix(in oklab, var(--ring) 50%, transparent)",
+      "accordion-trigger-icon-foreground": "var(--muted-foreground)"
     },
     "dark": {
       "background": "oklch(0.145 0 0)",
@@ -956,7 +966,10 @@
       "field-separator-content-background": "var(--background)",
       "field-choice-card-border": "var(--border)",
       "field-choice-card-checked": "color-mix(in oklab, var(--primary) 10%, transparent)",
-      "field-choice-card-checked-border": "var(--primary)"
+      "field-choice-card-checked-border": "var(--primary)",
+      "accordion-border": "var(--border)",
+      "accordion-trigger-ring": "color-mix(in oklab, var(--ring) 50%, transparent)",
+      "accordion-trigger-icon-foreground": "var(--muted-foreground)"
     }
   }
 }
