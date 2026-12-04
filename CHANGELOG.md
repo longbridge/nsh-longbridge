@@ -118,6 +118,13 @@ Migration:
   line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`handleThumb`), the line
   marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
   `resizable-*` tokens.
+- `Stepper` and `StepperItem` (Rust `stepper()`, `stepper_item()`): the steps of a flow and where the user is in
+  it. `Stepper` takes `step` (the current step, from 1, controlled), `orientation` (`Axis`, `"horizontal"` by
+  default) and `selectable` (done steps take a press that reports `onChange({ step })`); `StepperItem` takes `step`,
+  `icon` (`IconName`), `description`, `invalid` and the `indicator`, `label` and `description` parts. Done steps are
+  checked, the current one filled and announced as the current step (`aria-current="step"`), an `invalid` one
+  crossed; a line joins each step to the next. Labels `step-of` ("Step {step} of {count}") and `step-of-completed`;
+  the `stepper-*` tokens.
 - `TimeField` (new): a time of day typed or stepped a segment at a time (hours, minutes, with `precision="second"`
   seconds, on a 12-hour clock AM / PM) in an `Input`'s field look, on `nsh/base`'s `TimeField`. `value` /
   `defaultValue` / `onChange({ value })` (`"HH:MM"` or `"HH:MM:SS"`, 24-hour), `min`, `max`, `precision`,

@@ -759,3 +759,12 @@ fn the_selection_bar_token_table_is_current() {
         &token_table(nsh_longbridge::components::selection_bar::TOKENS),
     );
 }
+
+#[test]
+fn the_stepper_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/stepper.md"),
+        "stepper",
+        &token_table(nsh_longbridge::components::stepper::TOKENS),
+    );
+}

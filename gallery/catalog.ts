@@ -43,6 +43,7 @@ import { SizesPage } from "./pages/sizes";
 import { SkeletonPage } from "./pages/skeleton";
 import { SliderPage } from "./pages/slider";
 import { SpinnerPage } from "./pages/spinner";
+import { StepperPage } from "./pages/stepper";
 import { SwitchPage } from "./pages/switch";
 import { TablePage } from "./pages/table";
 import { TabsPage } from "./pages/tabs";
@@ -115,6 +116,7 @@ export const catalog: PageGroup[] = [
       { id: "skeleton", label: "Skeleton", page: SkeletonPage },
       { id: "slider", label: "Slider", page: SliderPage },
       { id: "spinner", label: "Spinner", page: SpinnerPage },
+      { id: "stepper", label: "Stepper", page: StepperPage },
       { id: "switch", label: "Switch", page: SwitchPage },
       { id: "table", label: "Table", page: TablePage },
       { id: "tabs", label: "Tabs", page: TabsPage },

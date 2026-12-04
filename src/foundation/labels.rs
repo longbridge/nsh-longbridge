@@ -208,6 +208,14 @@ pub enum Label {
     /// "Breadcrumb": what screen readers call a breadcrumb's navigation.
     #[prop(rename = "breadcrumb")]
     Breadcrumb,
+    /// "Step {step} of {count}": what screen readers say after a
+    /// stepper's step, `{step}` and `{count}` replaced.
+    #[prop(rename = "step-of")]
+    StepOf,
+    /// "Step {step} of {count}, completed": the same for a step already
+    /// done.
+    #[prop(rename = "step-of-completed")]
+    StepOfCompleted,
 }
 
 impl Label {
@@ -276,6 +284,8 @@ impl Label {
         Label::CloseTabHint,
         Label::CommandPalette,
         Label::Breadcrumb,
+        Label::StepOf,
+        Label::StepOfCompleted,
     ];
 
     /// Its key, which a translator is given (`"loading"`).
@@ -344,6 +354,8 @@ impl Label {
             Label::CloseTabHint => "close-tab-hint",
             Label::CommandPalette => "command-palette",
             Label::Breadcrumb => "breadcrumb",
+            Label::StepOf => "step-of",
+            Label::StepOfCompleted => "step-of-completed",
         }
     }
 
@@ -413,6 +425,8 @@ impl Label {
             Label::CloseTabHint => "Press Delete to close",
             Label::CommandPalette => "Command palette",
             Label::Breadcrumb => "Breadcrumb",
+            Label::StepOf => "Step {step} of {count}",
+            Label::StepOfCompleted => "Step {step} of {count}, completed",
         }
     }
 

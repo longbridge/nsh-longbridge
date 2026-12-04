@@ -274,6 +274,7 @@ const about: Record<string, [Kind, string]> = {
   skeleton: ["Display", "The shape of content while it loads."],
   slider: ["Forms", "A value or a range along a track."],
   spinner: ["Display", "Work under way, with no known end."],
+  stepper: ["Actions", "Where the user is in a flow of steps."],
   switch: ["Forms", "A setting that takes effect at once."],
   table: ["Display", "Rows and columns the app writes."],
   tabs: ["Actions", "Views of one page, one at a time."],
