@@ -46,6 +46,7 @@ pub fn registry() -> Vec<TokenDecl> {
         crate::components::tabs::TOKENS,
         crate::components::select::TOKENS,
         crate::components::calendar::TOKENS,
+        crate::components::time_field::TOKENS,
         crate::components::date_picker::TOKENS,
         crate::components::table::TOKENS,
         crate::components::data_table::TOKENS,

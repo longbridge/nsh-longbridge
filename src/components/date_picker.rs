@@ -20,8 +20,7 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{
-        Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl,
-        locale_settings, safe_area,
+        Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl, safe_area,
     },
     keymap::When,
     prelude::*,
@@ -43,13 +42,13 @@ use crate::{
         dropdown_menu::sheet_look,
         input::{self, input, vertical_hit_slop},
         select::SELECT_TRIGGER_HOVER,
+        time_field::{self, TIME_FIELD_SEGMENT_FOCUS, TIME_FIELD_SEGMENT_FOCUS_FOREGROUND},
     },
     foundation::{
         class::Classes,
         field::{
-            self, INPUT_BACKGROUND, INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID,
-            INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RADIUS,
-            INPUT_RING, INPUT_RING_WIDTH, INPUT_SHADOW, Joined, Kind, popup_field_look,
+            self, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID, INPUT_FOREGROUND,
+            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, popup_field_look,
         },
         field_ref::FieldRef,
         focus::focus_ring,
@@ -60,8 +59,7 @@ use crate::{
             MENU_MIN_WIDTH, MENU_PADDING, list_as_sheet,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
-        shadow,
-        size::{Size, pointer},
+        size::Size,
         trigger,
         typography::{font_size_token, line_height, medium},
     },
@@ -69,8 +67,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, FONT_SIZE_XS, MUTED_FOREGROUND, OPACITY_DISABLED, OVERLAY,
-            POPOVER_FOREGROUND, RADIUS_XS, RING, TEXT_SM,
+            BORDER, BORDER_WIDTH, FONT_SIZE_XS, MUTED_FOREGROUND, OVERLAY, POPOVER_FOREGROUND,
+            RING, TEXT_SM,
         },
         theme,
     },
@@ -81,11 +79,11 @@ tokens! {
     /// The field's fill under the pointer: Select's trigger's, so two
     /// fields that open a list look the same under it.
     DATE_PICKER_TRIGGER_HOVER: Color = "date-picker-trigger-hover" => |t| t.color(SELECT_TRIGGER_HOVER),
-    /// The fill of the time segment the keys edit: the menu's row
-    /// highlight.
-    DATE_PICKER_SEGMENT_FOCUS: Color = "date-picker-segment-focus" => |t| t.color(MENU_ITEM_FOCUS),
-    /// The text of the time segment the keys edit.
-    DATE_PICKER_SEGMENT_FOCUS_FOREGROUND: Color = "date-picker-segment-focus-foreground" => |t| t.color(MENU_ITEM_FOCUS_FOREGROUND),
+    /// The fill of the time segment the keys edit: a time field's (the
+    /// menu's row highlight).
+    DATE_PICKER_SEGMENT_FOCUS: Color = "date-picker-segment-focus" => |t| t.color(TIME_FIELD_SEGMENT_FOCUS),
+    /// The text of the time segment the keys edit: a time field's.
+    DATE_PICKER_SEGMENT_FOCUS_FOREGROUND: Color = "date-picker-segment-focus-foreground" => |t| t.color(TIME_FIELD_SEGMENT_FOCUS_FOREGROUND),
     /// The dates under a preset's label (`confirm`): the muted text of
     /// descriptions.
     DATE_PICKER_PRESET_DESCRIPTION: Color = "date-picker-preset-description" => |t| t.color(MUTED_FOREGROUND),
@@ -358,15 +356,7 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         DatePickerValue::Uncontrolled => own.get(),
         DatePickerValue::Controlled(value) => value,
     });
-    let hour_cycle = computed(move || {
-        props.hour_cycle.get().unwrap_or_else(|| {
-            if locale_settings().hour_cycle.twelve_hour() {
-                HourCycle::H12
-            } else {
-                HourCycle::H23
-            }
-        })
-    });
+    let hour_cycle = computed(move || time_field::hour_cycle_or_users(props.hour_cycle.get()));
     // One format for the field and for screen readers: the date's, then
     // the time's while the popup edits it.
     let format = computed(move || {
@@ -549,8 +539,11 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         .presets_class(props.presets_class)
         .preset_class(move || Some(preset_class(t, props.preset_class.get())))
         .time_class(props.time_class)
-        .time_field_class(move || Some(time_field_class(t, props.time_field_class.get())))
+        .time_field_class(move || {
+            Some(time_field::field_classes(t, size.get(), false).then(props.time_field_class.get()))
+        })
         .segment_class(move || Some(segment_class(t, props.segment_class.get())))
+        .separator_class(move || Some(time_field::separator_class(t, None)))
         .time_label(
             text(move || labels::text(Label::Time))
                 .text_size(move || t.length(TEXT_SM))
@@ -655,13 +648,8 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
     }));
     parts.time_style = bound(move || Style::from(time_row_look(t)).then(&props.time_style.get()));
     parts.time_field_style =
-        bound(move || time_field_style(t, size.get(), props.time_field_style.get()));
-    parts.segment_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        segment_style(t, props.segment_style.get())
-    }));
-    parts.separator_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        separator_style(t)
-    }));
+        bound(move || time_field::field_shadow(t, props.time_field_style.get()));
+    parts.segment_style = props.segment_style;
     root.into_element()
 }
 
@@ -726,43 +714,15 @@ fn time_row_look(t: Theme) -> StyleRefinement {
         .border_color(t.color(BORDER))
 }
 
-/// The time field's look at `size` (the field look, but its edge's color,
-/// which is a class: it changes with `focus-within:`, and an inline color
-/// would win), then the app's style.
-fn time_field_style(t: Theme, size: Size, app: Style) -> Style {
-    let font_size = t.length(input::font_size_token(size));
-    let look = StyleRefinement::default()
-        .relative()
-        .items_center()
-        .h(t.length(input::height_token(size)))
-        .px(t.length(input::padding_token(size)))
-        .rounded(t.length(INPUT_RADIUS))
-        .border(t.length(INPUT_BORDER_WIDTH))
-        .bg(t.color(INPUT_BACKGROUND))
-        .text_color(t.color(INPUT_FOREGROUND))
-        .text_size(font_size)
-        .line_height(line_height(font_size))
-        .whitespace_nowrap()
-        .cursor(Cursor::Default);
-    Style::from(look)
-        .then(&shadow::shadow(t, shadow::level(t.number(INPUT_SHADOW))))
-        .then(&app)
-}
-
-/// A time segment's look, then the app's style.
-fn segment_style(t: Theme, app: TextPartStyle) -> TextPartStyle {
-    let look = StyleRefinement::default()
-        .px(px(2.0))
-        .rounded(t.length(RADIUS_XS))
-        .tabular_nums();
-    TextPartStyle::from(Style::from(look).then(&Style::from(app)))
-}
-
-/// The `:` between the time's segments.
-fn separator_style(t: Theme) -> TextPartStyle {
-    TextPartStyle::from(Style::from(
-        StyleRefinement::default().text_color(t.color(INPUT_PLACEHOLDER_FOREGROUND)),
-    ))
+/// The segments' classes: the edited one's highlight in the picker's
+/// tokens (`time_field::segment_class`); then the app's.
+fn segment_class(t: Theme, app: Option<SharedString>) -> SharedString {
+    time_field::segment_class(
+        t,
+        DATE_PICKER_SEGMENT_FOCUS,
+        DATE_PICKER_SEGMENT_FOCUS_FOREGROUND,
+        app,
+    )
 }
 
 /// A style prop bound to `f`: run again when what it reads changes.
@@ -893,40 +853,6 @@ fn preset_class(t: Theme, app: Option<SharedString>) -> SharedString {
         class = class.color(state, "bg", fill);
         class = class.color(state, "text", text);
     }
-    class.then(app)
-}
-
-/// The time field's classes: the field look's edge color, the focus edge
-/// and (with a pointer) ring while the native field inside has the focus
-/// (`focus-within:`), the disabled opacity; then the app's.
-fn time_field_class(t: Theme, app: Option<SharedString>) -> SharedString {
-    let mut class = Classes::new();
-    class = class.color("", "border", t.color(INPUT_BORDER));
-    class = class.color("focus-within", "border", t.color(INPUT_BORDER_FOCUS));
-    if pointer() {
-        class = class.push(&format!(
-            "focus-within:ring-[{}px]",
-            f32::from(t.length(INPUT_RING_WIDTH))
-        ));
-        class = class.color("focus-within", "ring", t.color(INPUT_RING));
-    }
-    class = class.push(&format!(
-        "disabled:opacity-[{}]",
-        t.number(OPACITY_DISABLED)
-    ));
-    class.then(app)
-}
-
-/// The segments' classes: the edited one's highlight (`focus:`, which
-/// `nsh/base` projects on it); then the app's.
-fn segment_class(t: Theme, app: Option<SharedString>) -> SharedString {
-    let mut class = Classes::new();
-    class = class.color("focus", "bg", t.color(DATE_PICKER_SEGMENT_FOCUS));
-    class = class.color(
-        "focus",
-        "text",
-        t.color(DATE_PICKER_SEGMENT_FOCUS_FOREGROUND),
-    );
     class.then(app)
 }
 
@@ -1283,21 +1209,14 @@ fn confirmed(
                         )
                     })
                     .segment_class(move || Some(segment_class(t, props.segment_class.get())))
+                    .separator_class(move || Some(time_field::separator_class(t, None)))
                     .on_change(move |v: &TimeOfDay| {
                         time.set(v.0);
                         if let DateTime::Single(Some(at)) = pending.get_untracked() {
                             pending.set(DateTime::Single(Some(at.date().and_time(v.0))));
                         }
                     });
-                let parts = field.__element().__props_mut();
-                parts.segment_style =
-                    Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-                        segment_style(t, props.segment_style.get())
-                    }));
-                parts.separator_style =
-                    Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-                        separator_style(t)
-                    }));
+                field.__element().__props_mut().segment_style = props.segment_style;
                 view()
                     .flex_row()
                     .items_center()
@@ -1317,10 +1236,13 @@ fn confirmed(
                             .flex_row()
                             .disabled(disabled)
                             .app_class(move || {
-                                Some(time_field_class(t, props.time_field_class.get()))
+                                Some(
+                                    time_field::field_classes(t, size.get(), false)
+                                        .then(props.time_field_class.get()),
+                                )
                             })
                             .inline_style(move || {
-                                time_field_style(t, size.get(), props.time_field_style.get())
+                                time_field::field_shadow(t, props.time_field_style.get())
                             })
                             .child(field),
                     )

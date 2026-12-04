@@ -46,6 +46,7 @@ import { SwitchPage } from "./pages/switch";
 import { TablePage } from "./pages/table";
 import { TabsPage } from "./pages/tabs";
 import { TextareaPage } from "./pages/textarea";
+import { TimeFieldPage } from "./pages/time-field";
 import { ToastPage } from "./pages/toast";
 import { TogglePage } from "./pages/toggle";
 import { ToggleGroupPage } from "./pages/toggle-group";
@@ -116,6 +117,7 @@ export const catalog: PageGroup[] = [
       { id: "table", label: "Table", page: TablePage },
       { id: "tabs", label: "Tabs", page: TabsPage },
       { id: "textarea", label: "Textarea", page: TextareaPage },
+      { id: "time-field", label: "Time Field", page: TimeFieldPage },
       { id: "toast", label: "Toast", page: ToastPage },
       { id: "toggle", label: "Toggle", page: TogglePage },
       { id: "toggle-group", label: "Toggle Group", page: ToggleGroupPage },

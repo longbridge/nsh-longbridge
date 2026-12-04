@@ -232,6 +232,7 @@ pub use crate::{
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,
         },
+        time_field::{TimeField, TimeFieldElement, TimeFieldEvent, TimeFieldProps, time_field},
         toast::{
             ToastAnswer, ToastAnswerFuture, ToastAutoClose, ToastBuilder, ToastButton,
             ToastDismiss, ToastIcon, ToastKind, ToastOffset, ToastOptions, ToastPlacement,
@@ -388,6 +389,7 @@ fn native(registry: &mut Registry) {
         .register::<TabsList>()
         .register::<TabsTrigger>()
         .register::<Textarea>()
+        .register::<TimeField>()
         .register::<ThemeScope>()
         .register::<Toggle>()
         .register::<ToggleGroup>()

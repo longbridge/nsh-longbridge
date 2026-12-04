@@ -354,6 +354,15 @@ fn the_date_picker_token_table_is_current() {
 }
 
 #[test]
+fn the_time_field_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/time-field.md"),
+        "time-field",
+        &token_table(nsh_longbridge::components::time_field::TOKENS),
+    );
+}
+
+#[test]
 fn the_menu_token_table_is_current() {
     check_block(
         &root().join("docs/components/dropdown-menu.md"),
