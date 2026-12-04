@@ -1,5 +1,5 @@
-// The HoverCard page: a profile held open, mentions and a link in a
-// paragraph, the four sides, delays, controlled.
+// The HoverCard page: a profile held open, mentions and a link, the four
+// sides, delays, controlled.
 
 import { signal, Text, View } from "nsh";
 import { Avatar, Badge, Button, HoverCard, Switch } from "nsh-longbridge";
@@ -36,24 +36,25 @@ export function HoverCardPage() {
         </HoverCard>
       </Demo>
 
-      <Section title="In text" description="Rest the pointer on a mention or on the link: the card opens after openDelay (600) and stays while the pointer moves onto it, closing closeDelay (300) after it left both.">
+      <Section title="Mentions and links" description="Rest the pointer on a mention or on the link: the card opens after openDelay (600) and stays while the pointer moves onto it, closing closeDelay (300) after it left both.">
         <Demo class="items-stretch">
+          {/* Gaps, not spaces, part the labels from the triggers: separate texts in a row trim their spaces. */}
           <View class="w-full max-w-[560px] gap-3 rounded-lg border border-border p-4">
-            <View class="flex-row flex-wrap items-center">
-              <Text class="text-sm text-foreground">{"Reviewed by\u00a0"}</Text>
+            <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+              <Text class="text-sm text-muted-foreground">Reviewed by</Text>
               <Mention person={people.ada} />
-              <Text class="text-sm text-foreground">{"\u00a0and\u00a0"}</Text>
               <Mention person={people.grace} />
-              <Text class="text-sm text-foreground">{",\u00a0with notes in\u00a0"}</Text>
+            </View>
+            <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+              <Text class="text-sm text-muted-foreground">Notes</Text>
               <HoverCard
                 placement="top"
                 align="start"
                 class="w-80"
-                trigger={<Text class="text-sm font-medium text-primary underline">the design doc</Text>}
+                trigger={<Text class="text-sm font-medium text-primary underline">Search, rebuilt: the design</Text>}
               >
                 <LinkPreview />
               </HoverCard>
-              <Text class="text-sm text-foreground">.</Text>
             </View>
           </View>
         </Demo>
