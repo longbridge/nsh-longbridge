@@ -13,8 +13,8 @@ The library's first popup.
 - **Information the user must see**: tooltips hardly ever show on touch screens (see "Pointer and touch"), and screen
   readers may not read them. Write it in the interface, or use `Popover` for "tap to see more".
 - Content with something pressable (a link, a button): a tooltip takes no pointer events, so it cannot be pressed. Use
-  `Popover` or the later `HoverCard`.
-- Several paragraphs, images, preview cards: the later `HoverCard`.
+  `Popover` or [`HoverCard`](hover-card.md).
+- Several paragraphs, images, preview cards: [`HoverCard`](hover-card.md).
 - Form validation errors: under the field (P3's Field), not in a tooltip.
 - As the accessible name: an icon button's name goes in its own `accessibilityLabel`; the tooltip is for sighted users.
 
@@ -356,7 +356,7 @@ view().tooltip(
    desktops' own tooltips (AppKit's, WinUI's), which the pointer cannot hover either: the bubble takes no pointer
    events (Built on, "Out of the way"), so the pointer moving from the trigger onto it leaves the trigger and hides
    it. Content to read at leisure or to select, which WCAG 1.4.13 asks of web content, is a hover card's, which stays
-   while the pointer moves between the trigger and the card (`nsh/base`'s `HoverCard`).
+   while the pointer moves between the trigger and the card ([`HoverCard`](hover-card.md)).
 
 ## Decisions
 

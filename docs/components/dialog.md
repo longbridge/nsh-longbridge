@@ -112,7 +112,7 @@ form; this is the full one.
 
 | | Modal layer | Popup layer |
 |---|---|---|
-| Who | `Dialog`, `AlertDialog`, `CommandDialog`, `Sheet` (later `Drawer`) | `Popover`, `DropdownMenu`, `Select`'s list, `Tooltip`, `ContextMenu`, `Combobox` (later `HoverCard`) |
+| Who | `Dialog`, `AlertDialog`, `CommandDialog`, `Sheet` (later `Drawer`) | `Popover`, `DropdownMenu`, `Select`'s list, `Tooltip`, `ContextMenu`, `Combobox`, `HoverCard` |
 | NSH element | `nsh/base`'s `Dialog` (the core's `Modal`), with the library's own motion and closing, as `nsh/base`'s `Sheet` | The core's overlay, through the `nsh/base` component (`Popover`, `Menu`, `Select`, `Tooltip`), whose presence (`popupStartingClass` / `popupEndingClass`) runs the motion |
 | Blocks the page | Yes: the overlay dims it and takes its presses; focus and screen readers stay inside | No: Tab goes on past it (its content follows its trigger in the Tab order); on the desktops a press outside closes it and goes on to what is under the pointer |
 | Surface | `dialog` fill (`background`), `border`, `radius-lg`, shadow 4 (`lg`) | `popover` fill, `border`, `radius-md`, shadow 3 (`md`); owned by `Popover`'s tokens (see [popover.md](popover.md)) |

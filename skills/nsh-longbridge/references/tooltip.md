@@ -12,8 +12,8 @@
 - **Information the user must see**: tooltips hardly ever show on touch screens (see "Pointer and touch"), and screen
   readers may not read them. Write it in the interface, or use `Popover` for "tap to see more".
 - Content with something pressable (a link, a button): a tooltip takes no pointer events, so it cannot be pressed. Use
-  `Popover` or the later `HoverCard`.
-- Several paragraphs, images, preview cards: the later `HoverCard`.
+  `Popover` or [`HoverCard`](hover-card.md).
+- Several paragraphs, images, preview cards: [`HoverCard`](hover-card.md).
 - Form validation errors: under the field (P3's Field), not in a tooltip.
 - As the accessible name: an icon button's name goes in its own `accessibilityLabel`; the tooltip is for sighted users.
 

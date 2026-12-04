@@ -117,6 +117,12 @@ Migration:
   `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
   `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
   `empty-description-font-size`.
+- `HoverCard` (new): a preview of what a mention, a name or a link points at, shown in a card next to it while the
+  pointer rests on it, on `nsh/base`'s `HoverCard`: `trigger` (a slot), `open` / `defaultOpen`, `openDelay` (600) /
+  `closeDelay` (300), `placement`, `align`, `class` / `style` (the card); `onOpenChange({ open, reason })`, `onOpen`,
+  `onClose`, `onPosition({ placement, bounds, available })`. The keyboard focus opens nothing; on touch screens a press
+  on the trigger opens and closes it. The card is the popup surface (`popover-*`, `popover-padding`); token
+  `hover-card-width`.
 - `NumberInput` (new): a number typed into a field or stepped with buttons and keys (a quantity, a price, a size), on
   `nsh/base`'s `NumberInput` (`value` / `defaultValue`, `min`, `max`, `step`, `readonly`, `placeholder`,
   `controlsRight`, the `prefix` and `suffix` slots, `onChange({ value })`, `onSubmit({ value })`, `onFocus`,

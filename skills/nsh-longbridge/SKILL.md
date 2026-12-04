@@ -76,14 +76,16 @@ most often get wrong:
   thousands of rows, sorting, resizing and fixed columns.
 - **`Tooltip` only for hints the user can do without** (it hardly shows on touch screens): an icon button's name
   again, a truncated label's full text, a shortcut. Attach it with the `tooltip` host prop
-  (`tooltip={<Tooltip>Add</Tooltip>}`); in Rust, on a `view()` around the component.
+  (`tooltip={<Tooltip>Add</Tooltip>}`); in Rust, on a `view()` around the component. A preview of what a mention or a
+  link points at is a `HoverCard`: the keyboard focus opens nothing and a press opens it on touch screens, so it only
+  repeats what the trigger leads to.
 - **Icon-only controls need `accessibilityLabel`**: `<Button variant="ghost" iconOnly icon="plus" accessibilityLabel="Add" />`;
   so do a `Checkbox` or `Switch` without children, a `Select`, a `RadioGroup`, a `TabsList`.
 - **`variant` and `size`, not classes**: variants have the usual names (`default`, `secondary`, `outline`, `ghost`,
   `destructive`, `link`; each component has only those it needs); `size` is `xs`, `sm`, `md` (the default) or `lg`
   and sets height, type, icon and padding together. There is no height prop.
 - **Overlays take a `trigger` slot**: `<Dialog trigger={<Button>Edit</Button>}>`, the same for `AlertDialog`,
-  `Sheet`, `Popover` and `DropdownMenu`; there is no `DialogTrigger` part. `CommandDialog` has none: the app opens it
+  `Sheet`, `Popover`, `HoverCard` and `DropdownMenu`; there is no `DialogTrigger` part. `CommandDialog` has none: the app opens it
   with `open` from its shortcut or its own button.
 - **Controlled pairs, payloads as objects**: `value` + `onChange({ value })`, the field named after the prop
   (`checked`, `pressed`, `page`); `open` + `onOpenChange({ open, reason })`; `defaultValue` / `defaultOpen` where the
