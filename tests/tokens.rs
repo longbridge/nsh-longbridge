@@ -141,6 +141,15 @@ fn the_alert_token_table_is_current() {
 }
 
 #[test]
+fn the_empty_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/empty.md"),
+        "empty",
+        &token_table(nsh_longbridge::components::empty::TOKENS),
+    );
+}
+
+#[test]
 fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),
@@ -200,6 +209,15 @@ fn the_input_group_token_table_is_current() {
         &root().join("docs/components/input-group.md"),
         "input-group",
         &token_table(nsh_longbridge::components::input_group::TOKENS),
+    );
+}
+
+#[test]
+fn the_number_input_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/number-input.md"),
+        "number-input",
+        &token_table(nsh_longbridge::components::number_input::TOKENS),
     );
 }
 
@@ -336,6 +354,15 @@ fn the_date_picker_token_table_is_current() {
 }
 
 #[test]
+fn the_time_field_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/time-field.md"),
+        "time-field",
+        &token_table(nsh_longbridge::components::time_field::TOKENS),
+    );
+}
+
+#[test]
 fn the_menu_token_table_is_current() {
     check_block(
         &root().join("docs/components/dropdown-menu.md"),
@@ -377,6 +404,15 @@ fn the_progress_token_table_is_current() {
         &root().join("docs/components/progress.md"),
         "progress",
         &token_table(nsh_longbridge::components::progress::TOKENS),
+    );
+}
+
+#[test]
+fn the_breadcrumb_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/breadcrumb.md"),
+        "breadcrumb",
+        &token_table(nsh_longbridge::components::breadcrumb::TOKENS),
     );
 }
 
@@ -689,11 +725,38 @@ fn nsh_reads_every_preset_whole() {
 }
 
 #[test]
+fn the_tree_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/tree.md"),
+        "tree",
+        &token_table(nsh_longbridge::components::tree::TOKENS),
+    );
+}
+
+#[test]
 fn the_toggle_token_table_is_current() {
     check_block(
         &root().join("docs/components/toggle.md"),
         "toggle",
         &token_table(nsh_longbridge::components::toggle::TOKENS),
+    );
+}
+
+#[test]
+fn the_button_group_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/button-group.md"),
+        "button-group",
+        &token_table(nsh_longbridge::components::button_group::TOKENS),
+    );
+}
+
+#[test]
+fn the_resizable_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/resizable.md"),
+        "resizable",
+        &token_table(nsh_longbridge::components::resizable::TOKENS),
     );
 }
 
@@ -712,5 +775,14 @@ fn the_selection_bar_token_table_is_current() {
         &root().join("docs/components/selection-bar.md"),
         "selection-bar",
         &token_table(nsh_longbridge::components::selection_bar::TOKENS),
+    );
+}
+
+#[test]
+fn the_stepper_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/stepper.md"),
+        "stepper",
+        &token_table(nsh_longbridge::components::stepper::TOKENS),
     );
 }

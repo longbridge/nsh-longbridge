@@ -8,7 +8,7 @@ use std::rc::Rc;
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
-    components::{spinner, table},
+    components::{button_group, spinner, table},
     foundation::{
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
@@ -322,6 +322,9 @@ pub(crate) fn draw_with(
     };
     let font_size = move || t.length(font_size_token(size()));
     let icon_side = move || t.length(icon_size_token(size()));
+    // An item of a `ButtonGroup`: joined to its neighbors by its place.
+    // What it makes inside is not.
+    let join = button_group::join();
     provide_icon_size(size);
     provide_text_color();
 
@@ -407,10 +410,10 @@ pub(crate) fn draw_with(
         })
         .accessibility_hint(props.accessibility_hint)
         .hit_slop(move || {
-            props
-                .hit_slop
-                .get()
-                .unwrap_or_else(|| hit_slop(t, height()))
+            props.hit_slop.get().unwrap_or_else(|| {
+                let slop = hit_slop(t, height());
+                join.slop(slop)
+            })
         })
         .flex_row()
         .items_center()
@@ -420,14 +423,6 @@ pub(crate) fn draw_with(
         .h(height)
         .style_when(props.icon_only, move |s| s.w(height))
         .px(padding)
-        .rounded(move || t.length(BUTTON_RADIUS))
-        .border(move || {
-            if variant() == ButtonVariant::Outline {
-                t.length(BORDER_WIDTH)
-            } else {
-                px(0.0)
-            }
-        })
         .border_color(move || {
             if props.invalid.get() {
                 t.color(BUTTON_BORDER_INVALID)
@@ -480,6 +475,18 @@ pub(crate) fn draw_with(
                 idle,
             )
         });
+    // Its corners and edge: by its place in a group.
+    let root = join.edged(
+        root,
+        move || t.length(BUTTON_RADIUS),
+        move || {
+            if variant() == ButtonVariant::Outline {
+                t.length(BORDER_WIDTH)
+            } else {
+                px(0.0)
+            }
+        },
+    );
     // The popup it opens is open (a dialog's, a popover's, a menu's): lit
     // as under the pointer, until it closes. (Its own state when the
     // trigger slot's view is laid out as it, or with `has_popup`; else
@@ -608,7 +615,7 @@ pub(crate) fn padding_x(t: Theme, size: Size, with_icon: bool) -> Points {
     }
 }
 
-fn height_token(size: Size) -> Token<kind::Length> {
+pub(crate) fn height_token(size: Size) -> Token<kind::Length> {
     size.pick(
         BUTTON_HEIGHT_XS,
         BUTTON_HEIGHT_SM,
@@ -617,7 +624,7 @@ fn height_token(size: Size) -> Token<kind::Length> {
     )
 }
 
-fn padding_token(size: Size) -> Token<kind::Length> {
+pub(crate) fn padding_token(size: Size) -> Token<kind::Length> {
     size.pick(
         BUTTON_PADDING_X_XS,
         BUTTON_PADDING_X_SM,

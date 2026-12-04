@@ -100,19 +100,21 @@ components (DatePicker) take it before the Field parts exist.
     Textarea's host field, Select's trigger (the view `nsh/base` makes the combobox), Checkbox's root through
     `nsh/base`'s `accessibilityDescribedBy`, RadioGroup's root through `nsh/base`'s `RadioGroup`'s (read after each
     radio's name), ToggleGroup's root, DatePicker's trigger, and through `nsh/base`'s `accessibilityDescribedBy`
-    Switch's root, Slider's thumbs and Combobox's input (NSH gaps 5); a control's own `accessibilityDescribedBy`,
+    Switch's root, Slider's thumbs, Combobox's input and NumberInput's field (NSH gaps 5); a control's own `accessibilityDescribedBy`,
     where it has one, wins.
   - `kind` says what a label's press does: `Focus` (Input, Textarea, Select's trigger, DatePicker's trigger),
-    `Activate` (Checkbox, Switch, a RadioGroupItem: the control's own press, reporting its `onChange`) or `Inert` (a
+    `Activate` (Checkbox, Switch, a RadioGroupItem: the control's own press, reporting its `onChange`; NumberInput, whose
+    field `nsh/base` gives no element of: its press is `nsh/base`'s ref's `focus()`, so the field takes the focus) or
+    `Inert` (a
     RadioGroup, ToggleGroup, Slider, and Combobox, whose input `nsh/base` gives no handle on: NSH gaps 7; a label's
     press does not reach them; they join for `invalid` where they have it and `disabled`).
   The controls that join: Input, Textarea, Select, Checkbox, Switch, RadioGroup (and its items in choice cards),
-  Combobox, Slider, ToggleGroup, DatePicker. Joining changes nothing outside a `Field`: the P1 and P2 controls behave
+  Combobox, Slider, ToggleGroup, DatePicker, NumberInput. Joining changes nothing outside a `Field`: the P1 and P2 controls behave
   as today.
 - **`foundation::field_ref`** grows from "a field to focus" to "a field's control": each entry keeps the element to
   focus and, for a choice control, its activation and its checked state. `FieldRef`'s TSX type widens to the refs of
   every control a label can focus or press (`InputRef | TextareaRef | SelectRef | CheckboxRef | SwitchRef |
-  DatePickerRef`; `SelectRef` and `DatePickerRef` are new, each with `focus()`; no `ComboboxRef`: NSH gaps 7). Label's
+  DatePickerRef | NumberInputRef`; `SelectRef` and `DatePickerRef` are new, each with `focus()`; no `ComboboxRef`: NSH gaps 7). Label's
   `htmlFor` keeps working and takes the new refs (Decisions 3).
 - **Parts are views of this library's**, styled with bindings on the tokens, the app's `class` / `style` merged last.
   String children are wrapped in a text that takes the part's text style (Button's G1).

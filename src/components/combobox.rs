@@ -236,6 +236,9 @@ pub enum ComboboxEvent {
 /// thousands makes only the rows in view.
 #[component]
 pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     provide_text_color();
     let t = theme();
     let size = move || props.size.get();
