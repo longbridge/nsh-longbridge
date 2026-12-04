@@ -126,7 +126,8 @@ export function ScrollAreaPage() {
             thumbClass="bg-primary/50 hover:bg-primary/70 active:bg-primary"
             class="h-48 w-full max-w-[320px] rounded-md border border-border"
           >
-            <View class="gap-3 p-4 pe-6">
+            {/* Room at the end for the filled bar (w-3) and more: a line can be drawn a little wider than it was measured. */}
+            <View class="gap-3 p-4 pe-10">
               {notes.map((n) => (
                 <Text class="text-sm text-foreground">{n}</Text>
               ))}
