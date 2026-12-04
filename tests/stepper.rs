@@ -5,9 +5,11 @@
 //! done steps report `onChange` from a press and from the keyboard, the
 //! current and upcoming ones reporting nothing, the app refusing a step;
 //! the indicator's look following `step`, a scoped token and the app's
-//! class; the connectors (none after the last, the done color after a done
-//! step, a vertical one under the indicator); the count following steps
-//! added and removed; a touch screen's hit slop.
+//! class (the circle too); the connectors (none after the last, the done
+//! color after a done step, a vertical one under the indicator, also right
+//! to left); an invalid done step's hover and press agreeing; the count
+//! following steps added and removed, and the highest step's number; a
+//! touch screen's hit slop, short of the next step's.
 
 mod common;
 
@@ -16,7 +18,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use common::{bounds, fill, light, parent_of, tab};
+use common::{bounds, fill, light, parent_of, radius, start_styled, tab};
 use nsh_core::{AccessibilityCurrent, NodeId, geometry::Axis, prelude::*};
 use nsh_longbridge::{
     ScopeTokens,
@@ -289,7 +291,7 @@ fn Column() -> impl IntoElement {
                         .child(
                             stepper_item()
                                 .step(2)
-                                .indicator_class(Some("bg-[#16a34a]".into()))
+                                .indicator_class(Some("bg-[#16a34a] rounded-md".into()))
                                 .child("Classed"),
                         ),
                 ),
@@ -345,6 +347,90 @@ fn a_scoped_token_and_the_apps_class_reach_the_indicator() {
     );
 }
 
+#[test]
+fn the_indicators_circle_is_a_class_the_apps_class_replaces() {
+    let (mut app, styles) = start_styled::<Column>(true);
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert!(radius(&app, &styles, &indicator(&app, "Scoped")) >= 12.0);
+    assert_eq!(radius(&app, &styles, &indicator(&app, "Classed")), 6.0);
+}
+
+#[test]
+fn a_vertical_connector_starts_at_the_right_from_right_to_left() {
+    let app = common::start_rtl::<Column>();
+    let dot = bounds(&app, &indicator(&app, "Upload"));
+    let line = bounds(&app, &format!("view:{}", connector(&app, "Upload")));
+    assert!(dot.origin.x.0 > 400.0, "the indicator is at the right");
+    assert_eq!(line.size.width.0, 2.0);
+    assert_eq!(line.origin.x.0, dot.origin.x.0 + 11.0, "under its center");
+}
+
+/// A `selectable` stepper at its third step, the first done but
+/// `invalid`.
+#[component]
+fn Fixing() -> impl IntoElement {
+    let at = signal(3u32);
+    view()
+        .child(
+            stepper()
+                .step(at)
+                .selectable(true)
+                .on_change(move |to: &u32| at.set(*to))
+                .child(stepper_item().step(1).invalid(true).child("Upload"))
+                .child(stepper_item().step(2).child("Map"))
+                .child(stepper_item().step(3).child("Review")),
+        )
+        .child(text(move || format!("step:{}", at.get())))
+        .child(view().test_id("away").size(px(40.0)))
+}
+
+#[test]
+fn an_invalid_done_step_shows_the_hover_it_takes_the_press_for() {
+    let mut app = common::start::<Fixing>(true);
+    let settle = |app: &mut Headless| app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    app.hover("id:away").unwrap();
+    settle(&mut app);
+    let upload = fill(&app, &indicator(&app, "Upload"));
+    let review = fill(&app, &indicator(&app, "Review"));
+    assert_eq!(upload, light(STEPPER_INDICATOR_INVALID));
+    app.hover(&step(&app, "Upload")).unwrap();
+    settle(&mut app);
+    assert_ne!(fill(&app, &indicator(&app, "Upload")), upload, "lit");
+    // The current step takes no press: no hover either.
+    app.hover(&step(&app, "Review")).unwrap();
+    settle(&mut app);
+    assert_eq!(fill(&app, &indicator(&app, "Review")), review);
+    app.press(&step(&app, "Upload")).unwrap();
+    app.wait_for("text:step:1").unwrap();
+}
+
+/// Steps numbered with a gap: 1, 2 and 4.
+#[component]
+fn Gapped() -> impl IntoElement {
+    view().child(
+        stepper()
+            .step(2)
+            .child(stepper_item().step(1).child("G1"))
+            .child(stepper_item().step(2).child("G2"))
+            .child(stepper_item().step(4).child("G4")),
+    )
+}
+
+#[test]
+fn the_count_is_the_highest_step() {
+    let app = common::start::<Gapped>(true);
+    assert_eq!(description(&app, "G2").as_deref(), Some("Step 2 of 4"));
+    assert_eq!(description(&app, "G4").as_deref(), Some("Step 4 of 4"));
+    let line = |label: &str| {
+        app.screen()
+            .layout(&format!("view:{}", connector(&app, label)))
+            .unwrap()
+            .is_some_and(|l| l.bounds.size.width.0 > 0.0)
+    };
+    assert!(line("G2"));
+    assert!(!line("G4"), "the highest is the last");
+}
+
 /// Steps the app adds and removes.
 #[component]
 fn Growing() -> impl IntoElement {
@@ -396,12 +482,12 @@ fn the_count_and_the_last_step_follow_the_steps() {
     assert!(!has_line(&app, "S1"));
 }
 
-#[test]
-fn a_pressable_step_gets_a_touch_screens_hit_slop() {
+/// `C` on a touch screen, and the hit slop the host got for each view.
+fn on_touch<C: Component<Props = ()>>() -> (Headless, Arc<Mutex<HashMap<NodeId, EdgeInsets>>>) {
     let mut config = nsh_engine::EngineConfig {
         viewport: nsh_core::Size::new(px(400.0), px(600.0)),
         clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
-        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<Selectable>())
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
     };
     config.environment.os = nsh_core::platform::Os::Ios;
     let mut app = Headless::start(config).unwrap();
@@ -415,13 +501,51 @@ fn a_pressable_step_gets_a_touch_screens_hit_slop() {
         }
     });
     app.first_render().unwrap();
-    let slop = |app: &Headless, label: &str| {
-        let id = app.screen().id(&step(app, label)).unwrap();
-        slops.lock().unwrap().get(&id).copied().unwrap_or_default()
-    };
-    // 24 to see, 44 to press.
-    assert_eq!(slop(&app, "Account"), EdgeInsets::all(px(10.0)));
-    assert_eq!(slop(&app, "Payment"), EdgeInsets::default());
+    (app, slops)
+}
+
+fn slop(app: &Headless, slops: &Mutex<HashMap<NodeId, EdgeInsets>>, label: &str) -> EdgeInsets {
+    let id = app.screen().id(&step(app, label)).unwrap();
+    slops.lock().unwrap().get(&id).copied().unwrap_or_default()
+}
+
+fn edges(top: f32, side: f32) -> EdgeInsets {
+    EdgeInsets {
+        top: px(top),
+        bottom: px(top),
+        left: px(side),
+        right: px(side),
+    }
+}
+
+#[test]
+fn a_pressable_step_gets_a_touch_screens_hit_slop() {
+    let (app, slops) = on_touch::<Selectable>();
+    // 24 to see, 44 to press; in a row, the sides stop at half the room
+    // to the next step (a `stepper-gap` each side of the line).
+    assert_eq!(slop(&app, &slops, "Account"), edges(10.0, 8.0));
+    assert_eq!(slop(&app, &slops, "Payment"), EdgeInsets::default());
+}
+
+/// A `selectable` column with 8 between its steps.
+#[component]
+fn TightColumn() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("stepper-item-gap", 8))
+        .child(
+            stepper()
+                .step(2)
+                .selectable(true)
+                .orientation(Axis::Vertical)
+                .child(stepper_item().step(1).child("Account"))
+                .child(stepper_item().step(2).child("Shipping")),
+        )
+}
+
+#[test]
+fn a_columns_hit_slop_stops_at_half_the_room_between_its_steps() {
+    let (app, slops) = on_touch::<TightColumn>();
+    assert_eq!(slop(&app, &slops, "Account"), edges(4.0, 10.0));
 }
 
 /// A stepper the app turns from a row to a column.

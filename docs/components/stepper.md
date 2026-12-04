@@ -52,8 +52,8 @@ the current step's semantics for screen readers.
 
 - **`Stepper`** provides its `step`, `orientation`, `selectable` and its `onChange` to its items in context, and a
   register of their `step`s: each `StepperItem` adds its `step` as it is made and takes it back in its cleanup (as
-  `AlertAction` registers with its `Alert`). The highest registered step is the last one, which draws no connector;
-  their number is the count screen readers hear ("Step 2 of 3"). NSH's `last:` variant is the node's own place, and
+  `AlertAction` registers with its `Alert`). The highest registered step is the last one, which draws no connector,
+  and the count screen readers hear ("Step 2 of 3"). NSH's `last:` variant is the node's own place, and
   its `group-*` variants carry no place, so a connector inside an item cannot hide itself by the item's place.
 - **A step's state** is computed, not given: `done` while its `step` is below the stepper's, `current` at it,
   `upcoming` above it; `invalid` (the item's prop) draws the error look over any of them. A `step` past the last
@@ -65,10 +65,13 @@ the current step's semantics for screen readers.
   next step, centered on the indicator, `stepper-gap` from the text and from the next indicator; the last item takes
   its content's width. Vertical: a column, `stepper-item-gap` below each item but the last, the connector placed
   absolutely under the indicator's center from `stepper-gap` / 2 below it to `stepper-gap` / 2 above the next one, so
-  it runs beside the description and through the gap.
+  it runs beside the description and through the gap. Its inset is taken from the start edge: `left`, or `right` in a
+  right-to-left layout (NSH's `left` and `right` are physical).
 - **Pressing.** With `selectable`, a done step and the current one are buttons: a Tab stop each, Return and Space
-  pressing them (the core's press of a focusable view). A press of a done step reports `onChange({ step })`; a press
-  of the current one reports nothing (as `Pagination`'s current page). Upcoming steps are never buttons. The current
+  pressing them (the core's press of a focusable view). A press of a done step reports `onChange({ step })`, an
+  `invalid` one too (going back to fix it); a press of the current one reports nothing (as `Pagination`'s current
+  page). The hover fill and the press's sink follow the report: a done step, `invalid` or not, shows both; the current
+  one neither. Upcoming steps are never buttons. The current
   step stays a button so the keyboard focus a press brought to a done step stays on it once the app makes it current.
 
 ## API
@@ -100,7 +103,7 @@ the current step's semantics for screen readers.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `step` | `step` | `number` | — | Its number, from 1, unique in its stepper: shown in its indicator and compared with the stepper's `step` |
+| `step` | `step` | `number` | — | Its number: the steps of a stepper are 1 to n, each once, in order. Shown in its indicator and compared with the stepper's `step`; the highest is the count screen readers hear and the last step |
 | `icon` | `icon` | `IconName \| null` | — | An icon in place of its number while it is current or upcoming (the library's names: `"user"`, `"settings"`, …); a done step shows a check and an `invalid` one a cross either way |
 | `description` | `description` | `string \| null` | — | A line under its label (what the step asks, a summary of what was entered) |
 | `invalid` | `invalid` | `boolean` | `false` | The step has an error (the app's checks of its fields failed): a cross in the destructive color, announced as invalid |
@@ -145,7 +148,7 @@ stepper sets `stepper-indicator-size` and the type in a `ThemeScope`.
 | Root | Horizontal: a row, `items-start`, `w-full` (a class). Vertical: a column |
 | Item | Horizontal: a row; every item but the last grows (`flex: 1 1 auto`) so the connectors share the room left. Vertical: a column, `relative`, `stepper-item-gap` (24) below it but the last |
 | Trigger | A row, `items-start`, `stepper-gap` (8) between the indicator and the text; corners half the indicator's size (a pill around the circle, for the focus ring) |
-| Indicator | A circle `stepper-indicator-size` (24) across, its content centered, `font-weight-medium`, tabular figures |
+| Indicator | A circle `stepper-indicator-size` (24) across (`rounded-full`, a class, so `indicatorClass="rounded-md"` makes it a rounded square), its content centered, `font-weight-medium`, tabular figures |
 | Text | A column; padded at its top so the label's first line is centered on the indicator ((24 − 20) / 2 = 2) |
 | `label` | `font-size-md` (14) on its line height (20), `font-weight-medium`, `stepper-label-foreground` (`foreground`); not wrapped |
 | `description` | `font-size-sm` (13) on its line height (18), `stepper-description-foreground` (`muted-foreground`) |
@@ -156,8 +159,8 @@ stepper sets `stepper-indicator-size` and the type in a `ThemeScope`.
 | State | Look | Behavior |
 |---|---|---|
 | upcoming, current, done, `invalid` | Look above | — |
-| hover (a pressable step, pointer) | A done indicator's fill turns `stepper-done-indicator-hover` (`stepper-done-indicator` at 90%) | Cursor: the arrow (a button, not a link) |
-| active (pressed) | The trigger sinks to `scale-active` (0.97; none with reduced motion) | — |
+| hover (a done step of a `selectable` stepper, pointer) | The indicator's fill turns `stepper-done-indicator-hover` (`stepper-done-indicator` at 90%); an `invalid` one's `stepper-indicator-invalid` at 90%. The current step, which reports no press, has no hover | Cursor: the arrow (a button, not a link) |
+| active (pressed; the same done steps) | The trigger sinks to `scale-active` (0.97; none with reduced motion) | — |
 | focus-visible | A `ring-width` ring of `stepper-ring` around the trigger (a pill around the circle and the text) | Keyboard focus only; on touch screens no ring (the platforms' habit), screen readers' own focus |
 
 Colors transition over `duration`, none with reduced motion. No `disabled`: a step that must not be revisited is one
@@ -168,7 +171,7 @@ the app does not take in `onChange`, or a stepper that is not `selectable`.
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
 | Indicator | 24 | 24 |
-| Hit area | The trigger | The trigger, with a hit slop up to `touch-target` (44) tall |
+| Hit area | The trigger | The trigger, with a hit slop up to `touch-target` (44), short of the next step's: in a row its sides reach at most `stepper-gap` (half the room around a line), in a column its top and bottom at most half of `stepper-item-gap` |
 | Focus | Ring | None drawn |
 
 A horizontal stepper of more than three or four steps with labels does not fit a phone's width: use `orientation="vertical"` there (Examples).
@@ -178,6 +181,8 @@ A horizontal stepper of more than three or four steps with labels does not fit a
 - The root is a `group`, named by the app's `accessibilityLabel` ("Checkout steps").
 - Each step is one element (its indicator hidden; its label and description read as its name), described as "Step 2
   of 3" (`step-of`, `{step}` and `{count}` replaced), a done one as "Step 1 of 3, completed" (`step-of-completed`).
+  The count is the highest `step`: with steps numbered 1 to n, as `step` asks, the number of steps; with a gap in the
+  numbers (1, 2, 4), a step's number still never exceeds it ("Step 4 of 4").
 - The current step has `current: "step"` (ARIA's `aria-current="step"`): screen readers say "current step".
 - An `invalid` step is announced invalid (`aria-invalid`).
 - With `selectable`, done steps and the current one are `button`s; the upcoming ones have no role and take no focus.
@@ -294,3 +299,9 @@ stepper()
 5. **No `size`**: one size, tokens for the rest, as `Alert` and `Card`.
 6. **The connector is drawn by the item**, not a `StepperSeparator` part between them: the app writes only steps,
    and the connector's color follows the step before it.
+7. **The count is the highest `step`**, not the number of items: it is also the last step, so the count and the last
+   step cannot disagree, and a step's number never exceeds the count. Steps are 1 to n; a stepper does not renumber or
+   warn about a gap.
+8. **An `invalid` done step's hover is derived, no token**: `stepper-indicator-invalid` at the 90% that
+   `stepper-done-indicator-hover` uses. A `stepper-indicator-invalid-hover` token would take two state suffixes, which
+   `docs/tokens.md`'s names do not have; it follows `stepper-indicator-invalid`, which an app or a `ThemeScope` sets.

@@ -10,7 +10,7 @@ use std::{cell::Cell, rc::Rc};
 
 use nsh_core::{
     AccessibilityCurrent,
-    element::{Style, TextPartStyle},
+    element::{Style, TextPartStyle, layout_rtl},
     geometry::Axis,
     prelude::*,
 };
@@ -55,7 +55,8 @@ tokens! {
     /// A done step's check.
     STEPPER_DONE_INDICATOR_FOREGROUND: Color = "stepper-done-indicator-foreground" => |t| t.color(STEPPER_CURRENT_INDICATOR_FOREGROUND),
     /// A done step's indicator fill under the pointer, while it can be
-    /// pressed (`selectable`).
+    /// pressed (`selectable`). An `invalid` done step's is
+    /// `stepper-indicator-invalid` at the same 90%.
     STEPPER_DONE_INDICATOR_HOVER: Color = "stepper-done-indicator-hover" => |t| t.color(STEPPER_DONE_INDICATOR).opacity(0.9),
     /// An `invalid` step's indicator fill.
     STEPPER_INDICATOR_INVALID: Color = "stepper-indicator-invalid" => |t| t.color(DESTRUCTIVE),
@@ -163,8 +164,10 @@ pub fn Stepper(props: StepperProps, cx: Scope<StepperEvent>) -> impl IntoElement
 /// The props of [`StepperItem`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct StepperItemProps {
-    /// Its number, from 1, unique in its stepper: shown in its indicator
-    /// and compared with the stepper's `step`.
+    /// Its number: the steps of a stepper are 1 to n, each once, in
+    /// order. Shown in its indicator and compared with the stepper's
+    /// `step`; the highest is the count screen readers hear and the last
+    /// step.
     pub step: Prop<u32>,
     /// An icon in place of its number while it is current or upcoming; a
     /// done step shows a check and an `invalid` one a cross either way.
@@ -225,16 +228,26 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
         }
         None => Place::Upcoming,
     });
-    let last = computed(move || match stepper {
-        Some(s) => {
-            let me = props.step.get();
-            s.steps.with(|v| v.iter().all(|&n| n <= me))
-        }
-        None => true,
+    // The highest step: the count, and the last step's number (the
+    // steps are 1 to n; with a gap, a step's number still never exceeds
+    // the count).
+    let count = computed(move || match stepper {
+        Some(s) => s
+            .steps
+            .with(|v| v.iter().copied().max())
+            .unwrap_or(0)
+            .max(props.step.get()),
+        None => props.step.get(),
     });
+    let last = computed(move || props.step.get() >= count.get());
+    // Focusable (a done step and the current one, so the focus stays on a
+    // step the user went back to).
     let pressable = computed(move || {
         stepper.is_some_and(|s| s.selectable.get()) && place.get() != Place::Upcoming
     });
+    // Reports its press, and shows the hover and the press for it: a done
+    // step, `invalid` or not.
+    let goes_back = computed(move || pressable.get() && place.get() == Place::Done);
     let invalid = move || props.invalid.get();
 
     let side = move || t.length(STEPPER_INDICATOR_SIZE);
@@ -246,7 +259,6 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
             .items_center()
             .justify_center()
             .flex_shrink_0()
-            .rounded_full()
             .font_weight(medium(t))
             .tabular_nums()
             .accessibility_elements_hidden(true)
@@ -256,7 +268,7 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
                         t,
                         place.get(),
                         props.invalid.get(),
-                        pressable.get(),
+                        goes_back.get(),
                         number_size(),
                     )
                     .then(props.indicator_class.get()),
@@ -322,7 +334,6 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
 
     // What screen readers say after the step's name.
     let position = move || {
-        let count = stepper.map_or(1, |s| s.steps.with(Vec::len));
         let key = if place.get() == Place::Done {
             Label::StepOfCompleted
         } else {
@@ -331,7 +342,7 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
         SharedString::from(
             labels::text(key)
                 .replace("{step}", &props.step.get().to_string())
-                .replace("{count}", &count.to_string()),
+                .replace("{count}", &count.get().to_string()),
         )
     };
     let trigger = view()
@@ -355,22 +366,38 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
             ..AccessibilityState::default()
         })
         .focusable(move || pressable.get())
+        // A touch screen's 44 points, short of the next step's slop:
+        // half the room between two steps (two `stepper-gap`s around a
+        // line in a row, `stepper-item-gap` in a column).
         .hit_slop(move || {
-            if pressable.get() {
-                hit_slop(t, side())
+            if !pressable.get() {
+                return EdgeInsets::default();
+            }
+            let slop = hit_slop(t, side());
+            if vertical() {
+                let room = t.length(STEPPER_ITEM_GAP) / 2.0;
+                EdgeInsets {
+                    top: slop.top.min(room),
+                    bottom: slop.bottom.min(room),
+                    ..slop
+                }
             } else {
-                EdgeInsets::default()
+                let room = t.length(STEPPER_GAP);
+                EdgeInsets {
+                    left: slop.left.min(room),
+                    right: slop.right.min(room),
+                    ..slop
+                }
             }
         })
         .on_press(move || {
             if let Some(s) = stepper
-                && pressable.get_untracked()
-                && place.get_untracked() == Place::Done
+                && goes_back.get_untracked()
             {
                 s.cx.emit(StepperEvent::Change(props.step.get_untracked()));
             }
         })
-        .active(move |s| press_by(s, t, SCALE_ACTIVE, move || !pressable.get()))
+        .active(move |s| press_by(s, t, SCALE_ACTIVE, move || !goes_back.get()))
         .focus_visible(move |s| focus_ring(s, t, move || t.color(STEPPER_RING), None))
         .cursor(Cursor::Default)
         .child(indicator)
@@ -390,7 +417,8 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
     // indicator's middle, growing so the lines share the room the steps
     // leave. Vertical: under the indicator's center, from just below it to
     // just above the next step's, beside the description and through the
-    // gap.
+    // gap; from the start edge, the right one in a right-to-left layout
+    // (`left` and `right` are physical).
     let connector = view()
         .rounded_full()
         .bg(connector_color)
@@ -398,11 +426,14 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .style_with(move |s| {
             let (side, line, gap) = (side(), line(), gap());
             let s = if vertical() {
-                s.absolute()
-                    .left((side - line) / 2.0)
-                    .top(side + gap / 2.0)
-                    .bottom(gap / 2.0)
-                    .w(line)
+                let inset = (side - line) / 2.0;
+                let s = s.absolute();
+                let s = if layout_rtl() {
+                    s.right(inset)
+                } else {
+                    s.left(inset)
+                };
+                s.top(side + gap / 2.0).bottom(gap / 2.0).w(line)
             } else {
                 s.flex_1()
                     .min_w(px(0.0))
@@ -470,14 +501,14 @@ fn register(steps: Signal<Vec<u32>>, step: Prop<u32>) {
 }
 
 /// The indicator's look as classes, before the app's `indicatorClass`:
-/// its size, its fill and content color by its place (the error's over
-/// any), its number's type, and a done step's fill under the pointer
-/// while it can be pressed.
+/// its size and circle, its fill and content color by its place (the
+/// error's over any), its number's type, and a done step's fill under the
+/// pointer while it can be pressed (`goes_back`).
 fn indicator_class(
     t: Theme,
     place: Place,
     invalid: bool,
-    pressable: bool,
+    goes_back: bool,
     number_size: Points,
 ) -> Classes {
     let (fill, foreground) = if invalid {
@@ -496,18 +527,19 @@ fn indicator_class(
         }
     };
     let c = Classes::new()
+        .push("rounded-full")
         .length("", "size", t.length(STEPPER_INDICATOR_SIZE))
         .color("", "bg", t.color(fill))
         .color("", "text", t.color(foreground))
         .length("", "text", number_size)
         .length("", "leading", line_height(number_size));
-    if pressable && place == Place::Done && !invalid {
-        c.color(
-            &format!("group-hover/{TRIGGER_GROUP}"),
-            "bg",
-            t.color(STEPPER_DONE_INDICATOR_HOVER),
-        )
-    } else {
-        c
+    if !goes_back {
+        return c;
     }
+    let hover = if invalid {
+        t.color(STEPPER_INDICATOR_INVALID).opacity(0.9)
+    } else {
+        t.color(STEPPER_DONE_INDICATOR_HOVER)
+    };
+    c.color(&format!("group-hover/{TRIGGER_GROUP}"), "bg", hover)
 }

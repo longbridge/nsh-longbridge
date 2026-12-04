@@ -49,7 +49,7 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `step` | `step` | `number` | — | Its number, from 1, unique in its stepper: shown in its indicator and compared with the stepper's `step` |
+| `step` | `step` | `number` | — | Its number: the steps of a stepper are 1 to n, each once, in order. Shown in its indicator and compared with the stepper's `step`; the highest is the count screen readers hear and the last step |
 | `icon` | `icon` | `IconName \| null` | — | An icon in place of its number while it is current or upcoming (the library's names: `"user"`, `"settings"`, …); a done step shows a check and an `invalid` one a cross either way |
 | `description` | `description` | `string \| null` | — | A line under its label (what the step asks, a summary of what was entered) |
 | `invalid` | `invalid` | `boolean` | `false` | The step has an error (the app's checks of its fields failed): a cross in the destructive color, announced as invalid |
