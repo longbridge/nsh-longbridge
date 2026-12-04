@@ -83,6 +83,10 @@ Migration:
 
 ### Added
 
+- `ResizablePanelGroup` and `ResizablePanel`: panels side by side or stacked that the user resizes by dragging the
+  line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`withHandle`), the line
+  marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
+  `resizable-*` tokens.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's
