@@ -396,7 +396,9 @@ pub fn NumberInput(props: NumberInputProps, cx: Scope<NumberInputEvent>) -> impl
     root
 }
 
-/// A stepper's hover and press, as the field's other buttons (a select's
+/// A stepper's look as a class, before the app's: its text color, which
+/// its icon takes (so the app's `text-*` recolors it), and the hover and
+/// press of the field's other buttons (a select's
 /// clear button, a combobox's chevron): the ghost button's fill under the
 /// pointer and while pressed, a small control's sink (none with reduced
 /// motion); none of it while disabled. Where a step does nothing (at a
@@ -405,6 +407,7 @@ pub fn NumberInput(props: NumberInputProps, cx: Scope<NumberInputEvent>) -> impl
 fn button_classes(t: Theme, disabled: bool) -> Classes {
     let fill = t.color(BUTTON_GHOST_HOVER);
     let c = Classes::new()
+        .color("", "text", t.color(NUMBER_INPUT_ICON_FOREGROUND))
         .color("enabled:hover", "bg", fill)
         .color("enabled:active", "bg", fill)
         .number(
@@ -420,7 +423,8 @@ fn button_classes(t: Theme, disabled: bool) -> Classes {
 }
 
 /// A stepper's icon: a minus or a plus at the input's icon size; a
-/// chevron at the `xs` icon size in a column's half-height button.
+/// chevron at the `xs` icon size in a column's half-height button. Drawn
+/// in `currentColor`: its button's text color.
 fn stepper(name: IconName, right: bool) -> impl IntoElement {
     let t = theme();
     let size = icon_size_here();
@@ -429,7 +433,6 @@ fn stepper(name: IconName, right: bool) -> impl IntoElement {
         move || name,
         move || t.length(icon_size_token(if right { Size::Xs } else { size.get() })),
     )
-    .text_color(move || t.color(NUMBER_INPUT_ICON_FOREGROUND))
 }
 
 /// The box around a prefix or a suffix: the app's content in the affixes'

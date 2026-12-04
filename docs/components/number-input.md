@@ -1,6 +1,6 @@
 # NumberInput
 
-Status: implemented.
+Status: implemented (P3).
 
 A number typed into a field or stepped with buttons and keys: a quantity, a price, a size, a delay. The behavior is
 `nsh/base`'s `NumberInput`; this library draws it with foundation's **field look** (the `input-*` tokens, as
@@ -86,7 +86,7 @@ pattern), so neither does this component: a currency sign or a unit is a `prefix
 | `readonly` | `readonly` | `boolean` | `false` | The number can be focused, selected and copied, not changed; the buttons are disabled |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: the field look's red edge, and its red ring while focused. Or'ed with an enclosing `Field`'s |
 | `placeholder` | `placeholder` | `string` | — | Shown while the field is empty (the app's words) |
-| `controlsRight` | `controls_right` | `boolean` | `false` | Both buttons in a column after the field, a chevron up over a chevron down, instead of a minus before it and a plus after it. Read when made |
+| `controlsRight` | `controls_right` | `boolean` | `false` | Both buttons in a column after the field, a chevron up over a chevron down, instead of a minus before it and a plus after it. Read when made; a boolean as `nsh/base`'s (Decisions 5) |
 | `prefix` | `prefix` | element (slot) | — | Before the number, inside the buttons: a currency sign, an icon. Muted, at the field's text and icon size |
 | `suffix` | `suffix` | element (slot) | — | After the number, inside the buttons: a unit (`kg`, `%`, `px`). As `prefix` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the field. Set it even beside a visible label ([Input's G1](input.md#nsh-gaps)) |
@@ -214,7 +214,8 @@ current.
 <!-- /tokens -->
 
 - `number-input-icon-foreground` is `muted-foreground`, as `combobox-icon-foreground`: the steppers are buttons of
-  their own in the field, quieter than the number.
+  their own in the field, quieter than the number. It is the buttons' text color, set by their generated class, and
+  the icons take their button's: `incrementButtonClass="text-primary"` colors the plus.
 - Other tokens it reads: `icon-size-*`, `opacity-disabled`, `scale-active-sm`, `shadow`, `duration`, `spacing`.
 
 ## Examples
@@ -222,7 +223,7 @@ current.
 TSX:
 
 ```tsx
-import { signal } from "nsh";
+import { signal, Text } from "nsh";
 import { Field, FieldDescription, FieldLabel, NumberInput } from "nsh-longbridge";
 
 function Quantity() {
@@ -318,6 +319,10 @@ number_input()
 4. **Not inside an `InputGroup`**: the group draws one frame around one text field it knows (`Input`, `Textarea`);
    `prefix` and `suffix` give a number field its sign and unit, as `nsh/base`'s. A number field in a group is
    revisited when one is asked for.
-5. **One token** (`number-input-icon-foreground`): the field is the `input-*` family's, the affixes take
+5. **`controlsRight` is a boolean**, though which layout the buttons take is a mode, which U1 makes a union
+   (`controls: "sides" | "right"`): `nsh/base` names and types it so, and A1 takes `nsh/base`'s name and type for the
+   same thing over U1 (A4: recorded here). A third layout would come as a union beside it, the boolean kept and
+   deprecated (U2, V3).
+6. **One token** (`number-input-icon-foreground`): the field is the `input-*` family's, the affixes take
    `InputGroup`'s addon color and gap, and the buttons' hover and press are the shared field buttons' (Combobox's,
    InputGroup's), so a theme changing those changes the number field too.

@@ -10,7 +10,9 @@ mod common;
 
 use nsh_core::{NodeId, prelude::*};
 use nsh_longbridge::{
-    NumberInput, NumberInputApi, ScopeTokens, Size, field, field_label,
+    NumberInput, NumberInputApi, ScopeTokens, Size,
+    components::number_input::NUMBER_INPUT_ICON_FOREGROUND,
+    field, field_label,
     foundation::field::{INPUT_BORDER, INPUT_BORDER_INVALID},
     number_input, theme_scope,
 };
@@ -445,4 +447,39 @@ fn a_scopes_field_tokens_reach_it() {
     let blue = Some(0x2563ebff);
     assert_eq!(common::fill(&app, "id:in"), blue);
     assert_ne!(common::fill(&app, "id:out"), blue);
+}
+
+/// One input as it is, one whose increment button's class colors its text.
+#[component]
+fn Recolored() -> impl IntoElement {
+    view()
+        .child(number_input().test_id("plain").accessibility_label("Plain"))
+        .child(
+            number_input()
+                .test_id("blue")
+                .increment_button_class("text-[#2563eb]")
+                .accessibility_label("Blue"),
+        )
+}
+
+/// The drawing inside the button `button`: its icon.
+fn icon_in(app: &Headless, button: NodeId) -> NodeId {
+    let nodes = app.screen().layout_nodes();
+    nodes.iter().find(|n| n.parent == button).unwrap().id
+}
+
+#[test]
+fn the_icons_take_their_buttons_text_color_which_a_class_changes() {
+    let (app, strokes) = common::start_dark::<Recolored>();
+    let muted = common::dark(NUMBER_INPUT_ICON_FOREGROUND);
+    let (less, more) = buttons(&app, "plain", false);
+    for button in [less, more] {
+        let icon = view_of(icon_in(&app, button));
+        assert_eq!(common::stroke(&app, &strokes, &icon), muted);
+    }
+    let (less, more) = buttons(&app, "blue", false);
+    let plus = view_of(icon_in(&app, more));
+    assert_eq!(common::stroke(&app, &strokes, &plus).0, 0x2563ebff);
+    let minus = view_of(icon_in(&app, less));
+    assert_eq!(common::stroke(&app, &strokes, &minus), muted);
 }
