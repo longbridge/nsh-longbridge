@@ -599,7 +599,7 @@ fn rust_exports_follow_the_components() {
 
 /// K1: component tokens are kebab-case, documented, and start with their
 /// component's name, its module's (`toast` for `Toaster`) or their
-/// family's (`input`, `popover`, `menu`).
+/// family's (`input`, `popover`, `menu`, `scrollbar`).
 #[test]
 fn tokens_are_named_for_their_component() {
     let mut owners: Vec<String> = Vec::new();
@@ -609,7 +609,7 @@ fn tokens_are_named_for_their_component() {
             owners.push(module.replace('_', "-"));
         }
     }
-    owners.extend(["input", "popover", "menu"].map(String::from));
+    owners.extend(["input", "popover", "menu", "scrollbar"].map(String::from));
     let tiers: Vec<&str> = nsh_longbridge::theme::seeds::TOKENS
         .iter()
         .chain(nsh_longbridge::theme::semantic::TOKENS)
