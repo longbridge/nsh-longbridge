@@ -38,6 +38,7 @@ use crate::{
             BUTTON_OUTLINE_HOVER, BUTTON_OUTLINE_HOVER_FOREGROUND, BUTTON_PADDING_X_SM,
             BUTTON_RADIUS, BUTTON_RING, ButtonVariant, button,
         },
+        button_group::Join,
         calendar::{self, CALENDAR_PADDING, CalendarEntry, LookConfig, Matcher, Parts, YearRange},
         dropdown_menu::sheet_look,
         input::{self, input, vertical_hit_slop},
@@ -329,6 +330,9 @@ impl DatePickerApi {
 /// value; with `timePrecision` a time row under it edits the time.
 #[component(methods = DatePickerApi)]
 pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     provide_text_color();
     let t = theme();
     let size = computed(move || props.size.get());
@@ -843,7 +847,7 @@ fn field_trigger(
     .text_color(color)
     .app_class(props.value_class)
     .inline_style(move || Style::from(props.value_style.get()));
-    popup_field_look(el, t, invalid, open)
+    popup_field_look(el, t, invalid, open, Join::Alone)
         .app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
         .child(icon)

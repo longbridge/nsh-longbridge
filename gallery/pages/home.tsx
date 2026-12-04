@@ -249,6 +249,7 @@ const about: Record<string, [Kind, string]> = {
   badge: ["Display", "A small pill for a status or a count."],
   breadcrumb: ["Actions", "Links up the levels above a page."],
   button: ["Actions", "Six variants, four sizes, icons."],
+  "button-group": ["Actions", "Buttons, a split button, a field, joined."],
   calendar: ["Forms", "A month to pick a day or a range in."],
   card: ["Display", "A surface with header, body, actions."],
   checkbox: ["Forms", "On, off or mixed, with its label."],

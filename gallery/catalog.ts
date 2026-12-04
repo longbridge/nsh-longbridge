@@ -7,6 +7,7 @@ import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
 import { BreadcrumbGalleryPage } from "./pages/breadcrumb";
 import { ButtonPage } from "./pages/button";
+import { ButtonGroupPage } from "./pages/button-group";
 import { CalendarPage } from "./pages/calendar";
 import { CardPage } from "./pages/card";
 import { CheckboxPage } from "./pages/checkbox";
@@ -81,6 +82,7 @@ export const catalog: PageGroup[] = [
       { id: "badge", label: "Badge", page: BadgePage },
       { id: "breadcrumb", label: "Breadcrumb", page: BreadcrumbGalleryPage },
       { id: "button", label: "Button", page: ButtonPage },
+      { id: "button-group", label: "Button Group", page: ButtonGroupPage },
       { id: "calendar", label: "Calendar", page: CalendarPage },
       { id: "card", label: "Card", page: CardPage },
       { id: "checkbox", label: "Checkbox", page: CheckboxPage },

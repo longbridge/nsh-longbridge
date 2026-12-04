@@ -92,6 +92,13 @@ Migration:
   ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
   `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
   `breadcrumb-gap`, `breadcrumb-item-gap`.
+- `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText` (new): buttons, a split button (a `Button` and a
+  `DropdownMenu` whose trigger is a `Button`), an `Input` and a `Select` joined into one row or column
+  (`orientation`: `"horizontal"` | `"vertical"`), with shared outer corners and one line between items; the root is a
+  `group` named by `accessibilityLabel`, and each item keeps its own Tab stop. `ButtonGroupSeparator` draws a line
+  between filled buttons, across the group; `ButtonGroupText` (`size`, `labelClass` / `labelStyle`) puts words in a
+  box joined to its neighbors. Tokens `button-group-text`, `button-group-text-foreground`, `button-group-separator`.
+  `Button`, `Input`, `Select` and `DropdownMenu` join a group they are in; outside one nothing changes.
 - `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
   empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
   actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content
