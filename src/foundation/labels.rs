@@ -205,6 +205,9 @@ pub enum Label {
     /// "Command palette": what screen readers call a command dialog.
     #[prop(rename = "command-palette")]
     CommandPalette,
+    /// "Breadcrumb": what screen readers call a breadcrumb's navigation.
+    #[prop(rename = "breadcrumb")]
+    Breadcrumb,
 }
 
 impl Label {
@@ -272,6 +275,7 @@ impl Label {
         Label::ClearSelection,
         Label::CloseTabHint,
         Label::CommandPalette,
+        Label::Breadcrumb,
     ];
 
     /// Its key, which a translator is given (`"loading"`).
@@ -337,6 +341,7 @@ impl Label {
             Label::ShowPassword => "show-password",
             Label::CountSelected => "count-selected",
             Label::ClearSelection => "clear-selection",
+            Label::Breadcrumb => "breadcrumb",
             Label::CloseTabHint => "close-tab-hint",
             Label::CommandPalette => "command-palette",
         }
@@ -405,6 +410,7 @@ impl Label {
             Label::ShowPassword => "Show password",
             Label::CountSelected => "{count} selected",
             Label::ClearSelection => "Clear selection",
+            Label::Breadcrumb => "Breadcrumb",
             Label::CloseTabHint => "Press Delete to close",
             Label::CommandPalette => "Command palette",
         }

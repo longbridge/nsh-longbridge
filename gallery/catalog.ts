@@ -5,6 +5,7 @@ import { AlertPage } from "./pages/alert";
 import { AlertDialogPage } from "./pages/alert-dialog";
 import { AvatarPage } from "./pages/avatar";
 import { BadgePage } from "./pages/badge";
+import { BreadcrumbGalleryPage } from "./pages/breadcrumb";
 import { ButtonPage } from "./pages/button";
 import { CalendarPage } from "./pages/calendar";
 import { CardPage } from "./pages/card";
@@ -76,6 +77,7 @@ export const catalog: PageGroup[] = [
       { id: "alert-dialog", label: "Alert Dialog", page: AlertDialogPage },
       { id: "avatar", label: "Avatar", page: AvatarPage },
       { id: "badge", label: "Badge", page: BadgePage },
+      { id: "breadcrumb", label: "Breadcrumb", page: BreadcrumbGalleryPage },
       { id: "button", label: "Button", page: ButtonPage },
       { id: "calendar", label: "Calendar", page: CalendarPage },
       { id: "card", label: "Card", page: CardPage },
