@@ -12,9 +12,9 @@ const overview = ["Home", "Customize"];
 const components = [
   "Alert", "Alert Dialog", "Avatar", "Badge", "Button", "Calendar", "Card", "Checkbox", "Combobox", "Command",
   "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Field", "Input", "Input Group", "Kbd",
-  "Label", "Pagination", "Popover", "Progress", "Radio Group", "Select", "Selection Bar", "Separator", "Sheet",
-  "Shimmer", "Skeleton", "Slider", "Spinner", "Switch", "Table", "Tabs", "Textarea", "Toast", "Toggle",
-  "Toggle Group", "Tooltip",
+  "Label", "Pagination", "Popover", "Progress", "Radio Group", "Scroll Area", "Select", "Selection Bar",
+  "Separator", "Sheet", "Shimmer", "Skeleton", "Slider", "Spinner", "Switch", "Table", "Tabs", "Textarea", "Toast",
+  "Toggle", "Toggle Group", "Tooltip",
 ];
 const foundation = ["Colors", "Typography", "Radius and sizes", "Icons"];
 
