@@ -83,6 +83,15 @@ Migration:
 
 ### Added
 
+- `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
+  `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
+  wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,
+  `onPress(e)` with a `PressEvent`, `hitSlop`, automatic on touch screens when left out); `BreadcrumbPage` the current
+  page (`current="page"`, no press); the separator a chevron by default or its children; the ellipsis stands for levels
+  left out, inside a `Button` in a `DropdownMenu`'s trigger to open a menu of them. `Breadcrumb`'s `accessibilityLabel`
+  ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
+  `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
+  `breadcrumb-gap`, `breadcrumb-item-gap`.
 - `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText` (new): buttons, a split button (a `Button` and a
   `DropdownMenu` whose trigger is a `Button`), an `Input` and a `Select` joined into one row or column
   (`orientation`: `"horizontal"` | `"vertical"`), with shared outer corners and one line between items; the root is a
@@ -90,6 +99,21 @@ Migration:
   between filled buttons, across the group; `ButtonGroupText` (`size`, `labelClass` / `labelStyle`) puts words in a
   box joined to its neighbors. Tokens `button-group-text`, `button-group-text-foreground`, `button-group-separator`.
   `Button`, `Input`, `Select` and `DropdownMenu` join a group they are in; outside one nothing changes.
+- `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
+  empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
+  actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content
+  as it is, `icon` draws an icon in a tinted square; it is hidden from screen readers, and `EmptyTitle` is a heading.
+  `class="border"` draws a dashed box. Tokens `empty-border`, `empty-description-foreground`, `empty-media`,
+  `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
+  `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
+  `empty-description-font-size`.
+- `NumberInput` (new): a number typed into a field or stepped with buttons and keys (a quantity, a price, a size), on
+  `nsh/base`'s `NumberInput` (`value` / `defaultValue`, `min`, `max`, `step`, `readonly`, `placeholder`,
+  `controlsRight`, the `prefix` and `suffix` slots, `onChange({ value })`, `onSubmit({ value })`, `onFocus`,
+  `onBlur`, the ref's `focus()`), in the field look with Input's `size` and `invalid`; a minus and a plus at its
+  ends, or with `controlsRight` a column of chevrons after the number. It joins a `Field`, and a `Label`'s `htmlFor`
+  takes its `NumberInputRef`. Parts `input`, `decrementButton`, `incrementButton`, `controls`; token
+  `number-input-icon-foreground`; icon `chevron-up`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

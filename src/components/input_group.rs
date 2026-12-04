@@ -361,7 +361,7 @@ pub fn InputGroupAddon(props: InputGroupAddonProps, _cx: Scope<NoEvent>) -> impl
 
 /// The gap of a group of `size`: `input-group-gap`, three quarters of it
 /// at `xs` and `sm`.
-fn gap(t: Theme, size: Size) -> Points {
+pub(crate) fn gap(t: Theme, size: Size) -> Points {
     t.length(INPUT_GROUP_GAP) * size.pick(0.75, 0.75, 1.0, 1.0)
 }
 

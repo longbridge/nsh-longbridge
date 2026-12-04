@@ -51,6 +51,16 @@ pub use crate::{
             avatar_group_count,
         },
         badge::{Badge, BadgeElement, BadgeProps, BadgeVariant, badge},
+        breadcrumb::{
+            Breadcrumb, BreadcrumbElement, BreadcrumbEllipsis, BreadcrumbEllipsisElement,
+            BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemElement, BreadcrumbItemProps,
+            BreadcrumbLink, BreadcrumbLinkElement, BreadcrumbLinkEvent, BreadcrumbLinkProps,
+            BreadcrumbList, BreadcrumbListElement, BreadcrumbListProps, BreadcrumbPage,
+            BreadcrumbPageElement, BreadcrumbPageProps, BreadcrumbProps, BreadcrumbSeparator,
+            BreadcrumbSeparatorElement, BreadcrumbSeparatorProps, breadcrumb, breadcrumb_ellipsis,
+            breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page,
+            breadcrumb_separator,
+        },
         button::{Button, ButtonElement, ButtonEvent, ButtonProps, ButtonVariant, button},
         button_group::{
             ButtonGroup, ButtonGroupElement, ButtonGroupProps, ButtonGroupSeparator,
@@ -123,6 +133,13 @@ pub use crate::{
             dropdown_menu_separator, dropdown_menu_shortcut, dropdown_menu_sub,
             dropdown_menu_sub_trigger,
         },
+        empty::{
+            Empty, EmptyContent, EmptyContentElement, EmptyContentProps, EmptyDescription,
+            EmptyDescriptionElement, EmptyDescriptionProps, EmptyElement, EmptyHeader,
+            EmptyHeaderElement, EmptyHeaderProps, EmptyMedia, EmptyMediaElement, EmptyMediaProps,
+            EmptyMediaVariant, EmptyProps, EmptyTitle, EmptyTitleElement, EmptyTitleProps, empty,
+            empty_content, empty_description, empty_header, empty_media, empty_title,
+        },
         field::{
             Field, FieldContent, FieldContentElement, FieldContentProps, FieldDescription,
             FieldDescriptionElement, FieldDescriptionProps, FieldElement, FieldError,
@@ -151,6 +168,10 @@ pub use crate::{
             Kbd, KbdElement, KbdGroup, KbdGroupElement, KbdGroupProps, KbdProps, kbd, kbd_group,
         },
         label::{Label, LabelElement, LabelProps, label},
+        number_input::{
+            NumberInput, NumberInputApi, NumberInputElement, NumberInputEvent, NumberInputProps,
+            number_input,
+        },
         pagination::{
             Pagination, PaginationElement, PaginationEvent, PaginationItemKind,
             PaginationItemState, PaginationProps, pagination, pagination_items,
@@ -258,6 +279,13 @@ fn native(registry: &mut Registry) {
         .register::<AvatarGroup>()
         .register::<AvatarGroupCount>()
         .register::<Badge>()
+        .register::<Breadcrumb>()
+        .register::<BreadcrumbList>()
+        .register::<BreadcrumbItem>()
+        .register::<BreadcrumbLink>()
+        .register::<BreadcrumbPage>()
+        .register::<BreadcrumbSeparator>()
+        .register::<BreadcrumbEllipsis>()
         .register::<Button>()
         .register::<ButtonGroup>()
         .register::<ButtonGroupSeparator>()
@@ -295,6 +323,12 @@ fn native(registry: &mut Registry) {
         .register::<DropdownMenuShortcut>()
         .register::<DropdownMenuSub>()
         .register::<DropdownMenuSubTrigger>()
+        .register::<Empty>()
+        .register::<EmptyContent>()
+        .register::<EmptyDescription>()
+        .register::<EmptyHeader>()
+        .register::<EmptyMedia>()
+        .register::<EmptyTitle>()
         .register::<Field>()
         .register::<FieldContent>()
         .register::<FieldDescription>()
@@ -311,6 +345,7 @@ fn native(registry: &mut Registry) {
         .register::<InputGroupAddon>()
         .register::<InputGroupButton>()
         .register::<InputGroupPasswordToggle>()
+        .register::<NumberInput>()
         .register::<Kbd>()
         .register::<KbdGroup>()
         .register::<Label>()
