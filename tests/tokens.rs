@@ -204,6 +204,15 @@ fn the_input_group_token_table_is_current() {
 }
 
 #[test]
+fn the_number_input_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/number-input.md"),
+        "number-input",
+        &token_table(nsh_longbridge::components::number_input::TOKENS),
+    );
+}
+
+#[test]
 fn the_shimmer_token_table_is_current() {
     check_block(
         &root().join("docs/components/shimmer.md"),

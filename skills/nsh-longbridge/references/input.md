@@ -11,7 +11,7 @@ Single-line text entry: a name, an email, a password, a search term, short text 
 | Need | Use instead |
 |---|---|
 | Several lines, notes, text with line breaks | [Textarea](textarea.md) |
-| A number with steps, a range, arrow-key nudges | `nsh/base`'s `NumberInput` (wrapped by this library later, P3), not `Input` + `keyboardType="numeric"` with checks of the app's own |
+| A number with steps, arrow-key nudges, a minimum and a maximum | [NumberInput](number-input.md), not `Input` + `keyboardType="numeric"` with checks of the app's own |
 | A choice from a fixed list | `Select` / `Combobox` |
 | Icons, units or buttons before or after the field, a password's eye | [InputGroup](input-group.md) around it; `Input` has no prefix / suffix of its own |
 | A verification code, one character per cell | `nsh/base`'s `OtpInput` |

@@ -25,6 +25,7 @@ import { InputPage } from "./pages/input";
 import { InputGroupPage } from "./pages/input-group";
 import { KbdPage } from "./pages/kbd";
 import { LabelPage } from "./pages/label";
+import { NumberInputPage } from "./pages/number-input";
 import { PaginationPage } from "./pages/pagination";
 import { PopoverPage } from "./pages/popover";
 import { ProgressPage } from "./pages/progress";
@@ -92,6 +93,7 @@ export const catalog: PageGroup[] = [
       { id: "input-group", label: "Input Group", page: InputGroupPage },
       { id: "kbd", label: "Kbd", page: KbdPage },
       { id: "label", label: "Label", page: LabelPage },
+      { id: "number-input", label: "Number Input", page: NumberInputPage },
       { id: "pagination", label: "Pagination", page: PaginationPage },
       { id: "popover", label: "Popover", page: PopoverPage },
       { id: "progress", label: "Progress", page: ProgressPage },
