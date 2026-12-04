@@ -4,6 +4,7 @@ pub mod alert;
 pub mod alert_dialog;
 pub mod avatar;
 pub mod badge;
+pub mod breadcrumb;
 pub mod button;
 pub mod calendar;
 pub mod card;

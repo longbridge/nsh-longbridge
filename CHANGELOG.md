@@ -83,6 +83,15 @@ Migration:
 
 ### Added
 
+- `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
+  `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
+  wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,
+  `onPress(e)` with a `PressEvent`, `hitSlop`, automatic on touch screens when left out); `BreadcrumbPage` the current
+  page (`current="page"`, no press); the separator a chevron by default or its children; the ellipsis stands for levels
+  left out, inside a `Button` in a `DropdownMenu`'s trigger to open a menu of them. `Breadcrumb`'s `accessibilityLabel`
+  ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
+  `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
+  `breadcrumb-gap`, `breadcrumb-item-gap`.
 - `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
   empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
   actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content

@@ -247,6 +247,7 @@ const about: Record<string, [Kind, string]> = {
   "alert-dialog": ["Overlays", "Confirms what can't be undone."],
   avatar: ["Display", "A face or initials, alone or grouped."],
   badge: ["Display", "A small pill for a status or a count."],
+  breadcrumb: ["Actions", "Links up the levels above a page."],
   button: ["Actions", "Six variants, four sizes, icons."],
   calendar: ["Forms", "A month to pick a day or a range in."],
   card: ["Display", "A surface with header, body, actions."],
