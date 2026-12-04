@@ -23,7 +23,7 @@
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `orientation` | `orientation` | `"vertical"` \| `"horizontal"` \| `"both"` (`ScrollAreaOrientation`) | `"vertical"` | Which ways the content scrolls, each with its bar; read when the area is made |
-| `mode` | `mode` | `"scrolling"` \| `"hover"` \| `"always"` (`nsh/base`'s `ScrollbarMode`) | `"hover"` | When the bars show: while scrolling; also while the pointer is on a bar; always. Never while the content fits |
+| `mode` | `mode` | `"scrolling"` \| `"hover"` \| `"always"` (`nsh/base`'s `ScrollbarMode`) | `"scrolling"` | When the bars show: while scrolling; also while the pointer is on a bar (a hidden bar then takes the pointer over its strip); always. Never while the content fits |
 | `scrollbarClass` / `scrollbarStyle` | `scrollbar_class` / `scrollbar_style` | | — | Each bar, its track: width (`w-4`), fill, padding; after its look |
 | `thumbClass` / `thumbStyle` | `thumb_class` / `thumb_style` | | — | Each thumb: fill (`bg-primary/40`), corners; after its look |
 | `class` / `style` | `class` / `style` | | — | The root: its size (`h-72 w-48`), edge (`rounded-md border`); merged last |
@@ -94,7 +94,7 @@ scroll_area()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `scroll-area-scrollbar`, `scroll-area-scrollbar-width`, `scroll-area-scrollbar-padding`, `scroll-area-thumb`, `scroll-area-thumb-hover`, `scroll-area-thumb-radius`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `scrollbar`, `scrollbar-width`, `scrollbar-padding`, `scrollbar-thumb`, `scrollbar-thumb-hover`, `scrollbar-thumb-radius`.
 
 ## Full spec
 

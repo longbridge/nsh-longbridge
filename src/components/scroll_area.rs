@@ -8,7 +8,7 @@
 //! `docs/components/scroll-area.md`.
 
 pub use nsh_base::ScrollbarMode;
-use nsh_base::{ScrollbarMotion, ScrollbarTarget, scrollbar, terminal::is_terminal};
+use nsh_base::{ScrollbarTarget, scrollbar as base_scrollbar, terminal::is_terminal};
 use nsh_core::{
     element::{ElementRef, Style},
     geometry::Axis,
@@ -16,30 +16,9 @@ use nsh_core::{
 };
 
 use crate::{
-    foundation::class::Classes,
-    theme::{
-        TRANSPARENT, Theme,
-        seeds::{DURATION, SPACING},
-        semantic::{DURATION_SLOW, MUTED_FOREGROUND},
-        theme,
-    },
-    tokens,
+    foundation::scrollbar,
+    theme::{Theme, theme},
 };
-
-tokens! {
-    /// The bar's track fill (none: the thumb alone shows).
-    SCROLL_AREA_SCROLLBAR: Color = "scroll-area-scrollbar" => |_| TRANSPARENT,
-    /// The bar's thickness across its axis, its padding included.
-    SCROLL_AREA_SCROLLBAR_WIDTH: Length = "scroll-area-scrollbar-width" => |t| t.length(SPACING) * 2.5,
-    /// The room between the bar's edges and its thumb.
-    SCROLL_AREA_SCROLLBAR_PADDING: Length = "scroll-area-scrollbar-padding" => |t| t.length(SPACING) * 0.5,
-    /// The thumb's fill.
-    SCROLL_AREA_THUMB: Color = "scroll-area-thumb" => |t| t.color(MUTED_FOREGROUND).opacity(0.4),
-    /// The thumb's fill under the pointer and while it is dragged.
-    SCROLL_AREA_THUMB_HOVER: Color = "scroll-area-thumb-hover" => |t| t.color(MUTED_FOREGROUND).opacity(0.6),
-    /// The thumb's corner radius: half its thickness, a round thumb.
-    SCROLL_AREA_THUMB_RADIUS: Length = "scroll-area-thumb-radius" => |t| (t.length(SCROLL_AREA_SCROLLBAR_WIDTH) - t.length(SCROLL_AREA_SCROLLBAR_PADDING) * 2.0) * 0.5,
-}
 
 /// Which ways a [`ScrollArea`] scrolls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
@@ -70,11 +49,12 @@ pub struct ScrollAreaProps {
     /// bar. Read when the area is made.
     #[prop(default)]
     pub orientation: Prop<ScrollAreaOrientation>,
-    /// When the bars show (default `"hover"`): while the content scrolls
-    /// (`"scrolling"`), also while the pointer is on a bar (`"hover"`), or
+    /// When the bars show (default `"scrolling"`): while the content
+    /// scrolls (`"scrolling"`), also while the pointer is on a bar
+    /// (`"hover"`: a hidden bar then takes the pointer over its strip), or
     /// always (`"always"`); never while the content fits. The desktops
     /// only: touch screens keep the platform's indicator.
-    #[prop(default = ScrollbarMode::Hover)]
+    #[prop(default)]
     pub mode: Prop<ScrollbarMode>,
     /// Tailwind classes of each bar, its track (its width: `w-4`; its
     /// fill), after its look.
@@ -95,8 +75,8 @@ pub struct ScrollAreaProps {
 /// A region that scrolls its content: sized by its `class` (`h-72 w-48
 /// rounded-md border`), clipping the content to its corners. On the
 /// desktops, thin rounded bars in the theme's look over the edges that
-/// scroll, shown while it scrolls and under the pointer, replace the
-/// platform's indicator; touch screens and terminals keep their own.
+/// scroll, shown while it scrolls, replace the platform's indicator;
+/// touch screens and terminals keep their own (decided when it is made).
 #[component]
 pub fn ScrollArea(props: ScrollAreaProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
@@ -107,6 +87,30 @@ pub fn ScrollArea(props: ScrollAreaProps, _cx: Scope<NoEvent>) -> impl IntoEleme
     let drawn = is_desktop() && !is_terminal();
     let vertical = element_ref();
     let horizontal = element_ref();
+    // Whether each axis overflows: with both bars, one stops before the
+    // corner only while the other can show (a bar never shows while its
+    // content fits).
+    let overflows = |target: ElementRef| {
+        let over = signal(false);
+        if drawn && orientation == ScrollAreaOrientation::Both {
+            watch_scroll(
+                move || target.node(),
+                move |e: &ScrollEvent| {
+                    let range = if target == vertical {
+                        e.content_size.height.0 - e.size.height.0
+                    } else {
+                        e.content_size.width.0 - e.size.width.0
+                    };
+                    // As `nsh/base`'s bar decides that it scrolls.
+                    if over.get_untracked() != (range > 1.0) {
+                        over.set(range > 1.0);
+                    }
+                },
+            );
+        }
+        over
+    };
+    let (v_over, h_over) = (overflows(vertical), overflows(horizontal));
     let content = match orientation {
         ScrollAreaOrientation::Vertical => grow(scroll())
             .element_ref(&vertical)
@@ -139,10 +143,10 @@ pub fn ScrollArea(props: ScrollAreaProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .overflow_hidden()
         .child(content)
         .when(drawn && orientation.vertical(), |v| {
-            v.child(bar(t, &props, Axis::Vertical, vertical, orientation))
+            v.child(bar(t, &props, Axis::Vertical, vertical, h_over))
         })
         .when(drawn && orientation.horizontal(), |v| {
-            v.child(bar(t, &props, Axis::Horizontal, horizontal, orientation))
+            v.child(bar(t, &props, Axis::Horizontal, horizontal, v_over))
         })
 }
 
@@ -153,24 +157,24 @@ fn grow(s: Scroll) -> Scroll {
     s.flex_auto().min_h(px(0.0)).min_w(px(0.0))
 }
 
-/// The bar of `axis` over the area's edge, following `target`.
+/// The bar of `axis` over the area's edge, following `target`; it stops
+/// before the corner while `corner` (the other bar can show).
 fn bar(
     t: Theme,
     props: &ScrollAreaProps,
     axis: Axis,
     target: ElementRef,
-    orientation: ScrollAreaOrientation,
+    corner: Signal<bool>,
 ) -> impl IntoElement {
-    let both = orientation == ScrollAreaOrientation::Both;
     let app_bar = props.scrollbar_class;
     let app_thumb = props.thumb_class;
-    let mut bar = scrollbar()
+    let mut bar = base_scrollbar()
         .scroll(ScrollbarTarget::Ref(target))
         .axis(axis)
         .mode(props.mode)
-        .motion(move || motion(t))
-        .thumb_class(move || Some(thumb_class(t, axis).then(app_thumb.get())))
-        .app_class(move || Some(bar_class(t, axis, both).then(app_bar.get())))
+        .motion(move || scrollbar::fades(t))
+        .thumb_class(move || Some(scrollbar::thumb_class(t, axis).then(app_thumb.get())))
+        .app_class(move || Some(scrollbar::track_class(t, axis, corner.get()).then(app_bar.get())))
         .inline_style(props.scrollbar_style);
     bar.__element().__props_mut().thumb_style = props.thumb_style;
     // Over the whole area, the pointer going through to the content but
@@ -184,52 +188,4 @@ fn bar(
         .accessible(false)
         .accessibility_elements_hidden(true)
         .child(bar)
-}
-
-/// The bar's placement over the area's edge (the end side for a vertical
-/// one), its thickness, the padding around its thumb and its fill; with
-/// both bars, each stops before the corner.
-fn bar_class(t: Theme, axis: Axis, both: bool) -> Classes {
-    let width = t.length(SCROLL_AREA_SCROLLBAR_WIDTH);
-    let c = Classes::new().push("absolute");
-    let c = match axis {
-        Axis::Vertical => c.push("top-0 end-0").length("", "w", width).length(
-            "",
-            "bottom",
-            if both { width } else { px(0.0) },
-        ),
-        Axis::Horizontal => c.push("start-0 bottom-0").length("", "h", width).length(
-            "",
-            "end",
-            if both { width } else { px(0.0) },
-        ),
-    };
-    c.length("", "p", t.length(SCROLL_AREA_SCROLLBAR_PADDING))
-        .color("", "bg", t.color(SCROLL_AREA_SCROLLBAR))
-}
-
-/// The thumb: across the track's content box, round, its fill darker under
-/// the pointer and while dragged, the color transitioning.
-fn thumb_class(t: Theme, axis: Axis) -> Classes {
-    let hover = t.color(SCROLL_AREA_THUMB_HOVER);
-    Classes::new()
-        .push(match axis {
-            Axis::Vertical => "w-full",
-            Axis::Horizontal => "h-full",
-        })
-        .length("", "rounded", t.length(SCROLL_AREA_THUMB_RADIUS))
-        .color("", "bg", t.color(SCROLL_AREA_THUMB))
-        .color("hover", "bg", hover)
-        .color("active", "bg", hover)
-        .push("transition-colors")
-        .number("", "duration", t.number(DURATION))
-}
-
-/// The bars' fades: in over `duration`, out over `duration-slow`
-/// (`nsh/base` drops them with reduced motion and in the `always` mode).
-fn motion(t: Theme) -> ScrollbarMotion {
-    let mut m = ScrollbarMotion::default();
-    m.enter = f64::from(t.number(DURATION));
-    m.exit = f64::from(t.number(DURATION_SLOW));
-    m
 }

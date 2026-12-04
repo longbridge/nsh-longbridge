@@ -39,7 +39,7 @@ export function ScrollAreaPage() {
     <Page
       eyebrow="Components"
       title="Scroll Area"
-      description="A region that scrolls its content, up and down, sideways or both. On the desktops its bars are thin and round in the theme's colors, shown while it scrolls and under the pointer; touch screens keep the system's own."
+      description="A region that scrolls its content, up and down, sideways or both. On the desktops its bars are thin and round in the theme's colors, shown while it scrolls; touch screens keep the system's own."
     >
       <Demo hero>
         <ScrollArea class="h-72 w-48 rounded-md border border-border">
@@ -100,14 +100,14 @@ export function ScrollAreaPage() {
 
       <Section
         title="When the bars show"
-        description="hover (the default) shows a bar while the content scrolls and when the pointer reaches its edge; scrolling only while it scrolls; always whenever the content overflows."
+        description="scrolling (the default) shows a bar while the content scrolls; hover also when the pointer reaches its edge, where the bar then takes the pointer; always whenever the content overflows."
       >
         <Demos>
-          <Demo label='mode="hover"'>
-            <Notes mode="hover" />
-          </Demo>
           <Demo label='mode="scrolling"'>
             <Notes mode="scrolling" />
+          </Demo>
+          <Demo label='mode="hover"'>
+            <Notes mode="hover" />
           </Demo>
           <Demo label='mode="always"'>
             <Notes mode="always" />
@@ -135,7 +135,7 @@ export function ScrollAreaPage() {
         </Demo>
       </Section>
 
-      <TokensSection prefix="scroll-area" component="Scroll Area" />
+      <TokensSection prefix="scrollbar" component="Scroll Area" note="Its bars read the scroll bar tokens, which the library's other scroll bars will share." />
     </Page>
   );
 }

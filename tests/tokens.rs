@@ -701,8 +701,8 @@ fn the_toggle_token_table_is_current() {
 fn the_scroll_area_token_table_is_current() {
     check_block(
         &root().join("docs/components/scroll-area.md"),
-        "scroll-area",
-        &token_table(nsh_longbridge::components::scroll_area::TOKENS),
+        "scrollbar",
+        &token_table(nsh_longbridge::foundation::scrollbar::TOKENS),
     );
 }
 

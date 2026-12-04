@@ -86,9 +86,10 @@ Migration:
 - `ScrollArea` (new): a region that scrolls its content, `orientation` `"vertical"` (default), `"horizontal"` or
   `"both"`, over a core scroll view with `nsh/base`'s `Scrollbar` over each edge that scrolls. On the desktops its
   thin, round bars in the theme's colors replace the platform's indicator; touch screens and terminals keep their own.
-  `mode` (`nsh/base`'s `ScrollbarMode`, re-exported; `"hover"` by default), parts `scrollbarClass` / `scrollbarStyle`
-  and `thumbClass` / `thumbStyle`; tokens `scroll-area-scrollbar`, `scroll-area-scrollbar-width`,
-  `scroll-area-scrollbar-padding`, `scroll-area-thumb`, `scroll-area-thumb-hover`, `scroll-area-thumb-radius`.
+  `mode` (`nsh/base`'s `ScrollbarMode`, re-exported; `"scrolling"` by default), parts `scrollbarClass` /
+  `scrollbarStyle` and `thumbClass` / `thumbStyle`. Its bars read a new `scrollbar-*` token family
+  (`foundation::scrollbar`), for the library's scroll bars to share: `scrollbar`, `scrollbar-width`,
+  `scrollbar-padding`, `scrollbar-thumb`, `scrollbar-thumb-hover`, `scrollbar-thumb-radius`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

@@ -26,24 +26,39 @@ use nsh_core::{
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
     ScopeTokens, ScrollAreaOrientation, ScrollbarMode,
-    components::scroll_area::{SCROLL_AREA_THUMB, SCROLL_AREA_THUMB_HOVER},
+    foundation::scrollbar::{SCROLLBAR_THUMB, SCROLLBAR_THUMB_HOVER},
     scroll_area, theme_scope,
 };
 use nsh_testing::{DragOptions, Headless};
 
-/// A 300 × 200 vertical area over 1000 points, a 300-wide horizontal one
-/// over a 1200 × 50 row (no height of its own), a 300 × 200 one over 900 ×
-/// 900 both ways with its bars always shown, one always shown with the
-/// app's classes, and one in a scope.
+/// A 300 × 200 vertical area over 1000 points with a button at its edge
+/// (under its bar), a 300-wide horizontal one over a 1200 × 50 row (no
+/// height of its own), a 300 × 200 one over 900 × 900 both ways with its
+/// bars always shown, one both ways over a row only wider than it, one
+/// always shown with the app's classes, one in a scope, and one shown on
+/// hover.
 #[component]
 fn Areas() -> impl IntoElement {
+    let presses = signal(0);
     view()
         .child(
             scroll_area()
                 .test_id("vertical")
                 .app_class(Some("h-[200px] w-[300px]".into()))
-                .child(view().test_id("tall").w_full().h(px(1000.0))),
+                .child(
+                    view().test_id("tall").w_full().h(px(1000.0)).child(
+                        view()
+                            .test_id("edge")
+                            .absolute()
+                            .right_0()
+                            .top(px(50.0))
+                            .w(px(10.0))
+                            .h(px(20.0))
+                            .on_press(move || presses.update(|n| *n += 1)),
+                    ),
+                ),
         )
+        .child(text(move || format!("Presses {}", presses.get())))
         .child(
             scroll_area()
                 .test_id("horizontal")
@@ -61,6 +76,21 @@ fn Areas() -> impl IntoElement {
         )
         .child(
             scroll_area()
+                .test_id("wide")
+                .orientation(ScrollAreaOrientation::Both)
+                .mode(ScrollbarMode::Always)
+                .app_class(Some("h-[200px] w-[300px]".into()))
+                .child(view().w(px(900.0)).h(px(100.0))),
+        )
+        .child(
+            scroll_area()
+                .test_id("hovering")
+                .mode(ScrollbarMode::Hover)
+                .app_class(Some("h-[100px] w-[300px]".into()))
+                .child(view().w_full().h(px(400.0))),
+        )
+        .child(
+            scroll_area()
                 .test_id("styled")
                 .mode(ScrollbarMode::Always)
                 .scrollbar_class(Some("w-[16px]".into()))
@@ -70,7 +100,7 @@ fn Areas() -> impl IntoElement {
         )
         .child(
             theme_scope()
-                .tokens(ScopeTokens::new().set("scroll-area-thumb", "#16a34a"))
+                .tokens(ScopeTokens::new().set("scrollbar-thumb", "#16a34a"))
                 .child(
                     scroll_area()
                         .test_id("scoped")
@@ -88,6 +118,8 @@ struct Shown {
     indicators: HashMap<NodeId, bool>,
     /// The views hidden from accessibility with what they hold.
     hidden: HashMap<NodeId, bool>,
+    /// What each view lets the pointer do, as last mounted.
+    pointer: HashMap<NodeId, PointerEvents>,
     opacity: HashMap<NodeId, nsh_core::animation::NodeId>,
     values: HashMap<nsh_core::animation::NodeId, f32>,
 }
@@ -104,6 +136,11 @@ impl Seen {
             .get(&track)
             .expect("the bar's opacity is bound");
         seen.values.get(node).copied().unwrap_or(0.0) > 0.0
+    }
+
+    /// What the view `node` lets the pointer do.
+    fn pointer(&self, node: NodeId) -> PointerEvents {
+        self.0.lock().unwrap().pointer[&node]
     }
 
     /// Whether the scroll view `node` shows the platform's indicator.
@@ -146,6 +183,7 @@ fn start_in(os: Os, rtl: bool, scheme: ColorScheme) -> (Headless, Seen) {
                 }
                 MountItem::ViewProps { id, props } => {
                     seen.hidden.insert(*id, props.accessibility.hidden);
+                    seen.pointer.insert(*id, props.pointer_events);
                 }
                 MountItem::AnimationBindings { id, bindings } => {
                     for (prop, node) in bindings {
@@ -263,6 +301,35 @@ fn the_bars_sit_over_the_edges_that_scroll() {
     let (_, bars) = parts(&app, "both");
     assert_eq!(frame(&app, "both", bars[0]), (290.0, 0.0, 10.0, 190.0));
     assert_eq!(frame(&app, "both", bars[1]), (0.0, 190.0, 290.0, 10.0));
+    // Both ways, but only wider than the area: the lone bar that can show
+    // runs to the corner.
+    let (_, bars) = parts(&app, "wide");
+    assert_eq!(frame(&app, "wide", bars[1]), (0.0, 190.0, 300.0, 10.0));
+}
+
+/// `scrolling`, the default: a hidden bar takes no pointer (the headless
+/// press goes to the view it names, so the bar's own `pointerEvents` is
+/// what a pointer at its strip meets), so a press there reaches what the
+/// content has under it, and scrolls nothing. A hidden `hover` bar takes
+/// the pointer there to show itself.
+#[test]
+fn at_rest_a_press_on_the_bars_strip_reaches_the_content() {
+    let (mut app, seen) = start(true);
+    let (_, bars) = parts(&app, "vertical");
+    assert!(!seen.shown(bars[0]));
+    assert_eq!(seen.pointer(bars[0]), PointerEvents::None);
+    let (_, hovering) = parts(&app, "hovering");
+    assert_eq!(seen.pointer(hovering[0]), PointerEvents::Auto);
+    // The edge's button is under the vertical bar's strip.
+    let (edge, bar) = (
+        common::bounds(&app, "id:edge"),
+        common::bounds(&app, &format!("view:{}", bars[0])),
+    );
+    assert!(edge.origin.x >= bar.origin.x, "{edge:?} under {bar:?}");
+    let tall = common::bounds(&app, "id:tall").origin;
+    app.press("id:edge").unwrap();
+    app.wait_for("text:Presses 1").unwrap();
+    assert_eq!(common::bounds(&app, "id:tall").origin, tall, "not scrolled");
 }
 
 #[test]
@@ -283,7 +350,7 @@ fn the_thumb_is_thin_round_and_in_the_tokens_color() {
     assert_eq!(frame(&app, "both", horizontal).3, 6.0);
     // 200 × 190 / 900 of the track, longer than the 48 at least.
     assert!(frame(&app, "both", vertical).3 >= 48.0);
-    assert_eq!(fill(&app, vertical), light(SCROLL_AREA_THUMB));
+    assert_eq!(fill(&app, vertical), light(SCROLLBAR_THUMB));
     let radius = common::radius(&app, &seen.1, &format!("view:{vertical}"));
     assert_eq!(radius, 3.0, "half its thickness");
 }
@@ -292,7 +359,7 @@ fn the_thumb_is_thin_round_and_in_the_tokens_color() {
 fn the_thumb_takes_the_dark_value_in_the_dark() {
     let (app, _) = start_in(Os::MacOs, false, ColorScheme::Dark);
     let (_, bars) = parts(&app, "both");
-    let dark = common::dark(SCROLL_AREA_THUMB);
+    let dark = common::dark(SCROLLBAR_THUMB);
     assert_eq!(fill(&app, thumb(&app, bars[0])), Some(dark.0));
 }
 
@@ -313,7 +380,7 @@ fn the_thumb_darkens_under_the_pointer() {
     let t = thumb(&app, bars[0]);
     app.hover(&format!("view:{t}")).unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
-    assert_eq!(fill(&app, t), light(SCROLL_AREA_THUMB_HOVER));
+    assert_eq!(fill(&app, t), light(SCROLLBAR_THUMB_HOVER));
 }
 
 #[test]
@@ -327,7 +394,9 @@ fn the_bar_shows_while_scrolling_and_fades_after() {
     assert!(seen.shown(bars[0]));
     app.fast_forward(Duration::from_millis(2500)).unwrap();
     assert!(!seen.shown(bars[0]));
-    // `hover`, the default: the pointer on the bar's place shows it.
+    // `hover`: the pointer on the bar's place shows it.
+    let (_, bars) = parts(&app, "hovering");
+    assert!(!seen.shown(bars[0]));
     app.hover(&format!("view:{}", bars[0])).unwrap();
     app.run_for(Duration::from_millis(50)).unwrap();
     assert!(seen.shown(bars[0]));
