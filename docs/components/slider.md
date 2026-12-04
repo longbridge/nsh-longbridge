@@ -22,7 +22,7 @@ above the thumb.
 
 | Need | Use instead |
 |---|---|
-| An exact number, typed or stepped by one | `nsh/base`'s `NumberInput` (wrapped by this library later); the gallery's `Stepper` is that |
+| An exact number, typed or stepped by one | [NumberInput](number-input.md) |
 | Progress the user does not change | `Progress` |
 | A few named steps | [ToggleGroup](toggle-group.md), [RadioGroup](radio-group.md) |
 | A media timeline with buffering and chapters | The app's own control on `nsh/base`'s `Slider` |
@@ -471,8 +471,8 @@ The gallery's local `Slider` (`gallery/ui/controls.tsx`, the seed sliders of the
 `onChange`, `accessibilityLabel`, `class`), and its part classes go. Two visible changes: the thumb is white in dark,
 where the gallery's is `bg-background`; the slider is 16 tall, where the gallery's track is 20.
 
-The gallery's `Stepper` (the token editor's − value + row) is a number stepped by buttons: `nsh/base`'s `NumberInput`,
-which this library wraps later; it stays local until then.
+The gallery's `Stepper` (the token editor's − value + row) shows a value it formats (`0.5rem`) and is not typed
+into, so it stays local rather than becoming a [NumberInput](number-input.md).
 
 ## NSH gaps
 

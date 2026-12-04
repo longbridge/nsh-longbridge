@@ -17,7 +17,7 @@ use nsh_core::{
     prelude::*,
 };
 
-use super::dialog::OpenState;
+use super::{button_group, dialog::OpenState};
 use crate::{
     foundation::{
         field,
@@ -145,6 +145,14 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
         move || change(!state.get_untracked(), OpenChangeReason::TriggerPress),
         is_open,
     );
+    // An item of a `ButtonGroup` (a split button's menu): `nsh/base`'s view
+    // around the trigger does not hand it the menu's place in the group,
+    // so the menu measures it and gives it to a `Button` there, which
+    // joins its neighbors by it.
+    let place = button_group::current().map(|g| g.measure());
+    if let Some(place) = place {
+        button_group::provide_place(place);
+    }
     let mut root = base_menu()
         .open(move || Some(is_open()))
         .placement(props.placement)
@@ -164,6 +172,9 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
                 side.set(*placement);
             }
         });
+    if let Some(place) = place {
+        root = root.on_layout(move |frame: &Bounds<Points>| place.record(frame));
+    }
     if !terminal {
         root = root
             .popup_class(props.content_class)

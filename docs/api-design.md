@@ -254,8 +254,9 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
 ## Tokens
 
 - **K1. Names** are kebab-case, `<component>[-<variant>][-<part>]-<property>[-<state>]` as [tokens.md](tokens.md) sets
-  them, starting with the component's name, its module's or its family's (`input-*`, `popover-*`, `menu-*`), each with
-  a doc comment. *(tokens.md "Component tokens"; test `tokens_are_named_for_their_component`, `tokens`)*
+  them, starting with the component's name, its module's or its family's (`input-*`, `popover-*`, `menu-*`,
+  `scrollbar-*`), each with a doc comment. *(tokens.md "Component tokens"; test `tokens_are_named_for_their_component`,
+  `tokens`)*
 - **K2. A token's name is public API**: apps write it in theme files and `ThemeScope`s. Renaming or removing one
   is breaking (V1); its default is the look (V4). *(review)*
 

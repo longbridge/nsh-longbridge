@@ -23,7 +23,7 @@
 | A field alone | [Input](input.md) / [Textarea](textarea.md) |
 | A field and a button side by side, each with its own edge | A row (`flex-row gap-2`) of an `Input` and a `Button` |
 | A choice from a list with an icon in the field | [Select](select.md) / [Combobox](combobox.md): they draw their own field; one inside a group draws a field in a field |
-| A number with steps | `nsh/base`'s `NumberInput` (its own `prefix` / `suffix`) |
+| A number with steps | [NumberInput](number-input.md) (its own `prefix` / `suffix`) |
 | The label, help and error of the field | [Field](field.md) around the group |
 | Formatting what is typed (thousands separators, a mask) | The app's own code on `onChange`; an addon only shows fixed words |
 
