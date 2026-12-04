@@ -443,3 +443,134 @@ fn a_scoped_token_reaches_the_edited_segment() {
     assert_ne!(light(TIME_FIELD_SEGMENT_FOCUS), css("#93c5fd"));
     drop(styles);
 }
+
+/// An app's `accessibilityDescribedBy` (TSX) describes the native field,
+/// not the root, and wins over a `Field`'s description.
+#[test]
+fn an_apps_described_by_reaches_the_native_field_over_the_fields() {
+    let app = common::start_tsx("tests/tsx/time_field.tsx", true);
+    let hint = app.screen().id("text:Any time today.").unwrap();
+    for name in ["Alone", "In a field"] {
+        let field = format!("label:{name}");
+        assert_eq!(
+            app.screen().accessibility_described_by(&field).unwrap(),
+            Some(hint),
+            "{name}"
+        );
+        assert_eq!(
+            app.screen()
+                .accessibility_description(&field)
+                .unwrap()
+                .as_deref(),
+            Some("Any time today."),
+            "{name}"
+        );
+    }
+}
+
+/// One field with the app's classes over each part's look, and one as it
+/// is.
+#[component]
+fn Overrides() -> impl IntoElement {
+    view()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(12.0))
+        .child(
+            time_field()
+                .default_value(at(9, 30, 0))
+                .hour_cycle(Some(HourCycle::H23))
+                .accessibility_label("Plain"),
+        )
+        .child(
+            time_field()
+                .default_value(at(9, 30, 0))
+                .hour_cycle(Some(HourCycle::H23))
+                .accessibility_label("Custom")
+                .app_class(Some(
+                    "h-[44px] px-[20px] bg-[#fef3c7] text-[#1d4ed8] border-[#16a34a]".into(),
+                ))
+                .segment_class(Some("px-[6px] bg-[#e0e7ff]".into()))
+                .separator_class(Some("text-[#dc2626]".into())),
+        )
+}
+
+#[test]
+fn the_apps_classes_override_each_parts_look() {
+    let (mut app, styles) = start_styled::<Overrides>(true);
+    settle(&mut app);
+    let (plain, custom) = (frame(&app, "Plain"), frame(&app, "Custom"));
+    // The root: height, padding, fill, edge.
+    assert_eq!(
+        size(&app, &format!("view:{plain}")).1,
+        length(INPUT_HEIGHT_MD)
+    );
+    assert_eq!(size(&app, &format!("view:{custom}")).1, 44.0);
+    assert_eq!(
+        common::fill(&app, &format!("view:{custom}")),
+        css("#fef3c7")
+    );
+    let edge = styles.lock().unwrap().get(&custom).unwrap().borders.colors[0].0;
+    assert_eq!(Some(edge), css("#16a34a"));
+    let hours = |field: NodeId| format!("view:{field} >> text:09");
+    let start = |field: NodeId| {
+        common::bounds(&app, &hours(field)).origin.x
+            - common::bounds(&app, &format!("view:{field}")).origin.x
+    };
+    // 20 of padding and 6 in the segment, against 12 and 2.
+    assert!(
+        (start(custom) - start(plain)).0 >= 11.5,
+        "{:?} {:?}",
+        start(custom),
+        start(plain)
+    );
+    // The segment: its fill; the text the root's color.
+    assert_eq!(
+        common::fill(&app, &format!("view:{}", segment(&app, &hours(custom)))),
+        css("#e0e7ff")
+    );
+    let color = |selector: &str| Some(app.screen().span_style(selector).unwrap().color.0);
+    assert_eq!(color(&hours(custom)), css("#1d4ed8"));
+    assert_ne!(color(&hours(plain)), css("#1d4ed8"));
+    // The separator: its color.
+    assert_eq!(color(&format!("view:{custom} >> text::")), css("#dc2626"));
+    assert_ne!(color(&format!("view:{plain} >> text::")), css("#dc2626"));
+}
+
+/// A field that leaves `hourCycle` out.
+#[component]
+fn Users() -> impl IntoElement {
+    view().p(px(12.0)).child(
+        time_field()
+            .default_value(at(21, 30, 0))
+            .accessibility_label("Users"),
+    )
+}
+
+/// [`Users`] with the user's settings counting the hours on `cycle`.
+fn start_with_cycle(cycle: nsh_core::platform::HourCycle) -> Headless {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<Users>())
+    };
+    config.environment.os = nsh_core::platform::Os::MacOs;
+    config.pinned.hour_cycle = Some(cycle);
+    let mut app = Headless::start(config).unwrap();
+    app.first_render().unwrap();
+    app
+}
+
+#[test]
+fn without_an_hour_cycle_it_counts_the_hours_as_the_user_does() {
+    use nsh_core::platform::HourCycle as Users;
+    for (cycle, shows) in [
+        (Users::H23, "21:30"),
+        (Users::H24, "21:30"),
+        (Users::H12, "09:30 PM"),
+        (Users::H11, "09:30 PM"),
+    ] {
+        let app = start_with_cycle(cycle);
+        assert_eq!(shown(&app, "Users"), shows, "{cycle:?}");
+    }
+}

@@ -9,7 +9,7 @@
 
 use nsh_base::time_field as base_time_field;
 use nsh_core::{
-    element::{Style, StyleRefinement, TextPartStyle, locale_settings},
+    element::{ElementTarget, Style, TextPartStyle, locale_settings},
     prelude::*,
 };
 
@@ -84,6 +84,10 @@ pub struct TimeFieldProps {
     /// What screen readers call the field: "Time" (the library's `time`
     /// label) when left out.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The element whose text describes the field for screen readers (its
+    /// error or help line), on the native field inside, not the root: over
+    /// an enclosing `Field`'s description or error.
+    pub accessibility_described_by: Prop<Option<ElementTarget>>,
     /// Tailwind classes of each segment (hours, minutes, seconds, AM /
     /// PM): `focus:` on the edited one while the field has the focus,
     /// `disabled:` with the field.
@@ -138,7 +142,12 @@ pub fn TimeField(props: TimeFieldProps, cx: Scope<TimeFieldEvent>) -> impl IntoE
                     .unwrap_or_else(|| labels::text(Label::Time)),
             )
         })
-        .accessibility_described_by(move || joined.described_by())
+        .accessibility_described_by(move || {
+            props
+                .accessibility_described_by
+                .get()
+                .or_else(|| joined.described_by())
+        })
         .segment_class(move || {
             Some(segment_class(
                 t,
@@ -147,34 +156,33 @@ pub fn TimeField(props: TimeFieldProps, cx: Scope<TimeFieldEvent>) -> impl IntoE
                 props.segment_class.get(),
             ))
         })
-        .separator_class(props.separator_class)
+        .separator_class(move || Some(separator_class(t, props.separator_class.get())))
         .on_change(move |value: &TimeOfDay| cx.emit(TimeFieldEvent::Change(*value)))
-        // As wide as its segments where a column stretches its children
-        // (`w-fit`); beside a label in a horizontal field it shrinks with
-        // the row. The app's class goes over it.
+        // The field look as classes, so the app's `class` (merged after
+        // them) overrides any of it; the edge and ring change over
+        // `duration`, as the other fields'. As wide as its segments where a
+        // column stretches its children (`w-fit`); beside a label in a
+        // horizontal field it shrinks with the row.
         .app_class(move || {
             let fit = if joined.in_row() {
                 "w-fit min-w-0 shrink"
             } else {
                 "w-fit"
             };
-            Some(field_class(t, invalid(), Some(fit.into())))
+            Some(
+                field_classes(t, props.size.get(), invalid())
+                    .push("transition-all ease-in-out")
+                    .push(&format!("duration-[{}ms]", motion::duration(t).round()))
+                    .push(fit)
+                    .build(),
+            )
         })
-        // The edge and ring change over `duration`, as the other fields'.
-        .inline_style(move || {
-            let motion = StyleRefinement::default()
-                .transition_all()
-                .duration(motion::duration(t))
-                .ease_bezier(0.4, 0.0, 0.2, 1.0);
-            field_style(t, props.size.get(), Style::from(motion))
-        });
+        // The shadow, an inline style as every component's (the app's
+        // `style` goes over it).
+        .inline_style(move || field_shadow(t, Style::default()));
     let parts = el.__element().__props_mut();
-    parts.segment_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        segment_style(t, props.segment_style.get())
-    }));
-    parts.separator_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        separator_style(t, props.separator_style.get())
-    }));
+    parts.segment_style = props.segment_style;
+    parts.separator_style = props.separator_style;
     el
 }
 
@@ -190,34 +198,19 @@ pub(crate) fn hour_cycle_or_users(hour_cycle: Option<HourCycle>) -> HourCycle {
     })
 }
 
-/// A time field's look at `size` (the field look, but its edge's color,
-/// which is a class: it changes with `focus-within:`, and an inline color
-/// would win), then the app's style.
-pub(crate) fn field_style(t: Theme, size: Size, app: Style) -> Style {
-    let font_size = t.length(input::font_size_token(size));
-    let look = StyleRefinement::default()
-        .relative()
-        .items_center()
-        .h(t.length(input::height_token(size)))
-        .px(t.length(input::padding_token(size)))
-        .rounded(t.length(INPUT_RADIUS))
-        .border(t.length(INPUT_BORDER_WIDTH))
-        .bg(t.color(INPUT_BACKGROUND))
-        .text_color(t.color(INPUT_FOREGROUND))
-        .text_size(font_size)
-        .line_height(line_height(font_size))
-        .whitespace_nowrap()
-        .cursor(Cursor::Default);
-    Style::from(look)
-        .then(&shadow::shadow(t, shadow::level(t.number(INPUT_SHADOW))))
-        .then(&app)
+/// A time field's shadow (the field look's, an inline style as every
+/// component's shadow), then the app's style.
+pub(crate) fn field_shadow(t: Theme, app: Style) -> Style {
+    shadow::shadow(t, shadow::level(t.number(INPUT_SHADOW))).then(&app)
 }
 
-/// A time field's classes: the field look's edge color (`invalid`'s
-/// while the app rejects the time), the focus edge and (with a pointer)
-/// ring while the native field inside has the focus (`focus-within:`),
-/// the disabled opacity, the edge's transition; then the app's.
-pub(crate) fn field_class(t: Theme, invalid: bool, app: Option<SharedString>) -> SharedString {
+/// A time field's look at `size` as classes, which the app's classes
+/// placed after them override: the field look's height, padding, corners,
+/// edge (`invalid`'s while the app rejects the time), fill, text and its
+/// size, the focus edge and (with a pointer) ring while the native field
+/// inside has the focus (`focus-within:`), the disabled opacity. Its
+/// shadow is [`field_shadow`].
+pub(crate) fn field_classes(t: Theme, size: Size, invalid: bool) -> Classes {
     let (border, focus, ring) = if invalid {
         (
             INPUT_BORDER_INVALID,
@@ -227,41 +220,31 @@ pub(crate) fn field_class(t: Theme, invalid: bool, app: Option<SharedString>) ->
     } else {
         (INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_RING)
     };
-    let mut class = Classes::new();
-    class = class.color("", "border", t.color(border));
-    class = class.color("focus-within", "border", t.color(focus));
+    let font_size = t.length(input::font_size_token(size));
+    let mut class = Classes::new()
+        .push("relative items-center whitespace-nowrap cursor-default")
+        .length("", "h", t.length(input::height_token(size)))
+        .length("", "px", t.length(input::padding_token(size)))
+        .length("", "rounded", t.length(INPUT_RADIUS))
+        .length("", "border", t.length(INPUT_BORDER_WIDTH))
+        .color("", "bg", t.color(INPUT_BACKGROUND))
+        .color("", "text", t.color(INPUT_FOREGROUND))
+        .length("", "text", font_size)
+        .length("", "leading", line_height(font_size))
+        .color("", "border", t.color(border))
+        .color("focus-within", "border", t.color(focus));
     if pointer() {
-        class = class.push(&format!(
-            "focus-within:ring-[{}px]",
-            f32::from(t.length(INPUT_RING_WIDTH))
-        ));
-        class = class.color("focus-within", "ring", t.color(ring));
+        class = class
+            .length("focus-within", "ring", t.length(INPUT_RING_WIDTH))
+            .color("focus-within", "ring", t.color(ring));
     }
-    class = class.push(&format!(
-        "disabled:opacity-[{}]",
-        t.number(OPACITY_DISABLED)
-    ));
-    class.then(app)
+    class.number("disabled", "opacity", t.number(OPACITY_DISABLED))
 }
 
-/// A segment's look, then the app's style.
-pub(crate) fn segment_style(t: Theme, app: TextPartStyle) -> TextPartStyle {
-    let look = StyleRefinement::default()
-        .px(px(2.0))
-        .rounded(t.length(RADIUS_XS))
-        .tabular_nums();
-    TextPartStyle::from(Style::from(look).then(&Style::from(app)))
-}
-
-/// The `:` between the segments, then the app's style.
-pub(crate) fn separator_style(t: Theme, app: TextPartStyle) -> TextPartStyle {
-    let look = StyleRefinement::default().text_color(t.color(INPUT_PLACEHOLDER_FOREGROUND));
-    TextPartStyle::from(Style::from(look).then(&Style::from(app)))
-}
-
-/// The segments' classes: the edited one's highlight in `focus` and
-/// `foreground` (`focus:`, which `nsh/base` projects on it); then the
-/// app's.
+/// The segments' classes: their look (padding 2 at the sides, corners
+/// `radius-xs`, tabular figures) and the edited one's highlight in
+/// `focus` and `foreground` (`focus:`, which `nsh/base` projects on it);
+/// then the app's, which override them.
 pub(crate) fn segment_class(
     t: Theme,
     focus: Token<kind::Color>,
@@ -269,7 +252,18 @@ pub(crate) fn segment_class(
     app: Option<SharedString>,
 ) -> SharedString {
     Classes::new()
+        .push("tabular-nums")
+        .length("", "px", px(2.0))
+        .length("", "rounded", t.length(RADIUS_XS))
         .color("focus", "bg", t.color(focus))
         .color("focus", "text", t.color(foreground))
+        .then(app)
+}
+
+/// The `:` between the segments' classes: the placeholder's color; then
+/// the app's, which override it.
+pub(crate) fn separator_class(t: Theme, app: Option<SharedString>) -> SharedString {
+    Classes::new()
+        .color("", "text", t.color(INPUT_PLACEHOLDER_FOREGROUND))
         .then(app)
 }

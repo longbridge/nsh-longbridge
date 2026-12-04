@@ -536,13 +536,10 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         .preset_class(move || Some(preset_class(t, props.preset_class.get())))
         .time_class(props.time_class)
         .time_field_class(move || {
-            Some(time_field::field_class(
-                t,
-                false,
-                props.time_field_class.get(),
-            ))
+            Some(time_field::field_classes(t, size.get(), false).then(props.time_field_class.get()))
         })
         .segment_class(move || Some(segment_class(t, props.segment_class.get())))
+        .separator_class(move || Some(time_field::separator_class(t, None)))
         .time_label(
             text(move || labels::text(Label::Time))
                 .text_size(move || t.length(TEXT_SM))
@@ -647,13 +644,8 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
     }));
     parts.time_style = bound(move || Style::from(time_row_look(t)).then(&props.time_style.get()));
     parts.time_field_style =
-        bound(move || time_field::field_style(t, size.get(), props.time_field_style.get()));
-    parts.segment_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        time_field::segment_style(t, props.segment_style.get())
-    }));
-    parts.separator_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-        time_field::separator_style(t, TextPartStyle::default())
-    }));
+        bound(move || time_field::field_shadow(t, props.time_field_style.get()));
+    parts.segment_style = props.segment_style;
     root.into_element()
 }
 
@@ -1213,21 +1205,14 @@ fn confirmed(
                         )
                     })
                     .segment_class(move || Some(segment_class(t, props.segment_class.get())))
+                    .separator_class(move || Some(time_field::separator_class(t, None)))
                     .on_change(move |v: &TimeOfDay| {
                         time.set(v.0);
                         if let DateTime::Single(Some(at)) = pending.get_untracked() {
                             pending.set(DateTime::Single(Some(at.date().and_time(v.0))));
                         }
                     });
-                let parts = field.__element().__props_mut();
-                parts.segment_style =
-                    Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-                        time_field::segment_style(t, props.segment_style.get())
-                    }));
-                parts.separator_style =
-                    Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-                        time_field::separator_style(t, TextPartStyle::default())
-                    }));
+                field.__element().__props_mut().segment_style = props.segment_style;
                 view()
                     .flex_row()
                     .items_center()
@@ -1247,14 +1232,13 @@ fn confirmed(
                             .flex_row()
                             .disabled(disabled)
                             .app_class(move || {
-                                Some(time_field::field_class(
-                                    t,
-                                    false,
-                                    props.time_field_class.get(),
-                                ))
+                                Some(
+                                    time_field::field_classes(t, size.get(), false)
+                                        .then(props.time_field_class.get()),
+                                )
                             })
                             .inline_style(move || {
-                                time_field::field_style(t, size.get(), props.time_field_style.get())
+                                time_field::field_shadow(t, props.time_field_style.get())
                             })
                             .child(field),
                     )

@@ -48,10 +48,10 @@ the invalid edge and ring, the disabled opacity, and the segments' look. It join
 | `value`, `defaultValue`, `onChange({ value })` | taken as they are | |
 | `min`, `max` | taken as they are | |
 | `precision` | taken as it is | |
-| `hourCycle` (`HourCycle`, `"h23"` by default) | `HourCycle \| null`, the user's when left out | As [DatePicker](date-picker.md)'s `hourCycle` (its Decisions 5): a time shows as the user reads times. Decisions 1 |
+| `hourCycle` (`HourCycle`, `"h23"` by default) | `HourCycle \| null`, the user's when left out | As [DatePicker](date-picker.md)'s `hourCycle` (its Decisions 5): a time shows as the user reads times. Decisions 1. An app moving from `nsh/base`'s field without an `hourCycle` gets AM / PM under a 12-hour locale (`en-US`); it sets `"h23"` to keep 24 hours |
 | `disabled` | taken, or'ed with a `Field`'s or `FieldSet`'s | |
 | `accessibilityLabel` | taken; "Time" when left out | The library's `time` label, as DatePicker's time row |
-| `accessibilityDescribedBy` | not exposed | The `Field` around it gives its description or error (as `Input`'s and `DatePicker`'s); a host prop of the same name would land on the root view, not the native field |
+| `accessibilityDescribedBy` | taken, on the native field, over a `Field`'s description or error | Declared to route it to the native field (api-design.md R1): as a host prop it would land on the root view, which screen readers do not read |
 | `segmentClass` / `segmentStyle` | taken, over the library's look | |
 | `separatorClass` / `separatorStyle` | taken, over the library's look | |
 | `renderSegment` | not exposed | A segment is two digits or AM / PM; the look's states are classes (`focus:`, `disabled:`). Added when an app needs other content |
@@ -61,13 +61,14 @@ Added by this library: `size`, `invalid`.
 ### Implementation
 
 - The root is `nsh/base`'s `TimeField` element itself (a row with the native field and the segments), with the field
-  look as its style and classes, so a press anywhere in the field, its padding included, lands on the native field
-  under the segments and focuses it. There is no view around it: `class` and `style` land on the field.
-- The edge color, the focus edge and ring and the disabled opacity are generated classes (`foundation::class`): they
-  change with `focus-within:` and `disabled:`, which an inline style would override. The rest (height, padding, fill,
-  corners, text, shadow) is the root's inline style, the app's `style` merged after it.
-- The segments' highlight is a `focus:` class (`nsh/base` projects the focus on the selected segment while the field
-  has it), so a token change reaches it.
+  look on it, so a press anywhere in the field, its padding included, lands on the native field under the segments and
+  focuses it. There is no view around it: `class` and `style` land on the field.
+- Every look is a generated class (`foundation::class`), built from the resolved tokens and placed before the app's
+  classes ([conventions.md](../conventions.md), "Drawing"): the root's height, padding, corners, edge and its color,
+  fill, text color and size, line height, focus edge and ring (`focus-within:`), disabled opacity and transition; each
+  segment's padding, corners, tabular figures and highlight (`focus:`, which `nsh/base` projects on the selected
+  segment while the field has the focus); each `:`'s color. The shadow alone is the root's inline style, as every
+  component's (conventions.md, "Drawing").
 
 ## API
 
@@ -85,10 +86,11 @@ Added by this library: `size`, `invalid`.
 | `disabled` | `disabled` | `boolean` | `false` | No focus and no editing, at `opacity-disabled`; or'ed with an enclosing `Field`'s or `FieldSet`'s |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the time: a destructive edge, and the `input-ring-invalid` ring while focused; or'ed with an enclosing `Field`'s |
 | `accessibilityLabel` | `accessibility_label` | `string \| null` | "Time" | What screen readers call the field, on the native field inside; the library's `time` label (translatable) when left out |
-| `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment (hours, minutes, seconds, AM / PM): `focus:` on the edited one while the field has the focus, `disabled:` with the field |
-| `separatorClass` / `separatorStyle` | `separator_class` / `separator_style` | | | Each `:` between the numbers |
-| `class` | `class` | `string` | — | The field's Tailwind classes (the root), merged last, over the field look's: a width, `ring-inset` |
-| `style` | `style` | `Style` | — | The field's inline style, over the field look |
+| `accessibilityDescribedBy` | `accessibility_described_by` | `ViewRef \| null` / `Option<ElementTarget>` | — | The element whose text describes the field (its help or error line), on the native field inside, not the root; over an enclosing `Field`'s description or error. `nsh/base`'s |
+| `segmentClass` / `segmentStyle` | `segment_class` / `segment_style` | | | Each segment (hours, minutes, seconds, AM / PM), over the library's classes: `focus:` on the edited one while the field has the focus, `disabled:` with the field |
+| `separatorClass` / `separatorStyle` | `separator_class` / `separator_style` | | | Each `:` between the numbers, over the library's classes |
+| `class` | `class` | `string` | — | The field's Tailwind classes (the root), merged last, over the field look's: a width, a height, a fill, `ring-inset` |
+| `style` | `style` | `Style` | — | The field's inline style, over the field look and its shadow |
 
 `TimeOfDay`, `TimePrecision` and `HourCycle` are `nsh/base`'s, the types [DatePicker](date-picker.md) already exports
 (one type per value, api-design.md X4).
@@ -113,6 +115,17 @@ gaps 1). A `Label`'s or `FieldLabel`'s press does not focus it; a press on the f
 | root | `class` / `style` | The field: the edge, fill, padding and text, a row of the segments |
 | `segment` | `segmentClass` / `segmentStyle` | Each of the hours, minutes, seconds and AM / PM |
 | `separator` | `separatorClass` / `separatorStyle` | Each `:` between the numbers |
+
+What the app overrides, and with what:
+
+| Look | `class` / `<part>Class` | `style` / `<part>Style` |
+|---|---|---|
+| The root's height, padding, corners, edge (width, color, and the focus, invalid and disabled states), fill, text color and size, line height, ring, transition | yes | yes |
+| The root's shadow | no: an inline style (conventions.md, "Drawing") | yes (`boxShadow`) |
+| A segment's padding, corners, tabular figures, the edited one's highlight | yes (`segmentClass`; `focus:` for the highlight) | yes, but a state's look only through the class |
+| A segment's text color and size | yes, on the root (`class`, which the segments inherit) or `segmentClass` | yes |
+| The `:`'s color | yes (`separatorClass`) | yes |
+| The native field under the segments (transparent, no caret) | no | no: `nsh/base`'s, with no class or style of its own (NSH gaps 5) |
 
 ## Variants and sizes
 
@@ -160,7 +173,8 @@ change with `duration`, as the other fields'.
 
 - The native field inside is what screen readers know: named by `accessibilityLabel` ("Time" by default), its text the
   time as it shows (`09:30 PM`). The segments and separators are hidden from them.
-- Inside a `Field`, the field's description, or its error while shown, describes it.
+- `accessibilityDescribedBy` describes it; inside a `Field` without one, the field's description, or its error while
+  shown, does.
 - `disabled` is announced (the native field is disabled).
 - `invalid` is drawn but not announced: `nsh/base`'s field takes no accessibility state (NSH gaps 2); in a `Field`,
   its `FieldError` is read with it.
@@ -251,6 +265,9 @@ The gallery wraps string children in `<Text>` until NSH's fix for string childre
    dialog.
 4. **No hit slop on touch screens.** A field 40 tall at `md` takes presses only within its bounds: the slop `Input`
    gives its native field cannot reach the one inside `nsh/base`'s.
+5. **The native field takes no class or style.** `nsh/base` draws it transparent, without a caret, under the segments,
+   and offers no hook for it. Nothing of it shows, so there is nothing to restyle; a hook would be needed only for its
+   hit area (gap 4).
 
 ## Decisions
 
@@ -263,6 +280,6 @@ The gallery wraps string children in `<Text>` until NSH's fix for string childre
    time; `renderSegment` waits for an app that needs other content in a segment.
 4. **The root is `nsh/base`'s element, not a frame around it** (as `DatePicker`'s time row is): a press in the field's
    padding lands on the native field, and `class` / `style` reach the field without a part of their own.
-5. **Shared with DatePicker's time row**: the field's style and classes, the segments' and separators' looks and the
+5. **Shared with DatePicker's time row**: the field's classes and shadow, the segments' and separators' classes and the
    hour cycle are the same functions in `time_field.rs`; DatePicker passes its own segment tokens, which derive from
    this field's (the value unchanged).
