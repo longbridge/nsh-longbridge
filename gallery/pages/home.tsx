@@ -262,6 +262,7 @@ const about: Record<string, [Kind, string]> = {
   input: ["Forms", "One line of text, in all its states."],
   kbd: ["Display", "A key or a shortcut: ⌘K, Ctrl+K."],
   label: ["Forms", "Names a control; a press focuses it."],
+  "number-input": ["Forms", "A number typed or stepped, − and +."],
   pagination: ["Actions", "Moves through the pages of a list."],
   popover: ["Overlays", "Rich content beside its trigger."],
   progress: ["Display", "How far along a task is."],

@@ -162,6 +162,10 @@ pub use crate::{
             Kbd, KbdElement, KbdGroup, KbdGroupElement, KbdGroupProps, KbdProps, kbd, kbd_group,
         },
         label::{Label, LabelElement, LabelProps, label},
+        number_input::{
+            NumberInput, NumberInputApi, NumberInputElement, NumberInputEvent, NumberInputProps,
+            number_input,
+        },
         pagination::{
             Pagination, PaginationElement, PaginationEvent, PaginationItemKind,
             PaginationItemState, PaginationProps, pagination, pagination_items,
@@ -332,6 +336,7 @@ fn native(registry: &mut Registry) {
         .register::<InputGroupAddon>()
         .register::<InputGroupButton>()
         .register::<InputGroupPasswordToggle>()
+        .register::<NumberInput>()
         .register::<Kbd>()
         .register::<KbdGroup>()
         .register::<Label>()

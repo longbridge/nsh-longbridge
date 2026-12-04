@@ -100,6 +100,13 @@ Migration:
   `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
   `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
   `empty-description-font-size`.
+- `NumberInput` (new): a number typed into a field or stepped with buttons and keys (a quantity, a price, a size), on
+  `nsh/base`'s `NumberInput` (`value` / `defaultValue`, `min`, `max`, `step`, `readonly`, `placeholder`,
+  `controlsRight`, the `prefix` and `suffix` slots, `onChange({ value })`, `onSubmit({ value })`, `onFocus`,
+  `onBlur`, the ref's `focus()`), in the field look with Input's `size` and `invalid`; a minus and a plus at its
+  ends, or with `controlsRight` a column of chevrons after the number. It joins a `Field`, and a `Label`'s `htmlFor`
+  takes its `NumberInputRef`. Parts `input`, `decrementButton`, `incrementButton`, `controls`; token
+  `number-input-icon-foreground`; icon `chevron-up`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's
