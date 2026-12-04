@@ -114,6 +114,10 @@ Migration:
   ends, or with `controlsRight` a column of chevrons after the number. It joins a `Field`, and a `Label`'s `htmlFor`
   takes its `NumberInputRef`. Parts `input`, `decrementButton`, `incrementButton`, `controls`; token
   `number-input-icon-foreground`; icon `chevron-up`.
+- `ResizablePanelGroup` and `ResizablePanel`: panels side by side or stacked that the user resizes by dragging the
+  line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`handleThumb`), the line
+  marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
+  `resizable-*` tokens.
 - `TimeField` (new): a time of day typed or stepped a segment at a time (hours, minutes, with `precision="second"`
   seconds, on a 12-hour clock AM / PM) in an `Input`'s field look, on `nsh/base`'s `TimeField`. `value` /
   `defaultValue` / `onChange({ value })` (`"HH:MM"` or `"HH:MM:SS"`, 24-hour), `min`, `max`, `precision`,

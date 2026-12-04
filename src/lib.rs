@@ -187,6 +187,11 @@ pub use crate::{
             RadioGroup, RadioGroupElement, RadioGroupEvent, RadioGroupItem, RadioGroupItemElement,
             RadioGroupItemProps, RadioGroupProps, radio_group, radio_group_item,
         },
+        resizable::{
+            ResizablePanel, ResizablePanelElement, ResizablePanelEvent, ResizablePanelGroup,
+            ResizablePanelGroupElement, ResizablePanelGroupEvent, ResizablePanelGroupProps,
+            ResizablePanelProps, resizable_panel, resizable_panel_group,
+        },
         select::{
             Select, SelectApi, SelectElement, SelectEntry, SelectEvent, SelectItem, SelectProps,
             SelectValue, select,
@@ -358,6 +363,8 @@ fn native(registry: &mut Registry) {
         .register::<Progress>()
         .register::<RadioGroup>()
         .register::<RadioGroupItem>()
+        .register::<ResizablePanel>()
+        .register::<ResizablePanelGroup>()
         .register::<Select>()
         .register::<SelectionBar>()
         .register::<SelectionBarAction>()
