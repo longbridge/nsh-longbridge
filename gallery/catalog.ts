@@ -34,6 +34,7 @@ import { PopoverPage } from "./pages/popover";
 import { ProgressPage } from "./pages/progress";
 import { RadioGroupPage } from "./pages/radio-group";
 import { ResizablePage } from "./pages/resizable";
+import { ScrollAreaPage } from "./pages/scroll-area";
 import { SelectPage } from "./pages/select";
 import { SelectionBarPage } from "./pages/selection-bar";
 import { SeparatorPage } from "./pages/separator";
@@ -109,6 +110,7 @@ export const catalog: PageGroup[] = [
       { id: "progress", label: "Progress", page: ProgressPage },
       { id: "radio-group", label: "Radio Group", page: RadioGroupPage },
       { id: "resizable", label: "Resizable", page: ResizablePage },
+      { id: "scroll-area", label: "Scroll Area", page: ScrollAreaPage },
       { id: "select", label: "Select", page: SelectPage },
       { id: "selection-bar", label: "Selection Bar", page: SelectionBarPage },
       { id: "separator", label: "Separator", page: SeparatorPage },

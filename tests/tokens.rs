@@ -761,6 +761,15 @@ fn the_resizable_token_table_is_current() {
 }
 
 #[test]
+fn the_scroll_area_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/scroll-area.md"),
+        "scrollbar",
+        &token_table(nsh_longbridge::foundation::scrollbar::TOKENS),
+    );
+}
+
+#[test]
 fn the_selection_bar_token_table_is_current() {
     check_block(
         &root().join("docs/components/selection-bar.md"),

@@ -192,6 +192,10 @@ pub use crate::{
             ResizablePanelGroupElement, ResizablePanelGroupEvent, ResizablePanelGroupProps,
             ResizablePanelProps, resizable_panel, resizable_panel_group,
         },
+        scroll_area::{
+            ScrollArea, ScrollAreaElement, ScrollAreaOrientation, ScrollAreaProps, ScrollbarMode,
+            scroll_area,
+        },
         select::{
             Select, SelectApi, SelectElement, SelectEntry, SelectEvent, SelectItem, SelectProps,
             SelectValue, select,
@@ -370,6 +374,7 @@ fn native(registry: &mut Registry) {
         .register::<RadioGroupItem>()
         .register::<ResizablePanel>()
         .register::<ResizablePanelGroup>()
+        .register::<ScrollArea>()
         .register::<Select>()
         .register::<SelectionBar>()
         .register::<SelectionBarAction>()

@@ -118,6 +118,13 @@ Migration:
   line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`handleThumb`), the line
   marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
   `resizable-*` tokens.
+- `ScrollArea` (new): a region that scrolls its content, `orientation` `"vertical"` (default), `"horizontal"` or
+  `"both"`, over a core scroll view with `nsh/base`'s `Scrollbar` over each edge that scrolls. On the desktops its
+  thin, round bars in the theme's colors replace the platform's indicator; touch screens and terminals keep their own.
+  `mode` (`nsh/base`'s `ScrollbarMode`, re-exported; `"scrolling"` by default), parts `scrollbarClass` /
+  `scrollbarStyle` and `thumbClass` / `thumbStyle`. Its bars read a new `scrollbar-*` token family
+  (`foundation::scrollbar`), for the library's scroll bars to share: `scrollbar`, `scrollbar-width`,
+  `scrollbar-padding`, `scrollbar-thumb`, `scrollbar-thumb-hover`, `scrollbar-thumb-radius`.
 - `Stepper` and `StepperItem` (Rust `stepper()`, `stepper_item()`): the steps of a flow and where the user is in
   it. `Stepper` takes `step` (the current step, from 1, controlled), `orientation` (`Axis`, `"horizontal"` by
   default) and `selectable` (done steps take a press that reports `onChange({ step })`); `StepperItem` takes `step`,

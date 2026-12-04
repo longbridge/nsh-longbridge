@@ -269,6 +269,7 @@ const about: Record<string, [Kind, string]> = {
   progress: ["Display", "How far along a task is."],
   "radio-group": ["Forms", "One choice of a few, all in view."],
   resizable: ["Display", "Panels the user resizes by dragging."],
+  "scroll-area": ["Display", "A region that scrolls, with thin bars."],
   select: ["Forms", "One choice from a list, searchable."],
   separator: ["Display", "A hairline between groups of content."],
   skeleton: ["Display", "The shape of content while it loads."],
