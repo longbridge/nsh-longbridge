@@ -46,7 +46,8 @@ behavior and has no look; the rest is views and texts of this library.
 | `title` | Not exposed | The hint's title above `href`; a trail's words already say what each level is |
 | `disabled` | Not exposed | A trail's levels are all reachable; the current page is `BreadcrumbPage` |
 | `current` | Not exposed: `BreadcrumbPage` is the current page | One part for the current page, as the hand-composed breadcrumb has |
-| `accessibilityLabel`, `accessibilityHint`, `hitSlop` | The host props of the root (R1) | `BreadcrumbLink`'s root is the `Link`; on a touch screen the library gives it a hit slop |
+| `hitSlop` | `hitSlop`, `EdgeInsets \| null` (`null`: automatic) | Declared to give it a default on touch screens (as `Button`'s): the app's value is used as it is (Decisions 8) |
+| `accessibilityLabel`, `accessibilityHint` | The host props of the root (R1) | `BreadcrumbLink`'s root is the `Link` |
 
 `BreadcrumbPage` is `nsh/base`'s `Link` too, with `current` and `disabled` set and no `href`: the link role, the current
 page, and no press or focus (as a hand-composed breadcrumb's page: `role="link" aria-current="page"
@@ -76,17 +77,19 @@ app's (a narrow layout shows fewer items), not the component's.
 ### Implementation
 
 - `Breadcrumb` is a view with the `navigation` role, named by `accessibilityLabel` ("Breadcrumb", `labels`, by
-  default). It provides the text color (icons in it follow it) and the icon size `sm` (14), so a separator's chevron
-  and an `Icon` in a link match the text.
-- `BreadcrumbList` is a wrapping row: the trail's text color, size and line height and the gap, as classes generated
-  from the tokens (so the app's `class` goes over them).
+  default). It provides the icon size `sm` (14), so a separator's chevron and an `Icon` in a link match the text.
+- `BreadcrumbList` is a wrapping row: the trail's text color, size and line height and the gaps, as classes generated
+  from the tokens (so the app's `class` goes over them). It provides the text color (icons in it follow it).
 - `BreadcrumbItem` is a row with `breadcrumb-item-gap`: a link and its menu, an icon and its words.
 - `BreadcrumbLink`'s root is `nsh_base::link()`. Its hover color and focus ring are generated classes, the app's
-  `class` after them. It takes no color at rest: it shows the list's. A press's data is heard on its root
-  (`foundation::press::Reports`) and reported with `nsh/base`'s `Press`, after its `onOpen`.
+  `class` after them. It takes no color at rest: it shows the list's. A press arrives in two halves: its data, heard
+  on the root (`foundation::press::Reports`), and `nsh/base`'s `Press`, after its `onOpen`. Whichever comes second
+  reports `onPress` with that press's data, so the order the two are heard in does not matter, and nothing of one
+  press is left for the next.
 - `BreadcrumbPage` is `nsh_base::link()` with `current` and `disabled`, its text `breadcrumb-page-foreground`.
 - `BreadcrumbSeparator` is a view hidden from accessibility, holding its children or a `chevron-right` icon
-  (`chevron-left` in a right-to-left layout).
+  (`chevron-left` in a right-to-left layout). The chevron is always made and hidden while there are children, so
+  children that come and go (a TSX condition) switch between the two.
 - `BreadcrumbEllipsis` is a square as tall as a line of the trail, holding the `ellipsis` icon (16), hidden from
   accessibility.
 
@@ -123,6 +126,7 @@ Every part takes `class` and `style` (its root, merged last). No variants, no si
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `href` | `href` | `string` | — | Where it goes: a path of the app's (reported in `onOpen`, the app routing there) or a URL with a scheme (opened outside the app); shown in the hint while the pointer rests on it |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` \| `null` (`Option<EdgeInsets>`) | `null`: automatic | How far outside its bounds presses count. `null`: on touch screens up to `touch-target` (44) around a line (12 on each side), nothing with a pointer. Given: used as is |
 | `children` | `.child(..)` | string, elements | — | Its words, an icon (a home icon with `accessibilityLabel="Home"`) |
 
 `accessibilityLabel`, `accessibilityHint`, `testID` and the other host props reach the link (R1).
@@ -171,7 +175,7 @@ No variants and no `size`: a trail is secondary text above a page. A larger trai
 
 | Part | In classes | This library |
 |---|---|---|
-| List | `flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5` | A wrapping row, items centered; text `breadcrumb-font-size` (14) on its line height (20) in `breadcrumb-foreground`; `breadcrumb-gap` between items and separators (10 with a pointer, 6 on touch screens) |
+| List | `flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5` | A wrapping row, items centered; text `breadcrumb-font-size` (14) on its line height (20) in `breadcrumb-foreground`; `breadcrumb-gap` between items and separators (10 with a pointer, 6 on touch screens); between wrapped rows `breadcrumb-gap` with a pointer, and on touch screens at least what puts the lines a `touch-target` apart (24) |
 | Item | `inline-flex items-center gap-1.5` | A row, centered, `breadcrumb-item-gap` (6) |
 | Link | `transition-colors hover:text-foreground` | A row (an icon and its words `breadcrumb-item-gap` apart); the list's color; `breadcrumb-link-hover-foreground` under the pointer, over `duration` |
 | Page | `font-normal text-foreground` | `breadcrumb-page-foreground`, regular weight |
@@ -185,7 +189,7 @@ No variants and no `size`: a trail is secondary text above a page. A larger trai
 | Link at rest | The trail's muted color | Pressable, a focus stop; the pointing hand |
 | hover (pointer) | `breadcrumb-link-hover-foreground` | `nsh/base`'s hint with `href` after a rest |
 | active (pressed) | As hover; no sink (a link, not a button) | — |
-| focus-visible | A `ring-width` ring of `breadcrumb-link-ring` outside the link, corners `radius-sm` | Keyboard focus only; on touch screens an edge of `border-width` in `ring` inside it, taking no room |
+| focus-visible | A `ring-width` ring of `breadcrumb-link-ring` outside the link, corners `radius-sm` | Keyboard focus only; on touch screens an edge of `border-width` in `breadcrumb-link-border-focus` inside it, taking no room |
 | Page | `breadcrumb-page-foreground` | No press, no focus; announced as the current page |
 
 Colors transition over `duration`, none with reduced motion.
@@ -195,7 +199,8 @@ Colors transition over `duration`, none with reduced motion.
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
 | Gap | 10 | 6 (`breadcrumb-gap`'s touch value: more of a trail fits a phone's width) |
-| Hit area | The link's text | A hit slop up to `touch-target` (44) around a line's height: 12 on each side |
+| Hit area | The link's text | A hit slop up to `touch-target` (44) around a line's height: 12 on each side (an app's `hitSlop` is used as it is) |
+| Wrapped rows | `breadcrumb-gap` (10) apart | A `touch-target` (44) from line to line (24 between them), so the slops of two rows meet without overlapping |
 | Focus | Ring | An edge inside the link |
 
 ## Accessibility
@@ -220,6 +225,7 @@ The trail's own tokens. Generated (`<!-- tokens:breadcrumb -->`).
 | `breadcrumb-foreground` | color | `muted-foreground` |  |
 | `breadcrumb-link-hover-foreground` | color | `foreground` |  |
 | `breadcrumb-link-ring` | color | `ring × ring-opacity` |  |
+| `breadcrumb-link-border-focus` | color | `ring` |  |
 | `breadcrumb-page-foreground` | color | `foreground` |  |
 | `breadcrumb-font-size` | length | `text-sm` | 14 |
 | `breadcrumb-gap` | length | `pointer_touch(spacing × 2.5, spacing × 1.5)` | 10 (touch 6) |
@@ -312,7 +318,9 @@ breadcrumb().child(
 
 1. **Composed by hand, as the hand-composed breadcrumb is** (`Breadcrumb > BreadcrumbList > BreadcrumbItem >
    BreadcrumbLink`…): unlike `Pagination`, nothing is computed; the app knows its levels, and which to leave out.
-   No `items` data prop.
+   No `items` data prop. `BreadcrumbList` and `BreadcrumbItem` are kept as two levels, though today they carry no
+   role (NSH gaps 1): once NSH has a `listitem` role, `BreadcrumbList` takes the `list` role and `BreadcrumbItem`
+   `listitem`, as the hand-composed `ol` / `li`, so the levels are not merged now and split later.
 2. **Links, not buttons**: each level is a place (`href`), with a link's role, hand and web behavior, and the routing
    in `onOpen`; `onPress` is there for an app that navigates by state.
 3. **`BreadcrumbPage` is a disabled current `Link`**, not a text: the same role and state as the hand-composed one's
@@ -324,3 +332,12 @@ breadcrumb().child(
 6. **The gap by pointer and touch** (10 / 6), not by window width (`sm:gap-2.5`): the library's sizes follow the
    input, and a phone is the narrow case.
 7. **The library's word** "Breadcrumb" joins `labels` (`breadcrumb`).
+8. **The app's `hitSlop` wins.** `BreadcrumbLink` declares `hitSlop` (`null` by default, as `Button`'s) and passes it
+   to `nsh/base`'s link, which would otherwise set its own over the host prop: given, it is used as it is, on every
+   input; left out, a touch screen gets 12 on each side of a 20 line, a pointer none.
+9. **Touch slops do not overlap.** Side by side, two links' slops (12 each) are kept apart by the separator and its
+   two gaps (6 + 14 + 6). Wrapped rows would bring them within 6 of each other (12 + 12 over a 6 gap), so a press
+   between two rows could reach the wrong one: on touch screens the rows are spaced a `touch-target` apart from line
+   to line (a 24 row gap for a 20 line), where the slops just meet. A pointer has no slop and keeps the 10 gap.
+10. **A touch screen's focus edge is its own token**, `breadcrumb-link-border-focus` (`ring`), as other controls'
+   `<component>-border-focus`: `breadcrumb-link-ring` carries `ring-opacity`, too faint for a 1-point edge.

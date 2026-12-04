@@ -51,6 +51,7 @@ Every part takes `class` and `style` (its root, merged last). No variants, no si
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `href` | `href` | `string` | — | Where it goes: a path of the app's (reported in `onOpen`, the app routing there) or a URL with a scheme (opened outside the app); shown in the hint while the pointer rests on it |
+| `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` \| `null` (`Option<EdgeInsets>`) | `null`: automatic | How far outside its bounds presses count. `null`: on touch screens up to `touch-target` (44) around a line (12 on each side), nothing with a pointer. Given: used as is |
 | `children` | `.child(..)` | string, elements | — | Its words, an icon (a home icon with `accessibilityLabel="Home"`) |
 
 `accessibilityLabel`, `accessibilityHint`, `testID` and the other host props reach the link (R1).
@@ -160,7 +161,7 @@ breadcrumb().child(
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`, `breadcrumb-link-ring`, `breadcrumb-page-foreground`, `breadcrumb-font-size`, `breadcrumb-gap`, `breadcrumb-item-gap`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`, `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`, `breadcrumb-gap`, `breadcrumb-item-gap`.
 
 ## Full spec
 

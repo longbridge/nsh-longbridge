@@ -48,7 +48,7 @@ fn Trail() -> impl IntoElement {
                                 .href("/")
                                 .on_open(move |href: &SharedString| note(format!("open {href}")))
                                 .on_press(move |e: &PressEvent| {
-                                    note(format!("press {}", e.click_count))
+                                    note(format!("press {} {:?}", e.click_count, e.pointer_type))
                                 })
                                 .child("Home"),
                         ),
@@ -63,7 +63,9 @@ fn Trail() -> impl IntoElement {
                     .child(
                         breadcrumb_item().child(
                             breadcrumb_link()
-                                .on_press(move |_: &_| note("press bare".into()))
+                                .on_press(move |e: &PressEvent| {
+                                    note(format!("bare {} {:?}", e.click_count, e.pointer_type))
+                                })
                                 .child("Components"),
                         ),
                     )
@@ -80,6 +82,7 @@ fn Trail() -> impl IntoElement {
                             breadcrumb_link()
                                 .href("/files")
                                 .on_press(move |_: &_| note("press files".into()))
+                                .hit_slop(EdgeInsets::all(px(4.0)))
                                 .app_class(Some("text-[#16a34a]".into()))
                                 .child("Files"),
                         ),
@@ -161,10 +164,12 @@ fn separators_and_the_ellipsis_are_hidden() {
 fn a_press_opens_the_href_then_reports_the_press() {
     let mut app = start::<Trail>(true);
     app.press("role:link[Home]").unwrap();
-    app.wait_for("text:log:open /;press 1;").unwrap();
+    app.wait_for("text:log:open /;press 1 Some(Mouse);")
+        .unwrap();
     // Without `href` there is nothing to open: the press alone.
     app.press("role:link[Components]").unwrap();
-    app.wait_for("text:log:open /;press 1;press bare;").unwrap();
+    app.wait_for("text:log:open /;press 1 Some(Mouse);bare 1 Some(Mouse);")
+        .unwrap();
 }
 
 #[test]
@@ -173,7 +178,24 @@ fn return_on_a_focused_link_opens_it_from_the_keyboard() {
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(50)).unwrap();
     app.press_key("Enter").unwrap();
-    app.wait_for("text:log:open /;press 0;").unwrap();
+    app.wait_for("text:log:open /;press 0 None;").unwrap();
+}
+
+/// A click, then Tab and Return on the same link (a click does not focus
+/// a link, so Tab reaches it first): the second press reports the
+/// keyboard's data (no clicks, no pointer), not the click's.
+#[test]
+fn a_keyboard_press_after_a_click_reports_its_own_data() {
+    let mut app = start::<Trail>(true);
+    app.press_at("role:link[Home]", point(px(4.0), px(6.0)))
+        .unwrap();
+    app.wait_for("text:log:open /;press 1 Some(Mouse);")
+        .unwrap();
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    app.press_key("Enter").unwrap();
+    app.wait_for("text:log:open /;press 1 Some(Mouse);open /;press 0 None;")
+        .unwrap();
 }
 
 #[test]
@@ -266,7 +288,8 @@ fn the_gap_is_narrower_on_a_touch_screen() {
 }
 
 /// On a touch screen a link takes presses up to 44 points around its line
-/// (20): 12 on each side; none with a pointer.
+/// (20): 12 on each side; none with a pointer. The app's `hitSlop` is used
+/// as it is, on both.
 #[test]
 fn a_link_takes_presses_around_it_on_a_touch_screen() {
     for (desktop, slop) in [(true, 0.0), (false, 12.0)] {
@@ -291,9 +314,12 @@ fn a_link_takes_presses_around_it_on_a_touch_screen() {
             }
         });
         app.first_render().unwrap();
-        let id = app.screen().id("role:link[Home]").unwrap();
-        let got = slops.lock().unwrap().get(&id).copied().unwrap_or_default();
-        assert_eq!(got, EdgeInsets::all(px(slop)), "desktop: {desktop}");
+        let got = |link: &str| {
+            let id = app.screen().id(&format!("role:link[{link}]")).unwrap();
+            slops.lock().unwrap().get(&id).copied().unwrap_or_default()
+        };
+        assert_eq!(got("Home"), EdgeInsets::all(px(slop)), "desktop: {desktop}");
+        assert_eq!(got("Files"), EdgeInsets::all(px(4.0)), "desktop: {desktop}");
         assert_eq!(
             size(&app, "role:link[Home]").1,
             20.0,
@@ -392,4 +418,60 @@ fn the_chevron_points_along_the_trail() {
     let rtl = separator_drawing(true);
     assert!(ltr.len() > 2 && rtl.len() > 2, "both draw: {ltr} {rtl}");
     assert_ne!(ltr, rtl);
+}
+
+/// A trail too long for its 160 points, wrapping onto three rows.
+#[component]
+fn Wrapped() -> impl IntoElement {
+    let link =
+        |name: &'static str| breadcrumb_item().child(breadcrumb_link().href("/").child(name));
+    breadcrumb().child(
+        breadcrumb_list()
+            .w(px(160.0))
+            .child(link("Organization"))
+            .child(breadcrumb_separator())
+            .child(link("Engineering"))
+            .child(breadcrumb_separator())
+            .child(link("Platform")),
+    )
+}
+
+/// Wrapped rows are `breadcrumb-gap` apart with a pointer; on a touch
+/// screen a touch target (44) from line to line, so the links' slops (12
+/// above and below a 20 line) meet without overlapping.
+#[test]
+fn wrapped_rows_sit_a_touch_target_apart_on_a_touch_screen() {
+    for (desktop, pitch) in [(true, 30.0), (false, 44.0)] {
+        let app = start::<Wrapped>(desktop);
+        let top = |link: &str| bounds(&app, &format!("role:link[{link}]")).origin.y.0;
+        assert_eq!(
+            top("Engineering") - top("Organization"),
+            pitch,
+            "desktop: {desktop}"
+        );
+        assert_eq!(
+            top("Platform") - top("Engineering"),
+            pitch,
+            "desktop: {desktop}"
+        );
+    }
+}
+
+/// A separator's children that come and go switch it between them and
+/// its chevron.
+#[test]
+fn a_separators_children_can_come_and_go() {
+    let mut app = common::start_tsx("tests/tsx/breadcrumb_separator.tsx", true);
+    // The chevron alone makes it 14 square; the slash alone, as wide as
+    // the slash.
+    let chevron_shown = |app: &Headless| size(app, "id:separator") == (14.0, 14.0);
+    assert!(chevron_shown(&app));
+    assert!(!app.screen().matches("id:separator >> text:/").unwrap());
+    app.press("id:toggle").unwrap();
+    app.wait_for("text:/").unwrap();
+    assert!(!chevron_shown(&app), "the chevron hides");
+    app.press("id:toggle").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(!app.shows("/"));
+    assert!(chevron_shown(&app), "the chevron is back");
 }

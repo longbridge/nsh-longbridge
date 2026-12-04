@@ -25,7 +25,7 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, ICON_SIZE_SM, MUTED_FOREGROUND, RADIUS_SM,
-            RING, RING_OPACITY, RING_WIDTH, TEXT_SM,
+            RING, RING_OPACITY, RING_WIDTH, TEXT_SM, TOUCH_TARGET,
         },
         theme,
     },
@@ -39,6 +39,9 @@ tokens! {
     BREADCRUMB_LINK_HOVER_FOREGROUND: Color = "breadcrumb-link-hover-foreground" => |t| t.color(FOREGROUND),
     /// The focus ring around a link.
     BREADCRUMB_LINK_RING: Color = "breadcrumb-link-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
+    /// The edge a focused link takes inside it on a touch screen, where
+    /// focus draws no ring.
+    BREADCRUMB_LINK_BORDER_FOCUS: Color = "breadcrumb-link-border-focus" => |t| t.color(RING),
     /// The current page's text.
     BREADCRUMB_PAGE_FOREGROUND: Color = "breadcrumb-page-foreground" => |t| t.color(FOREGROUND),
     /// The trail's text size: Tailwind's `text-sm`.
@@ -71,7 +74,6 @@ pub struct BreadcrumbProps {
 /// ending with the page itself.
 #[component]
 pub fn Breadcrumb(props: BreadcrumbProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-    provide_text_color();
     provide_icon_size(|| Size::Sm);
     view()
         .role(AccessibilityRole::Navigation)
@@ -92,7 +94,8 @@ pub struct BreadcrumbListProps {
 }
 
 /// A breadcrumb's row of items and separators, in the trail's muted text;
-/// it wraps when too long for its width.
+/// it wraps when too long for its width. On a touch screen wrapped rows sit
+/// a touch target apart, so the links' hit slops meet without overlapping.
 #[component]
 pub fn BreadcrumbList(props: BreadcrumbListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     provide_text_color();
@@ -103,7 +106,8 @@ pub fn BreadcrumbList(props: BreadcrumbListProps, _cx: Scope<NoEvent>) -> impl I
             Some(
                 Classes::new()
                     .push("flex-row flex-wrap items-center")
-                    .length("", "gap", t.length(BREADCRUMB_GAP))
+                    .length("", "gap-x", t.length(BREADCRUMB_GAP))
+                    .length("", "gap-y", row_gap(t))
                     .color("", "text", t.color(BREADCRUMB_FOREGROUND))
                     .length("", "text", font_size)
                     .length("", "leading", line_height(font_size))
@@ -111,6 +115,17 @@ pub fn BreadcrumbList(props: BreadcrumbListProps, _cx: Scope<NoEvent>) -> impl I
             )
         })
         .child(props.children)
+}
+
+/// The space between wrapped rows: `breadcrumb-gap`, and on a touch screen
+/// at least what puts two lines a touch target apart (24 for a 20 line).
+fn row_gap(t: Theme) -> Points {
+    let gap = t.length(BREADCRUMB_GAP);
+    if pointer() {
+        gap
+    } else {
+        gap.max(t.length(TOUCH_TARGET) - line(t))
+    }
 }
 
 /// The props of [`BreadcrumbItem`].
@@ -145,6 +160,10 @@ pub struct BreadcrumbLinkProps {
     /// routing there) or a URL with a scheme (opened outside the app).
     /// Shown in a hint while the pointer rests on the link.
     pub href: Prop<Option<SharedString>>,
+    /// How far outside its bounds presses still count. Left out: on touch
+    /// screens presses count up to 44 points around its line; nothing
+    /// otherwise. Given: used as is.
+    pub hit_slop: Prop<Option<EdgeInsets>>,
     /// Its words, or an icon.
     pub children: Prop<Children>,
 }
@@ -172,21 +191,63 @@ pub fn BreadcrumbLink(
     cx: Scope<BreadcrumbLinkEvent>,
 ) -> impl IntoElement {
     let t = theme();
-    // The press's data, heard on the root before `nsh/base`'s link handles
-    // the press, and reported after its `onOpen`, with its `Press`.
-    let heard = Rc::new(Cell::new(None::<PressEvent>));
-    let keep = heard.clone();
+    // A press is heard twice: its data on the root (`Reports`), and
+    // `nsh/base`'s `Press`, after its `Open`. Whichever comes second
+    // reports it, so `onPress` follows `onOpen` with this press's data in
+    // either order.
+    let pair = Rc::new(PressPair::default());
+    let heard = pair.clone();
     let root = base_link()
         .href(props.href)
         .on_open(move |href: &SharedString| cx.emit(BreadcrumbLinkEvent::Open(href.clone())))
         .on_press(move || {
-            let e = heard.take().unwrap_or_default();
-            cx.emit(BreadcrumbLinkEvent::Press(e))
+            if let Some(e) = pair.pressed() {
+                cx.emit(BreadcrumbLinkEvent::Press(e))
+            }
         })
-        .hit_slop(move || hit_slop(t, line(t)))
+        .hit_slop(move || props.hit_slop.get().unwrap_or_else(|| hit_slop(t, line(t))))
         .app_class(move || Some(link_class(t)))
         .child(props.children);
-    Reports::press(move |e| keep.set(Some(e))).listen(root, || false)
+    Reports::press(move |e| {
+        if let Some(e) = heard.heard(e) {
+            cx.emit(BreadcrumbLinkEvent::Press(e))
+        }
+    })
+    .listen(root, || false)
+}
+
+/// One press as its two halves arrive: its data (`heard`) and `nsh/base`'s
+/// `Press` (`pressed`), in either order. The second half returns the press
+/// to report, and leaves nothing behind for the next press.
+#[derive(Default)]
+struct PressPair {
+    /// The data heard before the `Press`.
+    data: Cell<Option<PressEvent>>,
+    /// A `Press` came before its data.
+    waiting: Cell<bool>,
+}
+
+impl PressPair {
+    /// The press's data: the press to report when its `Press` came first.
+    fn heard(&self, e: PressEvent) -> Option<PressEvent> {
+        if self.waiting.take() {
+            Some(e)
+        } else {
+            self.data.set(Some(e));
+            None
+        }
+    }
+
+    /// `nsh/base`'s `Press`: the press to report when its data came first.
+    fn pressed(&self) -> Option<PressEvent> {
+        match self.data.take() {
+            Some(e) => Some(e),
+            None => {
+                self.waiting.set(true);
+                None
+            }
+        }
+    }
 }
 
 /// A link's look as classes, so the app's `class` goes over it: the hover
@@ -205,7 +266,11 @@ fn link_class(t: Theme) -> SharedString {
             .color("focus-visible", "ring", t.color(BREADCRUMB_LINK_RING))
     } else {
         c.length("focus-visible", "inset-ring", t.length(BORDER_WIDTH))
-            .color("focus-visible", "inset-ring", t.color(RING))
+            .color(
+                "focus-visible",
+                "inset-ring",
+                t.color(BREADCRUMB_LINK_BORDER_FOCUS),
+            )
     };
     c.push("transition-all ease-in-out")
         .push(&format!("duration-[{}ms]", motion::duration(t).round()))
@@ -255,22 +320,22 @@ pub fn BreadcrumbSeparator(
     _cx: Scope<NoEvent>,
 ) -> impl IntoElement {
     let t = theme();
-    let root = view()
+    let own = move || !props.children.with(|c| c.is_empty());
+    let name = move || {
+        if layout_rtl() {
+            IconName::ChevronLeft
+        } else {
+            IconName::ChevronRight
+        }
+    };
+    // The chevron is always there, hidden while the app gives children, so
+    // children that come and go switch between them.
+    view()
         .accessible(false)
         .accessibility_elements_hidden(true)
-        .app_class(Some("flex-row items-center".into()));
-    if props.children.get_untracked().is_empty() {
-        let name = move || {
-            if layout_rtl() {
-                IconName::ChevronLeft
-            } else {
-                IconName::ChevronRight
-            }
-        };
-        root.child(icon_view(t, name, move || t.length(ICON_SIZE_SM)))
-    } else {
-        root.child(props.children)
-    }
+        .app_class(Some("flex-row items-center".into()))
+        .child(icon_view(t, name, move || t.length(ICON_SIZE_SM)).style_when(own, |s| s.hidden()))
+        .child(props.children)
 }
 
 /// The props of [`BreadcrumbEllipsis`].
@@ -303,4 +368,34 @@ pub fn BreadcrumbEllipsis(
             || IconName::Ellipsis,
             move || t.length(ICON_SIZE_MD),
         ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn press(clicks: u32) -> PressEvent {
+        PressEvent {
+            click_count: clicks,
+            ..PressEvent::default()
+        }
+    }
+
+    /// Each press is reported once, with its own data, whichever half
+    /// comes first, and nothing is left for the next press.
+    #[test]
+    fn a_press_is_reported_once_with_its_data_in_either_order() {
+        let pair = PressPair::default();
+        // Data first.
+        assert_eq!(pair.heard(press(1)), None);
+        assert_eq!(pair.pressed(), Some(press(1)));
+        // `Press` first.
+        assert_eq!(pair.pressed(), None);
+        assert_eq!(pair.heard(press(0)), Some(press(0)));
+        // Data first again: the previous press left nothing.
+        assert_eq!(pair.heard(press(2)), None);
+        assert_eq!(pair.pressed(), Some(press(2)));
+        assert_eq!(pair.data.take(), None);
+        assert!(!pair.waiting.get());
+    }
 }

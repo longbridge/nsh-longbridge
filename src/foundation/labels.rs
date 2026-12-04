@@ -341,9 +341,9 @@ impl Label {
             Label::ShowPassword => "show-password",
             Label::CountSelected => "count-selected",
             Label::ClearSelection => "clear-selection",
-            Label::Breadcrumb => "breadcrumb",
             Label::CloseTabHint => "close-tab-hint",
             Label::CommandPalette => "command-palette",
+            Label::Breadcrumb => "breadcrumb",
         }
     }
 
@@ -410,9 +410,9 @@ impl Label {
             Label::ShowPassword => "Show password",
             Label::CountSelected => "{count} selected",
             Label::ClearSelection => "Clear selection",
-            Label::Breadcrumb => "Breadcrumb",
             Label::CloseTabHint => "Press Delete to close",
             Label::CommandPalette => "Command palette",
+            Label::Breadcrumb => "Breadcrumb",
         }
     }
 
