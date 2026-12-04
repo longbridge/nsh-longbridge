@@ -19,6 +19,7 @@ import { DataTablePage } from "./pages/data-table";
 import { DatePickerPage } from "./pages/date-picker";
 import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
+import { EmptyPage } from "./pages/empty";
 import { FieldPage } from "./pages/field";
 import { HomePage } from "./pages/home";
 import { IconsPage } from "./pages/icons";
@@ -89,6 +90,7 @@ export const catalog: PageGroup[] = [
       { id: "date-picker", label: "Date Picker", page: DatePickerPage },
       { id: "dialog", label: "Dialog", page: DialogPage },
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
+      { id: "empty", label: "Empty", page: EmptyPage },
       { id: "field", label: "Field", page: FieldPage },
       { id: "input", label: "Input", page: InputPage },
       { id: "input-group", label: "Input Group", page: InputGroupPage },

@@ -141,6 +141,15 @@ fn the_alert_token_table_is_current() {
 }
 
 #[test]
+fn the_empty_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/empty.md"),
+        "empty",
+        &token_table(nsh_longbridge::components::empty::TOKENS),
+    );
+}
+
+#[test]
 fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),

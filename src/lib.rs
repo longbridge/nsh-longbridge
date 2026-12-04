@@ -127,6 +127,13 @@ pub use crate::{
             dropdown_menu_separator, dropdown_menu_shortcut, dropdown_menu_sub,
             dropdown_menu_sub_trigger,
         },
+        empty::{
+            Empty, EmptyContent, EmptyContentElement, EmptyContentProps, EmptyDescription,
+            EmptyDescriptionElement, EmptyDescriptionProps, EmptyElement, EmptyHeader,
+            EmptyHeaderElement, EmptyHeaderProps, EmptyMedia, EmptyMediaElement, EmptyMediaProps,
+            EmptyMediaVariant, EmptyProps, EmptyTitle, EmptyTitleElement, EmptyTitleProps, empty,
+            empty_content, empty_description, empty_header, empty_media, empty_title,
+        },
         field::{
             Field, FieldContent, FieldContentElement, FieldContentProps, FieldDescription,
             FieldDescriptionElement, FieldDescriptionProps, FieldElement, FieldError,
@@ -303,6 +310,12 @@ fn native(registry: &mut Registry) {
         .register::<DropdownMenuShortcut>()
         .register::<DropdownMenuSub>()
         .register::<DropdownMenuSubTrigger>()
+        .register::<Empty>()
+        .register::<EmptyContent>()
+        .register::<EmptyDescription>()
+        .register::<EmptyHeader>()
+        .register::<EmptyMedia>()
+        .register::<EmptyTitle>()
         .register::<Field>()
         .register::<FieldContent>()
         .register::<FieldDescription>()

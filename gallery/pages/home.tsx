@@ -257,6 +257,7 @@ const about: Record<string, [Kind, string]> = {
   "date-picker": ["Forms", "A field that opens a calendar."],
   dialog: ["Overlays", "A modal panel that holds the focus."],
   "dropdown-menu": ["Actions", "Commands and settings in a menu."],
+  empty: ["Display", "What is missing, and what to do next."],
   field: ["Forms", "Label, control, help and error."],
   input: ["Forms", "One line of text, in all its states."],
   kbd: ["Display", "A key or a shortcut: ⌘K, Ctrl+K."],
