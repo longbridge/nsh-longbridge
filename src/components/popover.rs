@@ -111,6 +111,9 @@ pub enum PopoverEvent {
 /// the page. It fades, zooms and slides in from its trigger's side.
 #[component]
 pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     let t = theme();
     // The side it went on, which its entrance slides from: the requested
     // one until the core places it.

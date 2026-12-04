@@ -83,6 +83,41 @@ Migration:
 
 ### Added
 
+- `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`,
+  `BreadcrumbEllipsis` (new): where the current page sits in the app's hierarchy, a `navigation` landmark around a
+  wrapping row of links to its ancestors. `BreadcrumbLink` is `nsh/base`'s `Link` (`href`, `onOpen({ href })`,
+  `onPress(e)` with a `PressEvent`, `hitSlop`, automatic on touch screens when left out); `BreadcrumbPage` the current
+  page (`current="page"`, no press); the separator a chevron by default or its children; the ellipsis stands for levels
+  left out, inside a `Button` in a `DropdownMenu`'s trigger to open a menu of them. `Breadcrumb`'s `accessibilityLabel`
+  ("Breadcrumb", label `breadcrumb`); tokens `breadcrumb-foreground`, `breadcrumb-link-hover-foreground`,
+  `breadcrumb-link-ring`, `breadcrumb-link-border-focus`, `breadcrumb-page-foreground`, `breadcrumb-font-size`,
+  `breadcrumb-gap`, `breadcrumb-item-gap`.
+- `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText` (new): buttons, a split button (a `Button` and a
+  `DropdownMenu` whose trigger is a `Button`), an `Input` and a `Select` joined into one row or column
+  (`orientation`: `"horizontal"` | `"vertical"`), with shared outer corners and one line between items; the root is a
+  `group` named by `accessibilityLabel`, and each item keeps its own Tab stop. `ButtonGroupSeparator` draws a line
+  between filled buttons, across the group; `ButtonGroupText` (`size`, `labelClass` / `labelStyle`) puts words in a
+  box joined to its neighbors. Tokens `button-group-text`, `button-group-text-foreground`, `button-group-separator`.
+  `Button`, `Input`, `Select` and `DropdownMenu` join a group they are in; outside one nothing changes.
+- `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
+  empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
+  actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content
+  as it is, `icon` draws an icon in a tinted square; it is hidden from screen readers, and `EmptyTitle` is a heading.
+  `class="border"` draws a dashed box. Tokens `empty-border`, `empty-description-foreground`, `empty-media`,
+  `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
+  `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
+  `empty-description-font-size`.
+- `NumberInput` (new): a number typed into a field or stepped with buttons and keys (a quantity, a price, a size), on
+  `nsh/base`'s `NumberInput` (`value` / `defaultValue`, `min`, `max`, `step`, `readonly`, `placeholder`,
+  `controlsRight`, the `prefix` and `suffix` slots, `onChange({ value })`, `onSubmit({ value })`, `onFocus`,
+  `onBlur`, the ref's `focus()`), in the field look with Input's `size` and `invalid`; a minus and a plus at its
+  ends, or with `controlsRight` a column of chevrons after the number. It joins a `Field`, and a `Label`'s `htmlFor`
+  takes its `NumberInputRef`. Parts `input`, `decrementButton`, `incrementButton`, `controls`; token
+  `number-input-icon-foreground`; icon `chevron-up`.
+- `ResizablePanelGroup` and `ResizablePanel`: panels side by side or stacked that the user resizes by dragging the
+  line between them, on `nsh/base`'s resizable panels; nested groups, a grip on each line (`handleThumb`), the line
+  marked while dragged, sizes reported when a drag ends (`onResize`) to pass back as `preferredSize`; the
+  `resizable-*` tokens.
 - `Stepper` and `StepperItem` (Rust `stepper()`, `stepper_item()`): the steps of a flow and where the user is in
   it. `Stepper` takes `step` (the current step, from 1, controlled), `orientation` (`Axis`, `"horizontal"` by
   default) and `selectable` (done steps take a press that reports `onChange({ step })`); `StepperItem` takes `step`,
@@ -90,6 +125,15 @@ Migration:
   checked, the current one filled and announced as the current step (`aria-current="step"`), an `invalid` one
   crossed; a line joins each step to the next. Labels `step-of` ("Step {step} of {count}") and `step-of-completed`;
   the `stepper-*` tokens.
+- `TimeField` (new): a time of day typed or stepped a segment at a time (hours, minutes, with `precision="second"`
+  seconds, on a 12-hour clock AM / PM) in an `Input`'s field look, on `nsh/base`'s `TimeField`. `value` /
+  `defaultValue` / `onChange({ value })` (`"HH:MM"` or `"HH:MM:SS"`, 24-hour), `min`, `max`, `precision`,
+  `hourCycle` (the user's when left out, as `DatePicker`'s), `size`, `disabled` and `invalid` (or'ed with a `Field`'s),
+  `accessibilityLabel` ("Time" by default), `accessibilityDescribedBy` (on the native field, over a `Field`'s), parts
+  `segment` and `separator`, their looks classes the app's classes override; tokens `time-field-segment-focus` and
+  `time-field-segment-focus-foreground`. `DatePicker`'s time row is drawn by the same code (the same look, now
+  overridable by `timeFieldClass` and `segmentClass` too), and its `date-picker-segment-focus` tokens now derive from
+  these (the same values).
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

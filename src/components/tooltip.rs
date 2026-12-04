@@ -126,6 +126,9 @@ pub enum TooltipEvent {
 /// user must know only in a tooltip.
 #[component]
 pub fn Tooltip(props: TooltipProps, cx: Scope<TooltipEvent>) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     provide_text_color();
     let t = theme();
     provide_context(InTooltip);

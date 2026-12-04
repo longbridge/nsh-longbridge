@@ -36,7 +36,11 @@ use super::{
     size::Size,
 };
 use crate::{
-    components::{button::BUTTON_GHOST_HOVER, input, input_group},
+    components::{
+        button::BUTTON_GHOST_HOVER,
+        button_group::{self, Join},
+        input, input_group,
+    },
     theme::{
         TRANSPARENT, Theme,
         seeds::SPACING,
@@ -113,20 +117,33 @@ pub fn field_look<E: Styled + Interactive>(
     t: Theme,
     invalid: impl Fn() -> bool + Copy + 'static,
 ) -> E {
-    popup_field_look(el, t, invalid, || false)
+    popup_field_look(el, t, invalid, || false, Join::Alone)
+}
+
+/// [`field_look`] for a field that is an item of a `ButtonGroup` (`join`):
+/// its corners and edge by its place in the group.
+pub(crate) fn joined_field_look<E: Styled + Interactive>(
+    el: E,
+    t: Theme,
+    invalid: impl Fn() -> bool + Copy + 'static,
+    join: Join,
+) -> E {
+    popup_field_look(el, t, invalid, || false, join)
 }
 
 /// [`field_look`] for a field that opens a popup under it (a select's, a
 /// date picker's trigger): while `open`, its focus keeps the edge but
 /// draws no ring, which would fill 3 of the 4 points between the field and
-/// the popup ([`popup_field_focus`]).
+/// the popup ([`popup_field_focus`]). In a `ButtonGroup` (`join`), its
+/// corners and edge go by its place.
 pub(crate) fn popup_field_look<E: Styled + Interactive>(
     el: E,
     t: Theme,
     invalid: impl Fn() -> bool + Copy + 'static,
     open: impl Fn() -> bool + Copy + 'static,
+    join: Join,
 ) -> E {
-    let el = field_rest(el, t, invalid)
+    let el = joined_field_rest(el, t, invalid, join)
         .focus_visible(move |s| popup_field_focus(s, t, invalid, open))
         .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
     motion::transition_all(el, t)
@@ -141,18 +158,32 @@ pub fn field_rest<E: Styled + Element>(
     t: Theme,
     invalid: impl Fn() -> bool + Copy + 'static,
 ) -> E {
-    el.rounded(move || t.length(INPUT_RADIUS))
-        .border(move || t.length(INPUT_BORDER_WIDTH))
-        .border_color(move || {
-            if invalid() {
-                t.color(INPUT_BORDER_INVALID)
-            } else {
-                t.color(INPUT_BORDER)
-            }
-        })
-        .bg(move || t.color(INPUT_BACKGROUND))
-        .text_color(move || t.color(INPUT_FOREGROUND))
-        .inline_style(move || shadow::shadow(t, shadow::level(t.number(INPUT_SHADOW))))
+    joined_field_rest(el, t, invalid, Join::Alone)
+}
+
+/// [`field_rest`] with its corners and edge by its place in a
+/// `ButtonGroup` (`join`).
+fn joined_field_rest<E: Styled + Element>(
+    el: E,
+    t: Theme,
+    invalid: impl Fn() -> bool + Copy + 'static,
+    join: Join,
+) -> E {
+    join.edged(
+        el,
+        move || t.length(INPUT_RADIUS),
+        move || t.length(INPUT_BORDER_WIDTH),
+    )
+    .border_color(move || {
+        if invalid() {
+            t.color(INPUT_BORDER_INVALID)
+        } else {
+            t.color(INPUT_BORDER)
+        }
+    })
+    .bg(move || t.color(INPUT_BACKGROUND))
+    .text_color(move || t.color(INPUT_FOREGROUND))
+    .inline_style(move || shadow::shadow(t, shadow::level(t.number(INPUT_SHADOW))))
 }
 
 /// The field look's focus: the ring (with a pointer) and the focus edge,
@@ -374,15 +405,17 @@ pub fn provide_set(disabled: impl Fn() -> bool + 'static) {
     provide_context(Some(state));
 }
 
-/// Ends the field, the set and an input group for what is made below: an
-/// overlay's content placed inside one is not part of it (its controls
-/// take neither the field's `invalid` nor the set's `disabled`, none
-/// becomes the field's control, and a field in it draws its own frame).
+/// Ends the field, the set, an input group and a button group for what is
+/// made below: an overlay's content placed inside one is not part of it
+/// (its controls take neither the field's `invalid` nor the set's
+/// `disabled`, none becomes the field's control, a field in it draws its
+/// own frame, and a button in it its own corners).
 /// Call it at the root of an overlay's content, where `trigger::clear` is.
 pub fn clear() {
     provide_context(None::<FieldState>);
     provide_context(None::<SetState>);
     input_group::clear();
+    button_group::clear();
 }
 
 /// The field the caller is made in, if any.

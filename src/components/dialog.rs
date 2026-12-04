@@ -583,6 +583,9 @@ pub(crate) fn root_moving(
     motion: Motion,
     emit: impl Fn(RootEvent) + 'static,
 ) -> impl IntoElement {
+    // Not an item of a button group: its trigger and content do not join
+    // one it is in (`button_group::clear`).
+    crate::components::button_group::clear();
     let t = theme();
     let emit: Rc<dyn Fn(RootEvent)> = Rc::new(emit);
     let open = OpenState::new(p.open, p.default_open);
