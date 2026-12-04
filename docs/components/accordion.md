@@ -61,7 +61,7 @@ padding and text, and the reveal's timing as tokens.
 | `AccordionItem` `value`, `disabled` | Taken as they are | A1; `value` is required (D2) |
 | `AccordionHeader` (and its `level`) | Not a component here: `AccordionTrigger` makes it, level 3 | The common use needs no heading of another level, and one part fewer to write; a `level` can be added later (V2) |
 | `AccordionTrigger` `expandedStyle` | Not exposed | The open look is the chevron's turn; an app's own open look goes in `class` with `aria-expanded:` |
-| `AccordionTrigger` `accessibilityLabel` | Not declared | The title is the trigger's text |
+| `AccordionTrigger` `accessibilityLabel` | Taken as it is, with `testID` | Both declared so they reach the pressable row inside the heading (R1) |
 | `AccordionTrigger` children | `children`, each string in a `label` part, before the chevron | The library draws the chevron (conventions, "Styled parts") |
 | `AccordionPanel` | `AccordionPanel` | A1: `nsh/base`'s name (shadcn/ui's `AccordionContent`) |
 | `AccordionPanel` `reveal`, `revealSpring` | Not exposed: on, with the spring from `accordion-duration`; `accordion-animate: 0` turns it off | Motion is a token here (conventions, "Motion") |
@@ -109,11 +109,13 @@ trigger is pressed: the open items' values as they would be, before anything cha
 |---|---|---|---|---|
 | `class` | `class` | `string` | — | Tailwind classes of the trigger (the pressable row inside the heading), after its own look |
 | `style` | `style` | `Style` | — | The inline style of the trigger, after its own look and classes |
+| `testID` | `test_id` | `string` | — | The id UI tests find the trigger by: declared to go to the pressable row, not the heading (R1). Read when made |
+| `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the trigger when its title has no text that says it: declared to go to the pressable row, not the heading (R1) |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `TextPartStyle` | — | The `label` part: the text around each string child |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `Style` | — | The chevron (`hidden` hides it) |
 | `children` | `.child(..)` | string, elements | — | The title; an element (an icon, a badge) is placed as it is, beside it |
 
-No events: the accordion reports `onChange`. Other host props (`testID`) go to the heading around the trigger.
+No events: the accordion reports `onChange`. The other host props go to the heading around the trigger.
 
 ### `AccordionPanel`
 
@@ -129,7 +131,7 @@ No events: the accordion reports `onChange`. Other host props (`testID`) go to t
 |---|---|---|
 | root | `nsh/base`'s accordion: a column | `Accordion`'s `class` / `style` |
 | item | `nsh/base`'s item, with its divider | `AccordionItem`'s `class` / `style` |
-| heading | `nsh/base`'s header around the trigger | Host props of `AccordionTrigger` but `class` / `style` |
+| heading | `nsh/base`'s header around the trigger | Host props of `AccordionTrigger` but `class`, `style`, `testID` and `accessibilityLabel` |
 | trigger | `nsh/base`'s trigger: the title row | `AccordionTrigger`'s `class` / `style` |
 | `label` | A text around each string child of the trigger | `labelClass` / `labelStyle` |
 | `icon` | The chevron at the trigger's end | `iconClass` / `iconStyle` |
@@ -152,7 +154,7 @@ One look, no `variant` or `size`: a card around each item, or a denser list, is 
 | State | Look |
 |---|---|
 | Open | The chevron turned up (over `accordion-duration`), the content shown, its height growing (a spring of that response) |
-| Hover (trigger) | The title underlined (pointer only) |
+| Hover (trigger) | The title's words underlined (pointer only): the `label` parts, a `group-hover:` class on them, not the elements beside them (a badge) |
 | Focus-visible (trigger) | A ring of `accordion-trigger-ring`, `ring-width` wide, outside the row; on a touch screen none (the row has no edge) |
 | Disabled | The trigger at `opacity-disabled`, no underline, no presses, the arrow cursor kept |
 
@@ -171,7 +173,8 @@ With reduced motion, and while `accordion-animate` is 0, the chevron turns and t
 
 - The root is a `group`; each trigger a `button` in a `heading` of level 3, so screen readers move between the items by
   their headings, and say whether each is expanded; a disabled one is announced dimmed.
-- Each panel is a `region`, hidden from screen readers while closed.
+- Each panel is a `region`, hidden from screen readers while closed. The region has no name (NSH gaps 4): WAI-ARIA names
+  it by its trigger with `aria-labelledby`, which NSH does not have.
 - The keyboard: Tab moves between the triggers (and into an open panel's controls), Space and Return press.
 
 ## Tokens
@@ -185,10 +188,10 @@ Values are those of `nsh/base`'s default theme.
 | `accordion-border` | color | `border` |  |
 | `accordion-trigger-padding-y` | length | `spacing × 4` | 16 |
 | `accordion-trigger-radius` | length | `radius-md` | 8 |
-| `accordion-trigger-font-size` | length | `14` | 14 |
+| `accordion-trigger-font-size` | length | `text-sm` | 14 |
 | `accordion-trigger-ring` | color | `ring × ring-opacity` |  |
 | `accordion-trigger-icon-foreground` | color | `muted-foreground` |  |
-| `accordion-panel-font-size` | length | `14` | 14 |
+| `accordion-panel-font-size` | length | `text-sm` | 14 |
 | `accordion-panel-padding-bottom` | length | `spacing × 4` | 16 |
 | `accordion-duration` | number | `duration × 4 / 3` | 200 |
 | `accordion-animate` | number | `1` | 1 |
@@ -256,8 +259,12 @@ accordion()
 1. **The last item's divider reads its place** (`last:`). An item the app wraps in a view of its own is the last
    child of that view and loses its divider; NSH's `Each` and `If` hand their place on. Keep the items direct
    children of the accordion (or in `Each`).
-2. **Font weight, underline and cursor are read once** (Button's G2).
+2. **Font weight and cursor are read once** (Button's G2).
 3. **String children** (Button's G0).
+4. **The panel's region has no name.** WAI-ARIA's accordion pattern labels each region by its trigger
+   (`aria-labelledby`); NSH has `accessibilityDescribedBy` and `accessibilityControls` but no labelled-by, and the
+   library cannot read the text of the app's title to name it. Screen readers announce an unnamed region. When NSH
+   adds a labelled-by, the panel points its region at its item's trigger, with no new prop.
 
 ## Decisions
 
@@ -272,6 +279,10 @@ accordion()
    whose height `nsh/base` animates and which takes no padding.
 5. **The reveal is a spring, its response a token** (`accordion-duration`, 200), not an eased duration: `nsh/base`
    runs it natively as a layout animation, which takes a spring.
+7. **`accordion-duration` is `duration` × 4/3** (200 with the default 150): a height that grows over a section's
+   content travels farther than a control's color or a press, so it takes a step longer than `duration`, as
+   `dialog-duration` and `selection-bar-duration` (the same ratio) do for a panel that moves in; 200 ms is also
+   shadcn/ui's accordion animation. Derived from the seed, it follows a theme's `duration`.
 6. **No `Collapsible` in this library.** `nsh/base`'s `Collapsible` draws nothing and takes its content as a slot,
    with the trigger one of the app's children; a library version would only rename it (conventions, "Out of scope"),
    and trigger and content parts of its own would need `nsh/base`'s reveal, which only its own components can use.

@@ -83,6 +83,16 @@ Migration:
 
 ### Added
 
+- `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionPanel` (new): stacked sections that each expand and
+  collapse under a title, on `nsh/base`'s `Accordion` (its part names). `value` (the open items' values, controlled
+  only, as `nsh/base`'s) with `onChange({ value })`, `multiple`, `disabled`; `AccordionItem`'s `value` and `disabled`;
+  `AccordionTrigger`'s `class` / `style` (the pressable row), `testID` and `accessibilityLabel` (forwarded to it),
+  `labelClass` / `labelStyle`, `iconClass` / `iconStyle` (the chevron); `AccordionPanel`'s `class` / `style` (the
+  content's box). A heading of level 3 around each trigger, a chevron that turns as its item opens, a divider between
+  items, the content's height springing open and shut (none with reduced motion). Tokens `accordion-border`,
+  `accordion-trigger-padding-y`, `accordion-trigger-radius`, `accordion-trigger-font-size`, `accordion-trigger-ring`,
+  `accordion-trigger-icon-foreground`, `accordion-panel-font-size`, `accordion-panel-padding-bottom`,
+  `accordion-duration`, `accordion-animate`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

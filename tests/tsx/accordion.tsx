@@ -14,7 +14,7 @@ function App() {
           <AccordionPanel>Yes. It has the heading and button roles.</AccordionPanel>
         </AccordionItem>
         <AccordionItem value="style">
-          <AccordionTrigger>Is it styled?</AccordionTrigger>
+          <AccordionTrigger testID="styled" accessibilityLabel="Styling">Is it styled?</AccordionTrigger>
           <AccordionPanel>Yes. It takes the library's look.</AccordionPanel>
         </AccordionItem>
       </Accordion>

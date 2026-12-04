@@ -62,11 +62,13 @@ trigger is pressed: the open items' values as they would be, before anything cha
 |---|---|---|---|---|
 | `class` | `class` | `string` | — | Tailwind classes of the trigger (the pressable row inside the heading), after its own look |
 | `style` | `style` | `Style` | — | The inline style of the trigger, after its own look and classes |
+| `testID` | `test_id` | `string` | — | The id UI tests find the trigger by: declared to go to the pressable row, not the heading (R1). Read when made |
+| `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the trigger when its title has no text that says it: declared to go to the pressable row, not the heading (R1) |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | `string` / `TextPartStyle` | — | The `label` part: the text around each string child |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `Style` | — | The chevron (`hidden` hides it) |
 | `children` | `.child(..)` | string, elements | — | The title; an element (an icon, a badge) is placed as it is, beside it |
 
-No events: the accordion reports `onChange`. Other host props (`testID`) go to the heading around the trigger.
+No events: the accordion reports `onChange`. The other host props go to the heading around the trigger.
 
 ### `AccordionPanel`
 
@@ -82,7 +84,7 @@ No events: the accordion reports `onChange`. Other host props (`testID`) go to t
 |---|---|---|
 | root | `nsh/base`'s accordion: a column | `Accordion`'s `class` / `style` |
 | item | `nsh/base`'s item, with its divider | `AccordionItem`'s `class` / `style` |
-| heading | `nsh/base`'s header around the trigger | Host props of `AccordionTrigger` but `class` / `style` |
+| heading | `nsh/base`'s header around the trigger | Host props of `AccordionTrigger` but `class`, `style`, `testID` and `accessibilityLabel` |
 | trigger | `nsh/base`'s trigger: the title row | `AccordionTrigger`'s `class` / `style` |
 | `label` | A text around each string child of the trigger | `labelClass` / `labelStyle` |
 | `icon` | The chevron at the trigger's end | `iconClass` / `iconStyle` |

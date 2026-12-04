@@ -55,7 +55,7 @@ fn Harness(props: HarnessProps) -> impl IntoElement {
     let (trigger_class, item_class) = (props.trigger_class.clone(), props.item_class.clone());
     let item = move |(id, title, disabled): (&'static str, &'static str, bool)| {
         let trigger = accordion_trigger()
-            .test_id(&format!("heading-{id}"))
+            .test_id(format!("trigger-{id}"))
             .child(title);
         let trigger = match (id, &trigger_class) {
             ("shipping", Some(class)) => trigger.class(Some(SharedString::from(class.clone()))),
@@ -460,4 +460,24 @@ fn from_tsx_strings_are_titles_and_a_press_opens_an_item() {
     app.press("role:button[Is it accessible?]").unwrap();
     app.wait_for("text:open:a11y").unwrap();
     assert!(app.shows("Yes. It has the heading and button roles."));
+}
+
+#[test]
+fn the_triggers_test_id_and_label_reach_the_pressable_row() {
+    let mut app = start(HarnessProps::default());
+    let screen = app.screen();
+    // The id finds the button, not the heading around it.
+    assert_eq!(
+        screen.id("id:trigger-returns").unwrap(),
+        screen.id("role:button[Returns]").unwrap()
+    );
+    app.press("id:trigger-returns").unwrap();
+    app.wait_for("text:open:returns").unwrap();
+    let app = start_tsx("tests/tsx/accordion.tsx", true);
+    let screen = app.screen();
+    assert_eq!(
+        screen.id("role:button[Styling]").unwrap(),
+        screen.id("id:styled").unwrap()
+    );
+    assert!(!screen.matches("role:header[Styling]").unwrap());
 }

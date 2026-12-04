@@ -28,7 +28,7 @@ use crate::{
         seeds::{DURATION, SPACING},
         semantic::{
             BORDER, BORDER_WIDTH, FOREGROUND, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING,
-            RING_OPACITY,
+            RING_OPACITY, TEXT_SM,
         },
         theme,
     },
@@ -43,13 +43,13 @@ tokens! {
     /// A trigger's corner radius (its focus ring's).
     ACCORDION_TRIGGER_RADIUS: Length = "accordion-trigger-radius" => |t| t.length(RADIUS_MD),
     /// A trigger's text size: Tailwind's `text-sm`.
-    ACCORDION_TRIGGER_FONT_SIZE: Length = "accordion-trigger-font-size" => |t| t.px(14.0),
+    ACCORDION_TRIGGER_FONT_SIZE: Length = "accordion-trigger-font-size" => |t| t.length(TEXT_SM),
     /// A trigger's focus ring.
     ACCORDION_TRIGGER_RING: Color = "accordion-trigger-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
     /// A trigger's chevron.
     ACCORDION_TRIGGER_ICON_FOREGROUND: Color = "accordion-trigger-icon-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// The content's text size: Tailwind's `text-sm`.
-    ACCORDION_PANEL_FONT_SIZE: Length = "accordion-panel-font-size" => |t| t.px(14.0),
+    ACCORDION_PANEL_FONT_SIZE: Length = "accordion-panel-font-size" => |t| t.length(TEXT_SM),
     /// The space below the content, above the divider.
     ACCORDION_PANEL_PADDING_BOTTOM: Length = "accordion-panel-padding-bottom" => |t| t.length(SPACING) * 4.0,
     /// The chevron's turn and the reveal spring's response, in
@@ -64,13 +64,19 @@ tokens! {
 #[derive(Clone, Copy)]
 struct AccordionContext {
     value: Prop<Vec<SharedString>>,
+    disabled: Prop<bool>,
 }
 
 /// What a trigger and a panel find of their item.
 #[derive(Clone, Copy)]
 struct ItemContext {
     open: Memo<bool>,
+    /// The item or its accordion is disabled.
+    disabled: Memo<bool>,
 }
+
+/// The group a trigger names, for its label's underline under the pointer.
+const TRIGGER_GROUP: &str = "group/nlb-accordion-trigger";
 
 /// Whether the accordion animates here: `accordion-animate` is not 0, its
 /// duration is above 0, and motion is not reduced.
@@ -120,7 +126,10 @@ pub enum AccordionEvent {
 pub fn Accordion(props: AccordionProps, cx: Scope<AccordionEvent>) -> impl IntoElement {
     let t = theme();
     provide_text_color();
-    provide_context(AccordionContext { value: props.value });
+    provide_context(AccordionContext {
+        value: props.value,
+        disabled: props.disabled,
+    });
     base_accordion()
         .value(props.value)
         .multiple(props.multiple)
@@ -164,7 +173,9 @@ pub fn AccordionItem(props: AccordionItemProps, _cx: Scope<NoEvent>) -> impl Int
             a.value.with(|open| open.contains(&value))
         })
     });
-    provide_context(ItemContext { open });
+    let disabled =
+        computed(move || props.disabled.get() || accordion.is_some_and(|a| a.disabled.get()));
+    provide_context(ItemContext { open, disabled });
     // The divider is a class, so the last item drops it (`last:`) as items
     // come and go, and the app's `border-b-0` removes it.
     let divider = move || {
@@ -194,6 +205,13 @@ pub struct AccordionTriggerProps {
     /// The inline style of the trigger, after its own look and classes.
     #[prop(default)]
     pub style: Prop<Style>,
+    /// The id UI tests find the trigger by: on the pressable row, not the
+    /// heading around it. Read when it is made.
+    #[prop(rename = "testID")]
+    pub test_id: Prop<Option<SharedString>>,
+    /// What screen readers call the trigger, when its title has no text
+    /// that says it: on the pressable row, not the heading around it.
+    pub accessibility_label: Prop<Option<SharedString>>,
     /// Tailwind classes of the label: the part each string child sits in.
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -224,6 +242,16 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
         log::warn!("an `AccordionTrigger` is outside an `AccordionItem`: it opens nothing");
     }
     let open = move || item.is_some_and(|i| i.open.get());
+    let disabled = move || item.is_some_and(|i| i.disabled.get());
+    // The title's words underline under the pointer, not what the app puts
+    // beside them (a badge): the label part, as the trigger's group.
+    let label_look = move || {
+        Some(
+            Classes::new()
+                .push_if(!disabled(), "group-hover/nlb-accordion-trigger:underline")
+                .then(props.label_class.get()),
+        )
+    };
     let font_size = move || t.length(ACCORDION_TRIGGER_FONT_SIZE);
     let icon_side = move || t.length(icon_size_token(Size::Md));
     // The look the app's class changes (`py-2`, `text-base`) is classes,
@@ -232,6 +260,7 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
         let size = font_size();
         Some(
             Classes::new()
+                .push(TRIGGER_GROUP)
                 .push("flex-1 flex-row items-start justify-between text-left")
                 .length("", "gap", t.length(SPACING) * 4.0)
                 .length("", "py", t.length(ACCORDION_TRIGGER_PADDING_Y))
@@ -260,11 +289,12 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
         .app_class(props.icon_class)
         .inline_style(move || props.icon_style.get());
     let trigger = base_trigger()
+        .accessibility_label(props.accessibility_label)
+        .when_some(props.test_id.get_untracked(), |v, id| v.test_id(&id))
         .font_weight(medium(t))
         .cursor(Cursor::Default)
-        .hover(|s| s.underline())
         .focus_visible(move |s| focus_ring(s, t, move || t.color(ACCORDION_TRIGGER_RING), None))
-        .disabled_style(move |s| s.no_underline().opacity(move || t.number(OPACITY_DISABLED)))
+        .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
         .app_class(look)
         .inline_style(move || props.style.get())
         // The title and what the app puts beside it (an icon, a badge), in
@@ -282,7 +312,7 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
                         text("")
                             .flex_shrink(1.0)
                             .min_w(px(0.0))
-                            .app_class(props.label_class)
+                            .app_class(label_look)
                             .inline_style(move || Style::from(props.label_style.get()))
                     })
                 }),
