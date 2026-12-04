@@ -83,6 +83,14 @@ Migration:
 
 ### Added
 
+- `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (new): an empty state (an
+  empty list, a search with no results, a first-run page, a missing permission), a media, a title, a description and
+  actions centered in the room it fills. `EmptyMedia`'s `variant` (`EmptyMediaVariant`): `default` places its content
+  as it is, `icon` draws an icon in a tinted square; it is hidden from screen readers, and `EmptyTitle` is a heading.
+  `class="border"` draws a dashed box. Tokens `empty-border`, `empty-description-foreground`, `empty-media`,
+  `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`,
+  `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`,
+  `empty-description-font-size`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's
