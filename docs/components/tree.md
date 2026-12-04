@@ -56,20 +56,21 @@ by `renderItem`.
 - **Structure**: a `#[component] fn Tree` whose root is `nsh_base::tree()`. `items`, `expanded`, `defaultExpanded`,
   `selected`, `defaultSelected`, `disabled`, `accessibilityLabel` and `empty` are passed through, the events and the
   ref's methods forwarded as they are.
-- **The rows**: each row is `nsh/base`'s view (it carries the `treeitem` role, the press and the states). Its geometry
-  and text are a bound `itemStyle` (`tree-item-height-<size>`, `tree-item-padding-x`, `tree-item-radius`, the
-  control's `font-size-<size>` with its line height; the app's `itemStyle` merged after it). Its colors are an
-  `itemClass` the library generates in a binding from the resolved tokens: the text in `foreground`, the hover fill
-  (with a pointer; `active:` with a finger), the selected fill and text under `aria-selected:` (which ranks after
-  `hover:`, so a selected row under the pointer stays selected), the focus ring inset under `focus-visible:` (with a
-  pointer), `opacity-disabled` under `disabled:`, and `group/nlb-tree-item` for the chevron; the app's `itemClass`
-  appended last.
+- **The rows**: each row is `nsh/base`'s view (it carries the `treeitem` role, the press and the states). Its whole
+  look is an `itemClass` the library generates in a binding from the resolved tokens, so the app's `itemClass`
+  overrides any of it (`docs/conventions.md`, "Drawing"): its geometry and text (`tree-item-height-<size>`,
+  `tree-item-padding-x`, `tree-item-radius`, the control's `font-size-<size>` with its line height, one line, the
+  arrow cursor), the text in `foreground`, the hover fill on enabled rows (`enabled:hover:` with a pointer;
+  `enabled:active:` with a finger), the selected fill and text under `aria-selected:` (which ranks after `hover:`, so a
+  selected row under the pointer stays selected), the focus ring inset under `focus-visible:` (with a pointer),
+  `opacity-disabled` under `disabled:`, and `group/nlb-tree-item` for the chevron; the app's `itemClass` appended
+  last. The app's `itemStyle` is the row's inline style as it is.
 - **A row's content** is the library's `renderItem` for `nsh/base`, which holds it in a box of its own: the row is a
-  column stretching that box across it, and the content is as tall as the row. It is one lane per level above the item (each
+  column stretching that box across it, and the content is as tall as the row (at least `tree-item-height-<size>`). It is one lane per level above the item (each
   `icon-size-<size>` + `tree-item-gap` wide, holding the level's guide), then the chevron's box (`icon-size-<size>`
   square; empty on a leaf, so labels line up), then the item's label (one line, an ellipsis) or the app's
   `renderItem`, in a row `tree-item-gap` apart. A child's chevron sits under its parent's label.
-- **The chevron** is `chevron-right` (`chevron-left` in a right-to-left layout) in `tree-item-icon-foreground`, the
+- **The chevron** is `chevron-right` (`chevron-left` in a right-to-left layout) in `tree-item-chevron-foreground`, the
   selected text color on the selected row, turned a quarter toward the children while the row is expanded
   (`group-aria-expanded/nlb-tree-item:rotate-90`) over `duration`, at once with reduced motion. It is decorative: the
   row says it is expanded.
@@ -93,12 +94,12 @@ by `renderItem`.
 | `disabled` | `disabled` | `boolean` | `false` | No item takes presses or keys, the tree is no stop of the keyboard focus, every row is dimmed |
 | `size` | `size` | `Size` | `"md"` | The rows' height, text, chevron and icons, and the indentation: see Variants and sizes |
 | `guides` | `guides` | `boolean` | `true` | The indentation guides: a line down each level, from a folder to its last shown descendant |
-| `renderItem` | `render_item` | `(entry: TreeEntry) => element` / `Renderer<TreeEntry>` | — | A row's content in place of its label (an icon and a label, a badge, a count); the library still draws the row, its indentation, guides and chevron. `entry` is what the item is (`id`, `label`, `depth`, `folder`, `disabled`), never its state. Return one row (`<View class="flex-row items-center gap-2">`): it fills the room after the chevron |
+| `renderItem` | `render_item` | `(entry: TreeEntry) => element` / `Renderer<TreeEntry>` | — | A row's content in place of its label (an icon and a label, a badge, a count); the library still draws the row, its indentation, guides and chevron. `entry` is what the item is (`id`, `label`, `depth`, `folder`, `disabled`), never its state. Return one row (`<View class="min-w-0 flex-1 flex-row items-center gap-2">`): it fills the room after the chevron. Give a text that truncates `min-w-0 flex-1` as well (NSH gaps 2). Read as each row's content is made: rows in view keep the content they were made with (NSH gaps 3) |
 | `empty` | `empty` | element (slot) | — | What shows instead of the rows while none does (no items, a filter that left none) |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the tree |
 | `class` / `style` | `class` / `style` | | | The root: its size (a height, `flex-1`), so its rows scroll and only those in view are made |
 | `listClass` / `listStyle` | `list_class` / `list_style` | | | The scroll view of the rows inside the root (`nsh/base`'s): its padding |
-| `itemClass` / `itemStyle` | `item_class` / `item_style` | | | Each row: `itemStyle` (text styles too) is merged after the row's look and wins; `itemClass` after the library's state classes (`hover:`, `aria-selected:`, `focus-visible:`, `disabled:`) |
+| `itemClass` / `itemStyle` | `item_class` / `item_style` | | | Each row: `itemClass` after the library's classes (its height, padding, corners, text and the `hover:`, `aria-selected:`, `focus-visible:`, `disabled:` states), so it overrides any of them; `itemStyle` (text styles too) is the row's inline style and wins over every class |
 
 Not exposed, though `nsh/base` has them: `reveal` (a spring moving the rows after an expanded or collapsed folder;
 the library's rows move at once, Decisions 4) and `header` (a slot above the rows, scrolling with them; nothing
@@ -138,7 +139,7 @@ from "nsh-longbridge"`). `TreeItem::new(id, label)` with `.child(..)`, `.childre
 | list | The scroll view of the rows | `listClass` / `listStyle` |
 | item | Each row: its fill, text, corners and focus ring; its content (lanes, chevron, label) | `itemClass` / `itemStyle`, `renderItem` |
 
-The chevron and the guides take no class or style of their own: their colors are tokens (`tree-item-icon-foreground`,
+The chevron and the guides take no class or style of their own: their colors are tokens (`tree-item-chevron-foreground`,
 `tree-guide`, a `ThemeScope` for one tree), and `guides={false}` removes the guides.
 
 ## Variants and sizes
@@ -147,9 +148,9 @@ No variants. `size` sets the rows:
 
 | Size | Row | Text | Chevron, icons | Level |
 |---|---|---|---|---|
-| `xs` | `tree-item-height-xs` (24; touch 32) | `font-size-xs` (12) | `icon-size-xs` (12) | 16 |
-| `sm` | `tree-item-height-sm` (28; touch 36) | `font-size-sm` (13) | `icon-size-sm` (14) | 18 |
-| `md` | `tree-item-height-md` (32; touch 40) | `font-size-md` (14) | `icon-size-md` (16) | 20 |
+| `xs` | `tree-item-height-xs` (24; touch 44) | `font-size-xs` (12) | `icon-size-xs` (12) | 16 |
+| `sm` | `tree-item-height-sm` (28; touch 44) | `font-size-sm` (13) | `icon-size-sm` (14) | 18 |
+| `md` | `tree-item-height-md` (32; touch 44) | `font-size-md` (14) | `icon-size-md` (16) | 20 |
 | `lg` | `tree-item-height-lg` (36; touch 48) | `font-size-lg` (14) | `icon-size-lg` (16) | 20 |
 
 A level is the chevron's width and `tree-item-gap` (4): a child's chevron sits under its parent's label. A file
@@ -159,19 +160,21 @@ explorer or a dense sidebar takes `sm` or `xs`.
 
 | State | Look |
 |---|---|
-| Rest | No fill; text `foreground`; chevron `tree-item-icon-foreground` |
+| Rest | No fill; text `foreground`; chevron `tree-item-chevron-foreground` |
 | Hover (pointer) | `tree-item-hover` fill, text unchanged |
 | Pressed (touch) | `tree-item-hover` fill |
 | Selected | `tree-item-selected` fill, `tree-item-selected-foreground` text, chevron and icons; also under the pointer |
 | Expanded | The chevron turned a quarter (down) |
 | Keyboard focus | The keys' row (the selected one) shows a ring of `ring-width` in `tree-item-ring`, inside its edge (the tree scrolls and clips), while the focus shows (the keys moved it, not a press); none on touch screens |
-| Disabled item | The row at `opacity-disabled`; the keys pass over it, presses do nothing |
+| Disabled item | The row at `opacity-disabled`, no hover or press fill; the keys pass over it, presses do nothing |
 | Disabled tree | Every row at `opacity-disabled`; no focus, presses or keys |
 
 ## Pointer and touch
 
-- Rows are `tree-item-height-<size>`: the control heights with a pointer, the touch heights on touch screens (40 at
-  `md`, close to `touch-target`); the whole row is the target, chevron included.
+- Rows are `tree-item-height-<size>`: the control heights with a pointer; on touch screens `touch-target` (44) at `xs`,
+  `sm` and `md`, and `control-height-touch-lg` (48) at `lg`, as the menu family's rows. Rows touch each other, so a
+  row smaller than `touch-target` could not get a hit slop as a lone control does: the row itself is the target,
+  chevron included.
 - A press selects a row and expands or collapses a folder (`nsh/base`); a double press is `onAction`.
 - Hover is drawn with a pointer only; a finger's press shows the hover fill while it is down.
 
@@ -190,9 +193,9 @@ The tree's own tokens. Generated (`<!-- tokens:tree -->`).
 <!-- tokens:tree -->
 | Token | Type | Derived default | Value |
 |---|---|---|---|
-| `tree-item-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
-| `tree-item-height-sm` | length | `pointer_touch(control-height-sm, control-height-touch-sm)` | 28 (touch 36) |
-| `tree-item-height-md` | length | `pointer_touch(control-height-md, control-height-touch-md)` | 32 (touch 40) |
+| `tree-item-height-xs` | length | `pointer_touch(control-height-xs, touch-target)` | 24 (touch 44) |
+| `tree-item-height-sm` | length | `pointer_touch(control-height-sm, touch-target)` | 28 (touch 44) |
+| `tree-item-height-md` | length | `pointer_touch(control-height-md, touch-target)` | 32 (touch 44) |
 | `tree-item-height-lg` | length | `pointer_touch(control-height-lg, control-height-touch-lg)` | 36 (touch 48) |
 | `tree-item-padding-x` | length | `spacing × 2` | 8 |
 | `tree-item-gap` | length | `spacing` | 4 |
@@ -200,7 +203,7 @@ The tree's own tokens. Generated (`<!-- tokens:tree -->`).
 | `tree-item-hover` | color | `tree-item-selected × 50%` |  |
 | `tree-item-selected` | color | `menu-item-focus` |  |
 | `tree-item-selected-foreground` | color | `menu-item-focus-foreground` |  |
-| `tree-item-icon-foreground` | color | `menu-item-icon-foreground` |  |
+| `tree-item-chevron-foreground` | color | `menu-item-icon-foreground` |  |
 | `tree-item-ring` | color | `ring × ring-opacity` |  |
 | `tree-guide` | color | `border` |  |
 <!-- /tokens -->
@@ -280,6 +283,13 @@ tree()
    selected, so the rows keep their views as those change. An icon that differs while a folder is open (an open
    folder) cannot be drawn from `entry`; the state is the row's (`group-aria-expanded/nlb-tree-item:` and
    `group-aria-selected/nlb-tree-item:` in an element's `class` inside `renderItem` follow it).
+2. **Text measured narrower on the web.** The web build measures a text a little narrower (2 to 3 points) than the
+   browser draws it, so a text that truncates in a box only as wide as its measured text loses its last glyph. The
+   library's rows stretch `nsh/base`'s box of the content across the row; inside `renderItem`, a truncating text
+   needs `min-w-0 flex-1` (or a parent that gives it the room left) rather than its own width.
+3. **`renderItem` is read as a row is made.** `nsh/base` keeps a row's view while it stays in view, so a `renderItem`
+   the app changes reaches the rows made after the change (scrolled into view, expanded), not those shown. Set it
+   once; what changes inside a row (a count, a badge) is the app's state read in the content it returns.
 
 ## Decisions
 
@@ -290,9 +300,10 @@ tree()
    highlighted row, so it takes `menu-item-focus` / `menu-item-focus-foreground`. Hover means only "the pointer is
    here" (it does not move the selection), so it is lighter: half of the selected fill, as a table row's hover is half
    of its selected fill. A selected row stays selected under the pointer.
-3. **Heights from the control heights.** A row is as tall as a control of its `size` (`control-height-<size>`, the
-   touch heights on touch screens), so a tree beside buttons and fields lines up with them; a menu's rows are 4
-   shorter because they sit inside a padded surface.
+3. **Heights from the control heights.** A row is as tall as a control of its `size` (`control-height-<size>`), so a
+   tree beside buttons and fields lines up with them; a menu's rows are 4 shorter because they sit inside a padded
+   surface. On touch screens a row is at least `touch-target` (44; 48 at `lg`), as a menu's rows, not the control's
+   touch height (32 to 40): rows touch each other, so they leave no room for a hit slop.
 4. **No `reveal`.** `nsh/base`'s spring moves the rows after a folder that expands or collapses while the rows that
    come show at once; with the library's rows (fills, guides) that reads as a jump, and an expansion that shows at
    once is the desktops' habit. It can be added later as an optional prop.

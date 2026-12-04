@@ -250,13 +250,54 @@ fn rows_take_the_control_heights_by_size() {
         );
     }
     let touch = start::<Sizes>(false);
-    for (id, height) in [("xs", 32.0), ("sm", 36.0), ("md", 40.0), ("lg", 48.0)] {
+    for (id, height) in [("xs", 44.0), ("sm", 44.0), ("md", 44.0), ("lg", 48.0)] {
         assert_eq!(
             size(&touch, &format!("role:treeitem[{id} a]")).1,
             height,
             "{id}"
         );
     }
+}
+
+/// Rows the app makes taller and square with `itemClass`; `docs`
+/// expanded, `old.md` disabled.
+#[component]
+fn Restyled() -> impl IntoElement {
+    view().p(px(20.0)).child(
+        tree()
+            .app_class(Some("h-[300px] w-[240px]".into()))
+            .items(file_items())
+            .default_expanded(vec![SharedString::from("docs")])
+            .item_class(Some("h-[48px] px-[12px] rounded-none".into())),
+    )
+}
+
+#[test]
+fn an_item_class_overrides_the_rows_geometry() {
+    let app = start::<Restyled>(true);
+    assert_eq!(size(&app, "role:treeitem[docs]").1, 48.0);
+    // The label stays in the middle of the taller row, the padding the
+    // app's: 12, then the chevron (16) and the gap (4).
+    let row = bounds(&app, "role:treeitem[docs]");
+    let label = bounds(&app, "text:docs");
+    let middle = |b: &Bounds<Points>| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!((middle(&row) - middle(&label)).abs() < 1.0);
+    assert_eq!(label.origin.x.0 - row.origin.x.0, 12.0 + 16.0 + 4.0);
+}
+
+#[test]
+fn a_disabled_row_takes_no_hover_fill() {
+    let mut app = start::<Restyled>(true);
+    app.hover("role:treeitem[old.md]").unwrap();
+    settle(&mut app);
+    assert_eq!(fill(&app, "role:treeitem[old.md]"), None);
+    // An enabled row under the pointer does.
+    app.hover("role:treeitem[guide.md]").unwrap();
+    settle(&mut app);
+    assert_eq!(
+        fill(&app, "role:treeitem[guide.md]"),
+        light(TREE_ITEM_HOVER)
+    );
 }
 
 #[test]

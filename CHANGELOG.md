@@ -92,7 +92,7 @@ Migration:
   content after its chevron: an icon and a label). Each folder's chevron turns as it expands; the selected row takes
   the menu rows' highlight. Tokens `tree-item-height-xs` … `-lg`, `tree-item-padding-x`, `tree-item-gap`,
   `tree-item-radius`, `tree-item-hover`, `tree-item-selected`, `tree-item-selected-foreground`,
-  `tree-item-icon-foreground`, `tree-item-ring`, `tree-guide`. Icons `folder` and `file`.
+  `tree-item-chevron-foreground`, `tree-item-ring`, `tree-guide`. Icons `folder` and `file`.
 - `Dialog` and `AlertDialog`: `pressPosition` (`Point | null`, `null` by default), where in the window a pointer
   pressed what opens a dialog the app opens with `open` (a menu item, a button outside the trigger slot, a command
   palette's row): its press's `pagePosition`. A centered panel grows out of it and back into it, as one its trigger's

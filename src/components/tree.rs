@@ -9,7 +9,7 @@ use nsh_base::{
     SelectValue, Tree as BaseTree, TreeApi as BaseTreeApi, terminal::is_terminal, tree as base_tree,
 };
 use nsh_core::{
-    element::{Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl},
+    element::{Renderer, Style, TextPartStyle, component_ref, layout_rtl},
     prelude::*,
 };
 
@@ -29,9 +29,8 @@ use crate::{
         seeds::SPACING,
         semantic::{
             BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
-            CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
-            CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, OPACITY_DISABLED, RADIUS_MD,
-            RING, RING_OPACITY, RING_WIDTH,
+            CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_XS, FOREGROUND, OPACITY_DISABLED, RADIUS_MD,
+            RING, RING_OPACITY, RING_WIDTH, TOUCH_TARGET,
         },
         theme,
     },
@@ -39,13 +38,14 @@ use crate::{
 };
 
 tokens! {
-    /// An extra small row's height.
-    TREE_ITEM_HEIGHT_XS: Length = "tree-item-height-xs" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_XS), t.length(CONTROL_HEIGHT_TOUCH_XS)),
-    /// A small row's height.
-    TREE_ITEM_HEIGHT_SM: Length = "tree-item-height-sm" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_SM), t.length(CONTROL_HEIGHT_TOUCH_SM)),
-    /// A medium row's height.
-    TREE_ITEM_HEIGHT_MD: Length = "tree-item-height-md" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_MD), t.length(CONTROL_HEIGHT_TOUCH_MD)),
-    /// A large row's height.
+    /// An extra small row's height: a control's, `touch-target` on touch
+    /// screens (rows touch each other, so there is no room for a hit slop).
+    TREE_ITEM_HEIGHT_XS: Length = "tree-item-height-xs" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_XS), t.length(TOUCH_TARGET)),
+    /// A small row's height: `touch-target` on touch screens.
+    TREE_ITEM_HEIGHT_SM: Length = "tree-item-height-sm" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_SM), t.length(TOUCH_TARGET)),
+    /// A medium row's height: `touch-target` on touch screens.
+    TREE_ITEM_HEIGHT_MD: Length = "tree-item-height-md" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_MD), t.length(TOUCH_TARGET)),
+    /// A large row's height: `control-height-touch-lg` on touch screens.
     TREE_ITEM_HEIGHT_LG: Length = "tree-item-height-lg" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_LG), t.length(CONTROL_HEIGHT_TOUCH_LG)),
     /// A row's horizontal padding (`px-2`).
     TREE_ITEM_PADDING_X: Length = "tree-item-padding-x" => |t| t.length(SPACING) * 2.0,
@@ -62,8 +62,9 @@ tokens! {
     TREE_ITEM_SELECTED: Color = "tree-item-selected" => |t| t.color(MENU_ITEM_FOCUS),
     /// The selected row's text, chevron and icons.
     TREE_ITEM_SELECTED_FOREGROUND: Color = "tree-item-selected-foreground" => |t| t.color(MENU_ITEM_FOCUS_FOREGROUND),
-    /// A row's chevron.
-    TREE_ITEM_ICON_FOREGROUND: Color = "tree-item-icon-foreground" => |t| t.color(MENU_ITEM_ICON_FOREGROUND),
+    /// A folder's chevron (the app's icons in a row take the row's text
+    /// color).
+    TREE_ITEM_CHEVRON_FOREGROUND: Color = "tree-item-chevron-foreground" => |t| t.color(MENU_ITEM_ICON_FOREGROUND),
     /// The ring inside the row the keys are on, while the tree's keyboard
     /// focus shows.
     TREE_ITEM_RING: Color = "tree-item-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
@@ -219,10 +220,9 @@ pub fn Tree(props: TreeProps, cx: Scope<TreeEvent>) -> impl IntoElement {
         .on_expand(move |id: &SharedString| cx.emit(TreeEvent::Expand(id.clone())))
         .on_collapse(move |id: &SharedString| cx.emit(TreeEvent::Collapse(id.clone())))
         .on_action(move |id: &SharedString| cx.emit(TreeEvent::Action(id.clone())));
-    let mut root = match props.empty.get_untracked() {
-        Some(_) => root.empty(view().child(props.empty.place(|e| e))),
-        None => root,
-    };
+    // The app's `empty` placed in this component, so a slot the app sets
+    // later shows too (while none is set, an empty view shows nothing).
+    let mut root = root.empty(view().child(props.empty.place(|e| e)));
     root.__element().__props_mut().list_style = props.list_style;
     if is_terminal() {
         // `nsh/base`'s terminal rows: indented labels after `▸` / `▾`.
@@ -237,64 +237,51 @@ pub fn Tree(props: TreeProps, cx: Scope<TreeEvent>) -> impl IntoElement {
     // Icons in the app's rows take the row's size and text color.
     provide_text_color();
     provide_icon_size(move || size.get());
-    let item_style = props.item_style;
     let item_class = props.item_class;
-    root.__element().__props_mut().item_style =
-        Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
-            row_style(t, size.get(), item_style.get())
-        }));
-    root.item_class(move || Some(row_class(t, item_class.get())))
+    root.__element().__props_mut().item_style = props.item_style;
+    root.item_class(move || Some(row_class(t, size.get(), item_class.get())))
         .render_item(row_content(t, size, props.guides, props.render_item))
         .text_color(move || t.color(FOREGROUND))
 }
 
-/// A row's geometry and text: its content stretched across it,
-/// `tree-item-height-<size>` tall, `tree-item-padding-x` at the
-/// sides, `tree-item-radius` corners, the control's text in one line, the
-/// arrow cursor; the app's style last.
-fn row_style(t: Theme, size: Size, app: TextPartStyle) -> TextPartStyle {
+/// A row's look as classes made from the tokens (a typed style would beat
+/// the app's classes, `docs/conventions.md`, "Drawing"):
+///
+/// - its geometry and text: a column stretching its content across it
+///   (`nsh/base` holds the row's content in a box of its own, which a row
+///   would leave as narrow as its content), `tree-item-height-<size>` tall,
+///   `tree-item-padding-x` at the sides, `tree-item-radius` corners, the
+///   control's text in one line, the arrow cursor;
+/// - its states: the hover fill (with a pointer; a finger's press
+///   otherwise), on enabled rows only; the selected fill and text under
+///   `aria-selected:` (after `hover:`, so a selected row under the pointer
+///   stays selected); the ring inside it under `focus-visible:` (with a
+///   pointer); dimmed under `disabled:`; the group its chevron follows.
+///
+/// The app's classes come last.
+fn row_class(t: Theme, size: Size, app: Option<SharedString>) -> SharedString {
     let height = t.length(item_height_token(size));
     let font_size = t.length(font_size_token(size));
     let radius = t
         .length(TREE_ITEM_RADIUS)
         .clamp(px(0.0), (height / 2.0).max(px(0.0)));
-    // A column stretching its one child across it: `nsh/base` holds the
-    // row's content in a box of its own, which a row would leave as narrow
-    // as its content.
-    let look = StyleRefinement::default()
-        .flex_col()
-        .items_stretch()
-        .justify_center()
-        .flex_shrink_0()
-        .h(height)
-        .px(t.length(TREE_ITEM_PADDING_X))
-        .rounded(radius)
-        .text_size(font_size)
-        .line_height(line_height(font_size))
-        .font_weight(FontWeight::NORMAL)
-        .whitespace_nowrap()
-        .cursor(Cursor::Default);
-    TextPartStyle::from(Style::from(look).then(&Style::from(app)))
-}
-
-/// A row's states as classes made from the tokens (a typed style would beat
-/// the app's classes): its text, the hover fill (with a pointer; a finger's
-/// press otherwise), the selected fill and text under `aria-selected:`
-/// (after `hover:`, so a selected row under the pointer stays selected),
-/// the ring inside it under `focus-visible:` (with a pointer), dimmed under
-/// `disabled:`, the group its chevron follows; the app's classes last.
-fn row_class(t: Theme, app: Option<SharedString>) -> SharedString {
     let hover = t.color(TREE_ITEM_HOVER);
-    let c =
-        Classes::new()
-            .push(&format!("group/{ROW_GROUP}"))
-            .color("", "text", t.color(FOREGROUND));
+    let c = Classes::new()
+        .push(&format!(
+            "group/{ROW_GROUP} flex-col items-stretch justify-center shrink-0 font-normal whitespace-nowrap cursor-default"
+        ))
+        .length("", "h", height)
+        .length("", "px", t.length(TREE_ITEM_PADDING_X))
+        .length("", "rounded", radius)
+        .length("", "text", font_size)
+        .length("", "leading", line_height(font_size))
+        .color("", "text", t.color(FOREGROUND));
     let c = if pointer() {
-        c.color("hover", "bg", hover)
+        c.color("enabled:hover", "bg", hover)
             .length("focus-visible", "inset-ring", t.length(RING_WIDTH))
             .color("focus-visible", "inset-ring", t.color(TREE_ITEM_RING))
     } else {
-        c.color("active", "bg", hover)
+        c.color("enabled:active", "bg", hover)
     };
     c.color("aria-selected", "bg", t.color(TREE_ITEM_SELECTED))
         .color(
@@ -346,8 +333,12 @@ fn row_content(
                 .truncate()
                 .into_element(),
         };
+        // As tall as the row (an app's class may change its height), at
+        // least `tree-item-height-<size>` where the box `nsh/base` holds it
+        // in is only as tall as its content.
         view()
-            .h(move || t.length(item_height_token(size.get())))
+            .flex_1()
+            .min_h(move || t.length(item_height_token(size.get())))
             .min_w(px(0.0))
             .flex_row()
             .items_stretch()
@@ -394,7 +385,7 @@ fn lane(
 
 /// A folder's chevron: toward the label (`chevron-left` in a right-to-left
 /// layout), turned a quarter toward the children while the row is
-/// expanded, over `duration`; `tree-item-icon-foreground`, the selected
+/// expanded, over `duration`; `tree-item-chevron-foreground`, the selected
 /// text color on the selected row.
 fn chevron(t: Theme, icon: impl Fn() -> Points + Copy + 'static) -> Svg {
     let rtl = layout_rtl();
@@ -408,7 +399,7 @@ fn chevron(t: Theme, icon: impl Fn() -> Points + Copy + 'static) -> Svg {
         .app_class(move || {
             Some(
                 Classes::new()
-                    .color("", "text", t.color(TREE_ITEM_ICON_FOREGROUND))
+                    .color("", "text", t.color(TREE_ITEM_CHEVRON_FOREGROUND))
                     .color(
                         &format!("group-aria-selected/{ROW_GROUP}"),
                         "text",
