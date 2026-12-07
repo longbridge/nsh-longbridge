@@ -1,9 +1,11 @@
 ---
 // The site's header, as the gallery's draws it: the brand, "NSH / Longbridge"
 // (the mark and "NSH" lead to nsh.dev; "Longbridge" opens the family's
-// menu), then the theme, the appearance and GitHub. Its menus are
-// HTML popovers (`popover`), placed under their buttons by `site.ts`.
+// menu) and the link to the components, then the theme, the appearance and
+// GitHub. Its menus are HTML popovers (`popover`), placed under their buttons
+// by `site.ts`.
 import { BASE, NSH_SITE, REPOSITORY, SITE_TITLE as PRODUCT, href } from '../lib/site';
+import { components } from '../lib/components';
 import { github, icon } from '../lib/icons';
 import { swatches } from '../lib/theme-css';
 
@@ -40,6 +42,7 @@ const appearances = [
           <Fragment set:html={icon('arrowUpRight', 14, 'faint')} />
         </a>
       </div>
+      <a class="nav-link wide-only" href={href(components[0].id)}>Components</a>
     </div>
 
     <div class="site-header__end">
