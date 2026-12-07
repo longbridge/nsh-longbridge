@@ -1,8 +1,8 @@
 // The gallery's frame: the header (the title bar on macOS), the sidebar
 // (behind a button in a sheet below 900 points), the page and its pager.
 // The header is the site's, drawn as nsh.dev's: NSH's mark and the name
-// (with the way back to Native Shell), then the theme, the appearance and
-// GitHub.
+// (with the way back to Native Shell) and the link to the components, then
+// the theme, the appearance and GitHub.
 
 import { keymap, openUrl, platform, Scroll, signal, Text, View, type JSX } from "nsh";
 import { TitleBar, Sheet } from "nsh/base";
@@ -20,7 +20,7 @@ import {
   Tooltip,
 } from "nsh-longbridge";
 import { ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
-import { catalog, type PageEntry, pageById, pages } from "../catalog";
+import { catalog, componentPages, type PageEntry, pageById, pages } from "../catalog";
 import { navigate, route, solo } from "../router";
 import { appearance, type Appearance, colorPreset, cssColor, numberOf } from "../theme";
 import { Brand, Logo, PRODUCT } from "./brand";
@@ -126,6 +126,36 @@ function BrandMenu() {
           onPress={() => go(() => openUrl(NSH_SITE))}
         />
       </Popover>
+    </View>
+  );
+}
+
+/**
+ * "Components", as nsh.dev's header links its sections: the way to the
+ * component pages from the pages without the sidebar (the home page and the
+ * theme studio). Lit on the pages with the sidebar. Phones reach the pages
+ * from the menu button instead.
+ */
+function ComponentsLink() {
+  const current = () => !fullBleed(route());
+  return (
+    <View
+      class={`h-8 flex-row items-center ${focusRing}`}
+      style={{
+        marginLeft: 10,
+        paddingHorizontal: 10,
+        borderRadius: 8,
+        cursor: "pointer",
+        backgroundColor: current() ? site().hover : undefined,
+      }}
+      hoverStyle={{ backgroundColor: site().hover }}
+      role="link"
+      accessibilityLabel="Components"
+      onPress={() => navigate(componentPages[0].id)}
+    >
+      <Text style={{ color: current() ? site().ink : site().muted, fontSize: 13.5, fontWeight: current() ? "600" : "520" }}>
+        Components
+      </Text>
     </View>
   );
 }
@@ -263,7 +293,7 @@ function GitHubButton() {
 }
 
 /**
- * The header: the brand, then the theme, the appearance and GitHub. On the
+ * The header: the brand and "Components", then the theme, the appearance and GitHub. On the
  * site's own pages it is the site's ground under a hairline, as nsh.dev's.
  */
 function Header(props: { onMenu: () => void }) {
@@ -282,6 +312,9 @@ function Header(props: { onMenu: () => void }) {
           </Button>
         </If>
         <BrandMenu />
+        <If when={!narrow()}>
+          <ComponentsLink />
+        </If>
       </View>
       <View class="flex-row items-center gap-2">
         <ThemeMenu iconOnly={narrow()} />

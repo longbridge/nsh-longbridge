@@ -55,6 +55,9 @@ html.dark .logo--dark { display: block; }
 .brand__product { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 7px 0 8px; border-radius: 9px; font: 500 15px var(--display); color: var(--s-ink); transition: background-color .15s; }
 .brand__product:hover, .brand__product:has(+ .menu:popover-open) { background: var(--s-hover); }
 .brand__chevrons { color: var(--s-muted); }
+/* "Components", as nsh.dev's header links its sections. */
+.nav-link { height: 32px; display: flex; align-items: center; margin-left: 10px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; font-weight: 520; color: var(--s-muted); transition: background-color .15s, color .15s; }
+.nav-link:hover { background: var(--s-hover); color: var(--s-ink); }
 /* The smallest phones keep the logo without "NSH", as the gallery's header does. */
 @media (max-width: 379px) { .brand__family { display: none; } }
 .icon-button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--s-ink); }
