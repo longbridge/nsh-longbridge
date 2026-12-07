@@ -142,7 +142,8 @@ function ComponentsLink() {
     <View
       class={`h-8 flex-row items-center ${focusRing}`}
       style={{
-        marginLeft: 10,
+        // 10 from the brand's menu, as the site's home page puts it: the row's `gap-1` and 6.
+        marginLeft: 6,
         paddingHorizontal: 10,
         borderRadius: 8,
         cursor: "pointer",
