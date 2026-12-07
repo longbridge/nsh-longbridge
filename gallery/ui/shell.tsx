@@ -293,8 +293,9 @@ function GitHubButton() {
 }
 
 /**
- * The header: the brand and "Components", then the theme, the appearance and GitHub. On the
- * site's own pages it is the site's ground under a hairline, as nsh.dev's.
+ * The header: the brand and "Components", then the theme, the appearance and
+ * GitHub. On the site's own pages it is the site's ground under a hairline, as
+ * nsh.dev's.
  */
 function Header(props: { onMenu: () => void }) {
   const own = () => fullBleed(route());
