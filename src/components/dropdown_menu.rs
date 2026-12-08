@@ -247,22 +247,35 @@ pub(crate) fn popup_surface(t: Theme) -> StyleRefinement {
         .min_w(move || t.length(MENU_MIN_WIDTH))
 }
 
-/// The menu's sheet: the popup surface's fill and text, its top corners
-/// `menu-sheet-radius`, a top edge, `menu-sheet-padding` inside and the
-/// bottom safe area below, no shadow (a drawer's look). No transitions:
-/// the sheet comes and goes with `nsh/base`'s motion alone (a slide, the
-/// backdrop fading with it), which they would drag
-/// ([`popup::still_surface`]).
+/// The menu's sheet: [`sheet_panel`] with `menu-sheet-padding` inside, the
+/// bottom safe area below it.
 pub(crate) fn sheet_look(t: Theme) -> StyleRefinement {
-    popup::still_surface(StyleRefinement::default(), t)
-        .rounded(px(0.0))
+    sheet_edges(t)
+        .px(move || t.length(MENU_SHEET_PADDING))
+        .pt(move || t.length(MENU_SHEET_PADDING))
+        .pb(move || t.length(MENU_SHEET_PADDING) + safe_area().bottom)
+}
+
+/// The sheet of a list that pads itself (`Select`'s, whose list has
+/// `menu-sheet-padding`) or of a panel that lays out its own content
+/// (`DatePicker`'s): the menu's sheet without padding, but the bottom
+/// safe area.
+pub(crate) fn sheet_panel(t: Theme) -> StyleRefinement {
+    sheet_edges(t).pb(move || safe_area().bottom)
+}
+
+/// A sheet's surface without padding: the popup surface's fill and text,
+/// its top corners `menu-sheet-radius` and square bottom ones, a top edge
+/// alone, no shadow (a drawer's look, which meets the window's bottom).
+/// No transitions: the sheet comes and goes with `nsh/base`'s motion alone
+/// (a slide, the backdrop fading with it), which they would drag. Built
+/// from [`popup::surface_fill`], not on the popup's edge and corners: a
+/// static value over those bound ones would not take.
+fn sheet_edges(t: Theme) -> StyleRefinement {
+    popup::surface_fill(StyleRefinement::default(), t)
         .rounded_t(move || t.length(MENU_SHEET_RADIUS))
-        .border(px(0.0))
         .border_t(move || t.length(BORDER_WIDTH))
         .border_color(move || t.color(POPOVER_BORDER))
-        .style_with(|s| s.shadow(Vec::<BoxShadow>::new()))
-        .p(move || t.length(MENU_SHEET_PADDING))
-        .pb(move || t.length(MENU_SHEET_PADDING) + safe_area().bottom)
 }
 
 /// A menu item's look.

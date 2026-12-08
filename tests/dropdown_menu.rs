@@ -880,6 +880,43 @@ fn touch_screens_get_a_sheet_of_taller_rows() {
     assert_eq!(common::size(&touch, &format!("view:{popup}")).0, 800.0);
 }
 
+/// A menu closed at first, to watch its sheet's style as it opens.
+#[component]
+fn Closed() -> impl IntoElement {
+    view().child(
+        dropdown_menu()
+            .trigger(button().child("More"))
+            .child(dropdown_menu_item().child("Rename")),
+    )
+}
+
+#[test]
+fn the_sheet_is_a_drawer_square_at_the_bottom() {
+    // Top corners `menu-sheet-radius` (10), square bottom ones and a top
+    // edge alone, not the popup's corners and edge all round: it meets the
+    // bottom of the window. Its rows `menu-sheet-padding` (8) inside.
+    let mut app = start::<Closed>(false);
+    let styles = watch_styles(&mut app);
+    app.press("role:button[More]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let sheet = popup_of_item(&app, "role:menuitem[Rename]");
+    let style = styles.lock().unwrap().get(&sheet).cloned().unwrap();
+    let radius = |corner: Option<Points>| corner.unwrap_or(style.border_radius).0;
+    let corners = style.corner_radius;
+    assert_eq!(radius(corners.top_left), 10.0, "{style:?}");
+    assert_eq!(radius(corners.top_right), 10.0, "{style:?}");
+    assert_eq!(radius(corners.bottom_left), 0.0, "{style:?}");
+    assert_eq!(radius(corners.bottom_right), 0.0, "{style:?}");
+    let edges = style.borders.widths;
+    assert_eq!(
+        [edges.top.0, edges.right.0, edges.bottom.0, edges.left.0],
+        [1.0, 0.0, 0.0, 0.0]
+    );
+    let b = common::bounds(&app, &format!("view:{sheet}"));
+    let row = common::bounds(&app, "role:menuitem[Rename]");
+    assert_eq!((row.origin.x - b.origin.x).0, 8.0);
+}
+
 fn popup_of_item(app: &Headless, selector: &str) -> NodeId {
     let nodes = app.screen().layout_nodes();
     let mut at = app.screen().id(selector).unwrap();

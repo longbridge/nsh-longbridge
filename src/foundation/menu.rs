@@ -408,13 +408,11 @@ pub(crate) use list_look;
 /// The surface of a list: the popup surface, at least `menu-min-width`
 /// and `fit` wide (`nsh/base` makes it as wide as the trigger: a list
 /// with longer titles grows past it, its start edge still on the
-/// trigger's), or the menu's sheet on touch screens; the app's `style`
-/// last.
+/// trigger's), or the menu's sheet without its padding on touch screens
+/// (the list has `menu-sheet-padding`); the app's `style` last.
 pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
     let look = if list_as_sheet() {
-        crate::components::dropdown_menu::sheet_look(t)
-            .p(px(0.0))
-            .pb(nsh_core::element::safe_area().bottom)
+        crate::components::dropdown_menu::sheet_panel(t)
     } else {
         let least = t.length(MENU_MIN_WIDTH).max(fit);
         super::popup::surface(StyleRefinement::default(), t).min_w(least)
