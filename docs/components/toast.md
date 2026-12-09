@@ -77,6 +77,11 @@ root view and a dialog is a native layer above the page's. So the stack is drawn
 - While `Dialog` / `AlertDialog` of this library are open, the topmost one draws the stack inside its modal (an
   overlay in the modal's root view), and the `Toaster`'s own draws nothing. The library keeps the open modals in a
   surface global, newest last; a modal draws the outlet while it is last.
+- A dialog (and a `Sheet`) leaves that list as its exit ends, not when its content is torn down: a content made in
+  TSX goes when the engine next runs, which may be seconds later, and until then its outlet would keep the stack in a
+  modal that is gone, drawn nowhere (a `SheetClose` that shows a toast as it closes the sheet: the toast did not show
+  until something else woke the engine). So the stack stays above the dialog while it fades out and goes back to the
+  page in the same update as the modal.
 - A `Dialog` with `toasts={false}` (a command palette at the window's top, whose field the stack would cover) does not
   join that list: the stack stays where it would be without it, in the dialog under it or on the page, under its
   overlay. A test opens one over the page and over another dialog and checks where the stack is drawn.

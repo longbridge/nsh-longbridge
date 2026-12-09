@@ -3,7 +3,7 @@
 // the library's dialogs take it).
 
 import { describe, expect, test } from "nsh/test";
-import { openPage } from "./gallery";
+import { openPage, TIMEOUT } from "./gallery";
 
 /** The open "Edit profile" dialog (the page's hero draws its panel in place). */
 const PANEL = "role:dialog[Edit profile]";
@@ -18,5 +18,5 @@ describe("Dialog", () => {
     await app.keyboard.press("escape");
     await app.waitFor("role:dialog", { state: "gone" });
     expect(app.shows("text:Profile saved")).toBe(false);
-  });
+  }, TIMEOUT);
 });

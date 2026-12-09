@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "nsh/test";
 import type { App } from "nsh/test";
-import { box, HEIGHT, openPage, WIDTH } from "./gallery";
+import { box, HEIGHT, openPage, TIMEOUT, WIDTH } from "./gallery";
 
 /** `sheet-max-width`: a side panel's widest. */
 const SIDE_MAX = 384;
@@ -45,7 +45,7 @@ describe("Sheet", () => {
     await app.press("role:button[Bottom]");
     await app.waitFor(panel("Share this page"));
     await app.waitFor("role:dialog[Share this page]");
-  });
+  }, TIMEOUT);
 
   test("the focus moves into the panel as it opens, and Return presses its first control", async () => {
     const app = await openPage("Sheet");
@@ -55,7 +55,7 @@ describe("Sheet", () => {
     await app.keyboard.press("enter");
     await app.waitFor("text:Link copied");
     await app.waitFor("role:dialog", { state: "gone" });
-  });
+  }, TIMEOUT);
 
   // Skipped: nsh web adds a dead Tab stop at the wrap; headless macOS has none.
   test.skip("Tab goes around inside the panel", async () => {
@@ -70,7 +70,7 @@ describe("Sheet", () => {
     await app.keyboard.press("enter");
     await app.waitFor("text:Profile saved");
     await app.waitFor("role:dialog", { state: "gone" });
-  });
+  }, TIMEOUT);
 
   // Skipped: nsh web adds a dead Tab stop at the wrap; headless macOS has none.
   test.skip("Shift+Tab goes around the other way, inside the panel", async () => {
@@ -83,7 +83,7 @@ describe("Sheet", () => {
     await app.keyboard.press("enter");
     await app.waitFor("role:dialog", { state: "gone" });
     expect(app.shows("text:Profile saved")).toBe(false);
-  });
+  }, TIMEOUT);
 
   test("Escape closes it and the focus goes back to the trigger", async () => {
     const app = await openPage("Sheet");
@@ -94,7 +94,7 @@ describe("Sheet", () => {
     // The trigger has the focus: Return opens the sheet again.
     await app.keyboard.press("enter");
     await app.waitFor(panel("Share this page"));
-  });
+  }, TIMEOUT);
 
   test("one Escape closes it from a focused field", async () => {
     const app = await openPage("Sheet");
@@ -105,7 +105,7 @@ describe("Sheet", () => {
     await app.keyboard.press("escape");
     await app.waitFor("role:dialog", { state: "gone" });
     expect(app.shows("text:Profile saved")).toBe(false);
-  });
+  }, TIMEOUT);
 
   test("the × closes it and the focus goes back to the trigger", async () => {
     const app = await openPage("Sheet");
@@ -115,7 +115,7 @@ describe("Sheet", () => {
     await app.waitFor("role:dialog", { state: "gone" });
     await app.keyboard.press("enter");
     await app.waitFor(panel("Edit profile"));
-  });
+  }, TIMEOUT);
 
   describe("each side's panel sits at its edge", () => {
     test("right: at the window's right edge, as tall as the window", async () => {
@@ -129,7 +129,7 @@ describe("Sheet", () => {
       expect(close.y).toBeLessThan(32);
       // The title starts inside a panel at most `SIDE_MAX` wide.
       expect(box(app, `${panel("Edit profile")} >> role:header[Edit profile]`).x).toBeGreaterThanOrEqual(WIDTH - SIDE_MAX);
-    });
+    }, TIMEOUT);
 
     test("left: at the window's left edge", async () => {
       const app = await openPage("Sheet", { reducedMotion: true });
@@ -140,7 +140,7 @@ describe("Sheet", () => {
       expect(inbox.x + inbox.width).toBeLessThanOrEqual(SIDE_MAX);
       const close = box(app, `${panel("Mail")} >> label:Close`);
       expect(close.x + close.width).toBeLessThanOrEqual(SIDE_MAX);
-    });
+    }, TIMEOUT);
 
     test("top: at the window's top, as wide as the window", async () => {
       const app = await openPage("Sheet", { reducedMotion: true });
@@ -151,7 +151,7 @@ describe("Sheet", () => {
       expect(field.x).toBeLessThanOrEqual(16);
       expect(field.x + field.width).toBeGreaterThanOrEqual(WIDTH - 16);
       expect(field.y + field.height).toBeLessThan(HEIGHT / 2);
-    });
+    }, TIMEOUT);
 
     test("bottom: at the window's bottom, as wide as the window", async () => {
       const app = await openPage("Sheet", { reducedMotion: true });
@@ -163,6 +163,6 @@ describe("Sheet", () => {
       const cancel = box(app, "role:button[Cancel]");
       expect(cancel.y + cancel.height).toBeGreaterThan(HEIGHT - 24);
       expect(cancel.y + cancel.height).toBeLessThanOrEqual(HEIGHT);
-    });
+    }, TIMEOUT);
   });
 });

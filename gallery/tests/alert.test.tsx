@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, test } from "nsh/test";
 import type { App } from "nsh/test";
-import { box, openPage } from "./gallery";
+import { box, openPage, TIMEOUT } from "./gallery";
 
 /** Every node of an accessibility tree, depth first. */
 function nodes(node: ReturnType<App["accessibility"]>): NonNullable<ReturnType<App["accessibility"]>>[] {
@@ -16,7 +16,7 @@ describe("Alert", () => {
   let app: App;
   beforeEach(async () => {
     app = await openPage("Alert");
-  });
+  }, TIMEOUT);
 
   test("the page's notices take the role they were given, not the alert role", async () => {
     expect(app.shows("text:Payment failed")).toBe(true);

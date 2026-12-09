@@ -709,9 +709,13 @@ pub(crate) fn root_moving(
                 .on_cancel(move || escape())
                 .child(layers)
                 // Toasts show above the topmost dialog, unless it keeps them
-                // below it.
+                // below it, until its exit ends. Then they go back to the
+                // `Toaster` at once: a content made in TSX (this modal is
+                // made with it) is torn down when the engine next runs,
+                // which may be seconds later, and its outlet would keep the
+                // stack in a modal that is gone, drawn nowhere.
                 .child(when(
-                    move || toasts.get(),
+                    move || toasts.get() && presence.mounted.get(),
                     crate::components::toast::modal_outlet,
                 ));
             if alert {

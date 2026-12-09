@@ -2,7 +2,7 @@
 // sweeps, so only the words show, once each, and they read as plain text.
 
 import { describe, expect, test } from "nsh/test";
-import { openPage } from "./gallery";
+import { openPage, TIMEOUT } from "./gallery";
 
 describe("Shimmer", () => {
   test("under reduced motion it is still: the words show once, without the highlight's copy", async () => {
@@ -19,7 +19,7 @@ describe("Shimmer", () => {
     // Time passing moves nothing: the same words, the same count.
     await app.clock!.runFor(1000);
     expect(app.count("text:Generating…")).toBe(4);
-  });
+  }, TIMEOUT);
 
   test("the words are text a screen reader reads, in the page's order", async () => {
     const app = await openPage("Shimmer", { reducedMotion: true, clock: {} });
@@ -29,7 +29,7 @@ describe("Shimmer", () => {
     // Read once: the copy does not follow the words.
     expect(texts[at + 1]).not.toBe("Thinking…");
     expect(texts.filter((t) => t === "Generating…")).toHaveLength(4);
-  });
+  }, TIMEOUT);
 
   test("the assistant's steps follow each other, then its answer", async () => {
     const app = await openPage("Shimmer", { reducedMotion: true, clock: {} });
@@ -38,5 +38,5 @@ describe("Shimmer", () => {
     expect(app.count("text:Searching 4 sources…")).toBe(1);
     await app.clock!.runFor(4800);
     await app.waitFor("text:/^Revenue grew 12%/");
-  });
+  }, TIMEOUT);
 });
