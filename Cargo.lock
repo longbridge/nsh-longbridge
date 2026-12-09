@@ -2425,8 +2425,7 @@ dependencies = [
 [[package]]
 name = "nsh-base"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f3ae811d476a63b86f9f72e9faeb79fb5142905aa56fc1a1226dc3cacb9225f"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "chrono",
  "html5ever",
@@ -2453,8 +2452,7 @@ dependencies = [
 [[package]]
 name = "nsh-bundler"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b20af1d757ade1409b0d5966ade2209e26a74fc9b0f86aa9054a018eb2ac33e8"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "anyhow",
  "dunce",
@@ -2485,8 +2483,7 @@ dependencies = [
 [[package]]
 name = "nsh-core"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d347b52ef47ca3de1bbc95f616f3409116e7bc710b8ad2bd2f6865f7e12d599f"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "cap-std",
  "crc32fast",
@@ -2526,8 +2523,7 @@ dependencies = [
 [[package]]
 name = "nsh-dev"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e446e591f227049e1688165a297f7aa32b14bb48ecddd43ab61292f9af51ca6"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -2540,8 +2536,7 @@ dependencies = [
 [[package]]
 name = "nsh-engine"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "519774552341f7d9a400e0d23448dd8af9f888209a1e91c884a80f0550979aa7"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "crossbeam-channel",
  "env_filter",
@@ -2564,8 +2559,7 @@ dependencies = [
 [[package]]
 name = "nsh-i18n"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3fdbf74676d25880061befe982ebc46a060e48c7777153113ba5d11fc68ff15e"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "jiff-tzdb",
  "rust-i18n-support",
@@ -2575,8 +2569,7 @@ dependencies = [
 [[package]]
 name = "nsh-js"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9dd4509f324d23df7d96d5516fbf5f72fe4cd07f46f4deb0a1461ab8d6953cfb"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "futures-util",
  "getrandom 0.4.4",
@@ -2614,8 +2607,7 @@ dependencies = [
 [[package]]
 name = "nsh-macros"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0c99d951535ff1554c865dc365a898223e0217af97f6b0449cc44a5aff9aaef"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "imagesize",
  "proc-macro2",
@@ -2628,8 +2620,7 @@ dependencies = [
 [[package]]
 name = "nsh-package"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a7686827c80955f275229bb86dc5c94451d30369023d7fa104094325ccaf234"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2643,8 +2634,7 @@ dependencies = [
 [[package]]
 name = "nsh-testing"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e834d0eda17583fe27dbd4aaee162104a3d513beb5887507eb2621645d5fcf1a"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "base64 0.22.1",
  "crossbeam-channel",
@@ -2667,8 +2657,7 @@ dependencies = [
 [[package]]
 name = "nsh-updater"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ebd8fbd07e2ff97a97015f0d066ad8246209da61aa3bfde547dc8a468c3b4b59"
+source = "git+https://github.com/longbridge/nsh?rev=a5200c8bf7ad58f6e56e1623fc040e8c64e642ab#a5200c8bf7ad58f6e56e1623fc040e8c64e642ab"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

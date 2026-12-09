@@ -7,10 +7,14 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ### NSH 0.9
 
-The library requires NSH 0.9 (`nsh-core = "0.9"`, `nsh-base = "0.9"`). Install it in an app built with a 0.9 CLI; an
-app on NSH 0.8 keeps an earlier commit of this crate. The NSH behavior the entries below credit to the release after
-0.8.0 is in 0.9.0, so every app that installs the library now has it. One change of the public API comes with it: the
-controls' type tokens are renamed (below).
+The library requires NSH 0.9 (`nsh-core = "0.9"`, `nsh-base = "0.9"`). Install it in an app built with a 0.9 CLI; an app
+on NSH 0.8 keeps an earlier commit of this crate. The NSH behavior the entries below credit to the release after 0.8.0
+is in 0.9.0, so every app that installs the library now has it. NSH 0.9.0 still refuses two kinds of entry of
+`themes/default.json`: the weights (`font-weight-*`, read as font families) and the tokens written with `min()` or
+`max()` (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`); the next 0.9.x reads both (nsh#5169, nsh#5167), and
+until then this repository builds against nsh at that commit (`[patch.crates-io]`). The components look the same either
+way: what NSH does not read, they derive. One change of the public API comes with it: the controls' type tokens are
+renamed (below).
 
 ### Breaking: the controls' type tokens are `text-control`
 
