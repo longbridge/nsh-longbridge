@@ -537,8 +537,11 @@ fn nsh_reads_the_default_theme_file_as_the_library_resolves_it() {
         let read = tokens
             .number(decl.name)
             .unwrap_or_else(|| panic!("NSH has no `{}`", decl.name));
+        // The file writes a constant to four decimals (`duration-fast` is
+        // `var(--duration) * 0.6667`: 100.005 for the library's 100), so
+        // the two agree to a part in a thousand of the value, not to 0.001.
         assert!(
-            (ours - read).abs() < 1e-3,
+            (ours - read).abs() < 1e-3 * ours.abs().max(1.0),
             "`{}`: the library {ours}, NSH {read}",
             decl.name
         );
