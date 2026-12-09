@@ -13,6 +13,14 @@ export type Options = NonNullable<Parameters<typeof open>[1]>;
 /** Where the screenshots go, relative to `gallery/` (git ignores what is in it). */
 export const SHOTS = "tests/screenshots";
 
+/**
+ * How long a test or a hook that opens the gallery may take, in
+ * milliseconds. Each opens it afresh, which on CI's runners takes 15 to 25 s
+ * alone, the run's first more as the browser starts cold: too near
+ * `nsh/test`'s 30 s.
+ */
+export const TIMEOUT = 60_000;
+
 /** The sidebar's filter. */
 export const FILTER = "label:Filter pages";
 

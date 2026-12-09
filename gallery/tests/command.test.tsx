@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, test } from "nsh/test";
 import type { App } from "nsh/test";
-import { openPage } from "./gallery";
+import { openPage, TIMEOUT } from "./gallery";
 
 /** The hero's command and its search field (named by its placeholder). */
 const LIST = "role:listbox[Commands]";
@@ -33,7 +33,7 @@ describe("Command", () => {
   let app: App;
   beforeEach(async () => {
     app = await openPage("Command");
-  });
+  }, TIMEOUT);
 
   test("typing filters the rows by label and keywords, and emphasizes what matched", async () => {
     expect(app.count(`${LIST} >> role:option`)).toBe(6);
