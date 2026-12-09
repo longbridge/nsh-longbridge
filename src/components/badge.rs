@@ -14,8 +14,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, CONTROL_FONT_SIZE_XS, DESTRUCTIVE, DESTRUCTIVE_FOREGROUND,
-            FOREGROUND, PRIMARY, PRIMARY_FOREGROUND, SECONDARY, SECONDARY_FOREGROUND,
+            BORDER, BORDER_WIDTH, DESTRUCTIVE, DESTRUCTIVE_FOREGROUND, FOREGROUND, PRIMARY,
+            PRIMARY_FOREGROUND, SECONDARY, SECONDARY_FOREGROUND, TEXT_CONTROL_XS,
         },
         theme,
     },
@@ -51,7 +51,7 @@ tokens! {
     /// The gap between an icon and the text.
     BADGE_GAP: Length = "badge-gap" => |t| t.length(SPACING),
     /// The text size.
-    BADGE_FONT_SIZE: Length = "badge-font-size" => |t| t.length(CONTROL_FONT_SIZE_XS),
+    BADGE_FONT_SIZE: Length = "badge-font-size" => |t| t.length(TEXT_CONTROL_XS),
 }
 
 /// A badge's colors.

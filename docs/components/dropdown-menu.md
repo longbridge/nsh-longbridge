@@ -432,10 +432,10 @@ a test keeps it current.
 | `menu-item-height-sm` | length | `pointer_touch(control-height-sm − 4, touch-target)` | 24 (touch 44) |
 | `menu-item-height-md` | length | `pointer_touch(control-height-md − 4, touch-target)` | 28 (touch 44) |
 | `menu-item-height-lg` | length | `pointer_touch(control-height-lg − 4, control-height-touch-lg)` | 32 (touch 48) |
-| `menu-item-font-size-xs` | length | `pointer_touch(control-font-size-xs, 14)` | 12 (touch 14) |
-| `menu-item-font-size-sm` | length | `pointer_touch(control-font-size-sm, 14)` | 13 (touch 14) |
-| `menu-item-font-size-md` | length | `pointer_touch(control-font-size-md, 16)` | 14 (touch 16) |
-| `menu-item-font-size-lg` | length | `pointer_touch(control-font-size-lg, 16)` | 14 (touch 16) |
+| `menu-item-font-size-xs` | length | `pointer_touch(text-control-xs, 14)` | 12 (touch 14) |
+| `menu-item-font-size-sm` | length | `pointer_touch(text-control-sm, 14)` | 13 (touch 14) |
+| `menu-item-font-size-md` | length | `pointer_touch(text-control-md, 16)` | 14 (touch 16) |
+| `menu-item-font-size-lg` | length | `pointer_touch(text-control-lg, 16)` | 14 (touch 16) |
 | `menu-item-padding-x` | length | `spacing × 2` | 8 |
 | `menu-item-gap` | length | `spacing` | 4 |
 | `menu-item-end-gap` | length | `spacing × 2` | 8 |

@@ -10,18 +10,18 @@ use super::size::Size;
 use crate::theme::{
     Theme, Token, kind,
     semantic::{
-        CONTROL_FONT_SIZE_LG, CONTROL_FONT_SIZE_MD, CONTROL_FONT_SIZE_SM, CONTROL_FONT_SIZE_XS,
-        FONT_WEIGHT_MEDIUM, FONT_WEIGHT_SEMIBOLD,
+        FONT_WEIGHT_MEDIUM, FONT_WEIGHT_SEMIBOLD, TEXT_CONTROL_LG, TEXT_CONTROL_MD,
+        TEXT_CONTROL_SM, TEXT_CONTROL_XS,
     },
 };
 
-/// The control text size token of `size` (`control-font-size-xs` to `-lg`).
+/// The control text size token of `size` (`text-control-xs` to `-lg`).
 pub fn font_size_token(size: Size) -> Token<kind::Length> {
     size.pick(
-        CONTROL_FONT_SIZE_XS,
-        CONTROL_FONT_SIZE_SM,
-        CONTROL_FONT_SIZE_MD,
-        CONTROL_FONT_SIZE_LG,
+        TEXT_CONTROL_XS,
+        TEXT_CONTROL_SM,
+        TEXT_CONTROL_MD,
+        TEXT_CONTROL_LG,
     )
 }
 

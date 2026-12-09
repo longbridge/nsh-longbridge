@@ -35,11 +35,10 @@ use crate::{
         Theme, Token, kind,
         seeds::SPACING,
         semantic::{
-            ACCENT, ACCENT_FOREGROUND, BORDER, BORDER_WIDTH, CONTROL_FONT_SIZE_LG,
-            CONTROL_FONT_SIZE_MD, CONTROL_FONT_SIZE_SM, CONTROL_FONT_SIZE_XS, CONTROL_HEIGHT_LG,
-            CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_XS,
-            DESTRUCTIVE, FONT_WEIGHT_SEMIBOLD, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG,
-            TEXT_SM, TOUCH_TARGET,
+            ACCENT, ACCENT_FOREGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
+            CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_XS, DESTRUCTIVE,
+            FONT_WEIGHT_SEMIBOLD, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, TEXT_CONTROL_LG,
+            TEXT_CONTROL_MD, TEXT_CONTROL_SM, TEXT_CONTROL_XS, TEXT_SM, TOUCH_TARGET,
         },
     },
     tokens,
@@ -63,14 +62,14 @@ tokens! {
     /// A large row's height (32).
     MENU_ITEM_HEIGHT_LG: Length = "menu-item-height-lg" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_LG) - 4.0, t.length(CONTROL_HEIGHT_TOUCH_LG)),
     /// An extra small row's text size: 14 on touch screens.
-    MENU_ITEM_FONT_SIZE_XS: Length = "menu-item-font-size-xs" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_XS), t.px(14.0)),
+    MENU_ITEM_FONT_SIZE_XS: Length = "menu-item-font-size-xs" => |t| t.pointer_touch(t.length(TEXT_CONTROL_XS), t.px(14.0)),
     /// A small row's text size: 14 on touch screens.
-    MENU_ITEM_FONT_SIZE_SM: Length = "menu-item-font-size-sm" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_SM), t.px(14.0)),
+    MENU_ITEM_FONT_SIZE_SM: Length = "menu-item-font-size-sm" => |t| t.pointer_touch(t.length(TEXT_CONTROL_SM), t.px(14.0)),
     /// A medium row's text size: 16 on touch screens, as the platforms'
     /// menus.
-    MENU_ITEM_FONT_SIZE_MD: Length = "menu-item-font-size-md" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_MD), t.px(16.0)),
+    MENU_ITEM_FONT_SIZE_MD: Length = "menu-item-font-size-md" => |t| t.pointer_touch(t.length(TEXT_CONTROL_MD), t.px(16.0)),
     /// A large row's text size: 16 on touch screens.
-    MENU_ITEM_FONT_SIZE_LG: Length = "menu-item-font-size-lg" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_LG), t.px(16.0)),
+    MENU_ITEM_FONT_SIZE_LG: Length = "menu-item-font-size-lg" => |t| t.pointer_touch(t.length(TEXT_CONTROL_LG), t.px(16.0)),
     /// A row's horizontal padding (`px-2`).
     MENU_ITEM_PADDING_X: Length = "menu-item-padding-x" => |t| t.length(SPACING) * 2.0,
     /// The space between a row's icon and its label: parts of one control

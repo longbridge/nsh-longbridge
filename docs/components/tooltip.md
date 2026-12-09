@@ -250,7 +250,7 @@ Values are those of `nsh/base`'s default theme.
 | `tooltip-delay` | number | `500` | 500 |
 | `tooltip-animate` | number | `1` | 1 |
 <!-- /tokens -->
-- `tooltip-font-size` is Tailwind's fixed 12, not `control-font-size-xs`: a tooltip is explanatory text, not a control,
+- `tooltip-font-size` is Tailwind's fixed 12, not `text-control-xs`: a tooltip is explanatory text, not a control,
   and tokens.md gives such text Tailwind's values.
 - The bubble has no edge and no shadow by default (`tooltip-border-width` and `tooltip-shadow` 0): inverted, it stands
   apart from the page without them. For a light tooltip in the style of gpui-kit and the system (`popover` fill,

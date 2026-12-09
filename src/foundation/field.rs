@@ -45,12 +45,12 @@ use crate::{
         TRANSPARENT, Theme,
         seeds::SPACING,
         semantic::{
-            BORDER_WIDTH, CONTROL_FONT_SIZE_LG, CONTROL_FONT_SIZE_MD, CONTROL_FONT_SIZE_SM,
-            CONTROL_FONT_SIZE_XS, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
+            BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE, FOREGROUND, INPUT,
             MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_MD, RING, RING_INVALID, RING_OPACITY,
-            RING_WIDTH, SCALE_ACTIVE_SM,
+            RING_WIDTH, SCALE_ACTIVE_SM, TEXT_CONTROL_LG, TEXT_CONTROL_MD, TEXT_CONTROL_SM,
+            TEXT_CONTROL_XS,
         },
     },
     tokens,
@@ -76,14 +76,14 @@ tokens! {
     /// A large field's horizontal padding.
     INPUT_PADDING_X_LG: Length = "input-padding-x-lg" => |t| t.length(SPACING) * 3.0,
     /// An extra small field's text size: 14 on touch screens.
-    INPUT_FONT_SIZE_XS: Length = "input-font-size-xs" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_XS), t.px(14.0)),
+    INPUT_FONT_SIZE_XS: Length = "input-font-size-xs" => |t| t.pointer_touch(t.length(TEXT_CONTROL_XS), t.px(14.0)),
     /// A small field's text size: 14 on touch screens.
-    INPUT_FONT_SIZE_SM: Length = "input-font-size-sm" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_SM), t.px(14.0)),
+    INPUT_FONT_SIZE_SM: Length = "input-font-size-sm" => |t| t.pointer_touch(t.length(TEXT_CONTROL_SM), t.px(14.0)),
     /// A medium field's text size: 16 on touch screens, where a browser
     /// zooms into a field with smaller text.
-    INPUT_FONT_SIZE_MD: Length = "input-font-size-md" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_MD), t.px(16.0)),
+    INPUT_FONT_SIZE_MD: Length = "input-font-size-md" => |t| t.pointer_touch(t.length(TEXT_CONTROL_MD), t.px(16.0)),
     /// A large field's text size: 16 on touch screens.
-    INPUT_FONT_SIZE_LG: Length = "input-font-size-lg" => |t| t.pointer_touch(t.length(CONTROL_FONT_SIZE_LG), t.px(16.0)),
+    INPUT_FONT_SIZE_LG: Length = "input-font-size-lg" => |t| t.pointer_touch(t.length(TEXT_CONTROL_LG), t.px(16.0)),
     /// The width of the field's edge.
     INPUT_BORDER_WIDTH: Length = "input-border-width" => |t| t.length(BORDER_WIDTH),
     /// The field's edge at rest.

@@ -97,7 +97,7 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 | `cellSelected` | Fill `table-row-selected`; inset edge `border-width` × `data-table-selection-outline` | — |
 | `cellActive` | Fill `table-row-hover` | — |
 | `cellColumnSelected` | Fill `table-row-selected`, as its title | — |
-| `rowHeader` | Text `muted-foreground` at `control-font-size-xs` (12), centered; end edge `table-border` | — |
+| `rowHeader` | Text `muted-foreground` at `text-control-xs` (12), centered; end edge `table-border` | — |
 | `rowHeaderHighlighted` (the rows of a range of cells) | Fill `table-row-selected`, text `table-head-foreground` | — |
 | `rowHeaderCorner` | End and bottom edges `table-border` | — |
 | `fixedEdge` | Fill `data-table-fixed-edge` (a line of `border-width`) | — |

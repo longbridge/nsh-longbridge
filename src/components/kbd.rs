@@ -17,7 +17,7 @@ use crate::{
     },
     theme::{
         seeds::SPACING,
-        semantic::{CONTROL_FONT_SIZE_XS, MUTED, MUTED_FOREGROUND, RADIUS_SM, RADIUS_XS},
+        semantic::{MUTED, MUTED_FOREGROUND, RADIUS_SM, RADIUS_XS, TEXT_CONTROL_XS},
         theme,
     },
     tokens,
@@ -50,7 +50,7 @@ tokens! {
     /// The cap's horizontal padding.
     KBD_PADDING_X: Length = "kbd-padding-x" => |t| t.length(SPACING),
     /// The cap's text size.
-    KBD_FONT_SIZE: Length = "kbd-font-size" => |t| t.length(CONTROL_FONT_SIZE_XS),
+    KBD_FONT_SIZE: Length = "kbd-font-size" => |t| t.length(TEXT_CONTROL_XS),
     /// The gap between the caps of a `KbdGroup`.
     KBD_GROUP_GAP: Length = "kbd-group-gap" => |t| t.length(SPACING),
 }

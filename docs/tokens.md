@@ -26,7 +26,7 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
 |---|---|---|
 | `radius` | 10 (0.625rem) | `radius-sm/md/lg/xl` |
 | `spacing` | 4 | Paddings and gaps (Tailwind 4's `--spacing`) |
-| `control-font-size` | 14 | The controls' `control-font-size-xs/sm/md/lg` and `icon-size-*` |
+| `text-control` | 14 | The controls' `text-control-xs/sm/md/lg` and `icon-size-*` |
 | `control-height` | 32 | `control-height-xs/sm/md/lg` with a pointer |
 | `control-height-touch` | 40 | The same on a touch screen |
 | `duration` | 150 (ms) | `duration-fast/slow` |
@@ -45,12 +45,12 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
 - **Control heights**: `control-height-xs/sm/md/lg` = control-height − 8 / − 4 / ± 0 / + 4 (24 / 28 / 32 / 36);
   `control-height-touch-xs/sm/md/lg` = control-height-touch − 8 / − 4 / ± 0 / + 8 (32 / 36 / 40 / 48).
   `touch-target` (44) is the smallest target on a touch screen: a smaller control gets a hit slop, not a larger look.
-- **Type**: controls use `control-font-size-xs/sm/md/lg` = control-font-size − 2 / − 1 / ± 0 / ± 0 (12 / 13 / 14 / 14,
+- **Type**: controls use `text-control-xs/sm/md/lg` = text-control − 2 / − 1 / ± 0 / ± 0 (12 / 13 / 14 / 14,
   by the control's `size`). Body text and headings keep Tailwind's names and values (`text-xs` 12, `text-sm` 14,
   `text-base` 16, `text-lg` 18), so they agree with NSH's Tailwind classes. `font-weight-medium` 500,
   `font-weight-semibold` 600. Line heights are no tokens: `foundation`'s `line_height(size)` pairs them as Tailwind does
   (12→16, 13→18, 14→20, 16→24, 18→28).
-- **Icons**: an icon in a control is paired with its type, `icon-size-xs/sm/md/lg` = control-font-size − 2 / ± 0 / + 2 /
+- **Icons**: an icon in a control is paired with its type, `icon-size-xs/sm/md/lg` = text-control − 2 / ± 0 / + 2 /
   + 2 (12 / 14 / 16 / 16, by the control's `size`, buttons included). An icon without a size takes its control's; its
   color is its text's.
 - **Lines and focus**: `border-width` 1, `ring-width` 3, `ring-opacity` 0.5 (`focus-visible:ring-ring/50
@@ -225,7 +225,7 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   Derived lengths are written as `calc(...)`, even a single reference (`calc(var(--x))`), derived colors as `var()`
   and `color-mix()`. NSH reads every entry, so `setTheme` takes the file whole and an app's Tailwind classes see
   every token in it. No number token is named `font-*` (`font-weight-*` aside): NSH reads such a name in a theme
-  file as a font family, so the controls' type is `control-font-size`.
+  file as a font family, so the controls' type is `text-control`, in Tailwind 4's `--text-*` namespace.
 - `themes/*.json`: presets (indigo, blue, green, amber or rose colors, a compact density). The default's colors are
   the `neutral` palette.
 - An app points `nsh.json`'s `"theme"` at its own file and writes only the tokens it changes; to use this library's

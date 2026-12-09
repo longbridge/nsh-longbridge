@@ -32,7 +32,7 @@ export function TypographyPage() {
     <Page
       eyebrow="Foundation"
       title="Typography"
-      description="One scale for the whole library: Tailwind's sizes with their line heights for text, and four sizes for controls that follow the control-font-size seed."
+      description="One scale for the whole library: Tailwind's sizes with their line heights for text, and four sizes for controls that follow the text-control seed."
     >
       <Section title="The scale" description="Text classes keep Tailwind's names and values, so an app's own text agrees with the components around it.">
         <View class="rounded-xl border border-border">
@@ -52,7 +52,7 @@ export function TypographyPage() {
 
       <Section
         title="In controls"
-        description="A control's size sets its text: control-font-size − 2, − 1, ± 0, ± 0. Move the control-font-size seed on the Customize page and every row follows."
+        description="A control's size sets its text: text-control − 2, − 1, ± 0, ± 0. Move the text-control seed on the Customize page and every row follows."
       >
         <View class="rounded-xl border border-border">
           {sizes.map((size, i) => (

@@ -100,7 +100,7 @@ most often get wrong:
 
 [references/theming.md](references/theming.md) has the tiers, theme files and scopes in full.
 
-- **Three tiers.** Seeds (`radius`, `spacing`, `control-font-size`, `control-height`, `control-height-touch`,
+- **Three tiers.** Seeds (`radius`, `spacing`, `text-control`, `control-height`, `control-height-touch`,
   `duration`) reshape every component in proportion; semantic tokens (`primary`, `border`, `input`, `ring`,
   `destructive`, `success`, …) restyle a role; component tokens (`button-radius`, `button-default`; each reference lists
   its component's) restyle one kind. A token left unset derives from the tier below, so hover, press and focus follow a
