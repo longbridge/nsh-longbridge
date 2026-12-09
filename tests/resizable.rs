@@ -100,7 +100,9 @@ fn center(b: Bounds<Points>) -> (f32, f32) {
 #[test]
 fn the_panels_take_their_sizes_and_a_drag_is_reported_by_both() {
     let mut app = start::<Columns>(true);
-    app.wait_for("Widths 150 250").unwrap();
+    // The handle's line takes 1 point between the panels (`nsh/base`'s,
+    // on the desktop): the rest of 400 is 249.
+    app.wait_for("Widths 150 249").unwrap();
     assert!(app.shows("Reported none"));
 
     app.drag(
@@ -109,8 +111,8 @@ fn the_panels_take_their_sizes_and_a_drag_is_reported_by_both() {
         DragOptions::default(),
     )
     .unwrap();
-    app.wait_for("Widths 180 220").unwrap();
-    app.wait_for("Reported 180, 220").unwrap();
+    app.wait_for("Widths 180 219").unwrap();
+    app.wait_for("Reported 180, 219").unwrap();
     app.wait_for("Sidebar 180").unwrap();
 
     // Past its maximum, it stops there.
@@ -120,7 +122,7 @@ fn the_panels_take_their_sizes_and_a_drag_is_reported_by_both() {
         DragOptions::default(),
     )
     .unwrap();
-    app.wait_for("Widths 200 200").unwrap();
+    app.wait_for("Widths 200 199").unwrap();
     // Below its minimum, too.
     app.drag(
         "role:adjustable[Sidebar width]",
@@ -128,7 +130,7 @@ fn the_panels_take_their_sizes_and_a_drag_is_reported_by_both() {
         DragOptions::default(),
     )
     .unwrap();
-    app.wait_for("Widths 100 300").unwrap();
+    app.wait_for("Widths 100 299").unwrap();
     app.wait_for("Sidebar 100").unwrap();
 }
 
@@ -429,7 +431,9 @@ fn nested_groups_from_tsx() {
         DragOptions::default(),
     )
     .unwrap();
-    app.wait_for("text:Reported 170, 230").unwrap();
+    // The handle's line takes the point between the panels: the editor
+    // starts after it.
+    app.wait_for("text:Reported 170, 229").unwrap();
     app.wait_for("text:Sidebar 170").unwrap();
-    assert_eq!(bounds(&app, "text:Editor").origin.x.0.round(), 170.0);
+    assert_eq!(bounds(&app, "text:Editor").origin.x.0.round(), 171.0);
 }

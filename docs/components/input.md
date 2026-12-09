@@ -304,10 +304,10 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | `input-padding-x-sm` | length | `spacing × 2.5` | 10 |
 | `input-padding-x-md` | length | `spacing × 3` | 12 |
 | `input-padding-x-lg` | length | `spacing × 3` | 12 |
-| `input-font-size-xs` | length | `pointer_touch(font-size-xs, 14)` | 12 (touch 14) |
-| `input-font-size-sm` | length | `pointer_touch(font-size-sm, 14)` | 13 (touch 14) |
-| `input-font-size-md` | length | `pointer_touch(font-size-md, 16)` | 14 (touch 16) |
-| `input-font-size-lg` | length | `pointer_touch(font-size-lg, 16)` | 14 (touch 16) |
+| `input-font-size-xs` | length | `pointer_touch(control-font-size-xs, 14)` | 12 (touch 14) |
+| `input-font-size-sm` | length | `pointer_touch(control-font-size-sm, 14)` | 13 (touch 14) |
+| `input-font-size-md` | length | `pointer_touch(control-font-size-md, 16)` | 14 (touch 16) |
+| `input-font-size-lg` | length | `pointer_touch(control-font-size-lg, 16)` | 14 (touch 16) |
 | `input-border-width` | length | `border-width` | 1 |
 | `input-border` | color | `input` |  |
 | `input-border-focus` | color | `ring` |  |
@@ -321,10 +321,10 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | `input-shadow` | number | `1` | 1 |
 <!-- /tokens -->
 
-The touch text sizes 14 / 16 are fixed values outside the `font-size` seed: tokens.md has no semantic token for touch
-text sizes, so they live in these derivations; a theme changes them as `input-font-size-md-touch` and so on. Disabled
-uses the semantic `opacity-disabled` directly, with no component token (as Button). `input-background` is transparent
-in light and `input` at 30% in dark; `input-ring` is `ring` at `ring-opacity` (50%); `input-ring-invalid` is
+The touch text sizes 14 / 16 are fixed values outside the `control-font-size` seed: tokens.md has no semantic token for
+touch text sizes, so they live in these derivations; a theme changes them as `input-font-size-md-touch` and so on.
+Disabled uses the semantic `opacity-disabled` directly, with no component token (as Button). `input-background` is
+transparent in light and `input` at 30% in dark; `input-ring` is `ring` at `ring-opacity` (50%); `input-ring-invalid` is
 `ring-invalid` (`destructive` at 20%, 40% in dark).
 
 Other tokens it reads: `touch-target` (the hit slop) and `shadow`.

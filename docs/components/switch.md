@@ -114,10 +114,10 @@ No variants. All four sizes. The geometry follows from the thumb's diameter `t` 
 
 | size | Thumb t (pointer) | Track (pointer) | Thumb t (touch) | Track (touch) | Label font size |
 |---|---|---|---|---|---|
-| `xs` | 12 | 24 × 14 | 16 | 32 × 18 | `font-size-xs` 12 |
-| `sm` | 14 | 28 × 16 | 18 | 36 × 20 | `font-size-sm` 13 |
-| `md` | 16 | 32 × 18 | 20 | 40 × 22 | `font-size-md` 14 |
-| `lg` | 18 | 36 × 20 | 24 | 48 × 26 | `font-size-lg` 14 |
+| `xs` | 12 | 24 × 14 | 16 | 32 × 18 | `control-font-size-xs` 12 |
+| `sm` | 14 | 28 × 16 | 18 | 36 × 20 | `control-font-size-sm` 13 |
+| `md` | 16 | 32 × 18 | 20 | 40 × 22 | `control-font-size-md` 14 |
+| `lg` | 18 | 36 × 20 | 24 | 48 × 26 | `control-font-size-lg` 14 |
 
 t is half the control height of the size (`control-height-<size>` with a pointer, `control-height-touch-<size>` on
 touch), the side of a `Checkbox` of the same size, so the two line up. The medium track is a whole 18 high, not

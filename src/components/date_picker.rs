@@ -65,8 +65,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, FONT_SIZE_XS, MUTED_FOREGROUND, OVERLAY, POPOVER_FOREGROUND,
-            RING, TEXT_SM,
+            BORDER, BORDER_WIDTH, CONTROL_FONT_SIZE_XS, MUTED_FOREGROUND, OVERLAY,
+            POPOVER_FOREGROUND, RING, TEXT_SM,
         },
         theme,
     },
@@ -1781,7 +1781,7 @@ fn confirm_preset(
         .child(when(
             move || dates().is_some(),
             move || {
-                let font_size = t.length(FONT_SIZE_XS);
+                let font_size = t.length(CONTROL_FONT_SIZE_XS);
                 text(move || dates().unwrap_or_default())
                     .w_full()
                     .truncate()

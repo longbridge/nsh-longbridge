@@ -113,7 +113,7 @@ Values are those of `nsh/base`'s default theme.
 | `kbd-tooltip-radius` | length | `max(tooltip-radius − tooltip-border-width − tooltip-padding-y, radius-xs)` | 2 |
 | `kbd-height` | length | `spacing × 5` | 20 |
 | `kbd-padding-x` | length | `spacing` | 4 |
-| `kbd-font-size` | length | `font-size-xs` | 12 |
+| `kbd-font-size` | length | `control-font-size-xs` | 12 |
 | `kbd-group-gap` | length | `spacing` | 4 |
 <!-- /tokens -->
 

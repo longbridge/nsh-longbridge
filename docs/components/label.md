@@ -122,15 +122,15 @@ Values are those of `nsh/base`'s default theme.
 <!-- tokens:label -->
 | Token | Type | Derived default | Value |
 |---|---|---|---|
-| `label-font-size` | length | `font-size-md` | 14 |
+| `label-font-size` | length | `control-font-size-md` | 14 |
 | `label-font-weight` | number | `font-weight-medium` | 500 |
 | `label-foreground` | color | `foreground` |  |
 | `label-gap` | length | `spacing × 2` | 8 |
 <!-- /tokens -->
 
-`label-font-size` follows `font-size-md` rather than Tailwind's fixed `text-sm` (14), so a theme that sets the
-`font-size` seed to 13 for a compact density shrinks labels with their fields. Both default to 14, so nothing differs
-visibly by default.
+`label-font-size` follows `control-font-size-md` rather than Tailwind's fixed `text-sm` (14), so a theme that sets the
+`control-font-size` seed to 13 for a compact density shrinks labels with their fields. Both default to 14, so nothing
+differs visibly by default.
 
 The `label` parts of the choice controls (Checkbox, Switch, RadioGroup items) read `label-foreground` and
 `label-font-weight`, with their own `font-size-<size>` rather than `label-font-size` (they have `size`, a Label does
@@ -216,7 +216,7 @@ Settled in the 2026-11-26 review:
 
 - A Label is not hidden from screen readers: they read the label's text and then "Display name, text field", in exchange
   for a field that still has a name when the app forgets `accessibilityLabel`.
-- `label-font-size` follows `font-size-md`, changing with the density seed.
+- `label-font-size` follows `control-font-size-md`, changing with the density seed.
 - The choice controls' label parts read `label-foreground` and `label-font-weight` ([Tokens](#tokens)).
 
 Added later:

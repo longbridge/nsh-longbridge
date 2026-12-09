@@ -36,7 +36,7 @@ export function SizesPage() {
     <Page
       eyebrow="Foundation"
       title="Radius and sizes"
-      description="The radius, control-height, control-height-touch, spacing and font-size seeds, and what derives from them. The values are this theme's; change a seed on the Customize page and they follow."
+      description="The radius, control-height, control-height-touch, spacing and control-font-size seeds, and what derives from them. The values are this theme's; change a seed on the Customize page and they follow."
     >
       <Section title="Radii" description="Five radii from one seed, xs to xl. Badges and switches are pills whatever the seed. Nested surfaces step down a radius, so their corners stay concentric.">
         <View class="flex-row flex-wrap gap-4">
@@ -95,7 +95,7 @@ export function SizesPage() {
         </View>
       </Section>
 
-      <Section title="Icons in controls" description="Paired with the control's text: font-size − 2, ± 0, + 2, + 2.">
+      <Section title="Icons in controls" description="Paired with the control's text: control-font-size − 2, ± 0, + 2, + 2.">
         <View class="flex-row flex-wrap gap-4">
           {sizes.map((size) => (
             <View class="flex-1 min-w-32 items-center gap-3 rounded-xl border border-border py-6">

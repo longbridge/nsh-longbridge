@@ -232,8 +232,13 @@ fn Controlled() -> impl IntoElement {
                 .child(text("Ada Lovelace")),
         )
         .child(
+            // In the corner, clear of the card that opens below the trigger,
+            // so a press reaches it while the card shows.
             view()
                 .test_id("toggle")
+                .absolute()
+                .top(px(0.0))
+                .right(px(0.0))
                 .w(px(80.0))
                 .h(px(24.0))
                 .on_press(move || open.update(|o| *o = !*o)),

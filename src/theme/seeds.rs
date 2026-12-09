@@ -10,9 +10,11 @@ tokens! {
     /// The spacing unit (Tailwind 4's `--spacing`): paddings and gaps are
     /// multiples of it.
     SPACING: Length = "spacing" => |t| t.px(4.0),
-    /// The base control text size: `font-size-xs` to `font-size-lg` derive
-    /// from it.
-    FONT_SIZE: Length = "font-size" => |t| t.px(14.0),
+    /// The base control text size: `control-font-size-xs` to
+    /// `control-font-size-lg` and `icon-size-xs` to `icon-size-lg` derive
+    /// from it. Not `font-size`: NSH reads a theme file's `font-*` name as a
+    /// font family.
+    CONTROL_FONT_SIZE: Length = "control-font-size" => |t| t.px(14.0),
     /// The medium control height with a pointer: `control-height-xs` to
     /// `control-height-lg` derive from it.
     CONTROL_HEIGHT: Length = "control-height" => |t| t.px(32.0),

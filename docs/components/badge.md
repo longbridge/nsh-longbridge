@@ -127,7 +127,7 @@ Values are those of `nsh/base`'s default theme.
 | `badge-padding-x` | length | `spacing × 2` | 8 |
 | `badge-padding-y` | length | `spacing × 0.25` | 1 |
 | `badge-gap` | length | `spacing` | 4 |
-| `badge-font-size` | length | `font-size-xs` | 12 |
+| `badge-font-size` | length | `control-font-size-xs` | 12 |
 <!-- /tokens -->
 
 `badge-destructive` is `dark:bg-destructive/60`. `badge-destructive-foreground` follows the library's semantic

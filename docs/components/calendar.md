@@ -329,7 +329,7 @@ is generated (`<!-- tokens:calendar -->`).
 | `calendar-cell-size-md` | length | `pointer_touch(control-height-md, max(control-height-touch-md, touch-target))` | 32 (touch 44) |
 | `calendar-cell-size-lg` | length | `pointer_touch(control-height-lg, max(control-height-touch-lg, touch-target))` | 36 (touch 48) |
 | `calendar-caption-font-size` | length | `text-sm` | 14 |
-| `calendar-weekday-font-size` | length | `font-size-xs` | 12 |
+| `calendar-weekday-font-size` | length | `control-font-size-xs` | 12 |
 | `calendar-weekday-foreground` | color | `muted-foreground` |  |
 | `calendar-day-foreground` | color | `button-ghost-foreground` |  |
 | `calendar-outside-foreground` | color | `muted-foreground` |  |

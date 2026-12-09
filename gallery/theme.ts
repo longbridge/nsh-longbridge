@@ -143,7 +143,7 @@ export const seeds: Seed[] = [
   { name: "radius", label: "Radius", min: 0, max: 20, step: 1 },
   { name: "spacing", label: "Spacing", min: 3, max: 5, step: 0.5 },
   { name: "control-height", label: "Control height", min: 24, max: 40, step: 2 },
-  { name: "font-size", label: "Font size", min: 12, max: 16, step: 1 },
+  { name: "control-font-size", label: "Font size", min: 12, max: 16, step: 1 },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);

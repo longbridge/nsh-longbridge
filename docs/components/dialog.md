@@ -587,11 +587,10 @@ dialog()
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
 2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
    inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
-   (nsh's main at `bfaa90d03`; this repository builds against a later commit, `2e2afa01d`, until the next 0.8.x
-   release) it counts the overlay this library draws the panel in, so `Dialog` needs no code of its own: its first
-   enabled control takes the focus. With NSH 0.8.0 itself the focus stays on the modal's container and the first Tab
-   enters the dialog. The app still picks another control with a ref's `focus()` in `onOpen` or an `Input`'s
-   `autoFocus`; `AlertDialog` focuses its `AlertDialogCancel` through context (alert-dialog.md).
+   (in NSH 0.9.0, which this library requires) it counts the overlay this library draws the panel in, so `Dialog`
+   needs no code of its own: its first enabled control takes the focus. The app still picks another control with a
+   ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its `AlertDialogCancel` through
+   context (alert-dialog.md).
 3. **`nsh/base`'s popup machinery is private.** `OpenState`, `lifecycle`, `PopupPresence`, `keyboard_lift` and
    `focus_back` (hidden) live in `nsh-base`'s private `popup` module. The library re-implements a small open state
    (controlled or not, `request` with the reason), the presence (mounted while open or exiting) and its lifecycle

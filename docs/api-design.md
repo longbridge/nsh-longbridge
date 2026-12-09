@@ -325,6 +325,12 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   (`confirm` included) reports `onChange(null)` for them. Followed on both paths, as the maintainer decided; an app
   gives the user its own clear control until `cleanable` comes with its clear button
   ([date-picker.md](components/date-picker.md), NSH gaps 16).
+- **The controls' type tokens are `control-font-size` (V1: renaming a token).** NSH reads a theme file's `font-*`
+  name as a font family, so `font-size` and `font-size-xs` to `-lg` could never be set in a theme file nor named by
+  its `calc()`, and NSH 0.9 refuses a file that names them. Renamed `control-font-size` and `control-font-size-xs` to
+  `-lg` (Rust `CONTROL_FONT_SIZE*`) with no alias, as the maintainer decided: few apps used them, and moving to
+  NSH 0.9 has them edit their theme file anyway. `tests/tokens.rs` keeps every number token off `font-*` names
+  (`font-weight-*` aside, which NSH reads as numbers).
 
 ## What review checks
 

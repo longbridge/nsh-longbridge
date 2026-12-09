@@ -658,7 +658,18 @@ fn Confirmed() -> impl IntoElement {
                 ))
                 .accessibility_label("Meeting"),
         )
-        .child(view().test_id("away").w(px(200.0)).h(px(40.0)))
+        // In the corner, clear of the pickers' popups: a press on it is
+        // outside them.
+        .child(
+            view()
+                .test_id("away")
+                .on_press(|| {})
+                .absolute()
+                .top(px(0.0))
+                .right(px(0.0))
+                .w(px(200.0))
+                .h(px(40.0)),
+        )
         .child(text(move || format!("log:{}", log.get().join(","))))
 }
 
@@ -920,10 +931,9 @@ fn confirm_keeps_the_fields_combobox_and_its_keys() {
     assert_eq!(b.origin.x, field.origin.x);
     assert_eq!((b.origin.y - field.origin.y - field.size.height).0, 4.0);
     assert!(b.size.width >= field.size.width);
-    // A press outside (on another picker) drops the pending value and
-    // closes it.
+    // A press outside drops the pending value and closes it.
     app.press("role:button[Holidays]").unwrap();
-    app.press(&combobox("Due")).unwrap();
+    app.press("id:away").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert_eq!(
         app.screen()

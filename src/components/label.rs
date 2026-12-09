@@ -12,7 +12,7 @@ use crate::{
     },
     theme::{
         seeds::SPACING,
-        semantic::{FONT_SIZE_MD, FONT_WEIGHT_MEDIUM, FOREGROUND, OPACITY_DISABLED},
+        semantic::{CONTROL_FONT_SIZE_MD, FONT_WEIGHT_MEDIUM, FOREGROUND, OPACITY_DISABLED},
         theme,
     },
     tokens,
@@ -20,7 +20,7 @@ use crate::{
 
 tokens! {
     /// The label's text size.
-    LABEL_FONT_SIZE: Length = "label-font-size" => |t| t.length(FONT_SIZE_MD),
+    LABEL_FONT_SIZE: Length = "label-font-size" => |t| t.length(CONTROL_FONT_SIZE_MD),
     /// The label's text weight (also the choice controls' label parts').
     LABEL_FONT_WEIGHT: Number = "label-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
     /// The label's text color (also the choice controls' label parts').

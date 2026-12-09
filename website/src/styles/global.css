@@ -336,7 +336,7 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
    14px, 15 for 12px, 18 for 16px), centred in the height it takes; the posters
    do the same (the margins keep that height), so their glyphs land on the same
    pixels and the hero's poster can swap for its demo without a jump. */
-.lb { --r: var(--lb-radius); --h: var(--lb-control-height); --f: var(--lb-font-size); --sp: var(--lb-spacing);
+.lb { --r: var(--lb-radius); --h: var(--lb-control-height); --f: var(--lb-control-font-size); --sp: var(--lb-spacing);
   font-family: var(--sans); font-size: var(--f); line-height: 1.43; color: var(--lb-card-foreground); text-align: left; }
 .lb-card { box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--sp) * 6); padding: calc(var(--sp) * 6) 0; border: 1px solid var(--lb-border); border-radius: calc(var(--r) + 4px); background: var(--lb-card); box-shadow: 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a; }
 .lb-card--lifted { box-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a; }

@@ -148,10 +148,10 @@ No variants. `size` sets the rows:
 
 | Size | Row | Text | Chevron, icons | Level |
 |---|---|---|---|---|
-| `xs` | `tree-item-height-xs` (24; touch 44) | `font-size-xs` (12) | `icon-size-xs` (12) | 16 |
-| `sm` | `tree-item-height-sm` (28; touch 44) | `font-size-sm` (13) | `icon-size-sm` (14) | 18 |
-| `md` | `tree-item-height-md` (32; touch 44) | `font-size-md` (14) | `icon-size-md` (16) | 20 |
-| `lg` | `tree-item-height-lg` (36; touch 48) | `font-size-lg` (14) | `icon-size-lg` (16) | 20 |
+| `xs` | `tree-item-height-xs` (24; touch 44) | `control-font-size-xs` (12) | `icon-size-xs` (12) | 16 |
+| `sm` | `tree-item-height-sm` (28; touch 44) | `control-font-size-sm` (13) | `icon-size-sm` (14) | 18 |
+| `md` | `tree-item-height-md` (32; touch 44) | `control-font-size-md` (14) | `icon-size-md` (16) | 20 |
+| `lg` | `tree-item-height-lg` (36; touch 48) | `control-font-size-lg` (14) | `icon-size-lg` (16) | 20 |
 
 A level is the chevron's width and `tree-item-gap` (4): a child's chevron sits under its parent's label. A file
 explorer or a dense sidebar takes `sm` or `xs`.

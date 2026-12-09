@@ -911,7 +911,10 @@ fn tsx_gets_toast_and_dismiss_toast() {
 
 fn make_layered(n: u32) -> nsh_longbridge::ToastBuilder {
     match n {
-        1 => toast("Older").action("undo", "Undo").duration(None),
+        1 => toast("Older")
+            .action("undo", "Undo")
+            .action_test_id("undo")
+            .duration(None),
         _ => toast("Newer").duration(None),
     }
 }
@@ -929,17 +932,16 @@ fn a_collapsed_stacks_back_layers_hide_their_content() {
     let mut app = start::<Layered>(true);
     show(&mut app);
     show(&mut app);
-    let opacity = |app: &Headless| {
-        app.screen()
-            .view_style("role:button[Undo]")
-            .unwrap()
-            .unwrap()
-            .opacity
-    };
+    // By its test id: behind, the layer's content is hidden from screen
+    // readers, so `role:` finds none of it.
+    let opacity = |app: &Headless| app.screen().view_style("id:undo").unwrap().unwrap().opacity;
+    let heard = |app: &Headless| app.screen().matches("role:button[Undo]").unwrap();
     assert_eq!(opacity(&app), 0.0, "behind the newest");
+    assert!(!heard(&app), "hidden from screen readers behind the newest");
     app.hover("role:alert[Newer]").unwrap();
     app.run_for(Duration::from_millis(600)).unwrap();
     assert_eq!(opacity(&app), 1.0, "spread out");
+    assert!(heard(&app), "spread out, screen readers reach it");
 }
 
 // The remaining-time bar.
