@@ -54,8 +54,7 @@ pub fn surface<E: Styled>(el: E, t: Theme) -> E {
 /// and drag the panel behind its motion: it would crawl, then jump into
 /// place as the motion ends, and go before it slid out.
 pub(crate) fn still_surface<E: Styled>(el: E, t: Theme) -> E {
-    el.bg(move || t.color(POPOVER))
-        .text_color(move || t.color(POPOVER_FOREGROUND))
+    surface_fill(el, t)
         .border(move || t.length(BORDER_WIDTH))
         .border_color(move || t.color(POPOVER_BORDER))
         .rounded(move || t.length(POPOVER_RADIUS))
@@ -65,6 +64,17 @@ pub(crate) fn still_surface<E: Styled>(el: E, t: Theme) -> E {
                 shadow::level(t.number(POPOVER_SHADOW)),
             ))
         })
+}
+
+/// [`still_surface`]'s fill and text alone, without its edge, corners or
+/// shadow: for a panel with edges and corners of its own (the menu's
+/// sheet). That panel sets them here rather than over the surface's: these
+/// are bound values, which a style applies after its static ones whatever
+/// the order of the calls, so `.rounded(px(0.0))` after
+/// [`still_surface`] would not square its corners.
+pub(crate) fn surface_fill<E: Styled>(el: E, t: Theme) -> E {
+    el.bg(move || t.color(POPOVER))
+        .text_color(move || t.color(POPOVER_FOREGROUND))
         .text_size(move || t.length(TEXT_SM))
         .line_height(move || line_height(t.length(TEXT_SM)))
         .whitespace_normal()

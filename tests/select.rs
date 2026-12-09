@@ -449,6 +449,34 @@ fn the_sheet_moves_with_its_own_motion_alone() {
 }
 
 #[test]
+fn the_sheet_is_a_drawer_square_at_the_bottom() {
+    // The menu's sheet look, not the popup's: top corners
+    // `menu-sheet-radius` (10) and square bottom ones, a top edge alone,
+    // no padding on the panel (the list has `menu-sheet-padding`), so it
+    // meets the bottom of the window with no corner or line above it.
+    let mut app = start::<Fruit>(false);
+    let styles = watch_styles(&mut app);
+    open(&mut app, "Fruit");
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let sheet = popup_of(&app, "role:option[Apple]");
+    let style = styles.lock().unwrap().get(&sheet).cloned().unwrap();
+    let radius = |corner: Option<Points>| corner.unwrap_or(style.border_radius).0;
+    let corners = style.corner_radius;
+    assert_eq!(radius(corners.top_left), 10.0, "{style:?}");
+    assert_eq!(radius(corners.top_right), 10.0, "{style:?}");
+    assert_eq!(radius(corners.bottom_left), 0.0, "{style:?}");
+    assert_eq!(radius(corners.bottom_right), 0.0, "{style:?}");
+    let edges = style.borders.widths;
+    assert_eq!(
+        [edges.top.0, edges.right.0, edges.bottom.0, edges.left.0],
+        [1.0, 0.0, 0.0, 0.0]
+    );
+    let b = bounds(&app, &format!("view:{sheet}"));
+    let row = bounds(&app, "role:option[Apple]");
+    assert_eq!((row.origin.x - b.origin.x).0, 8.0);
+}
+
+#[test]
 fn a_list_whose_rows_fit_does_not_scroll() {
     // `menu-padding` is on the list's scroll view: its content is the
     // padding, the rows and the padding, no more, or the list scrolls by

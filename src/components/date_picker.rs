@@ -19,9 +19,7 @@ use nsh_base::{
     terminal::is_terminal, time_field as base_time_field,
 };
 use nsh_core::{
-    element::{
-        Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl, safe_area,
-    },
+    element::{Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl},
     keymap::When,
     prelude::*,
 };
@@ -39,7 +37,7 @@ use crate::{
         },
         button_group::Join,
         calendar::{self, CALENDAR_PADDING, CalendarEntry, LookConfig, Matcher, Parts, YearRange},
-        dropdown_menu::sheet_look,
+        dropdown_menu::sheet_panel,
         input::{self, input, vertical_hit_slop},
         select::SELECT_TRIGGER_HOVER,
         time_field::{self, TIME_FIELD_SEGMENT_FOCUS, TIME_FIELD_SEGMENT_FOCUS_FOREGROUND},
@@ -592,7 +590,7 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
     let content_style = props.content_style;
     set_popup_style(&mut root, move || {
         let look = if list_as_sheet() {
-            sheet_look(t).p(px(0.0)).pb(safe_area().bottom)
+            sheet_panel(t)
         } else {
             popup::surface(StyleRefinement::default(), t)
         };
@@ -1535,10 +1533,8 @@ fn confirmed(
             .on_close(on_close)
             .on_cancel(move || cx.emit(DatePickerEvent::Cancel))
             .child(dynamic(panel));
-        layer.__element().__props_mut().popup_style = bound(move || {
-            Style::from(sheet_look(t).p(px(0.0)).pb(safe_area().bottom))
-                .then(&props.content_style.get())
-        });
+        layer.__element().__props_mut().popup_style =
+            bound(move || Style::from(sheet_panel(t)).then(&props.content_style.get()));
         return view()
             .app_class(root_class)
             .child(trigger)
