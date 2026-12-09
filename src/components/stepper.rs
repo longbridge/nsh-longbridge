@@ -30,9 +30,9 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, DESTRUCTIVE, DESTRUCTIVE_FOREGROUND, FONT_SIZE_MD, FONT_SIZE_SM,
-            FONT_SIZE_XS, FOREGROUND, ICON_SIZE_SM, MUTED, MUTED_FOREGROUND, PRIMARY,
-            PRIMARY_FOREGROUND, RING, RING_OPACITY, SCALE_ACTIVE,
+            BORDER, BORDER_WIDTH, DESTRUCTIVE, DESTRUCTIVE_FOREGROUND, FOREGROUND, ICON_SIZE_SM,
+            MUTED, MUTED_FOREGROUND, PRIMARY, PRIMARY_FOREGROUND, RING, RING_OPACITY, SCALE_ACTIVE,
+            TEXT_CONTROL_MD, TEXT_CONTROL_SM, TEXT_CONTROL_XS,
         },
         theme,
     },
@@ -251,7 +251,7 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
     let invalid = move || props.invalid.get();
 
     let side = move || t.length(STEPPER_INDICATOR_SIZE);
-    let number_size = move || t.length(FONT_SIZE_XS);
+    let number_size = move || t.length(TEXT_CONTROL_XS);
     let icon_side = move || t.length(ICON_SIZE_SM);
     let indicator = motion::transition_all(
         view()
@@ -291,8 +291,8 @@ pub fn StepperItem(props: StepperItemProps, _cx: Scope<NoEvent>) -> impl IntoEle
         }
     }));
 
-    let label_size = move || t.length(FONT_SIZE_MD);
-    let description_size = move || t.length(FONT_SIZE_SM);
+    let label_size = move || t.length(TEXT_CONTROL_MD);
+    let description_size = move || t.length(TEXT_CONTROL_SM);
     // The label's first line centered on the indicator.
     let text_top = move || ((side() - line_height(label_size())) / 2.0).max(px(0.0));
     let words = view()

@@ -2025,12 +2025,17 @@ fn CloseFocused() -> impl IntoElement {
                 .child(dropdown_menu_item().child("Stay")),
         )
         .child(
+            // In the corner, clear of the menu that opens below the
+            // trigger: a press on it is outside the menu.
             view()
                 .test_id("notes")
                 .element_ref(&notes)
                 .focusable(true)
                 .on_focus(move || note("notes"))
                 .on_press(move || note("pressed"))
+                .absolute()
+                .top(px(0.0))
+                .right(px(0.0))
                 .w(px(100.0))
                 .h(px(40.0)),
         )
@@ -2130,9 +2135,13 @@ fn Refusing() -> impl IntoElement {
                 ),
         )
         .child(
+            // In the corner, clear of the menu: a press on it is outside.
             view()
                 .test_id("notes")
                 .on_press(move || note("pressed"))
+                .absolute()
+                .top(px(0.0))
+                .right(px(0.0))
                 .w(px(100.0))
                 .h(px(40.0)),
         )

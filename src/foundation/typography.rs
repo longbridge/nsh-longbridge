@@ -10,14 +10,19 @@ use super::size::Size;
 use crate::theme::{
     Theme, Token, kind,
     semantic::{
-        FONT_SIZE_LG, FONT_SIZE_MD, FONT_SIZE_SM, FONT_SIZE_XS, FONT_WEIGHT_MEDIUM,
-        FONT_WEIGHT_SEMIBOLD,
+        FONT_WEIGHT_MEDIUM, FONT_WEIGHT_SEMIBOLD, TEXT_CONTROL_LG, TEXT_CONTROL_MD,
+        TEXT_CONTROL_SM, TEXT_CONTROL_XS,
     },
 };
 
-/// The control text size token of `size` (`font-size-xs` to `-lg`).
+/// The control text size token of `size` (`text-control-xs` to `-lg`).
 pub fn font_size_token(size: Size) -> Token<kind::Length> {
-    size.pick(FONT_SIZE_XS, FONT_SIZE_SM, FONT_SIZE_MD, FONT_SIZE_LG)
+    size.pick(
+        TEXT_CONTROL_XS,
+        TEXT_CONTROL_SM,
+        TEXT_CONTROL_MD,
+        TEXT_CONTROL_LG,
+    )
 }
 
 /// The line height that goes with `font_size`, as Tailwind pairs them

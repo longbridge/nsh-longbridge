@@ -124,8 +124,7 @@ fn color_css(expr: &ColorExpr, dark: bool, cx: &Cx<'_>) -> String {
 }
 
 /// A number default as a theme file writes it: a literal as it is, an
-/// expression in `calc()` (which NSH leaves out of the app's tokens, so the
-/// library derives it; a bare `var()` would be read as a color).
+/// expression in `calc()`, even a single reference.
 fn num_css_top(expr: &NumExpr, pointer: bool) -> String {
     match expr {
         NumExpr::Value { .. } => num_css(expr, pointer),
@@ -212,9 +211,8 @@ fn is_color(decl: &TokenDecl) -> bool {
 
 /// `themes/default.json`: every token the library declares with its
 /// default, in the `cssVars` format. Numbers go in `theme`, colors in
-/// `light` and `dark`. Derived lengths are written as `calc()`, which NSH
-/// does not read (the library derives them); derived colors as `var()` and
-/// `color-mix()`, which NSH reads.
+/// `light` and `dark`. Derived lengths are written as `calc()`, derived
+/// colors as `var()` and `color-mix()`: NSH reads both.
 pub fn default_theme_json() -> String {
     let decls = registry();
     let mut out = String::from("{\n  \"name\": \"nsh-longbridge default\",\n  \"cssVars\": {\n");

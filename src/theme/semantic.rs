@@ -3,7 +3,7 @@
 //! the seeds derive.
 
 use crate::{
-    theme::seeds::{CONTROL_HEIGHT, CONTROL_HEIGHT_TOUCH, DURATION, FONT_SIZE, RADIUS},
+    theme::seeds::{CONTROL_HEIGHT, CONTROL_HEIGHT_TOUCH, DURATION, RADIUS, TEXT_CONTROL},
     tokens,
 };
 
@@ -122,23 +122,23 @@ tokens! {
     /// this far around it, without looking bigger.
     TOUCH_TARGET: Length = "touch-target" => |t| t.px(44.0),
 
-    /// Extra small controls' text: `font-size` − 2.
-    FONT_SIZE_XS: Length = "font-size-xs" => |t| t.length(FONT_SIZE) - 2.0,
-    /// Small controls' text: `font-size` − 1.
-    FONT_SIZE_SM: Length = "font-size-sm" => |t| t.length(FONT_SIZE) - 1.0,
-    /// Medium controls' text: `font-size`.
-    FONT_SIZE_MD: Length = "font-size-md" => |t| t.length(FONT_SIZE),
-    /// Large controls' text: `font-size`.
-    FONT_SIZE_LG: Length = "font-size-lg" => |t| t.length(FONT_SIZE),
-    /// Extra small controls' icons: `font-size` − 2 (12).
-    ICON_SIZE_XS: Length = "icon-size-xs" => |t| t.length(FONT_SIZE) - 2.0,
-    /// Small controls' icons: `font-size` (14).
-    ICON_SIZE_SM: Length = "icon-size-sm" => |t| t.length(FONT_SIZE),
-    /// Medium controls' icons: `font-size` + 2 (16, `size-4`).
-    ICON_SIZE_MD: Length = "icon-size-md" => |t| t.length(FONT_SIZE) + 2.0,
-    /// Large controls' icons: `font-size` + 2 (16: buttons keep `size-4` at
+    /// Extra small controls' text: `text-control` − 2.
+    TEXT_CONTROL_XS: Length = "text-control-xs" => |t| t.length(TEXT_CONTROL) - 2.0,
+    /// Small controls' text: `text-control` − 1.
+    TEXT_CONTROL_SM: Length = "text-control-sm" => |t| t.length(TEXT_CONTROL) - 1.0,
+    /// Medium controls' text: `text-control`.
+    TEXT_CONTROL_MD: Length = "text-control-md" => |t| t.length(TEXT_CONTROL),
+    /// Large controls' text: `text-control`.
+    TEXT_CONTROL_LG: Length = "text-control-lg" => |t| t.length(TEXT_CONTROL),
+    /// Extra small controls' icons: `text-control` − 2 (12).
+    ICON_SIZE_XS: Length = "icon-size-xs" => |t| t.length(TEXT_CONTROL) - 2.0,
+    /// Small controls' icons: `text-control` (14).
+    ICON_SIZE_SM: Length = "icon-size-sm" => |t| t.length(TEXT_CONTROL),
+    /// Medium controls' icons: `text-control` + 2 (16, `size-4`).
+    ICON_SIZE_MD: Length = "icon-size-md" => |t| t.length(TEXT_CONTROL) + 2.0,
+    /// Large controls' icons: `text-control` + 2 (16: buttons keep `size-4` at
     /// every size but `xs`).
-    ICON_SIZE_LG: Length = "icon-size-lg" => |t| t.length(FONT_SIZE) + 2.0,
+    ICON_SIZE_LG: Length = "icon-size-lg" => |t| t.length(TEXT_CONTROL) + 2.0,
 
     /// Tailwind's `text-xs`.
     TEXT_XS: Length = "text-xs" => |t| t.px(12.0),

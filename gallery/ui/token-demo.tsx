@@ -30,7 +30,7 @@ import { cardStyle } from "./site-ui";
 export const knobs = [
   { name: "radius", label: "Radius", min: 0, max: 20, step: 1, start: 10 },
   { name: "control-height", label: "Control height", min: 24, max: 40, step: 2, start: 32 },
-  { name: "font-size", label: "Font size", min: 12, max: 16, step: 1, start: 14 },
+  { name: "text-control", label: "Font size", min: 12, max: 16, step: 1, start: 14 },
 ];
 
 export function TokenDemo(props: { width: number }) {

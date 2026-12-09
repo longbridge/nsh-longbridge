@@ -487,8 +487,25 @@ fn names_are_unique_and_kebab_case() {
     }
 }
 
-/// NSH reads the file whole (as `setTheme` must), and each color it reads
-/// is what the library derives.
+/// NSH reads a theme file's `font-*` name as a font family, `font-weight-*`
+/// aside (a number, as in Tailwind 4): a number token named `font-*` would
+/// reach no theme file.
+#[test]
+fn no_number_token_is_named_as_a_font() {
+    for decl in registry() {
+        if matches!(decl.default, nsh_longbridge::theme::DeclDefault::Color(_)) {
+            continue;
+        }
+        assert!(
+            !decl.name.starts_with("font-") || decl.name.starts_with("font-weight-"),
+            "`{}` is read as a font family in a theme file",
+            decl.name
+        );
+    }
+}
+
+/// NSH reads the file whole (as `setTheme` must), and each color and
+/// number it reads is what the library derives.
 #[test]
 fn nsh_reads_the_default_theme_file_as_the_library_resolves_it() {
     let json = default_theme_json();
@@ -508,6 +525,26 @@ fn nsh_reads_the_default_theme_file_as_the_library_resolves_it() {
                 decl.name
             );
         }
+        let number = match decl.default {
+            nsh_longbridge::theme::DeclDefault::Length(d)
+            | nsh_longbridge::theme::DeclDefault::Number(d) => d,
+            nsh_longbridge::theme::DeclDefault::Color(_) => continue,
+        };
+        let token = nsh_longbridge::theme::Token::<nsh_longbridge::theme::kind::Number>::new(
+            decl.name, number,
+        );
+        let ours = resolve_number_in(&default_tokens(), &[], true, token);
+        let read = tokens
+            .number(decl.name)
+            .unwrap_or_else(|| panic!("NSH has no `{}`", decl.name));
+        // The file writes a constant to four decimals (`duration-fast` is
+        // `var(--duration) * 0.6667`: 100.005 for the library's 100), so
+        // the two agree to a part in a thousand of the value, not to 0.001.
+        assert!(
+            (ours - read).abs() < 1e-3 * ours.abs().max(1.0),
+            "`{}`: the library {ours}, NSH {read}",
+            decl.name
+        );
     }
 }
 

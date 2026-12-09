@@ -20,7 +20,7 @@ import { Button } from "nsh-longbridge";
 Rust apps depend on the crate (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and
 `use nsh_longbridge::*`.
 
-It requires NSH 0.8. Within `0.1.x` the public API only grows, but for one recorded change: press events carry a
+It requires NSH 0.9. Within `0.1.x` the public API only grows, but for one recorded change: press events carry a
 `PressEvent` (see [CHANGELOG.md](CHANGELOG.md) for the migration).
 
 ## Agent skill
@@ -39,11 +39,11 @@ touch values throughout; phones are reviewed later.
 
 ## Customize
 
-Every look is a token. Seed tokens (`radius`, `spacing`, `control-height`, `font-size`, `duration`) reshape every
-component in proportion, semantic tokens (`primary`, `border`) restyle a role, and component tokens (`button-radius`)
-one kind of component. `ThemeScope` themes part of a screen (`provide_theme_scope` does it without a view, for Rust
-components that wrap these); `class` and `style` reach a single instance. A token left unset derives from the tier
-below, so hover, press and focus states follow a changed color. Theme files are in `themes/`.
+Every look is a token. Seed tokens (`radius`, `spacing`, `control-height`, `text-control`, `duration`) reshape
+every component in proportion, semantic tokens (`primary`, `border`) restyle a role, and component tokens
+(`button-radius`) one kind of component. `ThemeScope` themes part of a screen (`provide_theme_scope` does it without a
+view, for Rust components that wrap these); `class` and `style` reach a single instance. A token left unset derives from
+the tier below, so hover, press and focus states follow a changed color. Theme files are in `themes/`.
 
 ## Documentation
 

@@ -40,8 +40,8 @@ use crate::{
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG,
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FONT_SIZE_XS,
-            MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RING, TEXT_SM,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, MUTED_FOREGROUND,
+            OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RING, TEXT_CONTROL_XS, TEXT_SM,
             TOUCH_TARGET,
         },
         theme,
@@ -75,7 +75,7 @@ tokens! {
     /// Tailwind's `text-sm`.
     CALENDAR_CAPTION_FONT_SIZE: Length = "calendar-caption-font-size" => |t| t.length(TEXT_SM),
     /// The weekdays' text size.
-    CALENDAR_WEEKDAY_FONT_SIZE: Length = "calendar-weekday-font-size" => |t| t.length(FONT_SIZE_XS),
+    CALENDAR_WEEKDAY_FONT_SIZE: Length = "calendar-weekday-font-size" => |t| t.length(TEXT_CONTROL_XS),
     /// The weekdays' text, and the toggles' chevrons.
     CALENDAR_WEEKDAY_FOREGROUND: Color = "calendar-weekday-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// A day's number.

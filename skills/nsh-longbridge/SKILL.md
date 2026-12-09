@@ -24,7 +24,7 @@ below).
 - **Install** (only when the user asked for the library): `nsh add github:longbridge/nsh-longbridge`, which lists it in
   `nsh.json` `"dependencies"` and pins it in `nsh.lock`. A Rust app depends on the crate
   (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and `use nsh_longbridge::*`. It
-  requires NSH 0.8 (`nsh --version`).
+  requires NSH 0.9 (`nsh --version`).
 
 ## The library is the app's `ui` layer
 
@@ -100,10 +100,10 @@ most often get wrong:
 
 [references/theming.md](references/theming.md) has the tiers, theme files and scopes in full.
 
-- **Three tiers.** Seeds (`radius`, `spacing`, `font-size`, `control-height`, `control-height-touch`, `duration`)
-  reshape every component in proportion; semantic tokens (`primary`, `border`, `input`, `ring`, `destructive`,
-  `success`, …) restyle a role; component tokens (`button-radius`, `button-default`; each reference lists its
-  component's) restyle one kind. A token left unset derives from the tier below, so hover, press and focus follow a
+- **Three tiers.** Seeds (`radius`, `spacing`, `text-control`, `control-height`, `control-height-touch`,
+  `duration`) reshape every component in proportion; semantic tokens (`primary`, `border`, `input`, `ring`,
+  `destructive`, `success`, …) restyle a role; component tokens (`button-radius`, `button-default`; each reference lists
+  its component's) restyle one kind. A token left unset derives from the tier below, so hover, press and focus follow a
   changed color.
 - **The app's theme** is the file `nsh.json` `"theme"` names (a `cssVars` object with `theme`, `light` and `dark`),
   holding only what the app changes. The library's `themes/default.json` has every token at its default and

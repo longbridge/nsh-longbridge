@@ -70,7 +70,7 @@ export function IconsPage() {
         </View>
       </Section>
 
-      <Section title="Sizes" description="The icon-size-xs to lg tokens: 12, 14, 16 and 16 points with the default font-size seed.">
+      <Section title="Sizes" description="The icon-size-xs to lg tokens: 12, 14, 16 and 16 points with the default text-control seed.">
         <View class="rounded-xl border border-border">
           {sizes.map((size, i) => (
             <View class={`min-h-14 flex-row items-center gap-6 px-5 ${i > 0 ? "border-t border-border" : ""}`}>

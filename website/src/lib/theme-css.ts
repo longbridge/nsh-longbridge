@@ -49,7 +49,7 @@ const COLORS = [
   'accent-foreground', 'border', 'input', 'ring',
 ];
 /** Its seeds (lengths), which the posters derive their sizes from as the library does. */
-const SEEDS = ['radius', 'spacing', 'font-size', 'control-height'];
+const SEEDS = ['radius', 'spacing', 'text-control', 'control-height'];
 
 const base = defaults as ThemeFile;
 

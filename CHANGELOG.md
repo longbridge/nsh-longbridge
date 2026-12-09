@@ -5,6 +5,49 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### NSH 0.9
+
+The library requires NSH 0.9 (`nsh-core = "0.9"`, `nsh-base = "0.9"`). Install it in an app built with a 0.9 CLI; an app
+on NSH 0.8 keeps an earlier commit of this crate. The NSH behavior the entries below credit to the release after 0.8.0
+is in 0.9.0, so every app that installs the library now has it. NSH 0.9.0 still refuses two kinds of entry of
+`themes/default.json`: the weights (`font-weight-*`, read as font families) and the tokens written with `min()` or
+`max()` (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`); the next 0.9.x reads both (nsh#5169, nsh#5167), and
+until then this repository builds against nsh at that commit (`[patch.crates-io]`). The components look the same either
+way: what NSH does not read, they derive. One change of the public API comes with it: the controls' type tokens are
+renamed (below).
+
+### Breaking: the controls' type tokens are `text-control`
+
+NSH reads a theme file's `font-*` name as a font family, so the number tokens `font-size` and `font-size-xs` to
+`font-size-lg` could never be set in a theme file, nor named by a `calc()` in one; and NSH 0.9, which reads `calc()`,
+refuses a theme file that names them (`setTheme` throws, `nsh build` warns). They move to Tailwind 4's type namespace,
+`--text-*`, beside the body text's `text-xs` to `text-lg`, with no alias for the old names. This is an exception to "the
+API only grows" within `0.1.x` ([docs/api-design.md](docs/api-design.md), V1 and "Exceptions").
+
+| Before | After |
+|---|---|
+| `font-size` (the seed, 14) | `text-control` |
+| `font-size-xs`, `-sm`, `-md`, `-lg` | `text-control-xs`, `-sm`, `-md`, `-lg` |
+| Rust `theme::seeds::FONT_SIZE` | `theme::seeds::TEXT_CONTROL` |
+| Rust `theme::semantic::FONT_SIZE_XS` … `FONT_SIZE_LG` | `theme::semantic::TEXT_CONTROL_XS` … `TEXT_CONTROL_LG` |
+
+The tokens that derive from them keep their names (`icon-size-*`, `badge-font-size`, `input-font-size-md`), and so
+do the weights (`font-weight-medium`, `font-weight-semibold`, read as numbers as in Tailwind 4).
+
+Migration:
+
+- **A theme file** (`nsh.json`'s `"theme"`, a file passed to `setTheme`) copied from `themes/default.json` or a
+  preset: rename the keys and the `var()`s that name them, or copy the file again. This turns the previous
+  `themes/default.json` into the new one:
+
+  ```sh
+  perl -pi -e 's/"font-size(-xs|-sm|-md|-lg)?"/"text-control$1"/g; s/--font-size(-xs|-sm|-md|-lg)?(?![\w-])/--text-control$1/g' theme.json
+  ```
+
+- **TSX**: a `ThemeScope`'s `tokens` and a `setTheme` theme name the new tokens: `tokens={{ "text-control":
+  "13px" }}`. A Tailwind class can name them too, now that the theme file has them: `text-(length:--text-control-sm)`.
+- **Rust**: rename the constants above, and the names passed to `set_tokens` and `provide_theme_scope`.
+
 ### Web apps link only the components they import
 
 On the web, an app's runtime links only the components the app imports, and those used only by code loaded with

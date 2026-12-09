@@ -46,7 +46,8 @@ function App() {
       >
         All
       </Button>
-      <Toaster />
+      {/* Every toast this app shows mounted (at most six), so each can be read and closed by its `id`. */}
+      <Toaster visibleToasts={6} />
     </View>
   );
 }
