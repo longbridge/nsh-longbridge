@@ -1,20 +1,47 @@
-// The gallery's page layout: one type scale (title 30, section 20, body 14,
-// caption 12), one spacing scale, hairline borders. Only theme tokens in
-// classes: the gallery looks like the library it shows.
+// The gallery's page layout. The page's own words (its head, the sections'
+// headings, the scenes' captions) and the frames around the scenes are the
+// site's, in its colors and Figtree, as the home page's; what stands inside a
+// scene is the library's, on the theme's background, so a preset or a token
+// edit recolors the demos and never the page around them.
 
 import { effect, Text, View, type JSX, type ViewRef, windowSize } from "nsh";
+import { route } from "../router";
+import { pageKind } from "./kinds";
 import { narrow, pageScroll } from "./screen";
+import { DISPLAY, site } from "./site";
+import { Kicker } from "./site-ui";
+import { cssColor } from "../theme";
 
-/** A page: its title and one line under it, then its sections. */
+/**
+ * A page: a short line (the component's kind on a component's page), its
+ * title and one sentence under it, then its sections.
+ */
 export function Page(props: { title: string; description: string; eyebrow?: string; children?: JSX.Element }) {
+  const kicker = () => (props.eyebrow === "Components" ? pageKind(route()) : props.eyebrow);
+  const size = () => (narrow() ? 32 : 40);
   return (
-    <View class="gap-14">
-      <View class="gap-3">
-        <If when={props.eyebrow}>
-          <Text class="text-sm font-medium text-muted-foreground">{props.eyebrow!}</Text>
+    <View style={{ gap: narrow() ? 40 : 56 }}>
+      <View class="gap-4">
+        <If when={kicker()}>
+          <Kicker>{kicker()!}</Kicker>
         </If>
-        <Text class="text-3xl font-semibold tracking-tight text-foreground">{props.title}</Text>
-        <Text class="max-w-[640px] text-base leading-7 text-muted-foreground">{props.description}</Text>
+        <View class="gap-3">
+          <Text
+            style={{
+              fontFamily: DISPLAY,
+              color: site().ink,
+              fontSize: size(),
+              lineHeight: Math.round(size() * 1.1),
+              fontWeight: "650",
+              letterSpacing: -size() * 0.03,
+            }}
+          >
+            {props.title}
+          </Text>
+          <Text style={{ color: site().muted, fontSize: narrow() ? 15.5 : 16.5, lineHeight: narrow() ? 24 : 27, maxWidth: 600 }}>
+            {props.description}
+          </Text>
+        </View>
       </View>
       {props.children}
     </View>
@@ -24,11 +51,15 @@ export function Page(props: { title: string; description: string; eyebrow?: stri
 /** A section: a heading, a sentence, and what it shows. */
 export function Section(props: { title: string; description?: string; children?: JSX.Element; class?: string }) {
   return (
-    <View class={`gap-5 ${props.class ?? ""}`}>
-      <View class="gap-1.5">
-        <Text class="text-xl font-semibold tracking-tight text-foreground">{props.title}</Text>
+    <View class={`gap-6 ${props.class ?? ""}`}>
+      <View class="gap-2">
+        <Text
+          style={{ fontFamily: DISPLAY, color: site().ink, fontSize: 22, lineHeight: 28, fontWeight: "600", letterSpacing: -0.5 }}
+        >
+          {props.title}
+        </Text>
         <If when={props.description}>
-          <Text class="max-w-[640px] text-sm leading-6 text-muted-foreground">{props.description!}</Text>
+          <Text style={{ color: site().muted, fontSize: 14.5, lineHeight: 23, maxWidth: 620 }}>{props.description!}</Text>
         </If>
       </View>
       {props.children}
@@ -39,8 +70,27 @@ export function Section(props: { title: string; description?: string; children?:
 /** The header's height (`h-14`). */
 const HEADER = 56;
 
+/** The scenes' frame: its corner, and a soft neutral shadow under its edge. */
+const RADIUS = 14;
+const SHADOW = "0 1px 2px #0000000a, 0 4px 16px -8px #00000014";
+
 /**
- * A scene: the components on the page's surface inside a hairline frame.
+ * The grid a scene may ask for (`texture="grid"`): a faint one in the theme's foreground over its background, a step
+ * of 24. Only for a lone floating element (a tooltip, a popover, one control): anything with rows or edges of its own
+ * stays on the plain ground, where the grid's lines would fight its own.
+ */
+const grid = () => {
+  const line = `${cssColor("foreground").slice(0, 7)}09`;
+  return [
+    `repeating-linear-gradient(90deg, ${line} 0px, ${line} 1px, transparent 1px, transparent 24px)`,
+    `repeating-linear-gradient(0deg, ${line} 0px, ${line} 1px, transparent 1px, transparent 24px)`,
+  ].join(", ");
+};
+
+/**
+ * A scene: the components on the theme's background (or the class a page gives it), in the site's frame (a
+ * hairline, a soft shadow), with its caption (`label`) in the frame's foot. The ground is plain unless the scene
+ * asks for the grid (`texture`).
  * `hero` is the large one at the top of a component page.
  */
 export function Demo(props: {
@@ -49,6 +99,8 @@ export function Demo(props: {
   hero?: boolean;
   label?: string;
   row?: boolean;
+  /** The scene's ground: plain (the default), or the faint grid, for a lone floating element only. */
+  texture?: "grid";
   /**
    * Told whether the scene's top is in the window (below the header), as the page scrolls: a scene holding a layer
    * open shows it only then, so the layer never stays at the window's edge or over the header.
@@ -66,17 +118,44 @@ export function Demo(props: {
       });
     });
   }
+  const s = () => site();
+  // Inside the edge: the fills turn with the frame's corners.
+  const inner = RADIUS - 1;
   return (
-    <View class="flex-1 min-w-[240px] gap-2.5" ref={(r: ViewRef) => (scene = r)}>
+    <View
+      class="flex-1 min-w-[240px]"
+      style={{ borderRadius: RADIUS, borderWidth: 1, borderColor: s().border, boxShadow: SHADOW, backgroundColor: s().band }}
+      ref={(r: ViewRef) => (scene = r)}
+    >
       <View
-        class={`flex-1 rounded-xl border border-border bg-background items-center justify-center ${
-          props.hero ? `min-h-[320px] ${narrow() ? "p-5" : "p-12"}` : `min-h-[176px] ${narrow() ? "p-4" : "p-8"}`
+        class={`flex-1 items-center justify-center bg-background ${
+          props.hero ? `min-h-[216px] ${narrow() ? "p-5" : "px-10 py-12"}` : `min-h-[148px] ${narrow() ? "p-4" : "p-7"}`
         } ${props.row ? "flex-row flex-wrap content-center gap-3" : "gap-4"} ${props.class ?? ""}`}
+        style={{
+          backgroundImage: props.texture === "grid" ? grid() : undefined,
+          borderTopLeftRadius: inner,
+          borderTopRightRadius: inner,
+          borderBottomLeftRadius: props.label ? 0 : inner,
+          borderBottomRightRadius: props.label ? 0 : inner,
+        }}
       >
         {props.children}
       </View>
       <If when={props.label}>
-        <Text class="px-1 text-xs text-muted-foreground">{props.label!}</Text>
+        <View
+          class="justify-center"
+          style={{
+            minHeight: 40,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderColor: s().line,
+            borderBottomLeftRadius: inner,
+            borderBottomRightRadius: inner,
+          }}
+        >
+          <Text style={{ color: s().muted, fontSize: 12.5, lineHeight: 18 }}>{props.label!}</Text>
+        </View>
       </If>
     </View>
   );
@@ -84,7 +163,7 @@ export function Demo(props: {
 
 /** Scenes side by side, wrapping to a column when narrow. */
 export function Demos(props: { children?: JSX.Element }) {
-  return <View class="flex-row flex-wrap gap-6">{props.children}</View>;
+  return <View class="flex-row flex-wrap gap-5">{props.children}</View>;
 }
 
 /** A small muted caption. */

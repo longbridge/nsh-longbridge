@@ -12,13 +12,14 @@ export const narrow = () => windowSize().width < 640;
 /** The smallest phones: the header's brand keeps the logo without the "NSH" beside it. */
 export const tiny = () => windowSize().width < 380;
 
-/** The page's side margins and the sidebar's width, as the shell lays them out. */
+/** The page's side margins, the sidebar's width and a page's widest column (its margins in it), as the shell lays them out. */
 export const pagePadding = () => (compact() ? 20 : 48);
-const sidebarWidth = 256;
+export const SIDEBAR_WIDTH = 248;
+export const PAGE_WIDTH = 1040;
 
 /** The width a page's content has: the window less the sidebar (none with `?solo`) and the margins (`wide` pages go to 1280). */
 export const contentWidth = (wide = false) =>
-  Math.min(wide ? 1280 : 960, windowSize().width - (compact() || solo() ? 0 : sidebarWidth)) - 2 * pagePadding();
+  Math.min(wide ? 1280 : PAGE_WIDTH, windowSize().width - (compact() || solo() ? 0 : SIDEBAR_WIDTH)) - 2 * pagePadding();
 
 /** The width of each of `columns` columns `gap` apart in `width`. */
 export const columnWidth = (width: number, columns: number, gap: number) => Math.floor((width - gap * (columns - 1)) / columns);
