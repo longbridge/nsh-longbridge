@@ -539,11 +539,12 @@ impl Labels {
     /// `translate(key)` is called once for every key, in the next JS turn,
     /// and its answers are kept: a string is the text; `null`, or a call
     /// that throws (logged), keeps the English one. The words shown change
-    /// once it has answered; call it again when the language changes: the
-    /// last call wins. Call it anywhere: while a component runs, in an
-    /// effect, a listener or a timer. The translation is this app's own:
-    /// other apps in the same process keep theirs. `null` goes back to
-    /// English.
+    /// once it has answered, so a view that is already open shows English
+    /// for that one turn (a date picker's month names, a range's dash); call
+    /// it again when the language changes: the last call wins. Call it
+    /// anywhere: while a component runs, in an effect, a listener or a
+    /// timer. The translation is this app's own: other apps in the same
+    /// process keep theirs. `null` goes back to English.
     pub(crate) fn set_translator(
         #[args(key)] translate: Option<Callback<Label, Option<String>>>,
         _cx: &mut ModuleCx,
@@ -566,9 +567,8 @@ impl Labels {
                     return;
                 }
                 match answers {
-                    Some(answers) => {
-                        let mut answers = answers.into_iter();
-                        set_table(|_| answers.next().unwrap_or(Ok(None)));
+                    Some(mut answers) => {
+                        set_table(|label| answers.remove(&label).unwrap_or(Ok(None)));
                     }
                     None => clear_translator(),
                 }
@@ -582,18 +582,18 @@ impl Labels {
 #[derive(Clone, Copy, Default)]
 struct Asked(u64);
 
-/// What `translate` answers for each word, in [`Label::ALL`]'s order: all
-/// asked at once, for the next JS turn.
+/// What `translate` answers for each word, by word: all asked at once, for
+/// the next JS turn.
 async fn ask_all(
     translate: &Callback<Label, Option<String>>,
-) -> Vec<Result<Option<String>, String>> {
+) -> HashMap<Label, Result<Option<String>, String>> {
     let pending: Vec<_> = Label::ALL
         .iter()
-        .map(|&label| translate.call_async(label))
+        .map(|&label| (label, translate.call_async(label)))
         .collect();
-    let mut answers = Vec::with_capacity(pending.len());
-    for answer in pending {
-        answers.push(answer.await);
+    let mut answers = HashMap::with_capacity(pending.len());
+    for (label, answer) in pending {
+        answers.insert(label, answer.await);
     }
     answers
 }

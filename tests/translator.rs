@@ -98,3 +98,16 @@ fn tsx_sets_the_translator_from_a_component_an_effect_and_a_press() {
     app.press("text:German").unwrap();
     app.wait_for("role:button[Laden]").unwrap();
 }
+
+/// Of two `setTranslator` calls in one JS turn the last wins, even when the
+/// first one's answers come after it: back to English, not the first's
+/// words.
+#[test]
+fn tsx_keeps_the_last_of_two_translators_set_in_one_turn() {
+    let mut app = common::start_tsx("tests/tsx/translator.tsx", true);
+    app.wait_for("role:button[Chargement]").unwrap();
+    app.press("text:Twice").unwrap();
+    app.settle();
+    assert_eq!(app.screen().count("role:button[Loading]").unwrap(), 1);
+    assert_eq!(app.screen().count("role:button[Eins]").unwrap(), 0);
+}
