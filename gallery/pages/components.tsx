@@ -124,7 +124,7 @@ import {
   ToggleGroupItem,
   Tree,
 } from "nsh-longbridge";
-import { AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, ChevronDown, ChevronLeft, ChevronRight, Italic, MousePointer2, Underline } from "nsh-icon-lucide";
+import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronLeft, ChevronRight, Italic, MousePointer2, Underline } from "nsh-icon-lucide";
 import { componentPages } from "../catalog";
 import { navigate } from "../router";
 import { cssColor, numberOf } from "../theme";
@@ -133,7 +133,7 @@ import { about, kinds, pageKind } from "../ui/kinds";
 import { Page } from "../ui/layout";
 import { columnWidth, contentWidth } from "../ui/screen";
 import { DISPLAY, site } from "../ui/site";
-import { focusRing, ink } from "../ui/site-ui";
+import { ink } from "../ui/site-ui";
 
 // ---------------------------------------------------------------- the theme's layers, drawn in place
 
@@ -1001,22 +1001,59 @@ const live = new Set([
   "tree",
 ]);
 
-/** A card's foot: the component's name, a → after it once the card is hovered (full ink over the foot), and its line. */
-function CardFoot(props: { label: string; line: string; hover: boolean; lit: boolean }) {
+/** A card's foot: the component's name and its line. */
+function CardFoot(props: { label: string; line: string }) {
   const s = () => site();
   return (
     <View class="gap-1" style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16 }}>
-      <View class="flex-row items-center gap-1.5">
-        <Text style={{ fontFamily: DISPLAY, color: s().ink, fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 }}>
-          {props.label}
-        </Text>
-        <View style={{ opacity: props.lit ? 1 : props.hover ? 0.55 : 0, transform: props.lit ? "translateX(2px)" : undefined }}>
-          <Glyph icon={ArrowRight} size={14} class={ink(props.lit ? s().ink : s().muted)} />
-        </View>
-      </View>
+      <Text style={{ fontFamily: DISPLAY, color: s().ink, fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 }}>
+        {props.label}
+      </Text>
       <Text class="truncate" style={{ color: s().muted, fontSize: 13.5, lineHeight: 20 }}>
         {props.line}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * "Open ↗", floating in the card's top right corner once the card is hovered
+ * (or the button has the keyboard's focus): the way to the component's page.
+ * On a card whose preview works it is a link of its own; on a picture card,
+ * where the whole card is the link, it only shows where a press goes.
+ */
+function OpenButton(props: { id: string; label: string; shown: boolean; link: boolean }) {
+  const s = () => site();
+  const linkProps = props.link
+    ? {
+        role: "link" as const,
+        accessibilityLabel: `Open ${props.label}`,
+        onPress: () => navigate(props.id),
+        focusVisibleStyle: { opacity: 1, boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80` },
+      }
+    : { accessibilityElementsHidden: true, pointerEvents: "none" as const };
+  return (
+    <View class="absolute" style={{ top: 10, right: 10 }}>
+      <View
+        class="flex-row items-center gap-1"
+        style={{
+          height: 28,
+          paddingLeft: 10,
+          paddingRight: 8,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: s().border,
+          backgroundColor: s().card,
+          boxShadow: "0 1px 2px #0000000f, 0 6px 16px -8px #00000033",
+          opacity: props.shown ? 1 : 0,
+          cursor: "pointer",
+        }}
+        hoverStyle={{ backgroundColor: s().hover, borderColor: s().input }}
+        {...linkProps}
+      >
+        <Text style={{ color: s().ink, fontSize: 12.5, lineHeight: 16, fontWeight: "560" }}>Open</Text>
+        <Glyph icon={ArrowUpRight} size={13} class={ink(s().ink)} />
+      </View>
     </View>
   );
 }
@@ -1028,7 +1065,6 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
   const working = live.has(props.id);
   const inner = RADIUS - 1;
   const hover = signal(false);
-  const footHover = signal(false);
   const stage = (
     <View
       class={`items-center justify-center overflow-hidden ${dimmed.has(props.id) ? "bg-muted/40" : "bg-background"}`}
@@ -1056,7 +1092,7 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
   };
   const lift = { borderColor: s().input, boxShadow: "0 1px 2px #0000000f, 0 12px 28px -12px #00000033" };
   if (working) {
-    // The preview takes its own presses; the foot is the link.
+    // The preview takes its own presses; "Open" and the foot are the links.
     return (
       <View
         class="overflow-hidden"
@@ -1067,17 +1103,13 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
       >
         {stage}
         <View
-          class={focusRing}
           style={{ borderBottomLeftRadius: inner, borderBottomRightRadius: inner, cursor: "pointer" }}
-          role="link"
-          accessibilityLabel={props.label}
-          accessibilityHint={line}
-          onMouseEnter={() => footHover.set(true)}
-          onMouseLeave={() => footHover.set(false)}
+          accessibilityElementsHidden
           onPress={() => navigate(props.id)}
         >
-          <CardFoot label={props.label} line={line} hover={hover()} lit={footHover()} />
+          <CardFoot label={props.label} line={line} />
         </View>
+        <OpenButton id={props.id} label={props.label} shown={hover()} link />
       </View>
     );
   }
@@ -1096,7 +1128,8 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
       onPress={() => navigate(props.id)}
     >
       {stage}
-      <CardFoot label={props.label} line={line} hover={hover()} lit={hover()} />
+      <CardFoot label={props.label} line={line} />
+      <OpenButton id={props.id} label={props.label} shown={hover()} link={false} />
     </View>
   );
 }
