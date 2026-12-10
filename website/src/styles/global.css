@@ -249,10 +249,7 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
 .pane--running { flex: 1; }
 .pane__head { height: 44px; flex: none; display: flex; align-items: center; padding: 0 20px; box-sizing: border-box; border-bottom: 1px solid var(--s-line); background: var(--s-raised); font-size: 12.5px; color: var(--s-muted); }
 .pane__file { font: 12px var(--mono); color: var(--s-ink); }
-.preview--grid { flex: 1; display: flex; align-items: center;
-  background-image:
-    repeating-linear-gradient(90deg, color-mix(in oklab, var(--lb-border) 40%, transparent) 0 1px, transparent 1px 24px),
-    repeating-linear-gradient(0deg, color-mix(in oklab, var(--lb-border) 40%, transparent) 0 1px, transparent 1px 24px); }
+.preview--grid { flex: 1; display: flex; align-items: center; }
 @media (max-width: 1011px) {
   .panel__split { flex-direction: column; }
   .pane--source { width: auto; border-right: 0; border-bottom: 1px solid var(--s-line); }
