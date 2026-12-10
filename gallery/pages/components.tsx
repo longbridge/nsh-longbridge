@@ -1,17 +1,26 @@
 // The Components page: every component at a glance, by kind, as a card that
-// opens its page. Each card holds a small live preview drawn by the library
+// opens its page. Each card holds a small preview drawn by the library
 // itself on the theme's background, so a preset or a token edit restyles
 // the whole index at once; under it, the component's name and its line
 // (`ui/kinds.ts`). The cards' frames and words are the site's.
 //
-// The previews are still pictures: a card takes the press and the keyboard
+// Most previews work: their controls take the pointer and the keyboard on
+// local state, with no way out of the card (a Select, a Combobox and a Date
+// Picker open their popups over the page, as on their pages). There the
+// card's foot is the link to the component's page, after the controls in
+// the Tab order. A preview that changes stays inside its box: the box is as
+// tall as every card's, and what opens in place (the accordion) has its own
+// fixed height.
+//
+// The rest are pictures: the whole card takes the press and the keyboard
 // focus, never what it shows, and the screen reader hears its name and line
-// once. Loops stand still (but a spinner's and a shimmer's, which are what
-// those two show), and the layers a component opens (menus, tooltips,
-// toasts, hover cards) are drawn in place with their own tokens, inside the
-// card, rather than opened over the page.
+// once. These are the components that only show something, and the layers a
+// component opens (dialogs, sheets, menus, tooltips, toasts, hover cards),
+// drawn in place with their own tokens, inside the card, rather than opened
+// over the page. Loops stand still (but a spinner's and a shimmer's, which
+// are what those two show).
 
-import { Text, View, type JSX } from "nsh";
+import { signal, Text, View, type JSX } from "nsh";
 import {
   Accordion,
   AccordionItem,
@@ -51,6 +60,7 @@ import {
   Combobox,
   Command,
   DataTable,
+  type DataTableSort,
   DatePicker,
   DialogClose,
   DialogContent,
@@ -114,7 +124,7 @@ import {
   ToggleGroupItem,
   Tree,
 } from "nsh-longbridge";
-import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, ChevronLeft, ChevronRight, Italic, MousePointer2, Underline } from "nsh-icon-lucide";
+import { AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, ChevronDown, ChevronLeft, ChevronRight, Italic, MousePointer2, Underline } from "nsh-icon-lucide";
 import { componentPages } from "../catalog";
 import { navigate } from "../router";
 import { cssColor, numberOf } from "../theme";
@@ -123,7 +133,7 @@ import { about, kinds, pageKind } from "../ui/kinds";
 import { Page } from "../ui/layout";
 import { columnWidth, contentWidth } from "../ui/screen";
 import { DISPLAY, site } from "../ui/site";
-import { focusRing } from "../ui/site-ui";
+import { focusRing, ink } from "../ui/site-ui";
 
 // ---------------------------------------------------------------- the theme's layers, drawn in place
 
@@ -290,20 +300,20 @@ function Pane(props: { label: string }) {
   );
 }
 
-/** Each component's preview, by its page's id: small, centered, still. */
+/** Each component's preview, by its page's id: small, centered; a live one keeps its state in its own signals. */
 const previews: Record<string, () => JSX.Element> = {
   // ---------------------------------------------------------------- actions
   breadcrumb: () => (
     <Breadcrumb accessibilityLabel="Folders">
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink href="#">
+          <BreadcrumbLink>
             <Text>Home</Text>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
         <BreadcrumbItem>
-          <BreadcrumbLink href="#">
+          <BreadcrumbLink>
             <Text>Components</Text>
           </BreadcrumbLink>
         </BreadcrumbItem>
@@ -329,19 +339,22 @@ const previews: Record<string, () => JSX.Element> = {
       </Button>
     </View>
   ),
-  "button-group": () => (
-    <ButtonGroup accessibilityLabel="Pages">
-      <Button variant="outline" iconOnly accessibilityLabel="Previous">
-        <Glyph icon={ChevronLeft} />
-      </Button>
-      <ButtonGroupText>
-        <Text>3 of 12</Text>
-      </ButtonGroupText>
-      <Button variant="outline" iconOnly accessibilityLabel="Next">
-        <Glyph icon={ChevronRight} />
-      </Button>
-    </ButtonGroup>
-  ),
+  "button-group": () => {
+    const page = signal(3);
+    return (
+      <ButtonGroup accessibilityLabel="Pages">
+        <Button variant="outline" iconOnly accessibilityLabel="Previous" disabled={page() === 1} onPress={() => page.set(page() - 1)}>
+          <Glyph icon={ChevronLeft} />
+        </Button>
+        <ButtonGroupText class="w-[76px] justify-center">
+          <Text>{`${page()} of 12`}</Text>
+        </ButtonGroupText>
+        <Button variant="outline" iconOnly accessibilityLabel="Next" disabled={page() === 12} onPress={() => page.set(page() + 1)}>
+          <Glyph icon={ChevronRight} />
+        </Button>
+      </ButtonGroup>
+    );
+  },
   command: () => (
     <View class="w-[260px]">
       <Command items={commands} placeholder="Type a command…" accessibilityLabel="Commands" />
@@ -375,7 +388,10 @@ const previews: Record<string, () => JSX.Element> = {
       </Menu>
     </View>
   ),
-  pagination: () => <Pagination size="sm" page={2} totalPages={8} accessibilityLabel="Pages" />,
+  pagination: () => {
+    const page = signal(2);
+    return <Pagination size="sm" page={page()} totalPages={8} onChange={({ page: next }) => page.set(next)} accessibilityLabel="Pages" />;
+  },
   "selection-bar": () => (
     <View class="w-[272px] h-[96px]">
       <SelectionBar placement="container" size="sm" count={3} onClear={() => {}}>
@@ -386,17 +402,28 @@ const previews: Record<string, () => JSX.Element> = {
       </SelectionBar>
     </View>
   ),
-  stepper: () => (
-    <View class="w-[300px]">
-      <Stepper step={2} accessibilityLabel="Steps">
-        <StepperItem step={1}>Account</StepperItem>
-        <StepperItem step={2}>Shipping</StepperItem>
-        <StepperItem step={3}>Payment</StepperItem>
-      </Stepper>
-    </View>
-  ),
+  stepper: () => {
+    const step = signal(2);
+    return (
+      <View class="w-[300px] gap-5">
+        <Stepper step={step()} selectable onChange={(e) => step.set(e.step)} accessibilityLabel="Steps">
+          <StepperItem step={1}>Account</StepperItem>
+          <StepperItem step={2}>Shipping</StepperItem>
+          <StepperItem step={3}>Payment</StepperItem>
+        </Stepper>
+        <View class="flex-row justify-center gap-2">
+          <Button size="sm" variant="outline" disabled={step() === 1} onPress={() => step.set(step() - 1)}>
+            <Text>Back</Text>
+          </Button>
+          <Button size="sm" disabled={step() > 3} onPress={() => step.set(step() + 1)}>
+            <Text>{step() === 3 ? "Finish" : "Next"}</Text>
+          </Button>
+        </View>
+      </View>
+    );
+  },
   tabs: () => (
-    <Tabs value="account">
+    <Tabs defaultValue="account">
       <TabsList accessibilityLabel="Settings">
         <TabsTrigger value="account">Account</TabsTrigger>
         <TabsTrigger value="password">Password</TabsTrigger>
@@ -404,21 +431,25 @@ const previews: Record<string, () => JSX.Element> = {
       </TabsList>
     </Tabs>
   ),
-  toggle: () => (
-    <View class="flex-row items-center gap-1">
-      <Toggle pressed accessibilityLabel="Bold">
-        <Glyph icon={Bold} />
-      </Toggle>
-      <Toggle accessibilityLabel="Italic">
-        <Glyph icon={Italic} />
-      </Toggle>
-      <Toggle accessibilityLabel="Underline">
-        <Glyph icon={Underline} />
-      </Toggle>
-    </View>
-  ),
+  toggle: () => {
+    const on = signal(["bold"]);
+    const flip = (id: string, pressed: boolean) => on.set(pressed ? [...on(), id] : on().filter((x) => x !== id));
+    return (
+      <View class="flex-row items-center gap-1">
+        {[
+          { id: "bold", label: "Bold", icon: Bold },
+          { id: "italic", label: "Italic", icon: Italic },
+          { id: "underline", label: "Underline", icon: Underline },
+        ].map((t) => (
+          <Toggle pressed={on().includes(t.id)} onChange={(e) => flip(t.id, e.pressed)} accessibilityLabel={t.label}>
+            <Glyph icon={t.icon} />
+          </Toggle>
+        ))}
+      </View>
+    );
+  },
   "toggle-group": () => (
-    <ToggleGroup variant="outline" value={["left"]} accessibilityLabel="Alignment">
+    <ToggleGroup variant="outline" defaultValue={["left"]} accessibilityLabel="Alignment">
       <ToggleGroupItem value="left" accessibilityLabel="Left">
         <Glyph icon={AlignLeft} />
       </ToggleGroupItem>
@@ -432,25 +463,29 @@ const previews: Record<string, () => JSX.Element> = {
   ),
 
   // ---------------------------------------------------------------- forms
-  calendar: () => <Calendar size="xs" value="2026-12-18" class="rounded-lg border border-border" style={{ transform: "scale(0.84)" }} />,
-  checkbox: () => (
-    <View class="gap-3">
-      <Checkbox checked>
-        <Text>Accept terms and conditions</Text>
-      </Checkbox>
-      <Checkbox checked={false}>
-        <Text>Email me about updates</Text>
-      </Checkbox>
-    </View>
-  ),
-  combobox: () => <Combobox class="w-[240px]" multiple items={frameworks} value={["astro", "remix"]} accessibilityLabel="Frameworks" />,
-  "date-picker": () => <DatePicker class="w-[220px]" value="2026-12-18" accessibilityLabel="Due date" />,
+  calendar: () => <Calendar size="xs" defaultValue="2026-12-18" class="rounded-lg border border-border" style={{ transform: "scale(0.84)" }} />,
+  checkbox: () => {
+    const terms = signal(true);
+    const news = signal(false);
+    return (
+      <View class="gap-3">
+        <Checkbox checked={terms()} onChange={(e) => terms.set(e.checked)}>
+          <Text>Accept terms and conditions</Text>
+        </Checkbox>
+        <Checkbox checked={news()} onChange={(e) => news.set(e.checked)}>
+          <Text>Email me about updates</Text>
+        </Checkbox>
+      </View>
+    );
+  },
+  combobox: () => <Combobox class="w-[240px]" multiple items={frameworks} defaultValue={["astro", "remix"]} accessibilityLabel="Frameworks" />,
+  "date-picker": () => <DatePicker class="w-[220px]" defaultValue="2026-12-18" accessibilityLabel="Due date" />,
   field: () => (
     <Field class="w-[240px]">
       <FieldLabel>
         <Text>Email</Text>
       </FieldLabel>
-      <Input value="ada@example.com" accessibilityLabel="Email" />
+      <Input defaultValue="ada@example.com" accessibilityLabel="Email" />
       <FieldDescription>
         <Text>We never share it.</Text>
       </FieldDescription>
@@ -458,7 +493,7 @@ const previews: Record<string, () => JSX.Element> = {
   ),
   input: () => (
     <View class="w-[240px] gap-3">
-      <Input value="Ada Lovelace" accessibilityLabel="Name" />
+      <Input defaultValue="Ada Lovelace" accessibilityLabel="Name" />
       <Input placeholder="you@example.com" accessibilityLabel="Email" />
     </View>
   ),
@@ -480,12 +515,14 @@ const previews: Record<string, () => JSX.Element> = {
       <Label>
         <Text>Project name</Text>
       </Label>
-      <Input value="Northwind" accessibilityLabel="Project name" />
+      <Input defaultValue="Northwind" accessibilityLabel="Project name" />
     </View>
   ),
-  "number-input": () => <NumberInput class="w-32" value={2} min={1} max={99} accessibilityLabel="Quantity" />,
-  "radio-group": () => (
-    <RadioGroup value="comfortable" accessibilityLabel="Density">
+  "number-input": () => <NumberInput class="w-32" defaultValue={2} min={1} max={99} accessibilityLabel="Quantity" />,
+  "radio-group": () => {
+    const density = signal("comfortable");
+    return (
+    <RadioGroup value={density()} onChange={(e) => density.set(e.value)} accessibilityLabel="Density">
       <RadioGroupItem value="default">
         <Text>Default</Text>
       </RadioGroupItem>
@@ -496,35 +533,44 @@ const previews: Record<string, () => JSX.Element> = {
         <Text>Compact</Text>
       </RadioGroupItem>
     </RadioGroup>
-  ),
-  select: () => <Select class="w-[200px]" items={fruits} value="banana" accessibilityLabel="Fruit" />,
-  slider: () => (
-    <View class="w-[240px] gap-3">
-      <View class="flex-row justify-between">
-        <Text class="text-sm font-medium text-foreground">Volume</Text>
-        <Text class="text-sm text-muted-foreground">60</Text>
+    );
+  },
+  select: () => <Select class="w-[200px]" items={fruits} defaultValue="banana" accessibilityLabel="Fruit" />,
+  slider: () => {
+    const volume = signal(60);
+    return (
+      <View class="w-[240px] gap-3">
+        <View class="flex-row justify-between">
+          <Text class="text-sm font-medium text-foreground">Volume</Text>
+          <Text class="text-sm text-muted-foreground tabular-nums">{String(Math.round(volume()))}</Text>
+        </View>
+        <Slider value={volume()} max={100} onChange={(e) => volume.set(e.value as number)} accessibilityLabel="Volume" />
       </View>
-      <Slider value={60} max={100} accessibilityLabel="Volume" />
-    </View>
-  ),
-  switch: () => (
-    <View class="gap-3">
-      <Switch checked>
-        <Text>Wi-Fi</Text>
-      </Switch>
-      <Switch checked={false}>
-        <Text>Airplane mode</Text>
-      </Switch>
-    </View>
-  ),
+    );
+  },
+  switch: () => {
+    const wifi = signal(true);
+    const airplane = signal(false);
+    return (
+      <View class="gap-3">
+        <Switch checked={wifi()} onChange={(e) => wifi.set(e.checked)}>
+          <Text>Wi-Fi</Text>
+        </Switch>
+        <Switch checked={airplane()} onChange={(e) => airplane.set(e.checked)}>
+          <Text>Airplane mode</Text>
+        </Switch>
+      </View>
+    );
+  },
   textarea: () => (
+    // It grows as it is typed in, up to the preview's height, then scrolls.
     <Textarea
-      class="w-[240px]"
-      value="The new release looks great. One thing: the date picker opens behind the sheet."
+      class="w-[240px] max-h-[180px]"
+      defaultValue="The new release looks great. One thing: the date picker opens behind the sheet."
       accessibilityLabel="Feedback"
     />
   ),
-  "time-field": () => <TimeField value="09:30" accessibilityLabel="Reminder" />,
+  "time-field": () => <TimeField defaultValue="09:30" accessibilityLabel="Reminder" />,
 
   // ---------------------------------------------------------------- overlays
   "alert-dialog": () => (
@@ -623,18 +669,24 @@ const previews: Record<string, () => JSX.Element> = {
   ),
 
   // ---------------------------------------------------------------- display
-  accordion: () => (
-    <Accordion value={["shipping"]} class="w-[272px]">
-      <AccordionItem value="shipping">
-        <AccordionTrigger>Shipping options</AccordionTrigger>
-        <AccordionPanel>Standard, express and overnight.</AccordionPanel>
-      </AccordionItem>
-      <AccordionItem value="returns">
-        <AccordionTrigger>Return policy</AccordionTrigger>
-        <AccordionPanel>Returns within 30 days.</AccordionPanel>
-      </AccordionItem>
-    </Accordion>
-  ),
+  // One item open at most, in a box as tall as that: opening or closing one moves nothing around it.
+  accordion: () => {
+    const open = signal(["shipping"]);
+    return (
+      <View class="w-[272px]" style={{ height: ACCORDION }}>
+        <Accordion value={open()} onChange={({ value }) => open.set(value)}>
+          <AccordionItem value="shipping">
+            <AccordionTrigger>Shipping options</AccordionTrigger>
+            <AccordionPanel>Standard, express and overnight.</AccordionPanel>
+          </AccordionItem>
+          <AccordionItem value="returns">
+            <AccordionTrigger>Return policy</AccordionTrigger>
+            <AccordionPanel>Returns within 30 days.</AccordionPanel>
+          </AccordionItem>
+        </Accordion>
+      </View>
+    );
+  },
   alert: () => (
     <Alert icon="circle-check" role="none" class="w-[272px]">
       <AlertTitle>
@@ -700,18 +752,37 @@ const previews: Record<string, () => JSX.Element> = {
       </CardFooter>
     </Card>
   ),
-  "data-table": () => (
-    <DataTable
-      class="h-[146px] w-[288px]"
-      accessibilityLabel="Payments"
-      columns={[
-        { key: "email", title: "Email", grow: 1 },
-        { key: "amount", title: "Amount", align: "end", width: 108, sortable: true },
-      ]}
-      data={payments}
-      sort={{ key: "amount", direction: "descending" }}
-    />
-  ),
+  "data-table": () => {
+    const sort = signal<DataTableSort | null>({ key: "amount", direction: "descending" });
+    const picked = signal<string[]>([]);
+    const rows = () => {
+      const s = sort();
+      if (!s?.direction) return payments;
+      const n = (p: (typeof payments)[number]) => Number(p.amount.replace(/[$,]/g, ""));
+      return [...payments].sort((a, b) => (s.direction === "ascending" ? n(a) - n(b) : n(b) - n(a)));
+    };
+    return (
+      <DataTable
+        class="h-[146px] w-[300px]"
+        accessibilityLabel="Payments"
+        columns={[
+          { key: "email", title: "Email", grow: 1 },
+          { key: "amount", title: "Amount", align: "end", width: 96, sortable: true },
+        ]}
+        data={rows()}
+        sort={sort()}
+        onSortChange={({ sort: next }) => sort.set(next)}
+        rowSelectable={false}
+        checkboxColumn
+        checkedRows={rows().map((p) => picked().includes(p.email))}
+        onCheckedChange={({ row, checked }) => {
+          const id = rows()[row].email;
+          picked.set(checked ? [...picked(), id] : picked().filter((x) => x !== id));
+        }}
+        onCheckedAllChange={({ checked }) => picked.set(checked ? payments.map((p) => p.email) : [])}
+      />
+    );
+  },
   empty: () => (
     <Empty class="p-0">
       <EmptyHeader>
@@ -866,8 +937,8 @@ const previews: Record<string, () => JSX.Element> = {
       class="h-[150px] w-[200px]"
       size="sm"
       items={files}
-      expanded={["src"]}
-      selected="src/main.rs"
+      defaultExpanded={["src"]}
+      defaultSelected="src/main.rs"
       accessibilityLabel="Files"
     />
   ),
@@ -888,57 +959,144 @@ const still: Record<string, string> = {
 const PREVIEW = 228;
 const RADIUS = 14;
 const GAP = 20;
+/** The accordion's box: its two titles and the one panel open. */
+const ACCORDION = 132;
 
 /** The previews whose ground is the dimmed page under a modal layer. */
 const dimmed = new Set(["alert-dialog", "dialog", "sheet"]);
+
+/**
+ * The previews that work: their controls take the pointer, the keyboard and
+ * the screen reader as on the component's page, and the card's foot is the
+ * way to that page. The others are pictures, and the whole card is the way.
+ */
+const live = new Set([
+  "breadcrumb",
+  "button",
+  "button-group",
+  "pagination",
+  "stepper",
+  "tabs",
+  "toggle",
+  "toggle-group",
+  "calendar",
+  "checkbox",
+  "combobox",
+  "date-picker",
+  "field",
+  "input",
+  "input-group",
+  "label",
+  "number-input",
+  "radio-group",
+  "select",
+  "slider",
+  "switch",
+  "textarea",
+  "time-field",
+  "accordion",
+  "data-table",
+  "resizable",
+  "scroll-area",
+  "tree",
+]);
+
+/** A card's foot: the component's name, a → after it once the card is hovered (full ink over the foot), and its line. */
+function CardFoot(props: { label: string; line: string; hover: boolean; lit: boolean }) {
+  const s = () => site();
+  return (
+    <View class="gap-1" style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16 }}>
+      <View class="flex-row items-center gap-1.5">
+        <Text style={{ fontFamily: DISPLAY, color: s().ink, fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 }}>
+          {props.label}
+        </Text>
+        <View style={{ opacity: props.lit ? 1 : props.hover ? 0.55 : 0, transform: props.lit ? "translateX(2px)" : undefined }}>
+          <Glyph icon={ArrowRight} size={14} class={ink(props.lit ? s().ink : s().muted)} />
+        </View>
+      </View>
+      <Text class="truncate" style={{ color: s().muted, fontSize: 13.5, lineHeight: 20 }}>
+        {props.line}
+      </Text>
+    </View>
+  );
+}
 
 function ComponentCard(props: { id: string; label: string; width: number }) {
   const s = () => site();
   const line = about[props.id]?.[1] ?? "";
   const preview = previews[props.id];
+  const working = live.has(props.id);
   const inner = RADIUS - 1;
+  const hover = signal(false);
+  const footHover = signal(false);
+  const stage = (
+    <View
+      class={`items-center justify-center overflow-hidden ${dimmed.has(props.id) ? "bg-muted/40" : "bg-background"}`}
+      style={{
+        height: PREVIEW,
+        padding: 12,
+        borderTopLeftRadius: inner,
+        borderTopRightRadius: inner,
+        borderBottomWidth: 1,
+        borderColor: s().line,
+        pointerEvents: working ? undefined : "none",
+      }}
+      accessibilityElementsHidden={!working}
+    >
+      {preview ? preview() : null}
+    </View>
+  );
+  const frame = {
+    width: props.width,
+    borderRadius: RADIUS,
+    borderWidth: 1,
+    borderColor: s().border,
+    backgroundColor: s().card,
+    boxShadow: "0 1px 2px #0000000a, 0 4px 16px -8px #00000014",
+  };
+  const lift = { borderColor: s().input, boxShadow: "0 1px 2px #0000000f, 0 12px 28px -12px #00000033" };
+  if (working) {
+    // The preview takes its own presses; the foot is the link.
+    return (
+      <View
+        class="overflow-hidden"
+        style={frame}
+        hoverStyle={lift}
+        onMouseEnter={() => hover.set(true)}
+        onMouseLeave={() => hover.set(false)}
+      >
+        {stage}
+        <View
+          class={focusRing}
+          style={{ borderBottomLeftRadius: inner, borderBottomRightRadius: inner, cursor: "pointer" }}
+          role="link"
+          accessibilityLabel={props.label}
+          accessibilityHint={line}
+          onMouseEnter={() => footHover.set(true)}
+          onMouseLeave={() => footHover.set(false)}
+          onPress={() => navigate(props.id)}
+        >
+          <CardFoot label={props.label} line={line} hover={hover()} lit={footHover()} />
+        </View>
+      </View>
+    );
+  }
   return (
     <View
-      class={`overflow-hidden ${focusRing}`}
-      style={{
-        width: props.width,
-        borderRadius: RADIUS,
-        borderWidth: 1,
-        borderColor: s().border,
-        backgroundColor: s().card,
-        boxShadow: "0 1px 2px #0000000a, 0 4px 16px -8px #00000014",
-        cursor: "pointer",
-      }}
-      hoverStyle={{ borderColor: s().input, boxShadow: "0 1px 2px #0000000f, 0 12px 28px -12px #00000033" }}
+      class="overflow-hidden"
+      style={{ ...frame, cursor: "pointer" }}
+      hoverStyle={lift}
+      // The ring as the site's (`focusRing`), but beside the card's own shadow, which an inline style would hide it under.
+      focusVisibleStyle={{ boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80, ${frame.boxShadow}` }}
       role="link"
       accessibilityLabel={props.label}
       accessibilityHint={line}
+      onMouseEnter={() => hover.set(true)}
+      onMouseLeave={() => hover.set(false)}
       onPress={() => navigate(props.id)}
     >
-      <View
-        class={`items-center justify-center overflow-hidden ${dimmed.has(props.id) ? "bg-muted/40" : "bg-background"}`}
-        style={{
-          height: PREVIEW,
-          padding: 12,
-          borderTopLeftRadius: inner,
-          borderTopRightRadius: inner,
-          borderBottomWidth: 1,
-          borderColor: s().line,
-          pointerEvents: "none",
-        }}
-        accessibilityElementsHidden
-        accessibilityState={{ disabled: true }}
-      >
-        {preview ? preview() : null}
-      </View>
-      <View class="gap-1" style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16 }}>
-        <Text style={{ fontFamily: DISPLAY, color: s().ink, fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 }}>
-          {props.label}
-        </Text>
-        <Text class="truncate" style={{ color: s().muted, fontSize: 13.5, lineHeight: 20 }}>
-          {line}
-        </Text>
-      </View>
+      {stage}
+      <CardFoot label={props.label} line={line} hover={hover()} lit={hover()} />
     </View>
   );
 }
@@ -968,7 +1126,7 @@ export function ComponentsPage() {
     <Page
       eyebrow="Overview"
       title="Components"
-      description={`${componentPages.length} components, by what they do. Every preview is the component itself, drawn by the theme: pick another one in the Theme menu and they all follow.`}
+      description={`${componentPages.length} components, by what they do. Every preview is the component itself, drawn by the theme: pick another one in the Theme menu and they all follow. Try the controls right here.`}
     >
       <ThemeScope tokens={still}>
         <View class="gap-16">
