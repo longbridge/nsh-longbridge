@@ -86,17 +86,13 @@ const first = components[0].id;
           <p>A component is a function in TSX. The card beside the file is that file, running: type an email and Send invite wakes up.</p>
         </div>
         <div class="panel panel--code">
-          <div class="window-bar">
-            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="window-bar__title">{INVITE_FILE}</span>
-          </div>
           <div class="panel__split">
             <div class="pane pane--source">
-              <div class="pane__label">SOURCE</div>
+              <div class="pane__head"><span class="pane__file">{INVITE_FILE}</span></div>
               <pre class="code code--numbered"><code set:html={codeHtml(INVITE_SOURCE)}></code></pre>
             </div>
             <div class="pane pane--running">
-              <div class="pane__label"><span class="live-dot" aria-hidden="true"></span>RUNNING</div>
+              <div class="pane__head">Running</div>
               <div class="preview preview--grid">
                 <DemoFrame name="sample" label="The invite card from the source, running">
                   <Posters name="sample" />
@@ -115,16 +111,19 @@ const first = components[0].id;
           <p>Each with its own page: the variants, the states and the tokens it reads.</p>
         </div>
         <div class="kinds">
-          {kinds.map((k) => (
-            <div class="kind">
-              <div class="kind__head"><span class={`kind__dot kind__dot--${k.toLowerCase()}`}></span>{k}</div>
-              <ul>
-                {components.filter((c) => c.kind === k).map((c) => (
-                  <li><a href={href(c.id)}><span>{c.label}</span><Fragment set:html={icon('arrowRight', 13, 'kind__arrow')} /><small class="kind__line">{c.line}</small></a></li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {kinds.map((k) => {
+            const list = components.filter((c) => c.kind === k);
+            return (
+              <div class="kind">
+                <h3 class="kind__head">{k}<span class="kind__count">{list.length}</span></h3>
+                <ul class="kind__list">
+                  {list.map((c) => (
+                    <li><a href={href(c.id)}><span class="kind__name">{c.label}</span><Fragment set:html={icon('arrowRight', 13, 'kind__arrow')} /><small class="kind__line">{c.line}</small></a></li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
