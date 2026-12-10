@@ -9,6 +9,8 @@ export const SITE_DESCRIPTION =
 export const REPOSITORY = 'https://github.com/longbridge/nsh-longbridge';
 export const NSH_SITE = 'https://nsh.dev';
 export const INSTALL = 'nsh add github:longbridge/nsh-longbridge';
+/** The command that gives a coding agent the library's skill. */
+export const SKILL_INSTALL = 'npx skills add longbridge/nsh-longbridge';
 
 /** A page of the gallery (`button`), or the site's root for `''`. */
 export const href = (id = '') => `${BASE}${id}`;

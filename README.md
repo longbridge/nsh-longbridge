@@ -32,6 +32,10 @@ use, how to compose, theme and test them.
 npx skills add longbridge/nsh-longbridge
 ```
 
+It installs into the project's `.agents/skills/` (and `.claude/skills/` for Claude Code); add `-g` to install it for
+every project in your home folder instead. [The Agent skill page](https://longbridge.github.io/nsh-longbridge/skill)
+has the rest: where each file goes and what the skill covers.
+
 ## Platforms
 
 The web and the desktops first: reviewed on macOS, built and spot-checked on Windows and Linux. Sizes have pointer and
