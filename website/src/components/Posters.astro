@@ -13,7 +13,8 @@ export interface Props {
 }
 const { name } = Astro.props;
 const radii = [2, 4.5, 7];
-// The hero's cards as the loop starts them: two viewers, the first amount, the month before the send.
+// The hero as the loop starts it: the draft's customer (`START_CUSTOMER`, so the
+// sheet is ready to send), two viewers, the first amount, the month before the send.
 const START_AMOUNT = 1200;
 const most = Math.max(...amounts);
 const at = START_AMOUNT / AMOUNT_MAX;
@@ -31,7 +32,7 @@ const who = presence(2);
       <div class="lb-card__content p-gap-5">
         <div class="lb-field">
           <div class="lb-label">Customer</div>
-          <div class="lb-input lb-input--icon"><span class="lb-placeholder">Search customers</span><Fragment set:html={icon('chevronDown', 16, 'lb-muted')} /></div>
+          <div class="lb-input lb-input--icon"><span>Lumen Labs</span><Fragment set:html={icon('chevronDown', 16, 'lb-muted')} /></div>
         </div>
         <div class="p-hero__row">
           <div class="lb-field">
@@ -50,7 +51,7 @@ const who = presence(2);
       </div>
       <div class="lb-card__footer">
         <span class="lb-button lb-button--outline">Cancel</span>
-        <span class="lb-button is-disabled">Send invoice</span>
+        <span class="lb-button">Send invoice</span>
       </div>
     </div>
     <div class="p-float p-float--presence">

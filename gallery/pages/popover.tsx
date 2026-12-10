@@ -37,7 +37,7 @@ export function PopoverPage() {
       title="Popover"
       description="Rich content in a floating panel next to the button that opened it. A press outside or Escape closes it; on touch screens it stays anchored."
     >
-      <Demo hero class="pb-64 justify-start pt-16" inView={heroShown.set}>
+      <Demo hero texture="grid" class="pb-64 justify-start pt-16" inView={heroShown.set}>
         <DimensionsPopover shown={heroShown()} />
       </Demo>
 

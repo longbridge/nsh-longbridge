@@ -1,6 +1,7 @@
 // The home page's hero demo: a "New invoice" sheet on the stage that fills
-// itself in, on a loop. It types a customer's name and picks the match,
-// picks a due date, slides the amount up, sends, and a note confirms; then
+// itself in, on a loop. It starts as a draft for one customer, ready to
+// send; then it clears the customer, types another's name and picks the
+// match, picks a due date, slides the amount up, sends, and a note confirms; then
 // the theme moves on (the next color preset, another radius) and it starts
 // over, so a visitor sees the same components restyled without doing a
 // thing. Every step is the components' real state, set from timers: a
@@ -60,6 +61,8 @@ const radii = [
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (iso: string) => `${months[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 
+/** The customer each run's draft starts with: the sheet is ready to send from the first frame. */
+const START_CUSTOMER = "lumen";
 const START_AMOUNT = 1200;
 const END_AMOUNT = 3400;
 
@@ -76,7 +79,7 @@ export function HeroDemo(props: { width: number; inView: boolean; bare?: boolean
   // The sheet's state, which the loop and the visitor both set.
   const query = signal("");
   const open = signal(false);
-  const customer = signal<string[]>([]);
+  const customer = signal<string[]>([START_CUSTOMER]);
   const due = signal<string | null>(null);
   const dueOpen = signal(false);
   const amount = signal(START_AMOUNT);
@@ -116,7 +119,7 @@ export function HeroDemo(props: { width: number; inView: boolean; bare?: boolean
       run.set(run() + 1);
       query.set("");
       open.set(false);
-      customer.set([]);
+      customer.set([START_CUSTOMER]);
       due.set(null);
       dueOpen.set(false);
       amount.set(START_AMOUNT);
@@ -163,7 +166,8 @@ export function HeroDemo(props: { width: number; inView: boolean; bare?: boolean
       reset();
       // The cards come back one after another (from the second run: the first starts with them).
       [0, 1, 2].forEach((i) => at(250 + i * 110, () => shown.set(shown().map((v, j) => (j === i ? true : v)))));
-      at(500, () => open.set(true));
+      // A new combobox for the cleared field, as at a reset.
+      at(500, () => batch(() => (run.set(run() + 1), customer.set([]), open.set(true))));
       ["H", "Ha", "Har"].forEach((q, i) => at(800 + i * 170, () => query.set(q)));
       at(1700, () => batch(() => (customer.set(["harbor"]), open.set(false), query.set(""))));
       at(2000, () => viewing.set(3));

@@ -19,13 +19,14 @@ import {
   ThemeScope,
   Tooltip,
 } from "nsh-longbridge";
-import { ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
-import { catalog, componentPages, type PageEntry, pageById, pages } from "../catalog";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
+import { catalog, componentPages, type PageEntry, pageById } from "../catalog";
 import { navigate, route, solo } from "../router";
 import { appearance, type Appearance, colorPreset, cssColor, numberOf } from "../theme";
 import { Brand, Logo, PRODUCT } from "./brand";
 import { GalleryToaster } from "./toaster";
-import { compact, keyboardUsed, narrow, pagePadding, pageScroll, tiny } from "./screen";
+import { kinds, pageKind } from "./kinds";
+import { compact, keyboardUsed, narrow, PAGE_WIDTH, pagePadding, pageScroll, SIDEBAR_WIDTH, tiny } from "./screen";
 import { GitHub, Glyph, Menu, Monitor, Moon, Search, Sun } from "./icons";
 import { DensityTiles, densityLabel, PresetSwatch, PresetSwatches, presetLabel } from "./theme-picker";
 import { DISPLAY, NSH_SITE, REPOSITORY, site } from "./site";
@@ -295,13 +296,9 @@ function GitHubButton() {
 
 /**
  * The header: the brand and "Components", then the theme, the appearance and
- * GitHub. On the site's own pages it is the site's ground under a hairline, as
- * nsh.dev's.
+ * GitHub, on the site's ground under a hairline, as nsh.dev's, on every page.
  */
 function Header(props: { onMenu: () => void }) {
-  const own = () => fullBleed(route());
-  const fill = () => (own() ? site().ground : cssColor("background"));
-  const edge = () => (own() ? site().line : cssColor("border"));
   // The same inset at both ends (on macOS the start is beside the window's buttons): the brand's mark and GitHub's
   // the same distance from the window's edges.
   const inset = () => (narrow() ? 8 : compact() ? pagePadding() : 16);
@@ -329,7 +326,7 @@ function Header(props: { onMenu: () => void }) {
   // the gallery shows, as the brand's and the theme's buttons beside them do.
   return (
     <ThemeScope tokens={{ "control-height": "32px" }}>
-      <View style={{ backgroundColor: fill(), borderBottomWidth: 1, borderColor: edge(), boxShadow: own() ? `inset 0 1px 0 ${site().highlight}` : undefined }}>
+      <View style={{ backgroundColor: site().ground, borderBottomWidth: 1, borderColor: site().line, boxShadow: `inset 0 1px 0 ${site().highlight}` }}>
         {macos ? (
           <TitleBar class="h-14 items-center">{content()}</TitleBar>
         ) : (
@@ -343,20 +340,64 @@ function Header(props: { onMenu: () => void }) {
 /** How far the filter's shortcut key is from the field's edge: centered in its height, as far from its end. */
 const keyInset = () => (numberOf("control-height-sm") - numberOf("kbd-height")) / 2;
 
+/** The sidebar's groups: the overview, the components by kind (as the home page lists them), the foundation. */
+const navGroups: { title: string; pages: PageEntry[] }[] = [
+  catalog[0],
+  ...kinds.map((k) => ({ title: k, pages: componentPages.filter((p) => pageKind(p.id) === k) })),
+  catalog[2],
+];
+
+/** Every page in the sidebar's order: the pager's. */
+const navPages = navGroups.flatMap((g) => g.pages);
+
+/** A page's entry in the sidebar: the quiet ink; the current one in the page's ink on a lit row, with a citrus dot. */
+function NavItem(props: { page: PageEntry; onPress: () => void }) {
+  const current = () => route() === props.page.id;
+  const s = () => site();
+  return (
+    <View
+      class={`h-[30px] flex-row items-center gap-2 ${focusRing}`}
+      style={{
+        paddingHorizontal: 10,
+        borderRadius: 8,
+        cursor: "pointer",
+        backgroundColor: current() ? s().card : undefined,
+        boxShadow: current() ? `0 0 0 1px ${s().line}, ${s().raisedShadow}` : undefined,
+      }}
+      hoverStyle={current() ? undefined : { backgroundColor: s().hover }}
+      role="button"
+      accessibilityLabel={props.page.label}
+      accessibilityState={{ selected: current() }}
+      onPress={props.onPress}
+    >
+      <Text
+        class="flex-1 truncate"
+        style={{ color: current() ? s().ink : s().muted, fontSize: 13.5, fontWeight: current() ? "560" : "450", letterSpacing: -0.1 }}
+      >
+        {props.page.label}
+      </Text>
+      <If when={current()}>
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: s().citrusFill }} />
+      </If>
+    </View>
+  );
+}
+
 function Sidebar(props: { onSelect?: () => void; class?: string }) {
   const query = signal("");
   const field = signal<InputRef>();
   keymap.bind("mod+k", () => field()?.focus(), { when: "always" });
   const matches = (p: PageEntry) => p.label.toLowerCase().includes(query().trim().toLowerCase());
   const groups = () =>
-    catalog.map((g) => ({ title: g.title, pages: g.pages.filter(matches) })).filter((g) => g.pages.length > 0);
+    navGroups.map((g) => ({ title: g.title, pages: g.pages.filter(matches) })).filter((g) => g.pages.length > 0);
   const select = (id: string) => {
     navigate(id);
     props.onSelect?.();
   };
+  const s = () => site();
   return (
-    <View class={`w-64 bg-background ${props.class ?? ""}`}>
-      <View class="px-4 pt-4 pb-2">
+    <View class={props.class ?? ""} style={{ backgroundColor: s().sidebar }}>
+      <View class="px-3 pt-4 pb-3">
         <ThemeScope
           tokens={{
             "input-padding-x-sm": "30px",
@@ -393,62 +434,75 @@ function Sidebar(props: { onSelect?: () => void; class?: string }) {
           </View>
         </ThemeScope>
       </View>
-      <Scroll class="flex-1" contentClass="px-4 pt-2 pb-8 gap-6">
+      <Scroll class="flex-1" contentClass="px-3 pt-2 pb-10 gap-6">
         <Each of={groups()} key={(g) => g.title}>
           {(group) => (
-            <View class="gap-0.5">
-              <Text class="px-2 pb-1.5 text-xs font-medium text-muted-foreground">{group().title}</Text>
+            <View class="gap-px">
+              <Text style={{ paddingHorizontal: 10, paddingBottom: 6, color: s().faint, fontSize: 12, fontWeight: "550" }}>
+                {group().title}
+              </Text>
               <Each of={group().pages} key={(p) => p.id}>
-                {(p) => (
-                  <Button
-                    size="sm"
-                    variant={route() === p().id ? "secondary" : "ghost"}
-                    class="w-full justify-start px-2"
-                    labelClass={route() === p().id ? "font-medium" : "font-normal"}
-                    onPress={() => select(p().id)}
-                  >
-                    <Text>{p().label}</Text>
-                  </Button>
-                )}
+                {(p) => <NavItem page={p()} onPress={() => select(p().id)} />}
               </Each>
             </View>
           )}
         </Each>
         <If when={groups().length === 0}>
-          <Text class="px-2 text-sm text-muted-foreground">No pages match.</Text>
+          <Text style={{ paddingHorizontal: 10, color: s().muted, fontSize: 13 }}>No pages match.</Text>
         </If>
         <If when={narrow()}>
-          <Button variant="ghost" size="sm" class="w-full justify-start px-2" onPress={() => openUrl(REPOSITORY)}>
-            <Glyph icon={GitHub} size={14} />
-            <Text>GitHub</Text>
-          </Button>
+          <View
+            class={`h-[30px] flex-row items-center gap-2 ${focusRing}`}
+            style={{ paddingHorizontal: 10, borderRadius: 8, cursor: "pointer" }}
+            hoverStyle={{ backgroundColor: s().hover }}
+            role="link"
+            accessibilityLabel="GitHub"
+            onPress={() => openUrl(REPOSITORY)}
+          >
+            <Glyph icon={GitHub} size={14} class={ink(s().muted)} />
+            <Text style={{ color: s().muted, fontSize: 13.5 }}>GitHub</Text>
+          </View>
         </If>
       </Scroll>
     </View>
   );
 }
 
+/** One way on from the page's foot: the page before or after, in the sidebar's order. */
+function PagerLink(props: { page: PageEntry; next?: boolean }) {
+  const s = () => site();
+  return (
+    <View
+      class={`flex-1 gap-1 ${props.next ? "items-end" : "items-start"} ${focusRing}`}
+      style={{ paddingHorizontal: 16, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: s().border, cursor: "pointer" }}
+      hoverStyle={{ backgroundColor: s().hover }}
+      role="link"
+      accessibilityLabel={`${props.next ? "Next" : "Previous"}: ${props.page.label}`}
+      onPress={() => navigate(props.page.id)}
+    >
+      <Text style={{ color: s().faint, fontSize: 12, fontWeight: "500" }}>{props.next ? "Next" : "Previous"}</Text>
+      <View class="flex-row items-center gap-1.5">
+        <If when={!props.next}>
+          <Glyph icon={ArrowLeft} size={14} class={ink(s().muted)} />
+        </If>
+        <Text style={{ color: s().ink, fontSize: 14.5, fontWeight: "550", letterSpacing: -0.1 }}>{props.page.label}</Text>
+        <If when={props.next}>
+          <Glyph icon={ArrowRight} size={14} class={ink(s().muted)} />
+        </If>
+      </View>
+    </View>
+  );
+}
+
 /** The pages before and after the current one, for reading in order. */
 function Pager(props: { id: string }) {
-  const index = () => pages.findIndex((p) => p.id === props.id);
-  const prev = () => pages[index() - 1];
-  const next = () => pages[index() + 1];
+  const index = () => navPages.findIndex((p) => p.id === props.id);
+  const prev = () => navPages[index() - 1];
+  const next = () => navPages[index() + 1];
   return (
-    <View class="mt-20 flex-row items-center justify-between gap-4 border-t border-border pt-6">
-      <View>
-        <If when={prev()}>
-          <Button variant="ghost" size="sm" icon="chevron-left" onPress={() => navigate(prev()!.id)}>
-            <Text>{prev()!.label}</Text>
-          </Button>
-        </If>
-      </View>
-      <View>
-        <If when={next()}>
-          <Button variant="ghost" size="sm" iconEnd="chevron-right" onPress={() => navigate(next()!.id)}>
-            <Text>{next()!.label}</Text>
-          </Button>
-        </If>
-      </View>
+    <View class="flex-row gap-4" style={{ marginTop: 96 }}>
+      {prev() ? <PagerLink page={prev()!} /> : <View class="flex-1" />}
+      {next() ? <PagerLink page={next()!} next /> : <View class="flex-1" />}
     </View>
   );
 }
@@ -484,13 +538,19 @@ function Content() {
         return (
           <Scroll
             class="flex-1"
+            style={{ backgroundColor: site().ground }}
             contentClass="items-center"
             scrollEventThrottle={100}
             onScroll={(e) => pageScroll.set(e.offset.y)}
           >
             <View
-              class={`w-full ${entry.wide ? "max-w-[1280px]" : "max-w-[960px]"}`}
-              style={{ paddingHorizontal: pagePadding(), paddingTop: compact() ? 32 : 48, paddingBottom: 48 }}
+              class="w-full"
+              style={{
+                maxWidth: entry.wide ? 1280 : PAGE_WIDTH,
+                paddingHorizontal: pagePadding(),
+                paddingTop: compact() ? 36 : 56,
+                paddingBottom: 64,
+              }}
             >
               <Current />
               <If when={!solo()}>
@@ -516,14 +576,16 @@ const titleOf = (id: string) => (id === "home" ? PRODUCT : `${pageById(id).label
 export function Shell(): JSX.Element {
   const menu = signal(false);
   return (
-    <View class="flex-1 bg-background" onKeyDown={() => keyboardUsed.set(true)}>
+    <View class="flex-1" style={{ backgroundColor: site().ground }} onKeyDown={() => keyboardUsed.set(true)}>
       <Head title={titleOf(route())} />
       <If when={!solo()}>
         <Header onMenu={() => menu.set(true)} />
       </If>
       <View class="flex-1 flex-row">
         <If when={!solo() && !compact() && !fullBleed(route())}>
-          <Sidebar class="border-r border-border" />
+          <View style={{ width: SIDEBAR_WIDTH, borderRightWidth: 1, borderColor: site().line }}>
+            <Sidebar class="flex-1" />
+          </View>
         </If>
         <Content />
       </View>
@@ -533,7 +595,7 @@ export function Shell(): JSX.Element {
           open={menu()}
           onOpenChange={(e) => menu.set(e.open)}
           accessibilityLabel="Pages"
-          popupClass="w-72 h-full border-r border-border bg-background shadow-lg"
+          popupClass={`w-72 h-full border-r border-[${site().line}] bg-[${site().sidebar}] shadow-lg`}
           backdropStyle={{ backgroundColor: cssColor("overlay") }}
         >
           <Sidebar class="flex-1 w-full" onSelect={() => menu.set(false)} />

@@ -34,7 +34,7 @@ export function TooltipPage() {
       </Demo>
 
       <Section title="Sides" description="Shown here held open. A tooltip flips to the other side when only that one has room.">
-        <Demo row class="gap-x-24 gap-y-20 py-20" inView={sides.set}>
+        <Demo row texture="grid" class="gap-x-24 gap-y-20 py-20" inView={sides.set}>
           {placements.map((p) => (
             <Button
               variant="outline"

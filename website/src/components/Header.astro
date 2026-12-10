@@ -57,7 +57,7 @@ const appearances = [
           <span>Recolors every demo on the site, in light and dark.</span>
         </div>
         <div class="menu__section">
-          <span class="menu__label">COLOR</span>
+          <span class="menu__label">Color</span>
           <div class="swatches swatches--spread" role="radiogroup" aria-label="Color preset">
             {swatches().map((s) => (
               <button class="swatch" role="radio" data-preset-choice={s.id} aria-label={s.label} style={`--sw-light:${s.light};--sw-dark:${s.dark}`}>
@@ -68,7 +68,7 @@ const appearances = [
           </div>
         </div>
         <div class="menu__section">
-          <span class="menu__label">DENSITY</span>
+          <span class="menu__label">Density</span>
           <div class="densities" role="radiogroup" aria-label="Density">
             {[{ id: 'default', label: 'Default', gap: 5, bar: 5 }, { id: 'compact', label: 'Compact', gap: 2.5, bar: 4 }].map((d) => (
               <button class="density" role="radio" data-density-choice={d.id} aria-label={d.label}>
