@@ -536,20 +536,66 @@ pub(crate) struct Labels;
 impl Labels {
     /// Translates this library's own words (what screen readers say for a
     /// spinner or a loading button without a label), English by default.
-    /// `translate(key)` is called for every key while `setTranslator`
-    /// runs, and its answers are kept: a string is the text; `null`, or a
-    /// call that throws (logged), keeps the English one. The words shown
-    /// change at once; call it again when the language changes. The
-    /// translation is this app's own: other apps in the same process keep
-    /// theirs. `null` goes back to English.
-    pub(crate) fn set_translator(#[args(key)] translate: Option<Callback<Label, Option<String>>>) {
-        match translate {
-            // A JS function runs only inside a call from JS, never in the
-            // bindings that read the words: ask it for every word now.
-            Some(translate) => set_table(|label| translate.call(label)),
-            None => clear_translator(),
-        }
+    /// `translate(key)` is called once for every key, in the next JS turn,
+    /// and its answers are kept: a string is the text; `null`, or a call
+    /// that throws (logged), keeps the English one. The words shown change
+    /// once it has answered, so a view that is already open shows English
+    /// for that one turn (a date picker's month names, a range's dash); call
+    /// it again when the language changes: the last call wins. Call it
+    /// anywhere: while a component runs, in an effect, a listener or a
+    /// timer. The translation is this app's own: other apps in the same
+    /// process keep theirs. `null` goes back to English.
+    pub(crate) fn set_translator(
+        #[args(key)] translate: Option<Callback<Label, Option<String>>>,
+        _cx: &mut ModuleCx,
+    ) {
+        // An op (it takes the context), not a call run in the JS turn: the
+        // words are a signal, which only the core reaches (a plain `fn`
+        // runs on the engine thread and panics there). Out of the JS turn,
+        // the function is asked with `call_async`, from a task.
+        let asked = global::<Asked>();
+        let call = asked.with_untracked(|a| a.0) + 1;
+        asked.set(Asked(call));
+        Owner::detached().run(|| {
+            drop(spawn(async move {
+                let answers = match translate {
+                    Some(translate) => Some(ask_all(&translate).await),
+                    None => None,
+                };
+                // A later call took over while this one was asking.
+                if try_global::<Asked>().is_none_or(|a| a.with_untracked(|a| a.0) != call) {
+                    return;
+                }
+                match answers {
+                    Some(mut answers) => {
+                        set_table(|label| answers.remove(&label).unwrap_or(Ok(None)));
+                    }
+                    None => clear_translator(),
+                }
+            }));
+        });
     }
+}
+
+/// How many times TSX called `setTranslator` on this surface: the call
+/// whose answers are kept is the last.
+#[derive(Clone, Copy, Default)]
+struct Asked(u64);
+
+/// What `translate` answers for each word, by word: all asked at once, for
+/// the next JS turn.
+async fn ask_all(
+    translate: &Callback<Label, Option<String>>,
+) -> HashMap<Label, Result<Option<String>, String>> {
+    let pending: Vec<_> = Label::ALL
+        .iter()
+        .map(|&label| (label, translate.call_async(label)))
+        .collect();
+    let mut answers = HashMap::with_capacity(pending.len());
+    for (label, answer) in pending {
+        answers.insert(label, answer.await);
+    }
+    answers
 }
 
 /// Translates the words with what `ask` answers for each, asked once
