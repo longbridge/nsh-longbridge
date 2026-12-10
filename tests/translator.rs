@@ -1,6 +1,8 @@
 //! The library's words: `setTranslator` as TSX apps' declarations show
 //! it, and the words a surface shows following its translator.
 
+mod common;
+
 use nsh_core::{Size as Viewport, element::declarations, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -82,4 +84,17 @@ fn each_surface_keeps_its_own_translator() {
     assert!(english.screen().matches("role:button[Loading]").unwrap());
     let english = start::<Shown>();
     assert!(english.screen().matches("role:button[Loading]").unwrap());
+}
+
+/// TSX's `setTranslator` works where an app calls it: while its component
+/// runs, in an effect and in a press. It runs with the UI, where the words
+/// are, not in the JS call.
+#[test]
+fn tsx_sets_the_translator_from_a_component_an_effect_and_a_press() {
+    let mut app = common::start_tsx("tests/tsx/translator.tsx", true);
+    app.wait_for("role:button[Chargement]").unwrap();
+    app.press("text:English").unwrap();
+    app.wait_for("role:button[Loading]").unwrap();
+    app.press("text:German").unwrap();
+    app.wait_for("role:button[Laden]").unwrap();
 }

@@ -56,6 +56,14 @@ apps whose root is Rust, link every component as before. It needs the NSH releas
 components an app imports: that release splits a UI set by the components it registers. With 0.8.0 the library still
 works, linked whole. The public API does not change.
 
+### TSX's `setTranslator` works on NSH 0.9
+
+On NSH 0.9 a TSX app's `setTranslator` threw (`no reactive runtime: signals are used on the engine thread`) wherever it
+was called: while a component ran, in an effect, a listener or a timer. The words are a signal, and NSH 0.9 runs a
+plain module function in the JS call, where no signal is reached. It now runs with the UI, as `dismissToast` does, and
+asks `translate` for every key in the next JS turn: the words change once it has answered, and of several calls the
+last one wins. The public API does not change.
+
 ### Tab leaves a menu in one press, and Escape passes a tooltip by
 
 Two behavior changes of `nsh/base`'s, in the NSH release after 0.8.0; the public API does not change:
