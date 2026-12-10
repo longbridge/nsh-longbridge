@@ -293,7 +293,7 @@ function FooterLink(props: { label: string; onPress: () => void }) {
 
 function Footer() {
   const s = () => site();
-  // Side by side only where the six links fit beside the name.
+  // Side by side only where the seven links fit beside the name.
   const stacked = () => siteWidth() < 1000;
   return (
     <View
@@ -315,6 +315,7 @@ function Footer() {
           <FooterLink label="Components" onPress={() => navigate(componentPages[0].id)} />
           <FooterLink label="Theme studio" onPress={() => navigate("customize")} />
           <FooterLink label="Colors" onPress={() => navigate("colors")} />
+          <FooterLink label="Agent skill" onPress={() => navigate("skill")} />
           <FooterLink label="Source code" onPress={() => openUrl(REPOSITORY)} />
           <FooterLink label="Report an issue" onPress={() => openUrl(`${REPOSITORY}/issues`)} />
           <FooterLink label="Native Shell" onPress={() => openUrl(NSH_SITE)} />

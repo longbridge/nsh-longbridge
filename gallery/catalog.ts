@@ -44,6 +44,7 @@ import { SheetPage } from "./pages/sheet";
 import { ShimmerPage } from "./pages/shimmer";
 import { SizesPage } from "./pages/sizes";
 import { SkeletonPage } from "./pages/skeleton";
+import { SkillPage } from "./pages/skill";
 import { SliderPage } from "./pages/slider";
 import { SpinnerPage } from "./pages/spinner";
 import { StepperPage } from "./pages/stepper";
@@ -78,6 +79,7 @@ export const catalog: PageGroup[] = [
     pages: [
       { id: "home", label: "Home", page: HomePage, wide: true },
       { id: "customize", label: "Customize", page: CustomizePage, wide: true },
+      { id: "skill", label: "Agent skill", page: SkillPage },
     ],
   },
   {

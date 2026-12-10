@@ -45,7 +45,11 @@ const url = (path: string) => new URL(`${base}${path}`, site).href;
 // per page.
 const catalog = readFileSync(join(gallery, 'catalog.ts'), 'utf8');
 const labels = new Map([...catalog.matchAll(/\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]));
-const lines = new Map(components.map((c) => [c.id, c.line]));
+// Each component's line; the pages that are no component's, their own.
+const lines = new Map([
+  ...components.map((c): [string, string] => [c.id, c.line]),
+  ['skill', "The library's skill for coding agents: install it, and see where it goes and what it covers."],
+]);
 
 // The gallery's home page is the native app's: on the web the website's
 // (Astro) is at the base, so it has no file here.
