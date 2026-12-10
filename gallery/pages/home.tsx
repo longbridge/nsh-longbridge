@@ -130,7 +130,7 @@ function Hero() {
           class={phone() ? "w-full gap-3" : "flex-row items-center gap-3"}
           style={{ marginTop: phone() ? 24 : 28 }}
         >
-          <SiteButton label="Browse components" onPress={() => navigate(componentPages[0].id)} role="link" />
+          <SiteButton label="Browse components" onPress={() => navigate("components")} role="link" />
           <View style={phone() ? undefined : { width: 404 }}>
             <InstallCommand />
           </View>
@@ -312,7 +312,7 @@ function Footer() {
           </Text>
         </View>
         <View class="flex-row flex-wrap" style={{ columnGap: 20, rowGap: 8, justifyContent: stacked() ? "flex-start" : "flex-end", maxWidth: 680 }}>
-          <FooterLink label="Components" onPress={() => navigate(componentPages[0].id)} />
+          <FooterLink label="Components" onPress={() => navigate("components")} />
           <FooterLink label="Theme studio" onPress={() => navigate("customize")} />
           <FooterLink label="Colors" onPress={() => navigate("colors")} />
           <FooterLink label="Agent skill" onPress={() => navigate("skill")} />

@@ -49,6 +49,7 @@ const labels = new Map([...catalog.matchAll(/\{\s*id:\s*"([^"]+)",\s*label:\s*"(
 const lines = new Map([
   ...components.map((c): [string, string] => [c.id, c.line]),
   ['skill', "The library's skill for coding agents: install it, and see where it goes and what it covers."],
+  ['components', 'Every component of the library by what it does, each shown live in the theme you pick.'],
 ]);
 
 // The gallery's home page is the native app's: on the web the website's

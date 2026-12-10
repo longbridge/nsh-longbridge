@@ -133,12 +133,11 @@ function BrandMenu() {
 
 /**
  * "Components", as nsh.dev's header links its sections: the way to the
- * component pages from the pages without the sidebar (the home page and the
- * theme studio). Lit on the pages with the sidebar. Phones reach the pages
- * from the menu button instead.
+ * components' overview from every page. Lit there and on each component's
+ * page. Phones reach the pages from the menu button instead.
  */
 function ComponentsLink() {
-  const current = () => !fullBleed(route());
+  const current = () => route() === "components" || componentPages.some((p) => p.id === route());
   return (
     <View
       class={`h-8 flex-row items-center ${focusRing}`}
@@ -153,7 +152,7 @@ function ComponentsLink() {
       hoverStyle={{ backgroundColor: site().hover }}
       role="link"
       accessibilityLabel="Components"
-      onPress={() => navigate(componentPages[0].id)}
+      onPress={() => navigate("components")}
     >
       <Text style={{ color: current() ? site().ink : site().muted, fontSize: 13.5, fontWeight: current() ? "600" : "520" }}>
         Components
