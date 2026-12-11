@@ -38,8 +38,8 @@ have no look; this library adds it. What `nsh/base` already does, not rewritten:
 | Accessibility | Each handle `adjustable`, its value the size of the panel before it in that panel's range, `increment` / `decrement` actions moving it 10 points; its label (`handleAccessibilityLabel`) |
 | Terminal | Each handle is a `│` / `─` line a Cell wide, focusable, moved by the arrows; this library's look does not apply there |
 
-This library adds the look: the line on each boundary, its color while pressed or dragged, and the grip
-(`handleThumb`).
+This library adds the look: the line on each boundary, the indicator that rides on it while the pointer engages the
+handle, and the grip (`handleThumb`).
 
 ### Props and `nsh/base`'s
 
@@ -47,9 +47,9 @@ This library adds the look: the line on each boundary, its color while pressed o
 |---|---|---|
 | `ResizablePanelGroup` `axis`, `disabled`, `onResize` | The same | A1 |
 | `handleClass` / `handleStyle` | The same: the line on each boundary | A1, P2; the library's look comes first, the app's after it |
-| `handleThumbClass` / `handleThumbStyle` | The same, with `nsh/base`'s meaning: given, a thumb shows on each handle, the app's alone; with `handleThumb`, after the library's grip | A1, P2, S3 |
+| `handleThumbClass` / `handleThumbStyle` | The same, with `nsh/base`'s meaning: given, a thumb shows on each handle, the app's alone (in place of the indicator); with `handleThumb`, after the library's grip | A1, P2, S3 |
 | `handleAccessibilityLabel` | The same | A1, R3 |
-| `renderHandle` | Not exposed | The grip is `nsh/base`'s thumb (`handleThumb`, `handleThumbClass`); a render prop for content of the app's inside the line can be added later (V2) |
+| `renderHandle` | Not exposed | The indicator and the grip are `nsh/base`'s thumb (`handleThumb`, `handleThumbClass`); a render prop for content of the app's inside the line can be added later (V2) |
 | `children` | The same: the panels | |
 | `ResizablePanel` `size` | `preferredSize` | `size` is the library's `Size` everywhere (`tests/api.rs`, T1), and `defaultSize` would claim a controlled `size` (C1). `nsh/base` calls it "the size it wants" (Decisions 2) |
 | `minSize`, `maxSize`, `fixed`, `onResize({ size })` | The same | A1 |
@@ -75,7 +75,17 @@ carry a look, matched to a boundary by its place, and leaving it out would still
   the app's `handleClass` (conventions, "Drawing": a part of an `nsh/base` component): `resizable-handle-thickness`
   across the boundary (`w-[1px]`, `h-[1px]` on a vertical group), the whole boundary along it, fill
   `resizable-handle`, and `group-active:` fill `resizable-handle-active` (the band is `nsh/base`'s group: pressed or
-  dragged). `handleStyle` is merged last.
+  dragged), which is `resizable-handle` by default: the line keeps its color, the indicator marks the handle held
+  (Decisions 5). `handleStyle` is merged last.
+- **The indicator** is `nsh/base`'s handle thumb too (below), while there is no grip and no thumb of the app's: a pill
+  centered on the line, drawn upright (`resizable-handle-indicator-thickness` across the line,
+  `resizable-handle-indicator-length-active` along it, fully rounded, fill `resizable-handle-indicator`), turned a
+  quarter on a stacked group by `nsh/base`. At rest it is not seen (`opacity-0`, `scale-y-0`); `group-hover:` shows it
+  at `resizable-handle-indicator-length-hover` and `resizable-handle-indicator-opacity-hover`, `group-active:`
+  (pressed or dragged, ranked after hover) at `resizable-handle-indicator-length-active` and
+  `resizable-handle-indicator-opacity-active`. Its length changes as a `scale-y` of the longer of the two lengths, so
+  it transitions natively (NSH gaps 5), with its opacity: `transition-[transform,opacity]` over `duration-fast`, the
+  library's easing (`ease-in-out`), none with reduced motion. A disabled group has no indicator.
 - **The grip** is `nsh/base`'s handle thumb, one view per handle that stays as the handle's state changes (so
   `group-hover:` / `group-active:` changes of its classes transition), which `nsh/base` centers on the line and turns
   a quarter on a stacked group. While `handleThumb`, the library gives it its look as generated classes before the
@@ -87,7 +97,9 @@ carry a look, matched to a boundary by its place, and leaving it out would still
   middle): the thumb holds no views. They are its style, under the app's `handleThumbStyle` (NSH gaps 2). No icon is
   drawn: the grip has no SVG and adds no `IconName`.
 - `handleThumbClass` and `handleThumbStyle` mean what they mean in `nsh/base`: either given, each handle has a thumb,
-  the app's alone without `handleThumb`.
+  the app's alone without `handleThumb`. `nsh/base` gives each handle one thumb, so the indicator, the grip and a thumb
+  of the app's take turns on it: the grip while `handleThumb` (the app's classes after it), else the app's thumb when
+  it gives one, else the indicator (Decisions 6).
 
 ## API
 
@@ -103,11 +115,11 @@ carry a look, matched to a boundary by its place, and leaving it out would still
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `axis` | `axis` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | Side by side (dragged left and right) or stacked (dragged up and down) |
-| `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, the grip dimmed |
-| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged (Decisions 4) |
+| `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, no indicator, the grip dimmed |
+| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged, in place of the indicator (Decisions 4, 6) |
 | `handleAccessibilityLabel` | `handle_accessibility_label` | `string` | — | What screen readers say for each handle: what it resizes ("Sidebar width") |
 | `handleClass` / `handleStyle` | `handle_class` / `handle_style` | | — | Each handle's line: thickness (`w-[3px]`), color; after its look |
-| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
+| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone, in place of the indicator); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
 | `class` / `style` | `class` / `style` | | — | The group, which fills its parent (`size-full`) unless its class says otherwise |
 | `children` | `.child(..)` | `ResizablePanel`s | — | The panels, its direct children |
 
@@ -130,7 +142,7 @@ carry a look, matched to a boundary by its place, and leaving it out would still
 |---|---|---|---|
 | `onResize` | `on_resize` | `{ size: number }` | A drag of one of the group's handles ended and changed its size: the new one, to pass back as `preferredSize` |
 
-No `size` and no variants: a group has one look; the line's thickness and the grip's size are tokens.
+No `size` and no variants: a group has one look; the line's thickness, the indicator's and the grip's size are tokens.
 
 ### Parts
 
@@ -138,7 +150,7 @@ No `size` and no variants: a group has one look; the line's thickness and the gr
 |---|---|---|
 | root | The group | `class` / `style` |
 | `handle` | The line on each boundary, in the middle of the handle's band | `handleClass` / `handleStyle` |
-| `handleThumb` | The grip on each line: the library's while `handleThumb`, the app's with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
+| `handleThumb` | What rides on each line: the indicator by default, the library's grip while `handleThumb`, the app's thumb with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
 | panel | Each `ResizablePanel` | its `class` / `style` |
 
 `handleClass` reaches `nsh/base`'s band as a group: `group-hover:` restyles the line while the pointer is over the
@@ -151,7 +163,10 @@ band, `group-active:` while it is pressed or dragged.
 | Part | In classes | This library |
 |---|---|---|
 | line | `bg-border w-px` (`h-px` stacked) | `resizable-handle` (`border`), `resizable-handle-thickness` (1) across, the whole boundary along it |
-| line, pressed or dragged | — | `resizable-handle-active` (`ring`): the boundary the user holds is marked while it moves |
+| line, pressed or dragged | — | `resizable-handle-active` (`resizable-handle`): the line keeps its color; the indicator marks the boundary held |
+| indicator | — | A pill on the line, 3 across (`resizable-handle-indicator-thickness`), fully rounded, fill `resizable-handle-indicator` (`muted-foreground`); none at rest |
+| indicator, hover | — | 20 long (`resizable-handle-indicator-length-hover`) at 0.35 (`resizable-handle-indicator-opacity-hover`) |
+| indicator, pressed or dragged | — | 44 long (`resizable-handle-indicator-length-active`) at 0.9 (`resizable-handle-indicator-opacity-active`); grows and solidifies over `duration-fast` |
 | grip | `bg-border h-4 w-3 rounded-xs border`, a `grip-vertical` icon of 10 | Fill `resizable-handle-thumb` (`border`; opaque `muted` in dark), 12 × 16 (`resizable-handle-thumb-width` / `-height`), corners `resizable-handle-thumb-radius` (`radius-xs`), six dots of `resizable-handle-thumb-dot-size` (1.5) a dot apart, in `resizable-handle-thumb-foreground` (`foreground`), drawn as gradients (no icon); turned a quarter when stacked |
 
 The line is drawn over the boundary between two panels (half a point on either side of it), not between them: the
@@ -161,10 +176,13 @@ panels touch, so a panel's own edge or fill meets the line.
 
 | State | Look |
 |---|---|
-| At rest | The line (and the grip) |
-| Hover | The resize cursor (`nsh/base`'s); the line as at rest: the cursor says it |
-| Pressed, dragged | The line in `resizable-handle-active`; the grip as at rest |
-| Disabled | The default cursor; the line as at rest; the grip at `opacity-disabled` |
+| At rest | The line alone (and the grip with `handleThumb`): a group with a dozen boundaries shows a dozen hairlines, no pills |
+| Hover | The resize cursor (`nsh/base`'s); the indicator, short and faint |
+| Pressed, dragged | The indicator, long and nearly solid; the line in `resizable-handle-active` (its own color by default); the grip as at rest |
+| Disabled | The default cursor; the line as at rest; no indicator; the grip at `opacity-disabled` |
+
+The indicator grows between these looks (its length and its opacity), over `duration-fast`, and at once with reduced
+motion. Pressed and dragged look the same: classes see both as `group-active:` (NSH gaps 4).
 
 No focus ring: `nsh/base`'s handles take no keyboard focus outside a terminal (NSH gaps 1).
 
@@ -172,13 +190,13 @@ No focus ring: `nsh/base`'s handles take no keyboard focus outside a terminal (N
 
 - Pointer: the band is 9 points thick, with the resize cursor (`col-resize` side by side, `row-resize` stacked).
 - Touch: `nsh/base` adds a hit slop of 10 points on either side across the band (29 in all, about a fingertip); the
-  line and the grip keep their look. A scroll view around the group does not take the drag over.
+  line and the grip keep their look. With no hover, the indicator shows while a finger holds the handle. A scroll view around the group does not take the drag over.
 
 ## Accessibility
 
 `nsh/base`'s: each handle is `adjustable`, named by `handleAccessibilityLabel`, its value the size of the panel before
 it within that panel's range; VoiceOver's swipe up and down and TalkBack's volume keys move it 10 points as a drag
-would (reported with `onResize`; nothing while `disabled`). The line and the grip are drawn only. Name the handles
+would (reported with `onResize`; nothing while `disabled`). The line, the indicator and the grip are drawn only. Name the handles
 (`handleAccessibilityLabel="Sidebar width"`): `nsh/base` gives them no name of their own.
 
 ## Tokens
@@ -190,7 +208,7 @@ Values are those of `nsh/base`'s default theme.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `resizable-handle` | color | `border` |  |
-| `resizable-handle-active` | color | `ring` |  |
+| `resizable-handle-active` | color | `resizable-handle` |  |
 | `resizable-handle-thickness` | length | `border-width` | 1 |
 | `resizable-handle-thumb` | color | `light_dark(border, muted)` |  |
 | `resizable-handle-thumb-foreground` | color | `foreground` |  |
@@ -198,11 +216,20 @@ Values are those of `nsh/base`'s default theme.
 | `resizable-handle-thumb-height` | length | `spacing × 4` | 16 |
 | `resizable-handle-thumb-radius` | length | `radius-xs` | 2 |
 | `resizable-handle-thumb-dot-size` | length | `border-width × 1.5` | 1.5 |
+| `resizable-handle-indicator` | color | `muted-foreground` |  |
+| `resizable-handle-indicator-thickness` | length | `border-width × 3` | 3 |
+| `resizable-handle-indicator-length-hover` | length | `spacing × 5` | 20 |
+| `resizable-handle-indicator-length-active` | length | `spacing × 11` | 44 |
+| `resizable-handle-indicator-opacity-hover` | number | `0.35` | 0.35 |
+| `resizable-handle-indicator-opacity-active` | number | `0.9` | 0.9 |
 <!-- /tokens -->
 
 - `resizable-handle` is the line (the handle's bare name, tokens.md); its thickness is drawn across the boundary,
   centered on it.
 - The grip is `nsh/base`'s handle thumb, hence `resizable-handle-thumb-*`.
+- The indicator is a part of its own (`resizable-handle-indicator-*`), drawn on the same thumb: its fill is the bare
+  name; its length and opacity take the `-hover` and `-active` (pressed or dragged) state suffixes; at rest it has
+  none. `resizable-handle-indicator-opacity-*` are kept between 0 and 1.
 
 ## Examples
 
@@ -287,8 +314,17 @@ As elsewhere in the gallery, string children of Rust components are written in a
    default 1-point line, not of the line the app's `handleClass` draws: on a 3-point line (`w-[3px]`) the grip sits
    a point off its middle. Centering on the line's own thickness (a transform of half the line's size, which layout
    does not round) belongs in `nsh/base`.
-4. **No look for a handle's hover only.** `group-hover:` holds while the pointer is over the band, also while it
-   presses; the library draws no hover look (the cursor says it), so nothing depends on it.
+4. **Pressed and dragged look the same.** `nsh/base`'s handle tells pressed from dragged (its `renderHandle` is
+   told), but its thumb's classes see only `group-hover:` (the pointer over the band, also while it presses) and
+   `group-active:` (pressed or dragged). The indicator has two engaged looks, hover and held, the held one the
+   dragged look (a press is a drag's first moment). `renderHandle` cannot stand in: it draws its content again on
+   each state, so nothing would transition. A `group-data-*` state of the band (pressed, dragged) in `nsh/base` would
+   give a pressed look between the two with no API change.
+5. **No length transition.** NSH transitions transforms, opacity, colors, shapes and clips natively, not a view's
+   width or height, and a thumb's class has no clip of its own. The indicator is laid out at its longer length and
+   scaled along the line (`scale-y`), so while it is shorter its rounded ends are flattened in proportion (at 20 of
+   44, a 1.5-point end is drawn 0.7 deep). A width or height transition in NSH would let it change its length instead,
+   with no API change.
 
 ## Decisions
 
@@ -310,5 +346,15 @@ As elsewhere in the gallery, string children of Rust components are written in a
    thumb (`handleThumbClass`), rather than web libraries' `withHandle`. N2 and D3 make a part's visibility `true` by
    default; this one is `false`, as web libraries' grip is: the line alone is the usual look, the grip a choice for a
    group whose boundaries the user may not find, and `true` would change every group's look for the rare one.
-5. **The line marks a drag** (`resizable-handle-active`), where web libraries' line does not change: the panels move
-   with the pointer, and the marked line shows which boundary is held (desktop conventions: every state visible).
+5. **The indicator marks a drag; the line keeps its color.** The boundary the user holds is shown (desktop
+   conventions: every state visible) by the indicator, which grows and solidifies as the pointer engages the handle,
+   rather than by recoloring the whole line: a hairline that turns `ring` along a whole window's height is louder than
+   it needs to be, and it changes at once where the pill eases. `resizable-handle-active` stays the line's fill while
+   pressed or dragged, now `resizable-handle` by default; a theme that wants the line marked too sets it (`ring`, as
+   before).
+6. **One thumb, three looks.** `nsh/base` places one thumb on each handle's line, which stays one view as the
+   handle's state changes (so its classes transition). The indicator is the default look on it. `handleThumb` puts
+   the grip there instead, unchanged: the grip already shows where to drag at rest, and drawing both would need a
+   second view `nsh/base` does not have. A thumb of the app's (`handleThumbClass` or `handleThumbStyle` without
+   `handleThumb`) is the app's alone, as in `nsh/base` and as before: the indicator's state classes would otherwise
+   leak into it (a `scale-y-0` at rest). An app keeps the indicator and tunes it with its tokens.

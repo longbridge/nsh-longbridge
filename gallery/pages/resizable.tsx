@@ -1,6 +1,7 @@
 // The Resizable page: a sidebar beside an editor over its output (nested
-// groups, with grips), side by side and stacked, the sizes a drag reports,
-// a thicker line from the app's class, and a locked layout.
+// groups, the indicator on their lines), side by side and stacked, the
+// sizes a drag reports (with grips), a thicker line from the app's class,
+// and a locked layout.
 
 import { signal, Text, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh-longbridge";
@@ -25,16 +26,16 @@ export function ResizablePage() {
     <Page
       eyebrow="Components"
       title="Resizable"
-      description="Panels side by side or stacked that the user resizes by dragging the line between them. Groups nest; a grip shows where to drag."
+      description="Panels side by side or stacked that the user resizes by dragging the line between them. Groups nest; a pill on the line answers the pointer, and a grip can show where to drag."
     >
       <Demo hero class="items-stretch">
         <View class={`${frame} h-[320px] max-w-[560px] self-center`}>
-          <ResizablePanelGroup handleThumb handleAccessibilityLabel="Sidebar width">
+          <ResizablePanelGroup handleAccessibilityLabel="Sidebar width">
             <ResizablePanel preferredSize={180} minSize={120} maxSize={280}>
               <Pane label="Sidebar" />
             </ResizablePanel>
             <ResizablePanel>
-              <ResizablePanelGroup axis="vertical" handleThumb handleAccessibilityLabel="Output height">
+              <ResizablePanelGroup axis="vertical" handleAccessibilityLabel="Output height">
                 <ResizablePanel>
                   <Pane label="Editor" />
                 </ResizablePanel>
@@ -49,7 +50,7 @@ export function ResizablePage() {
 
       <Section
         title="Side by side and stacked"
-        description="The line is the handle: the resize cursor over it, marked while it is dragged. A panel stays within its minimum and maximum."
+        description="The line is the handle: over it, the resize cursor and a short pill; held, the pill grows and solidifies. A panel stays within its minimum and maximum."
       >
         <Demos>
           <Demo label="Horizontal" class="items-stretch">
@@ -81,7 +82,7 @@ export function ResizablePage() {
 
       <Section
         title="Keeping the sizes"
-        description="When a drag ends, the group reports every panel's size, and each panel its own: pass them back as preferredSize to keep the layout."
+        description="When a drag ends, the group reports every panel's size, and each panel its own: pass them back as preferredSize to keep the layout. handleThumb puts a grip on each line, in place of the pill."
       >
         <Demo class="items-stretch">
           <View class="w-full gap-3">
@@ -109,7 +110,7 @@ export function ResizablePage() {
 
       <Section
         title="Looks and a locked layout"
-        description="The line's and the grip's classes go over their look. A disabled group keeps its sizes: no drags, the grip dimmed."
+        description="The line's and the grip's classes go over their look. A disabled group keeps its sizes: no drags, no pill, the grip dimmed."
       >
         <Demos>
           <Demo label={'handleClass="w-[3px] bg-muted"'} class="items-stretch">

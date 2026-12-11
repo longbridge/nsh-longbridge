@@ -1,9 +1,11 @@
 //! `ResizablePanelGroup` and `ResizablePanel` in a headless engine: the
 //! props reaching `nsh/base`'s layout, a drag reported by the group and
 //! the panel, the handles' names, the line's look (thickness, fill, the
-//! app's class and a scope's token over it), the grip (`handleThumb`):
-//! its size, its place on the line, turned on a stacked group, dimmed and
-//! not dragged while disabled; nested groups, and the same from TSX.
+//! app's class and a scope's token over it), the indicator (unseen at
+//! rest, growing on hover and while held, none while disabled or with a
+//! thumb of the app's), the grip (`handleThumb`): its size, its place on
+//! the line, turned on a stacked group, dimmed and not dragged while
+//! disabled; nested groups, and the same from TSX.
 
 mod common;
 
@@ -15,7 +17,11 @@ use nsh_core::{
 };
 use nsh_longbridge::{
     ScopeTokens,
-    components::resizable::{RESIZABLE_HANDLE, RESIZABLE_HANDLE_ACTIVE, RESIZABLE_HANDLE_THUMB},
+    components::resizable::{
+        RESIZABLE_HANDLE, RESIZABLE_HANDLE_INDICATOR, RESIZABLE_HANDLE_INDICATOR_LENGTH_ACTIVE,
+        RESIZABLE_HANDLE_INDICATOR_LENGTH_HOVER, RESIZABLE_HANDLE_INDICATOR_THICKNESS,
+        RESIZABLE_HANDLE_THUMB,
+    },
     resizable_panel, resizable_panel_group, theme_scope,
 };
 use nsh_testing::{DragOptions, Headless};
@@ -251,11 +257,12 @@ fn the_grip_stays_as_the_handle_is_dragged() {
     assert_eq!((held, after), (before, before));
 }
 
-/// While a handle is held and dragged its line is in
-/// `resizable-handle-active`, and back in `resizable-handle` once it is
-/// let go.
+/// While a handle is held and dragged its line keeps its color
+/// (`resizable-handle-active` is `resizable-handle` by default: the
+/// indicator marks the handle held), and a scope that sets
+/// `resizable-handle-active` marks it.
 #[test]
-fn the_line_marks_the_handle_held() {
+fn the_line_keeps_its_color_while_held_unless_a_theme_marks_it() {
     let mut app = start::<Columns>(true);
     let (line, _) = line_and_grip(&app, "role:adjustable[Sidebar width]");
     let selector = format!("view:{line}");
@@ -265,12 +272,106 @@ fn the_line_marks_the_handle_held() {
         DragOptions::default(),
     )
     .unwrap();
-    assert_eq!(
-        common::fill(&app, &selector),
-        light(RESIZABLE_HANDLE_ACTIVE)
-    );
+    assert_eq!(common::fill(&app, &selector), light(RESIZABLE_HANDLE));
+    app.drop_held().unwrap();
+
+    let mut app = start::<Looks>(true);
+    let (line, _) = line_and_grip(&app, "role:adjustable[Marked]");
+    let selector = format!("view:{line}");
+    assert_eq!(common::fill(&app, &selector), light(RESIZABLE_HANDLE));
+    app.drag_and_hold(
+        "role:adjustable[Marked]",
+        point(px(20.0), px(0.0)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(common::fill(&app, &selector), css("#2563eb"));
     app.drop_held().unwrap();
     assert_eq!(common::fill(&app, &selector), light(RESIZABLE_HANDLE));
+}
+
+/// A group without grips, 400 by 100: the indicator on its handle.
+#[component]
+fn Plain() -> impl IntoElement {
+    view().w(px(400.0)).h(px(100.0)).child(
+        resizable_panel_group()
+            .handle_accessibility_label("Plain")
+            .child(resizable_panel().preferred_size(Some(px(150.0))))
+            .child(resizable_panel()),
+    )
+}
+
+/// The opacity and the length along the line (its `scale-y` of the laid
+/// out pill) node `id` shows now.
+fn engaged(app: &Headless, styles: &common::Styles, id: NodeId) -> (f32, f32) {
+    let opacity = app
+        .screen()
+        .view_style(&format!("view:{id}"))
+        .unwrap()
+        .unwrap()
+        .opacity;
+    let scale = moves(styles, id)
+        .into_iter()
+        .find(|(kind, _)| *kind == TransformKind::ScaleY)
+        .map_or(1.0, |(_, v)| v);
+    let long = frame(app, id).size.height.0;
+    ((opacity * 100.0).round() / 100.0, round(long * scale))
+}
+
+fn round(n: f32) -> f32 {
+    (n * 10.0).round() / 10.0
+}
+
+/// The indicator: `nsh/base`'s thumb without `handleThumb`, a pill laid
+/// out upright, `resizable-handle-indicator-thickness` across and
+/// `-length-active` along, in `resizable-handle-indicator`, centered on
+/// the line as a thumb is. Unseen at rest; short and faint while the
+/// pointer is over the handle; long and nearly solid while it is held;
+/// gone again once let go. It is one view throughout, so it transitions.
+#[test]
+fn the_indicator_grows_as_the_pointer_engages_the_handle() {
+    let (mut app, styles) = start_styled::<Plain>(true);
+    let handle = "role:adjustable[Plain]";
+    let (line, pill) = line_and_grip(&app, handle);
+    let pill = pill.expect("the indicator");
+    let selector = format!("view:{pill}");
+    let p = bounds(&app, &selector);
+    let (across, along) = (
+        common::length(RESIZABLE_HANDLE_INDICATOR_THICKNESS),
+        common::length(RESIZABLE_HANDLE_INDICATOR_LENGTH_ACTIVE),
+    );
+    assert_eq!((p.size.width.0, p.size.height.0), (across, along));
+    assert_eq!((across, along), (3.0, 44.0));
+    assert_eq!(
+        common::fill(&app, &selector),
+        light(RESIZABLE_HANDLE_INDICATOR)
+    );
+    // Centered on the line as `nsh/base` centers a thumb: its anchor half
+    // way along the line, the pill moved back by half its size.
+    let l = bounds(&app, &format!("view:{line}"));
+    let turn = common::parent_of(&app, &selector);
+    let anchor = common::parent_of(&app, &format!("view:{turn}"));
+    assert_eq!(frame(&app, anchor).origin.y.0, center(l).1);
+    assert_eq!(moves(&styles, turn).len(), 2, "moved back, not turned");
+    let transition = style(&app, &styles, &selector).transition;
+    assert!(transition.is_some(), "its length and opacity ease");
+
+    assert_eq!(engaged(&app, &styles, pill), (0.0, 0.0), "unseen at rest");
+
+    app.hover(handle).unwrap();
+    let hover = common::length(RESIZABLE_HANDLE_INDICATOR_LENGTH_HOVER);
+    assert_eq!(hover, 20.0);
+    assert_eq!(engaged(&app, &styles, pill), (0.35, hover));
+
+    app.drag_and_hold(handle, point(px(20.0), px(0.0)), DragOptions::default())
+        .unwrap();
+    assert_eq!(engaged(&app, &styles, pill), (0.9, along));
+    let (_, held) = line_and_grip(&app, handle);
+    assert_eq!(held, Some(pill), "the same view while held");
+
+    app.drop_held().unwrap();
+    let (_, after) = line_and_grip(&app, handle);
+    assert_eq!(after, Some(pill));
 }
 
 /// Two stacked panels, without grips, then with them, the app's classes
@@ -302,17 +403,54 @@ fn Looks() -> impl IntoElement {
                     .child(resizable_panel()),
             ),
         )
+        // Four groups side by side, to keep the screen's height.
         .child(
-            view().h(px(100.0)).child(
-                theme_scope()
-                    .tokens(ScopeTokens::new().set("resizable-handle", "#dc2626"))
-                    .child(
+            view()
+                .flex_row()
+                .gap(px(10.0))
+                .h(px(100.0))
+                .child(
+                    view().flex_1().child(
+                        theme_scope()
+                            .tokens(ScopeTokens::new().set("resizable-handle", "#dc2626"))
+                            .child(
+                                resizable_panel_group()
+                                    .handle_accessibility_label("Scoped")
+                                    .child(resizable_panel())
+                                    .child(resizable_panel()),
+                            ),
+                    ),
+                )
+                .child(
+                    view().flex_1().child(
+                        theme_scope()
+                            .tokens(ScopeTokens::new().set("resizable-handle-active", "#2563eb"))
+                            .child(
+                                resizable_panel_group()
+                                    .handle_accessibility_label("Marked")
+                                    .child(resizable_panel())
+                                    .child(resizable_panel()),
+                            ),
+                    ),
+                )
+                .child(
+                    view().flex_1().child(
                         resizable_panel_group()
-                            .handle_accessibility_label("Scoped")
+                            .disabled(true)
+                            .handle_accessibility_label("Locked plain")
                             .child(resizable_panel())
                             .child(resizable_panel()),
                     ),
-            ),
+                )
+                .child(
+                    view().flex_1().child(
+                        resizable_panel_group()
+                            .handle_accessibility_label("Own style")
+                            .handle_thumb_style(|s| s.opacity(0.5))
+                            .child(resizable_panel())
+                            .child(resizable_panel()),
+                    ),
+                ),
         )
         .child(
             view().h(px(100.0)).child(
@@ -333,14 +471,22 @@ fn Looks() -> impl IntoElement {
 }
 
 /// Stacked: the line is across the group's width, the app's class over
-/// its thickness and fill; the grip comes with `handleThumb`, laid out
+/// its thickness and fill; without `handleThumb` the thumb is the
+/// indicator, laid out upright as on a vertical line; the grip comes with
+/// `handleThumb` in its place, laid out
 /// upright and turned a quarter, the app's `handleThumbClass` over its
 /// fill, on the line's top point as `nsh/base` centers a thumb.
 #[test]
 fn a_stacked_groups_line_and_grip_follow_the_apps_classes() {
     let (mut app, styles) = start_styled::<Looks>(true);
     let (line, grip) = line_and_grip(&app, "role:adjustable[Stacked]");
-    assert!(grip.is_none(), "no grip without handleThumb");
+    let pill = grip.expect("the indicator without handleThumb");
+    let p = bounds(&app, &format!("view:{pill}"));
+    assert_eq!((p.size.width.0, p.size.height.0), (3.0, 44.0), "upright");
+    assert_eq!(
+        common::fill(&app, &format!("view:{pill}")),
+        light(RESIZABLE_HANDLE_INDICATOR)
+    );
     let l = bounds(&app, &format!("view:{line}"));
     assert_eq!((l.size.width.0, l.size.height.0), (400.0, 3.0));
     assert_eq!(common::fill(&app, &format!("view:{line}")), css("#16a34a"));
@@ -373,17 +519,35 @@ fn a_stacked_groups_line_and_grip_follow_the_apps_classes() {
     assert_eq!(moves(&styles, anchor), [(TransformKind::TranslateY, 0.5)]);
 }
 
-/// `handleThumbClass` means what it means in `nsh/base`: given alone, a
-/// thumb of the app's shows (no library look on it).
+/// `handleThumbClass` and `handleThumbStyle` mean what they mean in
+/// `nsh/base`: given alone, a thumb of the app's shows, in place of the
+/// indicator (no library look on it: no dots, no state classes).
 #[test]
 fn the_apps_thumb_class_alone_shows_a_thumb() {
-    let (app, styles) = start_styled::<Looks>(true);
+    let (mut app, styles) = start_styled::<Looks>(true);
     let (_, grip) = line_and_grip(&app, "role:adjustable[Own thumb]");
     let grip = grip.expect("the app's thumb");
     let g = bounds(&app, &format!("view:{grip}"));
     assert_eq!((g.size.width.0, g.size.height.0), (3.0, 20.0));
     assert_eq!(common::fill(&app, &format!("view:{grip}")), css("#2563eb"));
     assert_eq!(dots(&styles, grip), 0, "no library dots");
+    assert_eq!(engaged(&app, &styles, grip), (1.0, 20.0), "seen at rest");
+    app.hover("role:adjustable[Own thumb]").unwrap();
+    assert_eq!(
+        engaged(&app, &styles, grip),
+        (1.0, 20.0),
+        "no indicator look"
+    );
+
+    let (_, own) = line_and_grip(&app, "role:adjustable[Own style]");
+    let own = own.expect("the app's styled thumb");
+    let o = frame(&app, own);
+    assert_eq!(
+        (o.size.width.0, o.size.height.0),
+        (0.0, 0.0),
+        "no indicator classes"
+    );
+    assert_eq!(styles.lock().unwrap()[&own].opacity, 0.5, "the app's style");
 }
 
 /// A scope's `resizable-handle` reaches the line.
@@ -392,6 +556,19 @@ fn a_scope_reaches_the_line() {
     let app = start::<Looks>(true);
     let (line, _) = line_and_grip(&app, "role:adjustable[Scoped]");
     assert_eq!(common::fill(&app, &format!("view:{line}")), css("#dc2626"));
+}
+
+/// Disabled: no indicator, on hover or while pressed.
+#[test]
+fn a_disabled_group_has_no_indicator() {
+    let mut app = start::<Looks>(true);
+    let handle = "role:adjustable[Locked plain]";
+    assert_eq!(line_and_grip(&app, handle).1, None);
+    app.hover(handle).unwrap();
+    app.drag_and_hold(handle, point(px(20.0), px(0.0)), DragOptions::default())
+        .unwrap();
+    assert_eq!(line_and_grip(&app, handle).1, None);
+    app.drop_held().unwrap();
 }
 
 /// Disabled: a drag moves nothing and the grip is dimmed.
