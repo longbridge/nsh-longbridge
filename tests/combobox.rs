@@ -1052,3 +1052,54 @@ fn in_a_dialog_the_list_is_on_top_and_escape_closes_it_first() {
     assert!(app.shows("log:change:remix"));
     assert!(app.shows("Pick a framework"));
 }
+
+/// The input follows the last chip, as wide as the rest of its row, at a
+/// chip's height: on the chips' row while they leave it room, and on a row
+/// of its own below them when they do not (the field grows).
+#[test]
+fn the_input_follows_the_last_chip_and_wraps_below_them() {
+    let mut app = start::<Boxes>(true);
+    let (astro, field) = chip_in_field(&app, "Frameworks", "Astro");
+    let input = bounds(&app, "role:combobox[Frameworks]");
+    assert_eq!(input.origin.y, astro.origin.y);
+    assert_eq!(input.size.height, astro.size.height);
+    assert_eq!(
+        (input.origin.x - astro.origin.x - astro.size.width).0,
+        6.0,
+        "a chip's gap after the last chip"
+    );
+    // The rest of the row, to the end button.
+    let button = end_button(&app, "Frameworks", 24.0);
+    assert!(input.origin.x + input.size.width <= button.origin.x);
+    assert!((button.origin.x - input.origin.x - input.size.width).0 < 8.0);
+    // Every value: the chips wrap and the input stays after the last one.
+    open(&mut app, "Frameworks");
+    for title in ["SvelteKit", "Nuxt.js", "Remix"] {
+        app.press(&format!("role:option[{title}]")).unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+    }
+    app.wait_for("text:one: many:next+astro+sveltekit+nuxt+remix")
+        .unwrap();
+    app.press_key("Escape").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let (remix, grown) = chip_in_field(&app, "Frameworks", "Remix");
+    let input = bounds(&app, "role:combobox[Frameworks]");
+    assert!(grown.size.height > field.size.height);
+    assert_eq!(input.origin.y, remix.origin.y);
+    assert_eq!((input.origin.x - remix.origin.x - remix.size.width).0, 6.0);
+    assert!(input.size.width.0 >= 64.0);
+    assert_eq!(
+        (grown.origin.y + grown.size.height - input.origin.y - input.size.height).0,
+        4.0
+    );
+}
+
+/// Right to left, the input follows the last chip on its left.
+#[test]
+fn right_to_left_the_input_follows_the_last_chip_on_its_left() {
+    let app = common::start_rtl::<Boxes>();
+    let (astro, _) = chip_in_field(&app, "Frameworks", "Astro");
+    let input = bounds(&app, "role:combobox[Frameworks]");
+    assert_eq!(input.origin.y, astro.origin.y);
+    assert_eq!((astro.origin.x - input.origin.x - input.size.width).0, 6.0);
+}

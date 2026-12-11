@@ -86,8 +86,9 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `input-height-<size>`.
 - **The input**: `nsh/base`'s part. Its look is a style binding set on the part's `inputStyle` prop (the builder's
   setter takes a style built once), the app's `inputStyle` merged after it, the app's `inputClass` passed through: no
-  edge, no fill, no ring, `flex: 1`, `min-width: 0` (64 with `multiple`), padding `input-padding-x-<size>` at the start
-  (none beside chips, none at the end when a button follows), text `input-font-size-<size>` in `input-foreground`,
+  edge, no fill, no ring, `flex: 1`, `min-width: 0`, padding `input-padding-x-<size>` at the start (none beside
+  chips, none at the end when a button follows or beside chips), beside chips placed over the chip row's slot (below),
+  text `input-font-size-<size>` in `input-foreground`,
   placeholder `input-placeholder-foreground`. The list's parts are set the same way (`foundation::menu`).
 - **The buttons**: the chevron goes in `nsh/base`'s `triggerButton` slot and the cross in its `clearButton` slot,
   each a view of this library's (not a library `Button`, which would take the press from `nsh/base`'s wrapper:
@@ -97,7 +98,9 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   `nsh/base` knows the wrapper's states). `clearButtonAccessibilityLabel` is the library's "Clear" (`labels`,
   translatable).
 - **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title
-  from `items`), each with a remove button; it wraps within the room left of the input (NSH gaps 2).
+  from `items`), each with a remove button, then a slot at least 64 wide that takes the rest of the last row. The row
+  fills the field and wraps; the input sits over the slot, so it follows the last chip on its row, or takes a row of
+  its own below the chips when less than 64 is left (NSH gaps 2).
 - **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
   has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
   keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
@@ -240,7 +243,7 @@ No variants.
 | Field | At least `input-height-<size>` tall, growing as chips wrap; while there are chips, padding 4 within the field (with its edge) at the start, top and bottom, the buttons' inset, so the chips sit centered beside the buttons and a one-row field keeps its size; chips and input `spacing × 1.5` (6) apart |
 | Chip | As tall as a button in the field (`input-height-<size>` − 8: 24 at `md`, 20 at `sm`; at least 16, its line of text), corners `input-radius − 4` (4), concentric with the field's like the buttons', fill `combobox-chip` (`muted`), text 12 (`text-xs`) `font-weight-medium` `combobox-chip-foreground` (`foreground`), padding `spacing × 1.5` (6) at the start, the title cut with an ellipsis |
 | Remove | A square the chip's height, the `x` icon at 12, at 50% opacity, 100% under the pointer and pressed (sinking to `scale-active-sm`, 0.9, while pressed, none with reduced motion), no fill |
-| Input | At least 64 wide, a chip's height, taking the room left |
+| Input | After the last chip, `spacing × 1.5` (6) from it, at least 64 wide, a chip's height, taking the rest of the row; on a row of its own when less is left |
 
 ### The list
 
@@ -498,11 +501,11 @@ combobox()
 1. **The input, the clear button's wrapper, the rows and the popup are `nsh/base`'s parts**, whose Rust setters take
    styles built once: their look is set as bindings on the part style props, and what depends on states only
    `nsh/base` knows (the clear button's hover, the rows' highlight) as classes made from the tokens.
-2. **Chips wrap inside the prefix, not around the input.** `nsh/base` places the app's `prefix` as one element before
-   the input, so the chips wrap among themselves within the room the input leaves, where a web combobox's input flows
-   after the last chip on the same line. With few chips both look the same; with many, the input keeps a column at
-   the end. A combobox root that laid its prefix's children and the input out in one wrapping row would flow the
-   input after the chips.
+2. **The input is placed over the chips' slot, not flowed after them.** `nsh/base` places the app's `prefix` as one
+   element before the input, so the input cannot wrap with the chips. The library ends the chip row with a slot and
+   places the input over it (absolutely, from the row's and the slot's laid out frames), which looks as a web
+   combobox's input flowing after the last chip; it follows a layout change once that layout is reported. A combobox
+   root that laid its prefix's children and the input out in one wrapping row would flow the input after the chips.
 3. **`invalid` on the input.** `nsh/base`'s `Combobox` takes no `invalid` and its input's accessibility state is
    `nsh/base`'s own (expanded, has a popup, disabled), so the library cannot add `invalid` to it: screen readers do
    not hear the combobox as invalid (the red edge shows). An `invalid` prop on `nsh/base`'s `Combobox` (as on its

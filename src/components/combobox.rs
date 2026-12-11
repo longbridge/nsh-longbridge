@@ -16,6 +16,7 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, layout_rtl},
+    geometry::Bounds,
     keymap::When,
     prelude::*,
 };
@@ -30,8 +31,8 @@ use crate::{
     foundation::{
         class::Classes,
         field::{
-            self, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING, Kind,
-            field_button_frame, field_button_hover, field_button_press, field_button_radius,
+            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING,
+            Kind, field_button_frame, field_button_hover, field_button_press, field_button_radius,
             field_button_side, field_rest, popup_field_focus,
         },
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
@@ -501,6 +502,13 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get()),
     );
+    // Where the input goes beside chips: after the last chip, as wide as
+    // that row's room, on a row of its own when less than its least is
+    // left. `nsh/base` puts its input after the chip row, not in it: a
+    // slot at the row's end holds the room (`slot`), and the input sits
+    // over it.
+    let row_frame = signal(None::<Bounds<Points>>);
+    let slot = signal(None::<Bounds<Points>>);
     if multiple {
         let active = chip_keys(focused, current, query, disabled, report);
         root = root.prefix(chip_row(
@@ -511,32 +519,46 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             report,
             disabled,
             active,
+            ChipRoom { row_frame, slot },
         ));
     }
     // The app's `empty` inherits the words' color and size, as Select's.
     root = root.empty(empty_state(t, COMBOBOX_EMPTY_FOREGROUND, props.empty));
     let input_style = move || {
-        let s = StyleRefinement::default().flex_1();
-        // Beside chips, a chip's height (the chips set the field's); else
-        // the field's.
+        let s = StyleRefinement::default();
+        // Beside chips, over the chip row's slot (its place is the field's
+        // padding box's, inside the edge), a chip's height; else the rest
+        // of the field's row, the field's height.
         let s = if chips.get() {
-            s.h(chip_height())
+            let edge = t.length(INPUT_BORDER_WIDTH);
+            let at = row_frame.get().zip(slot.get()).map(|(row, slot)| {
+                (
+                    row.origin.x + slot.origin.x - edge,
+                    row.origin.y + slot.origin.y - edge,
+                    slot.size.width,
+                )
+            });
+            match at {
+                Some((x, y, w)) => s.absolute().left(x).top(y).w(w),
+                // Not laid out yet: out of sight until it is.
+                None => s
+                    .absolute()
+                    .left(px(0.0))
+                    .top(px(0.0))
+                    .w(px(0.0))
+                    .opacity(0.0),
+            }
+            .h(chip_height())
         } else {
-            s.self_stretch()
+            s.flex_1().self_stretch().min_w(px(0.0))
         };
         let s = s
-            .min_w(if multiple {
-                t.length(SPACING) * 16.0
-            } else {
-                px(0.0)
-            })
-            .ms(if chips.get() { gap() } else { px(0.0) })
             .ps(if chips.get() {
                 px(0.0)
             } else {
                 t.length(input::padding_token(size()))
             })
-            .pe(if clear_shown() || trigger_shown() {
+            .pe(if clear_shown() || trigger_shown() || chips.get() {
                 px(0.0)
             } else {
                 t.length(input::padding_token(size()))
@@ -792,8 +814,19 @@ fn button(
         )
 }
 
-/// The chips of several values, before the input: a row that wraps within
-/// the room the input leaves, one chip per value with a remove button.
+/// Where the chip row and the input's slot at its end are laid out: the
+/// row's frame in the field, the slot's in the row.
+#[derive(Clone, Copy)]
+struct ChipRoom {
+    row_frame: Signal<Option<Bounds<Points>>>,
+    slot: Signal<Option<Bounds<Points>>>,
+}
+
+/// The chips of several values, then the input's slot: a row that fills
+/// the field's room and wraps, one chip per value with a remove button,
+/// and at its end the room the input sits over (the rest of the last
+/// row, or a row of its own when less than the input's least is left).
+#[allow(clippy::too_many_arguments)]
 fn chip_row(
     props: ComboboxProps,
     t: Theme,
@@ -802,6 +835,7 @@ fn chip_row(
     report: impl Fn(Vec<SharedString>) + Copy + 'static,
     disabled: Memo<bool>,
     active: Signal<Option<usize>>,
+    room: ChipRoom,
 ) -> impl IntoElement {
     let title_of = move |value: &SharedString| {
         props.items.with(|items| {
@@ -814,13 +848,21 @@ fn chip_row(
     };
     let chip_height = move || chip_side(t, props.size.get());
     let gap = move || t.length(SPACING) * 1.5;
+    let set = |at: Signal<Option<Bounds<Points>>>| {
+        move |frame: &Bounds<Points>| {
+            if at.with_untracked(|a| *a != Some(*frame)) {
+                at.set(Some(*frame));
+            }
+        }
+    };
     view()
         .flex_row()
         .flex_wrap()
-        .flex_shrink(1.0)
+        .flex_1()
         .min_w(px(0.0))
         .gap(gap)
         .style_when(move || !shown.get(), |s| s.hidden())
+        .on_layout(set(room.row_frame))
         .child(each(
             move || current.get(),
             |value: &SharedString| value.clone(),
@@ -906,4 +948,13 @@ fn chip_row(
                     )
             },
         ))
+        .child(
+            view()
+                .flex_1()
+                .min_w(move || t.length(SPACING) * 16.0)
+                .h(chip_height)
+                .pointer_events(PointerEvents::None)
+                .accessibility_elements_hidden(true)
+                .on_layout(set(room.slot)),
+        )
 }
