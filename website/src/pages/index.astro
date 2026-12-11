@@ -22,7 +22,6 @@ const knobs = [
 const tokenFile = (values: Record<string, number>) =>
   ['{', '  "cssVars": {', '    "theme": {', ...knobs.map((k, i) => `      "${k.name}": "${values[k.name]}px"${i < knobs.length - 1 ? ',' : ''}`), '    }', '  }', '}'].join('\n');
 const start = Object.fromEntries(knobs.map((k) => [k.name, k.start]));
-const first = components[0].id;
 ---
 
 <Base>
@@ -33,7 +32,7 @@ const first = components[0].id;
         <h1 class="hero__title enter" style="--i:0">Native apps that look finished from day&nbsp;one.</h1>
         <p class="hero__lead enter" style="--i:1">{components.length} components for NSH apps, in TSX or Rust. One theme file restyles every one of them.</p>
         <div class="hero__actions enter" style="--i:2">
-          <a class="site-button" href={href(first)}>Browse components</a>
+          <a class="site-button" href={href('components')}>Browse components</a>
           <div class="install">
             <span class="install__prompt">$</span>
             <code class="install__text">{INSTALL}</code>
@@ -161,7 +160,7 @@ const first = components[0].id;
         <p>Code licensed under Apache-2.0. Developed by Longbridge.</p>
       </div>
       <nav class="site-footer__links" aria-label="Site">
-        <a href={href(first)}>Components</a>
+        <a href={href('components')}>Components</a>
         <a href={href('customize')}>Theme studio</a>
         <a href={href('colors')}>Colors</a>
         <a href={href('skill')}>Agent skill</a>

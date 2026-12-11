@@ -8,7 +8,7 @@ import { FILTER, HEIGHT, SHOTS, show, WIDTH } from "./gallery";
 // `catalog.ts`'s pages, in its order. Its modules are the app's, which the
 // test file does not load (they would run in the test's engine): the home
 // page's count of components (`catalog.ts`'s) checks this list keeps up.
-const overview = ["Home", "Customize", "Agent skill"];
+const overview = ["Home", "Components", "Customize", "Agent skill"];
 const components = [
   "Accordion", "Alert", "Alert Dialog", "Avatar", "Badge", "Breadcrumb", "Button", "Button Group", "Calendar", "Card",
   "Checkbox", "Combobox", "Command", "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Empty",

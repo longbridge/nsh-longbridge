@@ -14,6 +14,7 @@ import { CardPage } from "./pages/card";
 import { CheckboxPage } from "./pages/checkbox";
 import { ColorsPage } from "./pages/colors";
 import { ComboboxPage } from "./pages/combobox";
+import { ComponentsPage } from "./pages/components";
 import { CommandPage } from "./pages/command";
 import { ContextMenuPage } from "./pages/context-menu";
 import { CustomizePage } from "./pages/customize";
@@ -64,7 +65,7 @@ export interface PageEntry {
   id: string;
   label: string;
   page: () => JSX.Element;
-  /** The page takes the window's width (the home page, the theme editor). */
+  /** The page takes the window's width (the home page, the theme editor, the components' overview). */
   wide?: boolean;
 }
 
@@ -78,6 +79,7 @@ export const catalog: PageGroup[] = [
     title: "Overview",
     pages: [
       { id: "home", label: "Home", page: HomePage, wide: true },
+      { id: "components", label: "Components", page: ComponentsPage, wide: true },
       { id: "customize", label: "Customize", page: CustomizePage, wide: true },
       { id: "skill", label: "Agent skill", page: SkillPage },
     ],
