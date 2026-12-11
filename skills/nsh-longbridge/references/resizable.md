@@ -35,11 +35,11 @@
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `axis` | `axis` | `"horizontal"` \| `"vertical"` (`Axis`) | `"horizontal"` | Side by side (dragged left and right) or stacked (dragged up and down) |
-| `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, the grip dimmed |
-| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged (Decisions 4) |
+| `disabled` | `disabled` | `boolean` | `false` | No drags: the handles stay where they are (a locked layout); the default cursor, no indicator, the grip dimmed |
+| `handleThumb` | `handle_thumb` | `boolean` | `false` | The library's grip on each handle's line (the handle's thumb), showing that it can be dragged, in place of the indicator (Decisions 4, 6) |
 | `handleAccessibilityLabel` | `handle_accessibility_label` | `string` | — | What screen readers say for each handle: what it resizes ("Sidebar width") |
 | `handleClass` / `handleStyle` | `handle_class` / `handle_style` | | — | Each handle's line: thickness (`w-[3px]`), color; after its look |
-| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
+| `handleThumbClass` / `handleThumbStyle` | `handle_thumb_class` / `handle_thumb_style` | | — | Each handle's thumb (`nsh/base`'s): given, a thumb shows even without `handleThumb` (the app's alone, in place of the indicator); with it, after the library's grip. Drawn upright and turned a quarter on a vertical group, so one class fits both; `group-hover:` / `group-active:` restyle and transition it |
 | `class` / `style` | `class` / `style` | | — | The group, which fills its parent (`size-full`) unless its class says otherwise |
 | `children` | `.child(..)` | `ResizablePanel`s | — | The panels, its direct children |
 
@@ -62,7 +62,7 @@
 |---|---|---|---|
 | `onResize` | `on_resize` | `{ size: number }` | A drag of one of the group's handles ended and changed its size: the new one, to pass back as `preferredSize` |
 
-No `size` and no variants: a group has one look; the line's thickness and the grip's size are tokens.
+No `size` and no variants: a group has one look; the line's thickness, the indicator's and the grip's size are tokens.
 
 ### Parts
 
@@ -70,7 +70,7 @@ No `size` and no variants: a group has one look; the line's thickness and the gr
 |---|---|---|
 | root | The group | `class` / `style` |
 | `handle` | The line on each boundary, in the middle of the handle's band | `handleClass` / `handleStyle` |
-| `handleThumb` | The grip on each line: the library's while `handleThumb`, the app's with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
+| `handleThumb` | What rides on each line: the indicator by default, the library's grip while `handleThumb`, the app's thumb with only its classes or style | `handleThumbClass` / `handleThumbStyle` |
 | panel | Each `ResizablePanel` | its `class` / `style` |
 
 `handleClass` reaches `nsh/base`'s band as a group: `group-hover:` restyles the line while the pointer is over the
@@ -144,7 +144,7 @@ As elsewhere in the gallery, string children of Rust components are written in a
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `resizable-handle`, `resizable-handle-active`, `resizable-handle-thickness`, `resizable-handle-thumb`, `resizable-handle-thumb-foreground`, `resizable-handle-thumb-width`, `resizable-handle-thumb-height`, `resizable-handle-thumb-radius`, `resizable-handle-thumb-dot-size`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `resizable-handle`, `resizable-handle-active`, `resizable-handle-thickness`, `resizable-handle-thumb`, `resizable-handle-thumb-foreground`, `resizable-handle-thumb-width`, `resizable-handle-thumb-height`, `resizable-handle-thumb-radius`, `resizable-handle-thumb-dot-size`, `resizable-handle-indicator`, `resizable-handle-indicator-thickness`, `resizable-handle-indicator-length-hover`, `resizable-handle-indicator-length-active`, `resizable-handle-indicator-opacity-hover`, `resizable-handle-indicator-opacity-active`.
 
 ## Full spec
 

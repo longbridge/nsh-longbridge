@@ -2,8 +2,9 @@
 //! stacked) that the user resizes by dragging the line between them, on
 //! `nsh/base`'s resizable panels (the layout, the handles on every
 //! boundary, the drag followed in the core, what screen readers adjust).
-//! The library adds the look: the line, its color while held, and the grip
-//! (`handleThumb`). API: `docs/components/resizable.md`.
+//! The library adds the look: the line, the indicator that rides on it
+//! while the pointer engages a handle, and the grip (`handleThumb`). API:
+//! `docs/components/resizable.md`.
 
 use nsh_base::{resizable_panel as base_panel, resizable_panel_group as base_group};
 use nsh_core::{StyleKey, StyleValue, element::Style, geometry::Axis, prelude::*};
@@ -13,7 +14,10 @@ use crate::{
     theme::{
         Theme,
         seeds::SPACING,
-        semantic::{BORDER, BORDER_WIDTH, FOREGROUND, MUTED, OPACITY_DISABLED, RADIUS_XS, RING},
+        semantic::{
+            BORDER, BORDER_WIDTH, DURATION_FAST, FOREGROUND, MUTED, MUTED_FOREGROUND,
+            OPACITY_DISABLED, RADIUS_XS,
+        },
         theme,
     },
     tokens,
@@ -22,8 +26,9 @@ use crate::{
 tokens! {
     /// The line on each boundary between two panels.
     RESIZABLE_HANDLE: Color = "resizable-handle" => |t| t.color(BORDER),
-    /// The line while it is pressed or dragged.
-    RESIZABLE_HANDLE_ACTIVE: Color = "resizable-handle-active" => |t| t.color(RING),
+    /// The line while it is pressed or dragged: its own color by default,
+    /// the indicator marking the handle held.
+    RESIZABLE_HANDLE_ACTIVE: Color = "resizable-handle-active" => |t| t.color(RESIZABLE_HANDLE),
     /// The line's thickness, across the boundary.
     RESIZABLE_HANDLE_THICKNESS: Length = "resizable-handle-thickness" => |t| t.length(BORDER_WIDTH),
     /// The grip's fill (`handleThumb`): opaque in the dark too, where
@@ -40,6 +45,21 @@ tokens! {
     RESIZABLE_HANDLE_THUMB_RADIUS: Length = "resizable-handle-thumb-radius" => |t| t.length(RADIUS_XS),
     /// The diameter of the grip's dots, two columns of three, a dot apart.
     RESIZABLE_HANDLE_THUMB_DOT_SIZE: Length = "resizable-handle-thumb-dot-size" => |t| t.length(BORDER_WIDTH) * 1.5,
+    /// The indicator's fill: the pill that rides on the line while the
+    /// pointer is over the handle or holds it.
+    RESIZABLE_HANDLE_INDICATOR: Color = "resizable-handle-indicator" => |t| t.color(MUTED_FOREGROUND),
+    /// The indicator's thickness, across the line (fully rounded).
+    RESIZABLE_HANDLE_INDICATOR_THICKNESS: Length = "resizable-handle-indicator-thickness" => |t| t.length(BORDER_WIDTH) * 3.0,
+    /// The indicator's length along the line while the pointer is over the
+    /// handle.
+    RESIZABLE_HANDLE_INDICATOR_LENGTH_HOVER: Length = "resizable-handle-indicator-length-hover" => |t| t.length(SPACING) * 5.0,
+    /// The indicator's length along the line while the handle is pressed or
+    /// dragged.
+    RESIZABLE_HANDLE_INDICATOR_LENGTH_ACTIVE: Length = "resizable-handle-indicator-length-active" => |t| t.length(SPACING) * 11.0,
+    /// The indicator's opacity while the pointer is over the handle.
+    RESIZABLE_HANDLE_INDICATOR_OPACITY_HOVER: Number = "resizable-handle-indicator-opacity-hover" => |t| t.value(0.35),
+    /// The indicator's opacity while the handle is pressed or dragged.
+    RESIZABLE_HANDLE_INDICATOR_OPACITY_ACTIVE: Number = "resizable-handle-indicator-opacity-active" => |t| t.value(0.9),
 }
 
 /// The props of [`ResizablePanelGroup`].
@@ -51,11 +71,13 @@ pub struct ResizablePanelGroupProps {
     #[prop(default = Axis::Horizontal)]
     pub axis: Prop<Axis>,
     /// No drags: the handles stay where they are (a locked layout); the
-    /// default cursor, the grip dimmed.
+    /// default cursor, no indicator, the grip dimmed.
     #[prop(default)]
     pub disabled: Prop<bool>,
     /// The grip on each handle's line, showing that it can be dragged:
-    /// the library's thumb (default false, the line alone).
+    /// the library's thumb, in place of the indicator (default false: the
+    /// line alone at rest, the indicator on it while the pointer engages
+    /// the handle).
     #[prop(default)]
     pub handle_thumb: Prop<bool>,
     /// What screen readers say for each handle: what it resizes ("Sidebar
@@ -73,10 +95,11 @@ pub struct ResizablePanelGroupProps {
     /// centered on the line, drawn upright and turned a quarter on a
     /// vertical group, so one class fits both; `group-hover:` and
     /// `group-active:` restyle and transition it. Given, a thumb shows
-    /// even without `handleThumb`; with it, after the library's look.
+    /// even without `handleThumb`, the app's alone in place of the
+    /// indicator; with it, after the library's grip.
     pub handle_thumb_class: Prop<Option<SharedString>>,
     /// The inline style of each handle's thumb, merged last; given, a thumb
-    /// shows, as with `handleThumbClass`.
+    /// shows, as with `handleThumbClass` (in place of the indicator).
     #[prop(default)]
     pub handle_thumb_style: Prop<Style>,
     /// The panels: `ResizablePanel`s, its direct children.
@@ -96,8 +119,9 @@ pub enum ResizablePanelGroupEvent {
 
 /// Panels in a row (or a column) that the user resizes by dragging the
 /// line between two of them: a handle on every boundary, a thin line in
-/// the `border` color that marks the boundary held while it is dragged, a
-/// grip on it with `handleThumb`. Fills its parent; its panels are
+/// the `border` color, a pill on it that grows and solidifies as the
+/// pointer hovers, presses and drags the handle, or a grip on it with
+/// `handleThumb`. Fills its parent; its panels are
 /// `ResizablePanel`s. Groups nest: a vertical group in a panel of a
 /// horizontal one.
 #[component]
@@ -110,6 +134,7 @@ pub fn ResizablePanelGroup(
     let disabled = props.disabled;
     let shown = props.handle_thumb;
     let thumb_class = props.handle_thumb_class;
+    let thumb_style = props.handle_thumb_style;
     let mut root = base_group()
         .axis(axis)
         .disabled(disabled)
@@ -117,10 +142,19 @@ pub fn ResizablePanelGroup(
         .handle_class(move || Some(line_class(t, axis.get()).then(props.handle_class.get())))
         // `nsh/base`'s thumb, one view per handle that stays as the
         // handle's state changes: the library's grip while `handleThumb`,
-        // the app's classes over it (or alone, as `nsh/base` takes them).
-        .handle_thumb_class(move || match shown.get() {
-            true => Some(thumb_class_of(t, disabled.get()).then(thumb_class.get())),
-            false => thumb_class.get(),
+        // the app's classes over it; else the app's thumb alone, as
+        // `nsh/base` takes it; else the indicator, unless disabled.
+        .handle_thumb_class(move || {
+            let app = thumb_class.get();
+            if shown.get() {
+                Some(thumb_class_of(t, disabled.get()).then(app))
+            } else if app.is_some() || thumb_style.with(|s| *s != Style::default()) {
+                app
+            } else if disabled.get() {
+                None
+            } else {
+                Some(indicator_class(t).build())
+            }
         })
         .on_resize(move |sizes: &Vec<Points>| {
             cx.emit(ResizablePanelGroupEvent::Resize(sizes.clone()))
@@ -130,7 +164,6 @@ pub fn ResizablePanelGroup(
     parts.handle_style = props.handle_style;
     // The grip's dots, under the app's style (NSH gaps 2: a class draws
     // one gradient).
-    let thumb_style = props.handle_thumb_style;
     parts.handle_thumb_style =
         Prop::from(IntoReactive::<Style>::into_reactive(move || {
             match shown.get() {
@@ -153,6 +186,52 @@ fn line_class(t: Theme, axis: Axis) -> Classes {
         .length("", across, t.length(RESIZABLE_HANDLE_THICKNESS))
         .color("", "bg", t.color(RESIZABLE_HANDLE))
         .color("group-active", "bg", t.color(RESIZABLE_HANDLE_ACTIVE))
+}
+
+/// The indicator's classes on `nsh/base`'s thumb (which centers it on the
+/// line and turns it on a vertical group): a pill drawn upright, as on a
+/// vertical line, `resizable-handle-indicator-thickness` across and the
+/// longer of its two lengths along, fully rounded, in
+/// `resizable-handle-indicator`. Unseen at rest; `group-hover:` and
+/// `group-active:` (pressed or dragged, ranked after hover) give it its
+/// length and opacity in each state. NSH does not transition a height, so
+/// the length is a `scale-y` of the pill, which transitions with the
+/// opacity over `duration-fast` (none with reduced motion).
+fn indicator_class(t: Theme) -> Classes {
+    let hover = t.length(RESIZABLE_HANDLE_INDICATOR_LENGTH_HOVER).0.max(0.0);
+    let active = t
+        .length(RESIZABLE_HANDLE_INDICATOR_LENGTH_ACTIVE)
+        .0
+        .max(0.0);
+    let long = hover.max(active);
+    let share = |of: f32| if long > 0.0 { of / long } else { 0.0 };
+    let opacity = |token| t.number(token).clamp(0.0, 1.0);
+    let ms = if reduce_motion() {
+        0.0
+    } else {
+        t.number(DURATION_FAST).max(0.0)
+    };
+    Classes::new()
+        .length("", "w", t.length(RESIZABLE_HANDLE_INDICATOR_THICKNESS))
+        .length("", "h", px(long))
+        .push("rounded-full")
+        .color("", "bg", t.color(RESIZABLE_HANDLE_INDICATOR))
+        .number("", "opacity", 0.0)
+        .number("", "scale-y", 0.0)
+        .number(
+            "group-hover",
+            "opacity",
+            opacity(RESIZABLE_HANDLE_INDICATOR_OPACITY_HOVER),
+        )
+        .number("group-hover", "scale-y", share(hover))
+        .number(
+            "group-active",
+            "opacity",
+            opacity(RESIZABLE_HANDLE_INDICATOR_OPACITY_ACTIVE),
+        )
+        .number("group-active", "scale-y", share(active))
+        .push("transition-[transform,opacity] ease-in-out")
+        .push(&format!("duration-[{}ms]", ms.round()))
 }
 
 /// The grip's classes on `nsh/base`'s thumb (which centers it on the line
