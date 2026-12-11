@@ -5,6 +5,9 @@ name: CI
 
 on:
   pull_request:
+    # A draft runs nothing; marking it ready for review runs it, as a push
+    # to it does then.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/**"
       - "tests/**"
@@ -47,6 +50,7 @@ env:
 
 jobs:
   check:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # The organization's `public` runners, as the Pages workflow and nsh's
     # own use them. They don't take pull requests from forks, which run on
     # GitHub's hosted runner instead.

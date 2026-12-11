@@ -8,6 +8,9 @@ name: Gallery Pages
 
 on:
   pull_request:
+    # A draft runs nothing; marking it ready for review runs it, as a push
+    # to it does then.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/**"
       - "themes/**"
@@ -49,6 +52,7 @@ env:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # The organization's `public` runners, as nsh's workflows use them. They
     # don't take pull requests from forks, which run on GitHub's hosted runner
     # instead (as in `ci.yml`).
