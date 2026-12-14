@@ -11,7 +11,7 @@ import Posters from '../components/Posters.astro';
 import { codeHtml } from '../lib/code';
 import { components, kinds } from '../lib/components';
 import { github, icon } from '../lib/icons';
-import { BASE, INSTALL, NSH_SITE, REPOSITORY, SKILL_INSTALL, href } from '../lib/site';
+import { BASE, INSTALL, MCP_INSTALL, NSH_SITE, REPOSITORY, SKILL_INSTALL, href } from '../lib/site';
 import { INVITE_FILE, INVITE_SOURCE } from '../../../gallery/ui/sample-source';
 
 const knobs = [
@@ -107,13 +107,21 @@ const start = Object.fromEntries(knobs.map((k) => [k.name, k.start]));
       <div class="column">
         <div class="heading">
           <h2>Your agent knows it too.</h2>
-          <p>Coding agents get the library's skill: which component to use, how to compose, theme and test them.</p>
+          <p>Coding agents get the library's skill: which component to use, how to compose, theme and test them. Its MCP server serves the same on demand, and checks their code against the specs.</p>
         </div>
         <div class="skill">
           <div class="install">
-            <span class="install__prompt">$</span>
+            <span class="install__label">Skill</span>
             <code class="install__text">{SKILL_INSTALL}</code>
             <button class="install__copy" data-copy={SKILL_INSTALL} aria-label="Copy the command">
+              <span class="when-idle"><Fragment set:html={icon('copy', 14)} /></span>
+              <span class="when-done"><Fragment set:html={icon('check', 14)} /></span>
+            </button>
+          </div>
+          <div class="install">
+            <span class="install__label">MCP</span>
+            <code class="install__text">{MCP_INSTALL}</code>
+            <button class="install__copy" data-copy={MCP_INSTALL} aria-label="Copy the command">
               <span class="when-idle"><Fragment set:html={icon('copy', 14)} /></span>
               <span class="when-done"><Fragment set:html={icon('check', 14)} /></span>
             </button>

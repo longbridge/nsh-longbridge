@@ -1,8 +1,8 @@
 // The Agent skill page: what the library's skill gives a coding agent, a few
 // things to ask for once it is in, the command that installs it (one per
-// package manager), where its files land, what it covers and where to read
-// more. Everything is the site's chrome; the tabs and the copy button are the
-// library's.
+// package manager), where its files land, what it covers, the MCP server
+// (one setup per client, and its tools) and where to read more. Everything is
+// the site's chrome; the tabs and the copy button are the library's.
 
 import { Clipboard, openUrl, Scroll, signal, Text, View, type JSX } from "nsh";
 import { Button, Tabs, TabsList, TabsTrigger } from "nsh-longbridge";
@@ -24,6 +24,37 @@ const managers = [
   { id: "npx", command: "npx skills add longbridge/nsh-longbridge" },
   { id: "pnpm", command: "pnpm dlx skills add longbridge/nsh-longbridge" },
   { id: "bun", command: "bunx skills add longbridge/nsh-longbridge" },
+];
+
+/** The MCP server's command, for any client: no clone, Node 18 or later. */
+const MCP_SERVER = "npx -y github:longbridge/nsh-longbridge";
+
+/** How each client adds the MCP server. */
+const clients = [
+  { id: "Claude Code", text: `claude mcp add nsh-longbridge -- ${MCP_SERVER}`, prompt: true },
+  { id: "Codex", text: `codex mcp add nsh-longbridge -- ${MCP_SERVER}`, prompt: true },
+  {
+    id: "JSON",
+    text: `{
+  "mcpServers": {
+    "nsh-longbridge": {
+      "command": "npx",
+      "args": ["-y", "github:longbridge/nsh-longbridge"]
+    }
+  }
+}`,
+    prompt: false,
+  },
+];
+
+/** The MCP server's tools, and what each does. */
+const tools = [
+  { name: "list_components, search_components", does: "Every component, or those for what the UI needs, with what to use instead." },
+  { name: "get_component", does: "A component's reference: props, events, parts, examples; with full, its whole spec." },
+  { name: "get_tokens, get_rules", does: "A component's tokens, a preset theme file or how theming works; the skill's rules." },
+  { name: "check_usage", does: "Reads TSX, Rust or a theme file and reports every name the specs do not define, with the closest one they do." },
+  { name: "add_to_project", does: "The edits that make an app depend on the library." },
+  { name: "create_theme", does: "A theme file from a few tokens, checked against their names and kinds." },
 ];
 
 /** Things to ask for, and the components the skill steers each to. */
@@ -190,6 +221,67 @@ function Install() {
   );
 }
 
+const client = signal("Claude Code");
+const mcpCopied = signal(false);
+const setup = () => clients.find((c) => c.id === client())!;
+
+async function copySetup() {
+  await Clipboard.writeText(setup().text);
+  mcpCopied.set(true);
+  setTimeout(() => mcpCopied.set(false), 1600);
+}
+
+function Mcp() {
+  const s = () => site();
+  const size = () => (narrow() ? 12 : 13);
+  return (
+    <View class="gap-5">
+      <View class="overflow-hidden" style={cardStyle()}>
+        <View class="h-[49px] flex-row items-center justify-between gap-3 pl-3 pr-2" style={{ borderBottomWidth: 1, borderColor: s().line }}>
+          <Tabs value={client()} onChange={(e) => client.set(e.value)}>
+            <TabsList size="xs" accessibilityLabel="Client">
+              {clients.map((c) => (
+                <TabsTrigger value={c.id}>
+                  <Text>{c.id}</Text>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <Button size="xs" variant="outline" icon={mcpCopied() ? "check" : "copy"} accessibilityLabel="Copy the setup" onPress={copySetup}>
+            <Text>{mcpCopied() ? "Copied" : "Copy"}</Text>
+          </Button>
+        </View>
+        <Scroll horizontal style={{ backgroundColor: s().code.bg }} contentClass={`flex-row items-start gap-3 py-4 ${narrow() ? "px-4" : "px-5"}`}>
+          <If when={setup().prompt}>
+            <Text class="font-mono" style={{ color: s().citrus, fontSize: size(), lineHeight: 21 }}>
+              $
+            </Text>
+          </If>
+          {/* `Code` reads its text once: one per client, the chosen one shown. */}
+          {clients.map((c) => (
+            <If when={client() === c.id}>
+              <Code text={c.text} size={size()} numbers={false} />
+            </If>
+          ))}
+        </Scroll>
+      </View>
+      <Text style={{ color: s().muted, fontSize: 14.5, lineHeight: 23 }}>
+        The JSON goes in the app's <Mono>.mcp.json</Mono> (Cursor: <Mono>.cursor/mcp.json</Mono>). Node 18 or later;
+        nothing to clone. Add <Mono>#&lt;commit&gt;</Mono> after the repository to serve the docs of the commit the app
+        uses.
+      </Text>
+      <View class="gap-3">
+        {tools.map((tool) => (
+          <View class="gap-1">
+            <Mono>{tool.name}</Mono>
+            <Text style={{ color: s().muted, fontSize: 14.5, lineHeight: 23 }}>{tool.does}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** One place the skill lands: its path and what it is. */
 function Path(props: { path: string; children?: JSX.Element }) {
   return (
@@ -299,6 +391,9 @@ export function SkillPage() {
       </Section>
       <Section title="What it covers" description="What the skill tells an agent, in short.">
         <Covers />
+      </Section>
+      <Section title="MCP server" description="For agents that take tools: the same references on demand, and a check of the code against the specs.">
+        <Mcp />
       </Section>
       <Section title="Learn more">
         <View class="flex-row flex-wrap gap-4">
