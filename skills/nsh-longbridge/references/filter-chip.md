@@ -29,10 +29,13 @@
 | `cleanable` | `cleanable` | `boolean` | `true` | An applied chip has a clear button (`onClear`) in its chevron's place |
 | `size` | `size` | `Size` | `"md"` | Height, type, icons and padding together |
 | `disabled` | `disabled` | `boolean` | `false` | No presses, no hover, at `opacity-disabled` |
-| `accessibilityLabel` | `accessibility_label` | `string` | label and value | What screen readers say for the chip |
+| `accessibilityLabel` | `accessibility_label` | `string` | label and value | What screen readers say for the main button (R1) |
+| `clearButtonAccessibilityLabel` | `clear_button_accessibility_label` | `string \| null` | translated "Clear" | The clear button's name, such as "Clear status" (A1, R3) |
 | `class` / `style` | `class` / `style` | | | The root (the pill), merged last |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The `label` part |
 | `valueClass` / `valueStyle` | `value_class` / `value_style` | | | The `value` part |
+| `iconClass` / `iconStyle` | `icon_class` / `icon_style` | string / Style | — | The trailing icon (P2, P4) |
+| `clearButtonClass` / `clearButtonStyle` | `clear_button_class` / `clear_button_style` | string / Style | — | The clear button (P2, P4) |
 
 `valueText` is words, not a value: the filter's value is the app's, in its own types (a status, a date range), and
 only the app knows how to say it ("3 selected", "Mar 1 – 31"). It is named after ARIA's `aria-valuetext`, the
@@ -44,7 +47,7 @@ words for a value. It is not `value`, which C1 pairs with `onChange`.
 
 | TSX | Rust | When |
 |---|---|---|
-| `onPress(e)` | `FilterChipEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | The chip was pressed, with [Button](button.md)'s `PressEvent`. In an overlay's `trigger` slot the press also opens or closes the overlay |
+| `onPress(e)` | `FilterChipEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | The main button was pressed, with [Button](button.md)'s `PressEvent`. In an overlay's `trigger` slot the press also opens or closes the overlay |
 | `onClear` | `FilterChipEvent::Clear`; `.on_clear(..)` | The clear button was pressed: the app clears the filter and leaves out `valueText` |
 
 The open state is the overlay's (`open` / `onOpenChange` on the `Popover` or `DropdownMenu`). The chip has none of
@@ -57,13 +60,17 @@ its own.
 | root | The pill: a row with the edge, the fill and the focus ring | `class` / `style` |
 | `label` | The filter's name | `labelClass` / `labelStyle` |
 | `value` | The value, while applied | `valueClass` / `valueStyle` |
+| `icon` | The chevron or cross | `iconClass` / `iconStyle` |
+| `clearButton` | The separate clear action | `clearButtonClass` / `clearButtonStyle` |
 
-The chevron and the clear button take the `filter-chip-icon-foreground` token.
+The chevron and cross use `filter-chip-icon-foreground`. An applied, cleanable chip keeps the clear button
+in the tab order. Only its icon changes on hover or focus. Clearing from the keyboard returns focus to the
+main button.
 
 ## Examples
 
 ```tsx
-import { FilterChip, Popover, Select } from "nsh-longbridge";
+import { DropdownMenu, DropdownMenuItem, FilterChip, Popover } from "nsh-longbridge";
 
 <View class="flex-row flex-wrap gap-2">
   <Popover align="start" trigger={<FilterChip label="Status" valueText={label(status)} onClear={() => setStatus(null)} />}>

@@ -9,13 +9,15 @@ use nsh_base::button as base_button;
 use nsh_core::{element::Style, element::TextPartStyle, prelude::*};
 
 use crate::{
+    components::input::vertical_hit_slop,
     foundation::{
+        class::Classes,
         focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view},
         labels::{self, Label},
         motion,
-        press::{PressEvent, Reports},
-        size::{Size, hit_slop, pointer},
+        press::{PressEvent, Reports, press_by},
+        size::{Size, pointer},
         trigger,
         typography::{font_size_token, line_height, medium},
     },
@@ -26,7 +28,7 @@ use crate::{
             BACKGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
             CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD, CONTROL_HEIGHT_TOUCH_SM,
             CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND,
-            OPACITY_DISABLED, RADIUS_MD, RING, RING_OPACITY,
+            OPACITY_DISABLED, RADIUS_MD, RING, RING_OPACITY, SCALE_ACTIVE, SCALE_ACTIVE_SM,
         },
         theme,
     },
@@ -80,7 +82,7 @@ tokens! {
 /// The props of [`FilterChip`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct FilterChipProps {
-    /// The filter's name: "Status", "Created".
+    /// The filter's name, such as "Status" or "Created". Defaults to an empty string.
     #[prop(default)]
     pub label: Prop<SharedString>,
     /// The filter's value in words ("Approved", "3 selected", "Last 30
@@ -89,7 +91,7 @@ pub struct FilterChipProps {
     pub value_text: Prop<Option<SharedString>>,
     /// Whether an applied chip has a button that clears it (`onClear`),
     /// in its chevron's place: under the pointer or focused, and always on
-    /// touch screens.
+    /// touch screens. Defaults to true.
     #[prop(default = true)]
     pub cleanable: Prop<bool>,
     /// Its size (`xs`, `sm`, `md`, `lg`): height, text, icons and padding
@@ -99,8 +101,20 @@ pub struct FilterChipProps {
     /// No presses, no hover feedback, at half opacity.
     #[prop(default)]
     pub disabled: Prop<bool>,
-    /// What screen readers say for the chip. Left out: its label and value.
+    /// The main button's accessible name. Defaults to its label and value.
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The clear button's accessible name. Defaults to the translated "Clear".
+    pub clear_button_accessibility_label: Prop<Option<SharedString>>,
+    /// Tailwind classes of the chevron or cross.
+    pub icon_class: Prop<Option<SharedString>>,
+    /// The inline style of the chevron or cross.
+    #[prop(default)]
+    pub icon_style: Prop<Style>,
+    /// Tailwind classes of the clear button.
+    pub clear_button_class: Prop<Option<SharedString>>,
+    /// The inline style of the clear button.
+    #[prop(default)]
+    pub clear_button_style: Prop<Style>,
     /// Tailwind classes of the label part (the filter's name).
     pub label_class: Prop<Option<SharedString>>,
     /// The inline style of the label part.
@@ -150,12 +164,9 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
     let open = computed(move || popup.as_ref().is_some_and(|t| t.open()));
 
     let hovered = signal(false);
-    let clear_focused = signal(false);
-    let cleanable = move || applied() && props.cleanable.get() && !disabled.get();
-    // The cross stands in the chevron's place under the pointer or while it
-    // has the focus; on touch screens, with no pointer to rest on it,
-    // always.
-    let show_clear = move || cleanable() && (!pointer() || hovered.get() || clear_focused.get());
+    let cleanable = computed(move || applied() && props.cleanable.get() && !disabled.get());
+    let main = element_ref();
+    let slop = move || vertical_hit_slop(t, height() - t.length(BORDER_WIDTH) * 2.0);
 
     let fill = move || {
         if !disabled.get() && (hovered.get() || open.get()) {
@@ -173,13 +184,18 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
             t.color(FILTER_CHIP_BORDER)
         }
     };
-    let padding = move || t.length(padding_token(size())) - t.length(BORDER_WIDTH);
+    let padding = move || (t.length(padding_token(size())) - t.length(BORDER_WIDTH)).max(px(0.0));
 
     let label = text(move || props.label.get())
         .number_of_lines(1u32)
         .flex_shrink_0()
-        .text_color(move || t.color(FILTER_CHIP_FOREGROUND))
-        .app_class(props.label_class)
+        .app_class(move || {
+            Some(
+                Classes::new()
+                    .color("", "text", t.color(FILTER_CHIP_FOREGROUND))
+                    .then(props.label_class.get()),
+            )
+        })
         .inline_style(move || Style::from(props.label_style.get()));
     let value = move || {
         props.value_text.get().map(|words| {
@@ -187,18 +203,37 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
                 .number_of_lines(1u32)
                 .flex_shrink(1.0)
                 .min_w(px(0.0))
-                .text_color(move || t.color(FILTER_CHIP_VALUE_FOREGROUND))
                 .font_weight(medium(t))
-                .app_class(props.value_class)
+                .app_class(move || {
+                    Some(
+                        Classes::new()
+                            .color("", "text", t.color(FILTER_CHIP_VALUE_FOREGROUND))
+                            .then(props.value_class.get()),
+                    )
+                })
                 .inline_style(move || Style::from(props.value_style.get()))
         })
     };
-    let chevron = move || {
-        (!show_clear()).then(|| {
-            icon_view(t, || IconName::ChevronDown, icon_side)
-                .flex_shrink_0()
-                .text_color(move || t.color(FILTER_CHIP_ICON_FOREGROUND))
+    let icon = move |focused: Option<Signal<bool>>| {
+        icon_view(
+            t,
+            move || {
+                if focused.is_some_and(|f| !pointer() || hovered.get() || f.get()) {
+                    IconName::X
+                } else {
+                    IconName::ChevronDown
+                }
+            },
+            icon_side,
+        )
+        .app_class(move || {
+            Some(
+                Classes::new()
+                    .color("", "text", t.color(FILTER_CHIP_ICON_FOREGROUND))
+                    .then(props.icon_class.get()),
+            )
         })
+        .inline_style(move || props.icon_style.get())
     };
     let spoken = move || {
         props.accessibility_label.get().or_else(|| {
@@ -216,14 +251,18 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
         }
     });
     let chip = base_button()
+        .element_ref(&main)
         .disabled(disabled)
         .has_popup(move || in_slot)
         .expanded(move || in_slot.then(|| open.get()))
         .accessibility_label(spoken)
-        .hit_slop(move || hit_slop(t, height()))
+        .hit_slop(slop)
+        .active(move |s| press_by(s, t, SCALE_ACTIVE, move || disabled.get()))
+        .ps(padding)
+        .pe(move || if cleanable.get() { px(0.0) } else { padding() })
         .flex_row()
         .items_center()
-        .flex_shrink(1.0)
+        .flex_auto()
         .min_w(px(0.0))
         .h_full()
         .gap(move || t.length(FILTER_CHIP_GAP))
@@ -232,52 +271,72 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
         .child(dynamic(move || {
             applied().then(|| {
                 text(":")
-                    .ml(move || -t.length(FILTER_CHIP_GAP))
+                    .ms(move || -t.length(FILTER_CHIP_GAP))
                     .text_color(move || t.color(FILTER_CHIP_FOREGROUND))
             })
         }))
         .child(dynamic(value))
-        .child(dynamic(chevron));
+        .child(dynamic(move || (!cleanable.get()).then(|| icon(None))));
     let chip = reports.listen(chip, move || disabled.get_untracked());
 
+    // Keep the button in the tab order even before the pointer arrives.
+    // Only the glyph changes. The gap and end padding belong to this
+    // button so a press there cannot reach the overlay's trigger.
     let clear = move || {
-        cleanable().then(|| {
+        cleanable.get().then(|| {
+            let focused = signal(false);
             let button = base_button()
-                .accessibility_label(move || Some(labels::text(Label::Clear)))
-                .items_center()
-                .justify_center()
-                .flex_shrink_0()
-                .h_full()
+                .accessibility_label(move || {
+                    props
+                        .clear_button_accessibility_label
+                        .get()
+                        .or_else(|| Some(labels::text(Label::Clear)))
+                })
+                .hit_slop(slop)
+                .active(move |s| press_by(s, t, SCALE_ACTIVE_SM, || false))
+                .app_class(move || {
+                    Some(
+                        Classes::new()
+                            .push("items-center justify-center shrink-0 h-full")
+                            .length("", "ps", t.length(FILTER_CHIP_GAP))
+                            .length("", "pe", padding())
+                            .then(props.clear_button_class.get()),
+                    )
+                })
+                .inline_style(move || props.clear_button_style.get())
                 .cursor(Cursor::Default)
-                .style_when(move || !show_clear(), |s| s.hidden())
-                .child(
-                    icon_view(t, || IconName::X, icon_side)
-                        .text_color(move || t.color(FILTER_CHIP_ICON_FOREGROUND)),
-                );
-            // Its press and its focus, heard on it (`foundation::press`).
+                .child(icon(Some(focused)));
             Reports::new(
-                move |_| cx.emit(FilterChipEvent::Clear),
-                move |focused| clear_focused.set(focused),
+                move |e| {
+                    if e.pointer_type.is_none() {
+                        main.focus();
+                    }
+                    cx.emit(FilterChipEvent::Clear);
+                },
+                move |on| focused.set(on),
             )
-            .listen(button, || false)
+            .listen(button, move || !cleanable.get_untracked())
         })
     };
 
     let root = view()
         .flex_row()
         .items_center()
-        .flex_shrink_0()
-        .max_w(Length::Definite(relative(1.0)))
-        .gap(move || t.length(FILTER_CHIP_GAP))
-        .h(height)
-        .px(padding)
-        .rounded(move || t.length(FILTER_CHIP_RADIUS))
-        .border(move || t.length(BORDER_WIDTH))
-        .border_color(edge)
-        .bg(fill)
-        .text_size(font_size)
-        .line_height(move || line_height(font_size()))
-        .whitespace_nowrap()
+        .disabled(disabled)
+        .app_class(move || {
+            Some(
+                Classes::new()
+                    .push("w-fit max-w-full shrink-0 whitespace-nowrap")
+                    .length("", "h", height())
+                    .length("", "rounded", t.length(FILTER_CHIP_RADIUS))
+                    .length("", "border", t.length(BORDER_WIDTH))
+                    .color("", "border", edge())
+                    .color("", "bg", fill())
+                    .length("", "text", font_size())
+                    .length("", "leading", line_height(font_size()))
+                    .build(),
+            )
+        })
         .focus_within(move |s| {
             focus_ring(
                 s,
@@ -287,10 +346,6 @@ pub fn FilterChip(props: FilterChipProps, cx: Scope<FilterChipEvent>) -> impl In
             )
         })
         .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
-        .style_when(
-            move || disabled.get(),
-            move |s| s.opacity(move || t.number(OPACITY_DISABLED)),
-        )
         .on_mouse_enter(move |_: &MouseEvent| hovered.set(true))
         .on_mouse_leave(move |_: &MouseEvent| hovered.set(false))
         .child(chip)

@@ -40,6 +40,10 @@ This library adds the pill and its look (tokens), `size`, the label and value pa
 `onClear`, and the trigger behavior that a library `Button` has in an overlay's `trigger` slot: a press opens or
 closes the overlay, and the chip is lit while the overlay is open (`foundation::trigger`).
 
+Both buttons have a fixed button role. The overlay supplies `expanded` and `hasPopup`, and the chip computes
+`hitSlop` from the control height. The chip has no busy or selected state. Feedback uses classes, and only
+the completed press is reported. The label, value and trailing icon supply the buttons' children.
+
 ## API
 
 ### Props
@@ -51,10 +55,13 @@ closes the overlay, and the chip is lit while the overlay is open (`foundation::
 | `cleanable` | `cleanable` | `boolean` | `true` | An applied chip has a clear button (`onClear`) in its chevron's place |
 | `size` | `size` | `Size` | `"md"` | Height, type, icons and padding together |
 | `disabled` | `disabled` | `boolean` | `false` | No presses, no hover, at `opacity-disabled` |
-| `accessibilityLabel` | `accessibility_label` | `string` | label and value | What screen readers say for the chip |
+| `accessibilityLabel` | `accessibility_label` | `string` | label and value | What screen readers say for the main button (R1) |
+| `clearButtonAccessibilityLabel` | `clear_button_accessibility_label` | `string \| null` | translated "Clear" | The clear button's name, such as "Clear status" (A1, R3) |
 | `class` / `style` | `class` / `style` | | | The root (the pill), merged last |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The `label` part |
 | `valueClass` / `valueStyle` | `value_class` / `value_style` | | | The `value` part |
+| `iconClass` / `iconStyle` | `icon_class` / `icon_style` | string / Style | — | The trailing icon (P2, P4) |
+| `clearButtonClass` / `clearButtonStyle` | `clear_button_class` / `clear_button_style` | string / Style | — | The clear button (P2, P4) |
 
 `valueText` is words, not a value: the filter's value is the app's, in its own types (a status, a date range), and
 only the app knows how to say it ("3 selected", "Mar 1 – 31"). It is named after ARIA's `aria-valuetext`, the
@@ -66,7 +73,7 @@ words for a value. It is not `value`, which C1 pairs with `onChange`.
 
 | TSX | Rust | When |
 |---|---|---|
-| `onPress(e)` | `FilterChipEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | The chip was pressed, with [Button](button.md)'s `PressEvent`. In an overlay's `trigger` slot the press also opens or closes the overlay |
+| `onPress(e)` | `FilterChipEvent::Press(PressEvent)`; `.on_press(move \|e: &PressEvent\| ..)` | The main button was pressed, with [Button](button.md)'s `PressEvent`. In an overlay's `trigger` slot the press also opens or closes the overlay |
 | `onClear` | `FilterChipEvent::Clear`; `.on_clear(..)` | The clear button was pressed: the app clears the filter and leaves out `valueText` |
 
 The open state is the overlay's (`open` / `onOpenChange` on the `Popover` or `DropdownMenu`). The chip has none of
@@ -79,8 +86,12 @@ its own.
 | root | The pill: a row with the edge, the fill and the focus ring | `class` / `style` |
 | `label` | The filter's name | `labelClass` / `labelStyle` |
 | `value` | The value, while applied | `valueClass` / `valueStyle` |
+| `icon` | The chevron or cross | `iconClass` / `iconStyle` |
+| `clearButton` | The separate clear action | `clearButtonClass` / `clearButtonStyle` |
 
-The chevron and the clear button take the `filter-chip-icon-foreground` token.
+The chevron and cross use `filter-chip-icon-foreground`. An applied, cleanable chip keeps the clear button
+in the tab order. Only its icon changes on hover or focus. Clearing from the keyboard returns focus to the
+main button.
 
 ## Variants and sizes
 
@@ -106,7 +117,7 @@ it).
 | `md` | 32 / 40 | `filter-chip-padding-x-md` (10) | `text-control-md` | `icon-size-md` |
 | `lg` | 36 / 48 | `filter-chip-padding-x-lg` (12) | `text-control-lg` | `icon-size-lg` |
 
-The label keeps its width. A long value is cut with an ellipsis at the chip's width, which is at most its parent's.
+The chip fits its content by default. The label keeps its width. A long value is cut with an ellipsis at the chip's width, which is at most its parent's.
 
 ## States
 
@@ -118,21 +129,22 @@ The label keeps its width. A long value is cut with an ellipsis at the chip's wi
 | focus-visible | A `ring-width` ring of `filter-chip-ring` around the pill and its edge in `filter-chip-border-focus`, while either button has the keyboard focus; an applied chip shows its clear button while that button has the focus | Two Tab stops while applied and cleanable: the chip, then its clear button |
 | disabled | `opacity-disabled`, no hover, no clear button | No presses |
 
-Colors transition over `duration`. None with reduced motion.
+Each button sinks while held, the main one by `scale-active` and the clear one by `scale-active-sm`.
+Colors transition over `duration`. Reduced motion turns off both effects.
 
 ## Pointer and touch
 
 | | Pointer | Touch |
 |---|---|---|
 | Height | `control-height-*` | `control-height-touch-*` |
-| Hit area | The box | A hit slop up to `touch-target` (44) on the chip |
+| Hit area | The box | Vertical hit slop up to `touch-target` (44) on each button so their targets stay separate |
 | Clear button | Under the pointer or focused | Always, while applied |
 
 ## Accessibility
 
 - **The chip** is a button named by its label and value ("Status: Approved"), or by `accessibilityLabel`. In a
   trigger slot it also says that it opens a popup, and whether the popup is expanded.
-- **The clear button** is a button named "Clear" (the library's labels, translated).
+- **The clear button** is named by `clearButtonAccessibilityLabel` or the translated "Clear".
 - The chevron is decorative.
 
 ## Tokens
@@ -168,12 +180,12 @@ Values are those of `nsh/base`'s default theme.
 - `applied` takes the variant's place in the names (`filter-chip-applied`), as `toggle-pressed` does: it is the chip's
   state, not an interaction state. It is not `active`, which names the pressed-down state.
 - Other tokens it reads: `icon-size-*`, `text-control-*`, `font-weight-medium`, `border-width`, `ring-width`,
-  `opacity-disabled`, `touch-target`, `duration`.
+  `opacity-disabled`, `touch-target`, `scale-active`, `scale-active-sm`, `duration`.
 
 ## Examples
 
 ```tsx
-import { FilterChip, Popover, Select } from "nsh-longbridge";
+import { DropdownMenu, DropdownMenuItem, FilterChip, Popover } from "nsh-longbridge";
 
 <View class="flex-row flex-wrap gap-2">
   <Popover align="start" trigger={<FilterChip label="Status" valueText={label(status)} onClear={() => setStatus(null)} />}>
