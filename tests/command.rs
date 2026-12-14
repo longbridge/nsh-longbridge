@@ -637,7 +637,7 @@ fn from_tsx_the_dialog_opens_with_the_field_focused() {
 }
 
 /// A command in a scope that turns the group separators off
-/// (`menu-group-separator: 0`) while `off` holds.
+/// (`menu-group-separator-visible: 0`) while `off` holds.
 #[component]
 fn Ungrouped() -> impl IntoElement {
     let off = signal(true);
@@ -650,7 +650,7 @@ fn Ungrouped() -> impl IntoElement {
             theme_scope()
                 .tokens(move || {
                     let flag = if off.get() { "0" } else { "1" };
-                    nsh_longbridge::ScopeTokens::new().set("menu-group-separator", flag)
+                    nsh_longbridge::ScopeTokens::new().set("menu-group-separator-visible", flag)
                 })
                 .child(command().items(items()).accessibility_label("Commands")),
         )
@@ -661,7 +661,7 @@ fn Ungrouped() -> impl IntoElement {
         )
 }
 
-/// With `menu-group-separator` 0 the line between groups takes no room:
+/// With `menu-group-separator-visible` 0 the line between groups takes no room:
 /// the next group's heading follows the last row; set back to 1, the line
 /// and its space come back.
 #[test]
@@ -679,17 +679,17 @@ fn the_group_separator_follows_menu_group_separator() {
     assert_eq!(space(&app), 9.0, "the line and `menu-padding` around it");
 }
 
-/// A command in a scope with `menu-shortcut: 0`.
+/// A command in a scope with `menu-shortcut-visible: 0`.
 #[component]
 fn NoShortcuts() -> impl IntoElement {
     view().p(px(20.0)).w(px(420.0)).child(
         theme_scope()
-            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-shortcut", "0"))
+            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-shortcut-visible", "0"))
             .child(command().items(items()).accessibility_label("Commands")),
     )
 }
 
-/// `menu-shortcut` 0 shows no command's shortcut; the rows stay.
+/// `menu-shortcut-visible` 0 shows no command's shortcut; the rows stay.
 #[test]
 fn shortcuts_follow_menu_shortcut() {
     let app = start::<NoShortcuts>(true);

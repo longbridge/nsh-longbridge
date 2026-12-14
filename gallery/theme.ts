@@ -182,9 +182,9 @@ export interface HostToken {
 }
 
 export const hostTokens: HostToken[] = [
-  { name: "menu-item-icon", values: ["Off", "On"] },
-  { name: "menu-group-separator", values: ["Off", "On"] },
-  { name: "menu-shortcut", values: ["Off", "On"] },
+  { name: "menu-item-icon-visible", values: ["Off", "On"] },
+  { name: "menu-group-separator-visible", values: ["Off", "On"] },
+  { name: "menu-shortcut-visible", values: ["Off", "On"] },
   { name: "link-cursor", values: ["Arrow", "Hand"] },
   { name: "link-hover-underline", values: ["Off", "On"] },
   { name: "accordion-trigger-hover-underline", values: ["Off", "On"] },

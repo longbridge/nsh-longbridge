@@ -2245,7 +2245,7 @@ fn tab_from_a_submenu_closes_every_level_and_the_focus_moves_past_the_trigger() 
 
 /// A menu whose rows lead with an icon, an element and an `inset` blank,
 /// in a scope that turns the leading parts and the group line off
-/// (`menu-item-icon: 0`, `menu-group-separator: 0`) while `web` holds; its
+/// (`menu-item-icon-visible: 0`, `menu-group-separator-visible: 0`) while `web` holds; its
 /// last row flips `web` and keeps the menu open.
 #[component]
 fn HostMenu() -> impl IntoElement {
@@ -2255,8 +2255,8 @@ fn HostMenu() -> impl IntoElement {
             .tokens(move || {
                 let flag = if web.get() { "0" } else { "1" };
                 ScopeTokens::new()
-                    .set("menu-item-icon", flag)
-                    .set("menu-group-separator", flag)
+                    .set("menu-item-icon-visible", flag)
+                    .set("menu-group-separator-visible", flag)
             })
             .child(
                 dropdown_menu()
@@ -2299,10 +2299,10 @@ fn HostMenu() -> impl IntoElement {
     )
 }
 
-/// `menu-item-icon` 0 draws no leading part (an `icon`, an element before
+/// `menu-item-icon-visible` 0 draws no leading part (an `icon`, an element before
 /// the label, an `inset` blank): every label starts at the row's start,
 /// a heading's too; what sits at the end (a shortcut, a check) stays.
-/// `menu-group-separator` 0 draws no line and leaves no space. Both follow
+/// `menu-group-separator-visible` 0 draws no line and leaves no space. Both follow
 /// the tokens changed while the menu is open.
 #[test]
 fn leading_parts_and_the_group_line_follow_the_hosts_tokens() {
@@ -2353,7 +2353,7 @@ fn leading_parts_and_the_group_line_follow_the_hosts_tokens() {
 }
 
 /// A row with a shortcut, in a scope that turns shortcuts off
-/// (`menu-shortcut: 0`) while `off` holds; its last row flips `off` and
+/// (`menu-shortcut-visible: 0`) while `off` holds; its last row flips `off` and
 /// keeps the menu open.
 #[component]
 fn Shortcuts() -> impl IntoElement {
@@ -2362,7 +2362,7 @@ fn Shortcuts() -> impl IntoElement {
         theme_scope()
             .tokens(move || {
                 let flag = if off.get() { "0" } else { "1" };
-                ScopeTokens::new().set("menu-shortcut", flag)
+                ScopeTokens::new().set("menu-shortcut-visible", flag)
             })
             .child(
                 dropdown_menu()
@@ -2383,7 +2383,7 @@ fn Shortcuts() -> impl IntoElement {
     )
 }
 
-/// `menu-shortcut` 0 lays out no shortcut: the label takes the row; set
+/// `menu-shortcut-visible` 0 lays out no shortcut: the label takes the row; set
 /// back to 1 the shortcut comes back at the row's end.
 #[test]
 fn a_rows_shortcut_follows_menu_shortcut() {

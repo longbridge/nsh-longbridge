@@ -9,9 +9,9 @@
 //! tokens). One set of tokens, so a theme that changes `menu-item-focus`
 //! changes them all. `DropdownMenu`'s spec owns them. Three of them are a
 //! host's conventions rather than values: whether rows draw leading icons
-//! (`menu-item-icon`), whether groups are divided by a line
-//! (`menu-group-separator`) and whether rows show shortcuts
-//! (`menu-shortcut`).
+//! (`menu-item-icon-visible`), whether groups are divided by a line
+//! (`menu-group-separator-visible`) and whether rows show shortcuts
+//! (`menu-shortcut-visible`).
 
 use std::rc::Rc;
 
@@ -131,22 +131,22 @@ tokens! {
     /// what sits at a row's end (a shortcut, a badge, a check, a chevron)
     /// stays. A host's convention: desktop and phone apps draw icons in
     /// menus, web pages do not.
-    MENU_ITEM_ICON: Number = "menu-item-icon" => |t| t.value(1.0),
+    MENU_ITEM_ICON_VISIBLE: Number = "menu-item-icon-visible" => |t| t.value(1.0),
     /// Whether the line between groups of rows is drawn (1). 0 draws neither
     /// the line nor the space around it, so the groups run on as one list,
     /// as menus on web pages do; group headings stay. A host's convention:
     /// desktop and phone apps divide a menu's groups, web pages do not.
-    MENU_GROUP_SEPARATOR: Number = "menu-group-separator" => |t| t.value(1.0),
+    MENU_GROUP_SEPARATOR_VISIBLE: Number = "menu-group-separator-visible" => |t| t.value(1.0),
     /// Whether a row shows its keyboard shortcut (1): a
     /// `DropdownMenuShortcut`, a command's shortcut. 0 lays none out, for a
     /// host whose menus show no shortcuts (a phone app, with no keyboard).
-    MENU_SHORTCUT: Number = "menu-shortcut" => |t| t.value(1.0),
+    MENU_SHORTCUT_VISIBLE: Number = "menu-shortcut-visible" => |t| t.value(1.0),
 }
 
-/// Whether rows draw what leads their labels here (`menu-item-icon`); read
+/// Whether rows draw what leads their labels here (`menu-item-icon-visible`); read
 /// it in a binding, so a theme change follows.
 pub fn leading_drawn(t: Theme) -> bool {
-    t.number(MENU_ITEM_ICON) != 0.0
+    t.number(MENU_ITEM_ICON_VISIBLE) != 0.0
 }
 
 /// The group a menu row's parts (its icon, its chevron) take the row's
@@ -323,7 +323,7 @@ pub fn row_icon_color<E: Styled>(
 /// The line between groups of rows on `el`: `border-width` tall in
 /// `menu-separator`, across the surface's padding (`-mx` `menu-padding`),
 /// `menu-padding` above and below; not laid out while
-/// `menu-group-separator` is 0.
+/// `menu-group-separator-visible` is 0.
 pub fn separator<E: Styled>(el: E, t: Theme) -> E {
     el.h(move || t.length(BORDER_WIDTH))
         .flex_shrink_0()
@@ -331,7 +331,7 @@ pub fn separator<E: Styled>(el: E, t: Theme) -> E {
         .my(move || t.length(MENU_PADDING))
         .bg(move || t.color(MENU_SEPARATOR))
         .style_when(
-            move || t.number(MENU_GROUP_SEPARATOR) == 0.0,
+            move || t.number(MENU_GROUP_SEPARATOR_VISIBLE) == 0.0,
             |s| s.hidden(),
         )
 }
@@ -347,7 +347,7 @@ pub fn end_lane<E: Styled>(el: E, t: Theme) -> E {
 /// A shortcut's text on `el`: at the row's end (`margin-left: auto`),
 /// `menu-shortcut-font-size` with its line height, letters 0.1 em apart
 /// (`tracking-widest`), in `menu-shortcut-foreground`; not laid out while
-/// `menu-shortcut` is 0.
+/// `menu-shortcut-visible` is 0.
 pub fn shortcut<E: Styled>(el: E, t: Theme) -> E {
     let font_size = move || t.length(MENU_SHORTCUT_FONT_SIZE);
     el.ml(auto())
@@ -356,7 +356,10 @@ pub fn shortcut<E: Styled>(el: E, t: Theme) -> E {
         .line_height(move || line_height(font_size()))
         .letter_spacing(move || font_size() * 0.1)
         .text_color(move || t.color(MENU_SHORTCUT_FOREGROUND))
-        .style_when(move || t.number(MENU_SHORTCUT) == 0.0, |s| s.hidden())
+        .style_when(
+            move || t.number(MENU_SHORTCUT_VISIBLE) == 0.0,
+            |s| s.hidden(),
+        )
 }
 
 /// What a list of values draws besides `nsh/base`'s behavior: the app's

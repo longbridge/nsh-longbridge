@@ -162,11 +162,16 @@ do alike, what the system decides (the scroll bars' showing, reduced motion), wh
 touch screen), what a screen chooses (a variant, a dialog that must not close on the overlay) and what accessibility
 requires (a visible focus) are not tokens of this kind.
 
+They are named as other tokens are (`<component>[-<variant>][-<part>]-<property>[-<state>]`), the property being what
+they switch, so none reads as a color: whether a part is drawn at all ends in **`-visible`**
+(`menu-item-icon-visible`, beside `menu-item-icon-foreground`, the icon's color); a look shown in a state ends in what
+it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice of cursor is `-cursor`.
+
 | Token | Default | 0 | Read by |
 |---|---|---|---|
-| `menu-item-icon` | 1 | No leading icon, leading element or `inset` blank in a menu row | `DropdownMenu`, `ContextMenu` |
-| `menu-group-separator` | 1 | No line, and no space, between a menu's groups | `DropdownMenu`, `ContextMenu`, `Command` |
-| `menu-shortcut` | 1 | No keyboard shortcut at a row's end | `DropdownMenu`, `ContextMenu`, `Command` |
+| `menu-item-icon-visible` | 1 | No leading icon, leading element or `inset` blank in a menu row | `DropdownMenu`, `ContextMenu` |
+| `menu-group-separator-visible` | 1 | No line, and no space, between a menu's groups | `DropdownMenu`, `ContextMenu`, `Command` |
+| `menu-shortcut-visible` | 1 | No keyboard shortcut at a row's end | `DropdownMenu`, `ContextMenu`, `Command` |
 | `link-cursor` | 1 | The arrow over a link instead of the pointing hand | `Button` (`link`), `BreadcrumbLink` |
 | `link-hover-underline` | 1 | No underline on a link under the pointer | `Button` (`link`) |
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | `AccordionTrigger` |

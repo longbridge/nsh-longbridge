@@ -332,7 +332,7 @@ fn row<B: ComponentBuilder + Styled>(
 /// A row's leading part: its icon (`menu-item-icon-foreground`, the
 /// highlight's text color while a `sub_trigger` row is lit), else a blank
 /// of the icon's side for an `inset` row (its label lines up with an icon
-/// row's), else nothing; nothing either while `menu-item-icon` is 0.
+/// row's), else nothing; nothing either while `menu-item-icon-visible` is 0.
 #[allow(clippy::too_many_arguments)]
 fn leading(
     t: Theme,
@@ -402,7 +402,7 @@ impl PartialEq for TextAt {
 ///   logo): as large as it is, `menu-item-gap` from the label, in the
 ///   leading icon's color ([`row_icon_color`]: an `Icon` or an app's icon
 ///   drawn in `currentColor` takes it), as the `icon` prop's; not laid out
-///   while `menu-item-icon` is 0.
+///   while `menu-item-icon-visible` is 0.
 /// - What comes after the label sits at the row's end, in its lane
 ///   ([`end_lane`]): a `DropdownMenuShortcut`, a `Badge`, an icon.
 fn labels_of<B: ParentElement>(
@@ -460,10 +460,11 @@ fn labels_of<B: ParentElement>(
             .style_when(move || !main() && !leading(), move |s| end_lane(s, t))
             .child(inner)
             .child(dynamic(description));
-        // A lane at the end whose content takes no room (a
-        // `DropdownMenuShortcut` while `menu-shortcut` is 0, which is not
-        // laid out) takes none either: its margin and the row's gap before
-        // it go, so the label reaches the row's end.
+        // A lane at the end whose content takes no room takes none either:
+        // its margin and the row's gap before it go, so the label reaches
+        // the row's end. That holds for any end element laid out 0 wide,
+        // not only a `DropdownMenuShortcut` while `menu-shortcut-visible` is
+        // 0 (which is not laid out).
         let empty = signal(false);
         let lane = lane
             .on_layout(move |b: &nsh_core::geometry::Bounds<Points>| {
