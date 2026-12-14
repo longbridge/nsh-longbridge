@@ -8,8 +8,8 @@ and leave the detail to the documents it points to.
 
 - `src/components/<name>.rs`: one component and its `tokens!`; `src/foundation/`: what the components share (press,
   focus, popups, menus, field, typography, motion); `src/theme/`: tokens, their tiers, theme files and `ThemeScope`.
-- `tests/<component>.rs`: headless tests, one binary per file; `tests/api.rs`, `tests/tokens.rs` and
-  `tests/skill.rs` check the whole library.
+- `tests/`: headless tests, one binary per file: `<component>.rs` for a component, others for what the components
+  share (`theme_scope.rs`, `no_color_literals.rs`), and `api.rs`, `tokens.rs` and `skill.rs` for the whole library.
 - `themes/`: `default.json` (generated) and the presets.
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
