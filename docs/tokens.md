@@ -187,7 +187,8 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 
 ### Setting them from a host
 
-- **Rust**: `HostConventions` (at the crate root) has a field for each, an `Option` that is `None` by default.
+- **Rust**: `HostConventions` (at the crate root) has a field for each, an `Option` that is `None` by default, and a
+  setter of the same name (`HostConventions::default().menu_shortcut_visible(false)`).
   `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the theme the host gives its apps;
   `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its default. A switch is a `bool`
   (`theme::switch_to_token_value`, `theme::switch_from_token_value`). A choice among more values is an enum that

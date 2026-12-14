@@ -23,12 +23,13 @@ fn default_numbers() -> BTreeMap<String, String> {
 #[test]
 fn a_builder_gives_only_what_is_set() {
     assert!(HostConventions::default().to_tokens().is_empty());
-    let web = HostConventions {
-        link_cursor: Some(false),
-        menu_shortcut_visible: Some(false),
-        accordion_trigger_hover_underline: Some(true),
-        ..HostConventions::default()
-    };
+    let web = HostConventions::default()
+        .link_cursor(false)
+        .menu_shortcut_visible(false)
+        .accordion_trigger_hover_underline(true);
+    let mut set = HostConventions::default();
+    set.link_cursor = Some(false);
+    assert_eq!(set.to_tokens(), [("link-cursor", "0")]);
     assert_eq!(
         web.to_tokens(),
         [

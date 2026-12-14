@@ -70,17 +70,16 @@ macro_rules! host_conventions {
         /// default) leaving it to the theme. [`HostConventions::to_tokens`]
         /// gives the ones set as a theme's `(name, value)` pairs, for the
         /// theme the host gives its apps; [`HostConventions::scope_tokens`]
-        /// as a `ThemeScope`'s.
+        /// as a `ThemeScope`'s. Each field has a setter of its name; a new
+        /// convention is a new field (`non_exhaustive`).
         ///
         /// ```
         /// # use nsh_longbridge::HostConventions;
-        /// let web = HostConventions {
-        ///     menu_shortcut_visible: Some(false),
-        ///     ..HostConventions::default()
-        /// };
+        /// let web = HostConventions::default().menu_shortcut_visible(false);
         /// assert_eq!(web.to_tokens(), [("menu-shortcut-visible", "0")]);
         /// ```
         #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+        #[non_exhaustive]
         pub struct HostConventions {
             $( $(#[$doc])* pub $field: Option<$ty>, )*
         }
@@ -91,6 +90,14 @@ macro_rules! host_conventions {
             pub fn defaults() -> Self {
                 Self { $( $field: Some($default), )* }
             }
+
+            $(
+                #[doc = concat!("Sets `", stringify!($field), "`.")]
+                pub fn $field(mut self, value: $ty) -> Self {
+                    self.$field = Some(value);
+                    self
+                }
+            )*
 
             /// The conventions set, as a theme's `(name, value)` pairs, in
             /// the fields' order; none for a field left `None`.
