@@ -15,11 +15,13 @@ use crate::{
         dialog::{
             DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
         },
+        select::{SelectCover, SelectTriggerIcon},
         sheet::SHEET_CLOSE_BUTTON_VISIBLE,
         toast::{ToastCloseButton, ToastPlacement},
     },
     foundation::menu::{
         MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE, MENU_SHORTCUT_VISIBLE,
+        MenuItemCheckSide, MenuItemIconSide, MenuPresentation,
     },
     theme::semantic::{LINK_CURSOR, LINK_HOVER_UNDERLINE},
 };
@@ -355,6 +357,22 @@ host_conventions! {
         /// its or its `Toaster`'s `closeButton={false}` takes it away.
         toast_close_button_visible: ToastCloseButton,
             read by ["Toaster"];
+        /// `menu-item-icon-side`: which side of a menu row its `icon` is on.
+        menu_item_icon_side: MenuItemIconSide,
+            read by ["DropdownMenu", "ContextMenu"];
+        /// `menu-item-check-side`: which side of a row its check is on.
+        menu_item_check_side: MenuItemCheckSide,
+            read by ["DropdownMenu", "ContextMenu", "Select", "Combobox", "Command"];
+        /// `menu-presentation`: how a menu presents itself.
+        menu_presentation: MenuPresentation,
+            read by ["DropdownMenu", "ContextMenu"];
+        /// `select-cover`: where a `Select`'s list opens when `cover` is
+        /// left out.
+        select_cover: SelectCover,
+            read by ["Select"];
+        /// `select-trigger-icon`: the icon at a `Select` trigger's end.
+        select_trigger_icon: SelectTriggerIcon,
+            read by ["Select"];
     }
 }
 

@@ -41,6 +41,7 @@ use crate::{
         trigger,
         typography::line_height,
     },
+    theme::host::host_choice,
     theme::{
         Theme,
         seeds::SPACING,
@@ -73,6 +74,42 @@ tokens! {
     /// chevrons up and down (macOS's pop-up buttons).
     SELECT_TRIGGER_ICON: Number = "select-trigger-icon" => |t| t.value(0.0),
 }
+
+/// Where a `Select`'s list opens when `cover` is left out:
+/// `select-cover`'s values, in their numbers' order (public API: never
+/// renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SelectCover {
+    /// The platform's way: over the trigger on macOS, below it elsewhere.
+    #[default]
+    Auto = 0,
+    /// Over the trigger, the chosen row on it.
+    Over = 1,
+    /// Below the trigger (or above it, where there is no room).
+    Below = 2,
+}
+
+host_choice!(SelectCover => SELECT_COVER {
+    Auto = 0: "The platform's way: over the trigger on macOS, below it elsewhere",
+    Over = 1: "Over the trigger, the chosen row on it",
+    Below = 2: "Below the trigger (above it where there is no room)",
+});
+
+/// The icon at a `Select` trigger's end: `select-trigger-icon`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SelectTriggerIcon {
+    /// A chevron down.
+    #[default]
+    ChevronDown = 0,
+    /// Chevrons up and down.
+    ChevronsUpDown = 1,
+}
+
+host_choice!(SelectTriggerIcon => SELECT_TRIGGER_ICON {
+    ChevronDown = 0: "A chevron down",
+    ChevronsUpDown = 1: "Chevrons up and down",
+});
 
 /// The props of [`Select`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -324,10 +361,10 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
                 if props.searchable.get() {
                     return Some(false);
                 }
-                match t.number(SELECT_COVER) as i32 {
-                    1 => Some(true),
-                    2 => Some(false),
-                    _ => None,
+                match SelectCover::of(t) {
+                    SelectCover::Over => Some(true),
+                    SelectCover::Below => Some(false),
+                    SelectCover::Auto => None,
                 }
             })
         })
@@ -639,12 +676,9 @@ fn trigger(
     };
     let chevron = icon_view(
         t,
-        move || {
-            if t.number(SELECT_TRIGGER_ICON) == 1.0 {
-                IconName::ChevronsUpDown
-            } else {
-                IconName::ChevronDown
-            }
+        move || match SelectTriggerIcon::of(t) {
+            SelectTriggerIcon::ChevronsUpDown => IconName::ChevronsUpDown,
+            SelectTriggerIcon::ChevronDown => IconName::ChevronDown,
         },
         move || t.length(icon_size_token(size())),
     )

@@ -37,6 +37,7 @@ use super::{
 use crate::{
     components::input,
     foundation::popup::POPOVER_RADIUS,
+    theme::host::host_choice,
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
@@ -164,23 +165,76 @@ pub fn leading_drawn(t: Theme) -> bool {
 
 /// Whether a row's `icon` is at its end (`menu-item-icon-side`; tracked).
 pub fn icon_at_end(t: Theme) -> bool {
-    t.number(MENU_ITEM_ICON_SIDE) == 1.0
+    MenuItemIconSide::of(t) == MenuItemIconSide::End
 }
 
 /// Whether a row's check is at its start (`menu-item-check-side`;
 /// tracked).
 pub fn check_at_start(t: Theme) -> bool {
-    t.number(MENU_ITEM_CHECK_SIDE) == 1.0
+    MenuItemCheckSide::of(t) == MenuItemCheckSide::Start
 }
 
 /// The presentation `menu-presentation` gives `nsh/base`'s menus (tracked).
 pub(crate) fn menu_presentation(t: Theme) -> nsh_base::MenuPresentation {
-    match t.number(MENU_PRESENTATION) as i32 {
-        1 => nsh_base::MenuPresentation::Popover,
-        2 => nsh_base::MenuPresentation::Sheet,
-        _ => nsh_base::MenuPresentation::Auto,
+    match MenuPresentation::of(t) {
+        MenuPresentation::Popup => nsh_base::MenuPresentation::Popover,
+        MenuPresentation::Sheet => nsh_base::MenuPresentation::Sheet,
+        MenuPresentation::Auto => nsh_base::MenuPresentation::Auto,
     }
 }
+
+/// Which side of a menu row its `icon` is on: `menu-item-icon-side`'s
+/// values, in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MenuItemIconSide {
+    /// Before the label.
+    #[default]
+    Start = 0,
+    /// After the label and its shortcut.
+    End = 1,
+}
+
+host_choice!(MenuItemIconSide => MENU_ITEM_ICON_SIDE {
+    Start = 0: "A row's `icon` before its label",
+    End = 1: "A row's `icon` after its label and shortcut",
+});
+
+/// Which side of a row its check is on: `menu-item-check-side`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MenuItemCheckSide {
+    /// After the label.
+    #[default]
+    End = 0,
+    /// Before the label.
+    Start = 1,
+}
+
+host_choice!(MenuItemCheckSide => MENU_ITEM_CHECK_SIDE {
+    End = 0: "A row's check at its end",
+    Start = 1: "A row's check before its label",
+});
+
+/// How a menu presents itself: `menu-presentation`'s values, in their
+/// numbers' order (public API: never renumbered). Its own type, not
+/// `nsh/base`'s `MenuPresentation`, whose variants have no fixed numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MenuPresentation {
+    /// As the device has it: a sheet at the bottom of a phone, a popup
+    /// elsewhere.
+    #[default]
+    Auto = 0,
+    /// Always a popup.
+    Popup = 1,
+    /// Always a sheet.
+    Sheet = 2,
+}
+
+host_choice!(MenuPresentation => MENU_PRESENTATION {
+    Auto = 0: "A sheet at the bottom of a phone, a popup elsewhere",
+    Popup = 1: "Always a popup",
+    Sheet = 2: "Always a sheet",
+});
 
 /// The group a menu row's parts (its icon, its chevron) take the row's
 /// highlight from.
