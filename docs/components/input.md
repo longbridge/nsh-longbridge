@@ -474,6 +474,8 @@ Settled in the 2026-11-26 review:
 - The field look is built in foundation (P0); this spec refers to it and keeps the token table.
 - `readonly` is a state. TSX's `fieldLook` is not exported yet.
 - The clear button is `nsh/base`'s `cleanable` (as `Combobox`'s and `DatePicker`'s), optional so a host's convention
-  (`input-clear-button-visible`) decides when it is left out; off by default, so a field looks as it did. It empties
+  (`input-clear-button-visible`) decides when it is left out and a screen that needs one (a search or filter field)
+  turns it on whatever the host's convention (api-design.md D6, a screen's choice); off by default, so a field looks
+  as it did. It empties
   the field through its value (`onChange("")`), not an empty `insertText`, which NSH does not define. With it the root
   is a frame, as `NumberInput`'s, so `class` / `style` still land on what draws the look.
