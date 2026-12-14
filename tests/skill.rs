@@ -603,3 +603,112 @@ fn the_helpers_read_markdown() {
     });
     assert_eq!(linked, "[a](B.MD) `x` [c](#D)\n```\n[e](f)\n```\n");
 }
+
+/// Where `llms.txt` and `llms-full.txt` go: the website's root.
+const LLMS: &str = "website/public";
+
+/// The files the site serves, raw, for links from `llms.txt`.
+const RAW: &str = "https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/";
+
+/// The skill's own text, without its front matter.
+fn skill_body() -> String {
+    let text = read(&format!("{SKILL}/SKILL.md"));
+    let body = text
+        .strip_prefix("---\n")
+        .and_then(|t| t.split_once("\n---\n"))
+        .map(|(_, body)| body)
+        .expect("SKILL.md has front matter");
+    body.trim_start().to_owned()
+}
+
+/// `llms.txt` (llmstxt.org): what the library is, how an agent gets it, and
+/// a link to each component's reference with what it is for; and
+/// `llms-full.txt`: the skill and every reference in one file, links made
+/// absolute.
+fn llms() -> [(String, String); 2] {
+    let refs = references();
+    let rows: Vec<(String, String, String)> =
+        read("skills/nsh-longbridge/references/components.md")
+            .lines()
+            .filter_map(|line| {
+                let cells: Vec<&str> = line.strip_prefix("| [`")?.split(" | ").collect();
+                let (name, rest) = cells[0].split_once("`](")?;
+                let file = rest.split(')').next()?;
+                Some((name.to_owned(), file.to_owned(), cells.get(1)?.to_string()))
+            })
+            .collect();
+    assert!(!rows.is_empty(), "components.md has no rows");
+    let mut short = String::from(
+        "# nsh-longbridge\n\n\
+         > A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, one Rust \
+         implementation for TSX and Rust apps.\n\n\
+         Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from \
+         https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` \
+         installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge`) serves the same references on \
+         demand. Never invent an API: look each name up in its reference.\n\n\
+         ## Docs\n\n",
+    );
+    short.push_str(&format!(
+        "- [Rules for building with the library]({RAW}{SKILL}/SKILL.md): the library is the app's ui layer, forms, tokens, composition, tests\n\
+         - [Components]({RAW}{SKILL}/references/components.md): each component by what it is for and what to use instead\n\
+         - [Theming]({RAW}{SKILL}/references/theming.md): token tiers, scopes and theme files\n\n## Components\n\n"
+    ));
+    for (name, file, uses) in &rows {
+        short.push_str(&format!(
+            "- [{name}]({RAW}{SKILL}/references/{file}): {uses}\n"
+        ));
+    }
+    short.push_str(&format!(
+        "\n## Optional\n\n\
+         - [Everything in one file](https://longbridge.github.io/nsh-longbridge/llms-full.txt): the rules and every reference\n\
+         - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
+         - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n"
+    ));
+
+    let absolute = |text: &str, base: &str| {
+        map_links(text, |target| {
+            if external(target) || target.starts_with('#') {
+                target.to_owned()
+            } else {
+                format!("{RAW}{base}{target}")
+            }
+        })
+    };
+    let mut full = String::from("# nsh-longbridge\n\n");
+    full.push_str(&absolute(&skill_body(), &format!("{SKILL}/")));
+    let mut order = vec!["components.md".to_owned(), "theming.md".to_owned()];
+    order.extend(rows.iter().map(|(_, file, _)| file.clone()));
+    for file in order {
+        let text = &refs[&file];
+        let text = text
+            .strip_prefix("<!--")
+            .and_then(|t| t.split_once("-->\n"))
+            .map_or(text.as_str(), |(_, rest)| rest)
+            .trim_start();
+        full.push_str("\n---\n\n");
+        full.push_str(&absolute(text, &format!("{SKILL}/references/")));
+    }
+    [
+        // No generated-file comment: llms.txt starts with its title.
+        // `llms_txt_is_current` keeps both current.
+        ("llms.txt".into(), short),
+        ("llms-full.txt".into(), full),
+    ]
+}
+
+#[test]
+fn llms_txt_is_current() {
+    let mut outdated = Vec::new();
+    for (name, text) in llms() {
+        let path = root().join(LLMS).join(&name);
+        if writing() {
+            std::fs::write(&path, &text).unwrap();
+        } else if std::fs::read_to_string(&path).unwrap_or_default() != text {
+            outdated.push(name);
+        }
+    }
+    assert!(
+        outdated.is_empty(),
+        "{LLMS}/ is out of date: {outdated:?}; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+    );
+}

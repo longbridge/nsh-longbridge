@@ -36,7 +36,10 @@ Rust apps. These notes are for contributors and coding agents alike.
   token tables and `themes/default.json`.
 - The agent skill's references (`skills/nsh-longbridge/references/`) are generated from the specs, the component
   index and `docs/tokens.md`: a change to them is followed by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`.
-  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes.
+  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes. The same test
+  regenerates `website/public/llms.txt` and `llms-full.txt` from them.
+- The MCP server (`mcp/server.mjs`, run by `npx` through `package.json`) serves those files as they are:
+  `cargo test --test mcp` runs it with Node and checks every component, token table, preset and the rules.
 
 ## Writing
 

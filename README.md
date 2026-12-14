@@ -36,6 +36,23 @@ It installs into the project's `.agents/skills/` (and `.claude/skills/` for Clau
 every project in your home folder instead. [The Agent skill page](https://longbridge.github.io/nsh-longbridge/skill)
 has the rest: where each file goes and what the skill covers.
 
+The same references are served on demand by an MCP server, for agents that take tools rather than skills. Add it to the
+app's `.mcp.json` (Node 18 or later; no clone):
+
+```json
+{
+  "mcpServers": {
+    "nsh-longbridge": { "command": "npx", "args": ["-y", "github:longbridge/nsh-longbridge"] }
+  }
+}
+```
+
+Its tools: `list_components`, `search_components` (by what the UI is for), `get_component` (a reference, or with
+`full` the whole spec), `get_tokens` (a component's tokens, a preset theme file, or how theming works) and `get_rules`
+(the skill's rules). Pin `#<commit>` after the repository to match the version the app uses. For agents that read the
+web, [llms.txt](https://longbridge.github.io/nsh-longbridge/llms.txt) indexes the references and
+[llms-full.txt](https://longbridge.github.io/nsh-longbridge/llms-full.txt) holds them in one file.
+
 ## Platforms
 
 The web and the desktops first: reviewed on macOS, built and spot-checked on Windows and Linux. Sizes have pointer and
