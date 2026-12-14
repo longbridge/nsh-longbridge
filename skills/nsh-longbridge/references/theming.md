@@ -334,7 +334,7 @@ string (`"1"`).
   default, and a setter of the same name. `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the
   theme the host gives its apps; `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its
   default. A switch is a `bool`. A choice is an enum that implements `HostConvention`: `TOKEN` (the token's name),
-  `to_token_value()` and `from_token_value()`.
+  `to_token_value()` and `from_token_value()`. The trait is sealed: the library's enums alone implement it.
 
   ```rust
   let tokens = HostConventions::default()

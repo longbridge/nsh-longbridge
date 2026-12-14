@@ -30,7 +30,10 @@ use crate::{
 /// renumbered or reordered, and a new one takes the next number. Where a
 /// prop chooses the same thing (`Toaster`'s `placement`), the token's
 /// numbers are that prop's enum in order.
-pub trait HostConvention: Copy + Default + Sized + 'static {
+///
+/// Sealed: only the library's enums implement it, since `VALUES` is hidden
+/// table plumbing an outside type could not keep in step.
+pub trait HostConvention: sealed::Sealed + Copy + Default + Sized + 'static {
     /// The token's name: `toast-placement`.
     const TOKEN: &'static str;
 
@@ -45,6 +48,13 @@ pub trait HostConvention: Copy + Default + Sized + 'static {
     /// The variant a theme's value names: `"2"` (or `"2.0"`) gives the
     /// variant numbered 2; `None` for a value no variant has.
     fn from_token_value(value: &str) -> Option<Self>;
+}
+
+/// Seals [`HostConvention`]: the trait is public, its supertrait is not
+/// nameable outside the crate.
+pub(crate) mod sealed {
+    /// Implemented by `host_choice!` alone.
+    pub trait Sealed {}
 }
 
 /// One value of a host convention: its number, its name (the Rust
@@ -117,6 +127,8 @@ pub(crate) fn token_index(value: &str) -> Option<u8> {
 macro_rules! host_choice {
     ($ty:ident => $token:path { $( $variant:ident = $n:literal: $doc:literal, )* }) => {
         const _: () = { $( assert!($ty::$variant as u8 == $n); )* };
+
+        impl $crate::theme::host::sealed::Sealed for $ty {}
 
         impl $crate::theme::HostConvention for $ty {
             const TOKEN: &'static str = $token.name();
