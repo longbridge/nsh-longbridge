@@ -543,3 +543,83 @@ fn a_value_given_or_taken_later_is_warned_about() {
         "an `Input`'s `value` went from unset to set"
     ));
 }
+
+/// Fields with a clear button: a controlled one asking for it, an
+/// uncontrolled one under `input-clear-button-visible` 1, and one there
+/// saying no.
+#[component]
+fn Cleanable() -> impl IntoElement {
+    let city = signal(String::from("Lisbon"));
+    view()
+        .w(px(320.0))
+        .child(
+            input()
+                .cleanable(true)
+                .test_id("city")
+                .value(move || Some(city.get().into()))
+                .on_change(move |value: &String| city.set(value.clone()))
+                .accessibility_label("City"),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-clear-button-visible", "1"))
+                .child(input().default_value("draft").accessibility_label("Host"))
+                .child(
+                    input()
+                        .cleanable(false)
+                        .default_value("kept")
+                        .accessibility_label("Plain"),
+                ),
+        )
+        .child(text(move || format!("city:{}", city.get())))
+}
+
+#[test]
+fn a_clear_button_empties_the_field_and_reports_the_edit() {
+    let mut app = start::<Cleanable>(true);
+    // The controlled field's and the host's; none where `cleanable` is
+    // false.
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 2);
+    // In the field's end, as a select's clear button: the root is the
+    // frame that draws the look, the text input inside it ends before the
+    // button.
+    let field = app.screen().layout("id:city").unwrap().unwrap().bounds;
+    let text = app.screen().layout("label:City").unwrap().unwrap().bounds;
+    let button = app
+        .screen()
+        .layout("role:button[Clear] >> nth=0")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    let field_end = field.origin.x.0 + field.size.width.0;
+    let button_end = button.origin.x.0 + button.size.width.0;
+    assert!(
+        button_end < field_end && field_end - button_end < 8.0,
+        "{field:?} {button:?}"
+    );
+    assert!(button.origin.y.0 > field.origin.y.0);
+    assert!(
+        text.origin.x.0 + text.size.width.0 <= button.origin.x.0,
+        "{field:?} {text:?} {button:?}"
+    );
+    app.press("role:button[Clear] >> nth=0").unwrap();
+    app.wait_for("text:city:").unwrap();
+    assert_eq!(app.screen().input_text("label:City").unwrap(), Some(""));
+    // Empty, it goes; the host's stays.
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 1);
+}
+
+#[test]
+fn an_uncontrolled_field_clears_its_own_text() {
+    let mut app = start::<Cleanable>(false);
+    app.press("role:button[Clear] >> nth=1").unwrap();
+    app.wait_until(
+        "the host's field empty",
+        std::time::Duration::from_secs(1),
+        |s| s.input_text("label:Host") == Ok(Some("")),
+    )
+    .unwrap();
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 1);
+    app.type_text("label:Host", "a").unwrap();
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 2);
+}
