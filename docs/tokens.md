@@ -185,6 +185,18 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
   `Button`'s `link` variant and a breadcrumb's links stand apart from running text, so the token takes away only
   their hover underline.
 
+### Setting them from a host
+
+- **Rust**: `HostConventions` (at the crate root) has a field for each, an `Option` that is `None` by default.
+  `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the theme the host gives its apps;
+  `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its default. A switch is a `bool`
+  (`theme::switch_to_token_value`, `theme::switch_from_token_value`). A choice among more values is an enum that
+  implements `HostConvention`: `TOKEN` (the token's name), `to_token_value()` and `from_token_value()`. Its
+  variants' discriminants are the values' numbers. They are public API: a variant is never renumbered or reordered,
+  and a new one takes the next number.
+- **TSX**: the library exports no constants to TypeScript, so a package reads these tokens as numbers, which the
+  tables here explain.
+
 ## Resolution
 
 A component reading a token takes the first of these that has a value:
