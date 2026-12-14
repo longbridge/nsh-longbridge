@@ -183,8 +183,9 @@ const trip = signal<CalendarValue>([null, null]);
     </View>
   )}
 />
-```; `renderItem`'s
-elements follow the same rule. `renderItem` is called for days only.
+```
+
+`renderItem` is called for days only.
 
 Rust:
 

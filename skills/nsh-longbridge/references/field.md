@@ -182,8 +182,9 @@ const nameError = () => (name().trim() === "" ? "Enter your name." : null);
     <Button variant="outline">Cancel</Button>
   </Field>
 </FieldGroup>
-``` A
-`FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
+```
+
+A `FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
 (`tests/field.rs`, a TSX app whose `FieldError` child is `null` until the value is cleared).
 
 Rust:

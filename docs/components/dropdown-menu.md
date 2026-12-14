@@ -574,8 +574,9 @@ import { Pencil, Pin } from "nsh-icon-lucide";
     <DropdownMenuItem onSelect={openSettings}>Settings</DropdownMenuItem>
   </DropdownMenuSub>
 </DropdownMenu>
-``` The icons named here (`settings`,
-`log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
+```
+
+The icons named here (`settings`, `log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
 
 ```rust
 use nsh_core::{element::key_label, prelude::*};

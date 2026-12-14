@@ -152,8 +152,9 @@ const inset = signal(0);
   <SelectionBarAction icon="chevron-down" label="Add to group" onPress={openGroups} />
   <Button size="md" onPress={merge}>Merge</Button>
 </SelectionBar>
-```; an action's
-words are its `label`, a prop, so they need nothing.
+```
+
+An action's words are its `label`, a prop.
 
 Rust:
 
