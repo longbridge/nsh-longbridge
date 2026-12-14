@@ -549,7 +549,9 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 }))
                 .child(indicator(t, active, props.variant, props.size, horizontal))
                 .child(props.children)
-                .child(overflow.map(|o| more_menu(t, o, tabs, props.size, more_width)))
+                .child(
+                    overflow.map(|o| more_menu(t, o, tabs, props.variant, props.size, more_width)),
+                )
                 .into_element()
         }};
     }
@@ -624,6 +626,7 @@ fn more_menu(
     t: crate::theme::Theme,
     o: Overflow,
     tabs: Option<TabsContext>,
+    variant: Prop<TabsVariant>,
     size: Prop<Size>,
     more_width: Signal<f32>,
 ) -> impl IntoElement {
@@ -631,8 +634,11 @@ fn more_menu(
     dynamic(move || {
         any.get().then(|| {
             let font_size = move || t.length(font_size_token(size.get()));
-            let height =
-                move || t.length(list_height_token(size.get())) - t.length(TABS_LIST_PADDING) * 2.0;
+            // A trigger's height (as `TabsTrigger`'s): the list's, inside
+            // its padding.
+            let height = move || {
+                t.length(list_height_token(size.get())) - list_padding(t, variant.get()) * 2.0
+            };
             let trigger = view()
                 .role(AccessibilityRole::Button)
                 .label(move || labels::text(Label::MoreTabs))
