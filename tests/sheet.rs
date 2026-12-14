@@ -1008,3 +1008,28 @@ fn from_tsx_one_escape_in_its_field_closes_it() {
     app.run_for(Duration::from_millis(600)).unwrap();
     assert!(!app.shows("Notes"), "one Escape closes it");
 }
+
+/// `sheet-close-button` 0 leaves the "×" out of a sheet whose
+/// `showCloseButton` is left out.
+#[component]
+fn HostNoClose() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("sheet-close-button", 0))
+        .child(
+            sheet().default_open(true).child(
+                sheet_content().child(
+                    sheet_header()
+                        .test_id("header")
+                        .child(sheet_title().test_id("title").child("Plain")),
+                ),
+            ),
+        )
+}
+
+#[test]
+fn sheet_close_button_0_leaves_the_x_out() {
+    let mut app = start::<HostNoClose>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Plain"));
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
