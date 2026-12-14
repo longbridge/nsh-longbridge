@@ -503,9 +503,20 @@ fn row(
                 .app_class(props.shortcut_class)
                 .inline_style(move || props.shortcut_style.get())
         });
-        let check = entry
-            .checked
-            .then(|| menu::end_lane(icon_view(t, || IconName::Check, side).flex_shrink_0(), t));
+        // At the end, or before the label (`menu-item-check-side` 1).
+        let checked = entry.checked;
+        let check = move |at_start: bool| {
+            checked.then(|| {
+                let mark = icon_view(t, || IconName::Check, side)
+                    .flex_shrink_0()
+                    .style_when(move || menu::check_at_start(t) != at_start, |s| s.hidden());
+                if at_start {
+                    mark
+                } else {
+                    menu::end_lane(mark, t)
+                }
+            })
+        };
         view()
             .flex_row()
             .items_center()
@@ -513,9 +524,10 @@ fn row(
             .when(entry.disabled, |v| {
                 v.opacity(move || t.number(OPACITY_DISABLED))
             })
+            .child(check(true))
             .child(label)
             .child(shortcut)
-            .child(check)
+            .child(check(false))
     }
 }
 

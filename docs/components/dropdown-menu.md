@@ -193,7 +193,7 @@ As `DropdownMenuItem` without `variant` and `inset`, plus:
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
 | `description` | `description` | `string` | — | A line under the label, as an item's |
 | `icon` | `icon` | `IconName` | — | An icon before the label, at the row's start (as an item's) |
-| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check |
+| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check (at its start while `menu-item-check-side` is 1, Decisions 19) |
 
 Event: `onChange({ checked })` (`DropdownMenuCheckboxItemEvent::Change(bool)`, `#[args(checked)]`), the value it asks
 for (the opposite of `checked`), as the library's `Checkbox`. `nsh/base` reports `onSelect`; the library turns it into
@@ -251,9 +251,9 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
-| `indicator` | The check box of a checkbox or radio item, at the row's end | `indicatorClass` / `indicatorStyle` |
+| `indicator` | The check box of a checkbox or radio item, at the row's end (at its start while `menu-item-check-side` is 1) | `indicatorClass` / `indicatorStyle` |
 
-The indicator is a view of this library's, the row's last child, not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
+The indicator is a view of this library's, the row's last child (its first while `menu-item-check-side` is 1), not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
 gap 3) nor the content of its `indicator` slot (whose place in the row is `nsh/base`'s: NSH gaps 13).
 
 ## Variants and sizes
@@ -459,6 +459,9 @@ a test keeps it current.
 | `menu-item-icon-visible` | number | `1` | 1 |
 | `menu-group-separator-visible` | number | `1` | 1 |
 | `menu-shortcut-visible` | number | `1` | 1 |
+| `menu-item-icon-side` | number | `0` | 0 |
+| `menu-item-check-side` | number | `0` | 0 |
+| `menu-presentation` | number | `0` | 0 |
 <!-- /tokens -->
 
 - The fill and text are the semantic `popover` / `popover-foreground`, which the menu uses directly and declares no
@@ -822,3 +825,20 @@ dropdown_menu()
     `inset` blank away too, since there is no icon to line up with. Named after the part with `-visible`, the
     property a part's visibility switch ends in ([tokens.md](../tokens.md), "Host conventions"), so none reads as a
     color beside `menu-item-icon-foreground` or `menu-separator` (the line's color).
+19. **Which side a row's icon and check are on, and whether a menu is a sheet, are a host's, with tokens**
+    ([tokens.md](../tokens.md), "Host conventions"):
+    - `menu-item-icon-side` (0 start, the default; 1 end): iOS's menus put a row's image after its title; macOS's,
+      Windows', Material 3's ([Menus](https://m3.material.io/components/menus/guidelines)) and the web's before it.
+      It moves the `icon` prop's icon, which the library draws, after the label and its shortcut; an element the
+      app places before the label stays there (NSH has no `order` to move it), so an icon a host may move is given
+      as `icon`. With icons at the end there is nothing to line an `inset` row up with, so `inset` leaves no blank.
+    - `menu-item-check-side` (0 end, the default; 1 start): macOS's and Windows' menus, and Radix's own examples,
+      put the check before the label; shadcn/ui's current styles put it at the end (Decisions 12). The rows of
+      `Select`, `Combobox` and `Command` follow the same token, so a host's checks are on one side everywhere.
+    - `menu-presentation` (0 the device's way, the default; 1 a popup; 2 a sheet): `nsh/base`'s `presentation`,
+      for a host whose menus on a phone are popups (a web page, as shadcn/ui's are) or whose menus are sheets on
+      a tablet too. A phone's menus are sheets by default, so the sides above apply in the sheet too: iOS's own
+      menus there (`UIMenu`) keep the image after the title, which `menu-item-icon-side` 1 gives.
+
+    The parts drawn on the side not taken are made but not laid out (`hidden`), so a theme change moves them with
+    no new rows.

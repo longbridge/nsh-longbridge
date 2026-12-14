@@ -143,12 +143,43 @@ tokens! {
     /// `DropdownMenuShortcut`, a command's shortcut. 0 lays none out, for a
     /// host whose menus show no shortcuts (a phone app, with no keyboard).
     MENU_SHORTCUT_VISIBLE: Number = "menu-shortcut-visible" => |t| t.value(1.0),
+    /// Which side of a row its `icon` is on: 0 the start (the default), 1
+    /// the end, after the label and its shortcut (iOS's menus).
+    MENU_ITEM_ICON_SIDE: Number = "menu-item-icon-side" => |t| t.value(0.0),
+    /// Which side of a row its check is on: 0 the end (the default), 1 the
+    /// start, before the label (the desktops' menus). Menus' checkable
+    /// items, `Select`'s, `Combobox`'s and `Command`'s rows.
+    MENU_ITEM_CHECK_SIDE: Number = "menu-item-check-side" => |t| t.value(0.0),
+    /// How a menu presents itself: 0 as the device has it (a sheet at the
+    /// bottom of a phone, a popup elsewhere), 1 always a popup, 2 always a
+    /// sheet. `DropdownMenu`, `ContextMenu`.
+    MENU_PRESENTATION: Number = "menu-presentation" => |t| t.value(0.0),
 }
 
 /// Whether rows draw what leads their labels here (`menu-item-icon-visible`); read
 /// it in a binding, so a theme change follows.
 pub fn leading_drawn(t: Theme) -> bool {
     t.number(MENU_ITEM_ICON_VISIBLE) != 0.0
+}
+
+/// Whether a row's `icon` is at its end (`menu-item-icon-side`; tracked).
+pub fn icon_at_end(t: Theme) -> bool {
+    t.number(MENU_ITEM_ICON_SIDE) == 1.0
+}
+
+/// Whether a row's check is at its start (`menu-item-check-side`;
+/// tracked).
+pub fn check_at_start(t: Theme) -> bool {
+    t.number(MENU_ITEM_CHECK_SIDE) == 1.0
+}
+
+/// The presentation `menu-presentation` gives `nsh/base`'s menus (tracked).
+pub(crate) fn menu_presentation(t: Theme) -> nsh_base::MenuPresentation {
+    match t.number(MENU_PRESENTATION) as i32 {
+        1 => nsh_base::MenuPresentation::Popover,
+        2 => nsh_base::MenuPresentation::Sheet,
+        _ => nsh_base::MenuPresentation::Auto,
+    }
 }
 
 /// The group a menu row's parts (its icon, its chevron) take the row's
@@ -178,12 +209,17 @@ pub fn menu_size() -> Memo<Size> {
     }
 }
 
-/// Whether `nsh/base`'s menus show as a sheet here: on a touch screen,
-/// except an iPad (not a Mac app made from one) in a regular width, whose
-/// menus are popups. The same condition as `nsh/base`'s own, which it
-/// does not export. Read it in a binding: an iPad window resized across
-/// its size class changes it.
+/// Whether `nsh/base`'s menus show as a sheet here: as `menu-presentation`
+/// says, else on a touch screen, except an iPad (not a Mac app made from
+/// one) in a regular width, whose menus are popups. The same condition as
+/// `nsh/base`'s own, which it does not export. Read it in a binding: an
+/// iPad window resized across its size class changes it.
 pub fn menu_as_sheet() -> bool {
+    match menu_presentation(crate::theme::theme()) {
+        nsh_base::MenuPresentation::Popover => return false,
+        nsh_base::MenuPresentation::Sheet => return true,
+        nsh_base::MenuPresentation::Auto => {}
+    }
     if is_desktop() {
         return false;
     }
@@ -693,8 +729,13 @@ pub(crate) fn list_row_with(
                 .into_element(),
             None => title(entry),
         };
-        let check = icon_view(t, || IconName::Check, side)
-            .opacity(move || if chosen.get() { 1.0_f32 } else { 0.0 });
+        // At the end, or at the start (`menu-item-check-side`): one of the
+        // two is laid out.
+        let check = move |at_start: bool| {
+            icon_view(t, || IconName::Check, side)
+                .opacity(move || if chosen.get() { 1.0_f32 } else { 0.0 })
+                .style_when(move || check_at_start(t) != at_start, |s| s.hidden())
+        };
         view()
             .flex_row()
             .items_center()
@@ -708,8 +749,9 @@ pub(crate) fn list_row_with(
             .when(entry.disabled, |v| {
                 v.opacity(move || t.number(OPACITY_DISABLED))
             })
+            .child(check(true))
             .child(label)
-            .child(check)
+            .child(check(false))
     }
 }
 
