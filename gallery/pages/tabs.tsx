@@ -127,11 +127,17 @@ export function TabsPage() {
         </Demos>
       </Section>
 
-      <Section title="Metric" description="variant=&quot;metric&quot;: each tab a figure to compare, its label over its count, in equal framed columns; the selected one in the primary color with a bar under it. A count in the other variants follows the label, muted.">
+      <Section
+        title="Metric"
+        description={`variant="metric": each tab a figure to compare, its label over its count, in equal framed columns; the selected one in the primary color with a bar under it. A count in the other variants follows the label, muted.`}
+      >
+        {/* A row of its own: the columns need the width a long label ("Resolved today") takes. */}
         <Demos>
           <Demo label="metric" class="items-stretch">
             <MetricDemo />
           </Demo>
+        </Demos>
+        <Demos>
           <Demo label="count on a segmented list">
             <Tabs defaultValue="all">
               <TabsList accessibilityLabel="Tickets">
