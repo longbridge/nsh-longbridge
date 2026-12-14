@@ -238,6 +238,13 @@ impl<'a> Cx<'a> {
             ColorExpr::LightDark(l, d) => {
                 AdaptiveColor::new(self.eval_color(l).light, self.eval_color(d).dark)
             }
+            ColorExpr::Mix(a, b, amount) => {
+                let (a, b) = (self.eval_color(a), self.eval_color(b));
+                AdaptiveColor::new(
+                    a.light.mix_oklab(b.light, *amount),
+                    a.dark.mix_oklab(b.dark, *amount),
+                )
+            }
         }
     }
 

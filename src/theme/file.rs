@@ -120,6 +120,12 @@ fn color_css(expr: &ColorExpr, dark: bool, cx: &Cx<'_>) -> String {
             )
         }
         ColorExpr::LightDark(l, d) => color_css(if dark { d } else { l }, dark, cx),
+        ColorExpr::Mix(a, b, amount) => format!(
+            "color-mix(in oklab, {} {}%, {})",
+            color_css(a, dark, cx),
+            number(amount * 100.0),
+            color_css(b, dark, cx)
+        ),
     }
 }
 
@@ -303,6 +309,12 @@ fn color_expr(expr: &ColorExpr) -> String {
             _ => format!("{} × {}", color_expr(c), num_expr(alpha, true)),
         },
         ColorExpr::LightDark(l, d) => format!("light_dark({}, {})", color_expr(l), color_expr(d)),
+        ColorExpr::Mix(a, b, amount) => format!(
+            "mix({} {}%, {})",
+            color_expr(a),
+            number(amount * 100.0),
+            color_expr(b)
+        ),
     }
 }
 

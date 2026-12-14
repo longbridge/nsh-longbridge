@@ -78,7 +78,7 @@ work as usual.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"destructive"` (`AlertVariant`) | `"default"` | Its colors: `destructive` for an error or a failure (Variants) |
+| `variant` | `variant` | `"default"` \| `"destructive"` \| `"success"` \| `"warning"` \| `"info"` (`AlertVariant`) | `"default"` | Its colors: `destructive` for an error or a failure, a status tint for the others (Variants) |
 | `icon` | `icon` | `IconName \| null` | — | An icon at its start, beside the title (the library's names: `"info"`, `"circle-check"`, `"triangle-alert"`, `"octagon-x"`, …), in the alert's text color; decorative (hidden from screen readers) |
 | `role` | `role` | `AccessibilityRole \| null` | `"alert"` | What it is for screen readers, and so how they hear it as it shows (ARIA's implied live regions): `"alert"` at once (an assertive live region); `"summary"` (ARIA's `status`) once the user is idle (a polite one); any other role, `"none"` among them, not by itself (no live region), read where the reader reaches it. As `FieldError`'s (R2); declared because the component sets its own root's role, which a host `role` does not override |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `StyleProp<ViewStyle>` | — | The `icon` part: the icon's `svg` |
@@ -104,14 +104,19 @@ in the text's column, under them, in the alert's text styles but without the des
 |---|---|---|---|---|---|
 | `default` | `alert` | `alert-border` | `alert-foreground` | `alert-description-foreground` | `bg-card text-card-foreground`, description `text-muted-foreground` |
 | `destructive` | `alert` | `alert-border` | `alert-destructive-foreground` | `alert-destructive-description-foreground` | `bg-card text-destructive`, description `text-destructive/90` |
+| `success` | `alert-success` | `alert-success-border` | `alert-success-foreground` | `alert-success-description-foreground` | `bg-success/10 border-success/30 text-success` (shaded) |
+| `warning` | `alert-warning` | `alert-warning-border` | `alert-warning-foreground` | `alert-warning-description-foreground` | `bg-warning/10 border-warning/30 text-warning` (shaded) |
+| `info` | `alert-info` | `alert-info-border` | `alert-info-foreground` | `alert-info-description-foreground` | `bg-info/10 border-info/30 text-info` (shaded) |
 
-- **No `success`, `warning` or `info` variant.** The semantic `success`, `warning` and `info` tokens are fills, each
-  with its `-foreground` for text on it; as text on the alert's `card` fill, as `destructive` is drawn, `warning`
-  (amber) is 2.2:1 and `success` (green) 3.3:1 against white, below the 4.5:1 body text needs. A status variant would
-  so need a look of its own (a tinted fill and edge), designed and reviewed beside `Badge`'s and `Toast`'s, which have
-  no status colors either. Adding a variant later does not break anything (V2), removing one would (V1). Until then
-  the icon says the kind (`info`, `circle-check`, `triangle-alert`) and a `ThemeScope` or `class` colors one alert
-  (Examples). See Open questions.
+The icon takes its own token per variant (`alert-icon-foreground`, `alert-<variant>-icon-foreground`), each its
+title's color by default, so a theme can color the icon alone (a status-colored icon over neutral text).
+
+- **Status tints** (`success`, `warning`, `info`): `nsh/base`'s alert has none. The semantic `success`, `warning` and
+  `info` colors are fills; as text on the `card` fill, as `destructive` is drawn, `warning` (amber) is 2.2:1 and
+  `success` (green) 3.3:1 against white, below the 4.5:1 body text needs. So a status alert is tinted, as `Badge`'s
+  status variants are: fill `<status>` at 10 % (20 % in the dark), edge at 30 %, title, icon and text `<status>`
+  mixed 60 % with `foreground` (a shade of the same hue: darker in the light appearance, lighter in the dark, about
+  5:1 or more on its tint with the default theme), description that at 90 %. `destructive` keeps its look (V4).
 - **No `size`**: one size, as `Card`. A denser alert changes `alert-padding-x` / `alert-padding-y` or the `spacing`
   seed.
 
@@ -162,6 +167,23 @@ Values are those of `nsh/base`'s default theme.
 | `alert-description-foreground` | color | `muted-foreground` |  |
 | `alert-destructive-foreground` | color | `destructive` |  |
 | `alert-destructive-description-foreground` | color | `alert-destructive-foreground × 90%` |  |
+| `alert-icon-foreground` | color | `alert-foreground` |  |
+| `alert-destructive-icon-foreground` | color | `alert-destructive-foreground` |  |
+| `alert-success` | color | `light_dark(success × 10%, success × 20%)` |  |
+| `alert-success-border` | color | `success × 30%` |  |
+| `alert-success-foreground` | color | `mix(success 60%, foreground)` |  |
+| `alert-success-description-foreground` | color | `alert-success-foreground × 90%` |  |
+| `alert-success-icon-foreground` | color | `alert-success-foreground` |  |
+| `alert-warning` | color | `light_dark(warning × 10%, warning × 20%)` |  |
+| `alert-warning-border` | color | `warning × 30%` |  |
+| `alert-warning-foreground` | color | `mix(warning 60%, foreground)` |  |
+| `alert-warning-description-foreground` | color | `alert-warning-foreground × 90%` |  |
+| `alert-warning-icon-foreground` | color | `alert-warning-foreground` |  |
+| `alert-info` | color | `light_dark(info × 10%, info × 20%)` |  |
+| `alert-info-border` | color | `info × 30%` |  |
+| `alert-info-foreground` | color | `mix(info 60%, foreground)` |  |
+| `alert-info-description-foreground` | color | `alert-info-foreground × 90%` |  |
+| `alert-info-icon-foreground` | color | `alert-info-foreground` |  |
 | `alert-radius` | length | `radius-lg` | 10 |
 | `alert-padding-x` | length | `spacing × 4` | 16 |
 | `alert-padding-y` | length | `spacing × 3` | 12 |
@@ -248,13 +270,12 @@ alert()
 3. **`AlertAction` is a grid column, not absolutely placed.** shadcn/ui places its alert action `absolute` at the top
    right and pads the alert's end for it (`pr-18`), a fixed room whatever the action's width; a column takes the
    action's width, and long text wraps before it.
-4. **`default` and `destructive` only** (Variants and sizes).
+4. ~~**`default` and `destructive` only**~~. Reopened (Open questions 1): `success`, `warning` and `info` added as
+   tints, with `Badge`'s (Variants and sizes).
 5. **One size**, as `Card`.
 
 ## Open questions
 
-1. **Status variants** (`success`, `warning`, `info`): add them with a tinted look (fill `<status>` at about 10%, edge
-   at about 30%, title and icon `<status>` in dark and a darker shade in light) once that look is reviewed with
-   `Badge`'s and `Toast`'s, or leave them to scoped tokens. Not breaking either way (V2).
+1. ~~**Status variants**~~: added (Variants and sizes). `Toast`'s status colors are still open.
 2. **An app's own icon**: an `icon` slot (`Prop<Option<Slot>>`, any element) beside `icon: IconName` would need a
    second name (`media`, as `AlertDialogMedia`), since one name has one type (D5). Not added until an app needs it.

@@ -239,6 +239,9 @@ pub enum ColorExpr {
     Opacity(Box<ColorExpr>, Box<NumExpr>),
     /// One color per appearance.
     LightDark(Box<ColorExpr>, Box<ColorExpr>),
+    /// Two colors mixed in Oklab, `f32` (0 to 1) of the first: CSS's
+    /// `color-mix(in oklab, a 60%, b)`.
+    Mix(Box<ColorExpr>, Box<ColorExpr>, f32),
 }
 
 impl ColorExpr {
@@ -246,6 +249,13 @@ impl ColorExpr {
     /// number token's expression).
     pub fn opacity(self, alpha: impl Into<NumExpr>) -> ColorExpr {
         ColorExpr::Opacity(Box::new(self), Box::new(alpha.into()))
+    }
+
+    /// This color mixed with `other` in Oklab, `amount` (0 to 1) of this
+    /// one: `success` toward `foreground`, a shade for text that keeps its
+    /// hue and reads on a tint of it in either appearance.
+    pub fn mix(self, other: impl Into<ColorExpr>, amount: f32) -> ColorExpr {
+        ColorExpr::Mix(Box::new(self), Box::new(other.into()), amount)
     }
 }
 

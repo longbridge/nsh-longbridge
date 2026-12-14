@@ -14,7 +14,8 @@
   (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md); an entered
   keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
-- A lone dot (online, unread): a round `view`, not an empty badge.
+- A lone dot with no words (online, unread): a round `view`, not an empty badge. A dot before a status's words is
+  `dot`.
 - Market colors such as gains and losses: business components, not in this library. Do not add badge variants for them
   (use scoped tokens or `class`).
 
@@ -22,7 +23,8 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"secondary"` \| `"destructive"` \| `"outline"` (`BadgeVariant`) | `"default"` | Colors |
+| `variant` | `variant` | `"default"` \| `"secondary"` \| `"destructive"` \| `"outline"` \| `"success"` \| `"warning"` \| `"info"` (`BadgeVariant`) | `"default"` | Colors |
+| `dot` | `dot` | `boolean` | `false` | The dot form: a dot in the variant's color before neutral text, no fill, edge or side padding |
 | `children` | `.child(..)` | Text, icons | | Content: strings, and the library's `Icon` before or after the text |
 | `class` / `style` | `class` / `style` | | | The root |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The text made from string children |
@@ -71,7 +73,7 @@ The count badge (`px-1 tabular-nums`) is a `class`, not a variant; the least wid
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `badge-default`, `badge-default-foreground`, `badge-secondary`, `badge-secondary-foreground`, `badge-destructive`, `badge-destructive-foreground`, `badge-outline-border`, `badge-outline-foreground`, `badge-radius`, `badge-padding-x`, `badge-padding-y`, `badge-gap`, `badge-font-size`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `badge-default`, `badge-default-foreground`, `badge-secondary`, `badge-secondary-foreground`, `badge-destructive`, `badge-destructive-foreground`, `badge-success`, `badge-success-foreground`, `badge-warning`, `badge-warning-foreground`, `badge-info`, `badge-info-foreground`, `badge-outline-border`, `badge-outline-foreground`, `badge-radius`, `badge-padding-x`, `badge-padding-y`, `badge-gap`, `badge-font-size`, `badge-dot-size`, `badge-dot-foreground`, `badge-default-dot`, `badge-secondary-dot`, `badge-destructive-dot`, `badge-outline-dot`, `badge-success-dot`, `badge-warning-dot`, `badge-info-dot`.
 
 ## Full spec
 
