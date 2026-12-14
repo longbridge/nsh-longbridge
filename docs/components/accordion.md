@@ -204,9 +204,9 @@ Values are those of `nsh/base`'s default theme.
 - `accordion-duration` is the chevron's turn and the spring's response (a critically damped spring settles in about
   that time); `accordion-animate: 0` turns both off. Neither moves with reduced motion.
 - `accordion-trigger-hover-underline` is a host's convention ([tokens.md](../tokens.md), "Host conventions"): the
-  title underlines under the pointer as shadcn/ui's does (1, the default); desktop disclosures (gpui-kit's, the
-  platforms' own) do not, and a host for them sets 0. The trigger's hover then shows nothing but the cursor; its
-  focus ring and the chevron are unchanged.
+  title underlines under the pointer as shadcn/ui's does (1, the default), and a host whose own disclosures do not
+  underline sets 0. The trigger's hover then shows nothing but the cursor; its focus ring and the chevron are
+  unchanged.
 - Other tokens it reads: `border-width`, `spacing` (the gap), `icon-size-md`, `font-weight-medium`, `ring-width`,
   `opacity-disabled`, `foreground` (its text).
 
