@@ -22,7 +22,7 @@ use nsh_core::{
     tailwind::state,
 };
 use nsh_longbridge::{
-    IconName, PressEvent, ScopeTokens, Size, TabsVariant,
+    IconName, PressEvent, ScopeTokens, Size, TabsListOverflow, TabsVariant,
     components::tabs::{
         TABS_CLOSE_HOVER, TABS_COUNT_FOREGROUND, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED,
         TABS_LINE_BORDER, TABS_LINE_GAP, TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH,
@@ -1767,4 +1767,110 @@ fn a_vertical_metric_divides_rows_and_marks_the_selected_rows_full_height() {
     assert_eq!(bar.size.height, row.size.height);
     assert_eq!(bar.size.width, px(2.0));
     assert_eq!(bounds(&app, "text:4").origin.x, row.origin.x + px(16.0));
+}
+
+const SECTIONS: [&str; 8] = [
+    "Overview",
+    "Analytics",
+    "Reports",
+    "Notifications",
+    "Settings",
+    "Billing",
+    "Members",
+    "Integrations",
+];
+
+/// Eight tabs in a 320 point column: with a "More" menu (by the prop, or
+/// the host's `tabs-list-overflow` with the prop left out), and kept in
+/// the row by the prop over the host's.
+#[component]
+fn Overflowing() -> impl IntoElement {
+    let tab = signal(SharedString::from("overview"));
+    let strip = move |overflow: Option<TabsListOverflow>, label: &'static str| {
+        let mut list = tabs_list().accessibility_label(label);
+        if let Some(o) = overflow {
+            list = list.overflow(o);
+        }
+        for name in SECTIONS {
+            list = list.child(
+                tabs_trigger()
+                    .value(name.to_lowercase())
+                    .text_value(name)
+                    .child(name),
+            );
+        }
+        list
+    };
+    view()
+        .w(px(320.0))
+        .child(
+            tabs()
+                .value(move || Some(tab.get()))
+                .on_change(move |value: &SharedString| tab.set(value.clone()))
+                .child(strip(Some(TabsListOverflow::Menu), "Sections")),
+        )
+        .child(text(move || format!("tab:{}", tab.get())))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("tabs-list-overflow", "1"))
+                .child(tabs().default_value("overview").child(strip(None, "Host")))
+                .child(
+                    tabs()
+                        .default_value("overview")
+                        .child(strip(Some(TabsListOverflow::Visible), "Kept")),
+                ),
+        )
+}
+
+#[test]
+fn tabs_that_do_not_fit_go_to_a_more_menu() {
+    let mut app = start::<Overflowing>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    // The prop's list and the host's have a "More" button; the one
+    // keeping its tabs does not, and shows all eight.
+    assert_eq!(app.screen().count("role:button[More]").unwrap(), 2);
+    assert_eq!(app.screen().count("label:Kept >> role:tab").unwrap(), 8);
+    let shown = app.screen().count("label:Sections >> role:tab").unwrap();
+    assert!((1..8).contains(&shown), "{shown} tabs in the row");
+    // The row and its button stay inside the 320 points.
+    let list = bounds(&app, "label:Sections");
+    let more = bounds(&app, "role:button[More] >> nth=0");
+    assert!(
+        more.origin.x.0 + more.size.width.0 <= 320.0,
+        "{list:?} {more:?}"
+    );
+    // The menu lists the others; choosing one selects it, which brings it
+    // into the row.
+    app.press("role:button[More] >> nth=0").unwrap();
+    app.wait_for("role:menuitemradio[Integrations]").unwrap();
+    assert!(
+        !app.screen()
+            .matches("role:menuitemradio[Overview]")
+            .unwrap()
+    );
+    app.press("role:menuitemradio[Integrations]").unwrap();
+    app.wait_for("text:tab:integrations").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    app.wait_for("label:Sections >> role:tab[Integrations]")
+        .unwrap();
+    assert!(
+        app.screen()
+            .accessibility_state("label:Sections >> role:tab[Integrations]")
+            .unwrap()
+            .selected
+    );
+}
+
+#[test]
+fn the_arrows_pass_over_tabs_in_the_menu() {
+    let mut app = start::<Overflowing>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let shown = app.screen().count("label:Sections >> role:tab").unwrap();
+    // The first stop of Tab is the first list's selected tab.
+    app.press_key("Tab").unwrap();
+    for _ in 0..shown {
+        app.press_key("ArrowRight").unwrap();
+    }
+    // Round the row's tabs back to the first, never to one in the menu.
+    app.wait_for("text:tab:overview").unwrap();
 }
