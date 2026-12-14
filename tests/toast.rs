@@ -1661,3 +1661,78 @@ fn a_collapsed_stacks_back_layers_take_no_focus() {
     assert!(app.shows("Older"), "{:?}", app.screen().texts());
     assert!(!app.shows("log:answer:undo"), "{:?}", app.screen().texts());
 }
+
+/// A toaster with neither `placement` nor `closeButton`, in a scope
+/// putting toasts at the top center with a "×" shown on hover.
+#[component]
+fn HostTop() -> impl IntoElement {
+    app(
+        saved,
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("toast-placement", 1)
+                    .set("toast-close-button", 2),
+            )
+            .child(toaster())
+            .into_element(),
+    )
+}
+
+/// The same scope around a toaster whose props say otherwise: they win.
+#[component]
+fn HostOverridden() -> impl IntoElement {
+    app(
+        saved,
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("toast-placement", 1)
+                    .set("toast-close-button", 2),
+            )
+            .child(
+                toaster()
+                    .placement(ToastPlacement::BottomRight)
+                    .close_button(false),
+            )
+            .into_element(),
+    )
+}
+
+/// `toast-placement` 1 puts a toaster's stack at the top center when its
+/// `placement` is left out; `toast-close-button` 2 shows the "×" only
+/// while the pointer is on the toast.
+#[test]
+fn a_toasters_placement_and_close_button_follow_the_hosts_tokens() {
+    let (mut app, styles) = common::start_styled::<HostTop>(true);
+    show(&mut app);
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0, 24.0, "at the top: {alert:?}");
+    let middle = alert.origin.x.0 + alert.size.width.0 / 2.0;
+    assert!((middle - 400.0).abs() < 0.5, "centered: {alert:?}");
+    let close = "role:button[Close]";
+    assert_eq!(common::style(&app, &styles, close).opacity, 0.0, "hidden");
+    app.hover("text:Sunday at 9:00").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::style(&app, &styles, close).opacity, 1.0, "shown");
+}
+
+/// A toaster's `placement` and `closeButton` win over the tokens.
+#[test]
+fn a_toasters_props_win_over_the_hosts_tokens() {
+    let mut app = start::<HostOverridden>(true);
+    show(&mut app);
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0 + alert.size.height.0, 600.0 - 24.0);
+    assert_eq!(alert.origin.x.0 + alert.size.width.0, 800.0 - 24.0);
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
+
+/// Without a pointer, `toast-close-button` 2 shows the "×" all the time.
+#[test]
+fn on_a_touch_screen_a_close_button_shown_on_hover_is_always_shown() {
+    let (mut app, styles) = common::start_styled::<HostTop>(false);
+    show(&mut app);
+    let close = "role:button[Close]";
+    assert_eq!(common::style(&app, &styles, close).opacity, 1.0);
+}

@@ -96,6 +96,15 @@ tokens! {
     TOAST_DURATION: Number = "toast-duration" => |t| t.value(4000.0),
     /// Whether toasts slide in and out (1) or show and go in one frame (0).
     TOAST_ANIMATE: Number = "toast-animate" => |t| t.value(1.0),
+    /// Where a `Toaster` whose `placement` is left out puts its stack, in
+    /// `ToastPlacement`'s order: 0 top left, 1 top center, 2 top right, 3
+    /// bottom left, 4 bottom center, 5 bottom right (the default).
+    TOAST_PLACEMENT: Number = "toast-placement" => |t| t.value(5.0),
+    /// Whether a toast shows the "×" when neither it nor its `Toaster`
+    /// says: 0 not shown (the default), 1 shown, 2 shown while the pointer
+    /// is on the toast or the keyboard focus on the "×" (shown on touch
+    /// screens, which have no pointer).
+    TOAST_CLOSE_BUTTON: Number = "toast-close-button" => |t| t.value(0.0),
     /// The remaining-time bar's fill (`primary`, the action's).
     TOAST_TIMER: Color = "toast-timer" => |t| t.color(PRIMARY),
     /// The remaining-time bar's height.
@@ -841,10 +850,10 @@ pub struct ToastOffset {
 /// The props of [`Toaster`].
 #[derive(Debug, Clone, Copy, PartialEq, Props)]
 pub struct ToasterProps {
-    /// Where the stack is (default `"bottomRight"`); on touch screens and
-    /// windows narrower than 600 it spans the window at that edge.
-    #[prop(default)]
-    pub placement: Prop<ToastPlacement>,
+    /// Where the stack is; left out, as `toast-placement` says
+    /// (`"bottomRight"`, by default). On touch screens and windows narrower
+    /// than 600 it spans the window at that edge.
+    pub placement: Prop<Option<ToastPlacement>>,
     /// The stack's distance from each edge of the window, in points,
     /// inside the safe area; a side left out keeps `toast-offset` (default:
     /// every side). Reactive: a change moves the stack.
@@ -856,9 +865,10 @@ pub struct ToasterProps {
     /// The time a toast stays by default, in milliseconds; left out,
     /// `toast-duration` (4000).
     pub duration: Prop<Option<f64>>,
-    /// Every toast shows the "×" (default false).
-    #[prop(default)]
-    pub close_button: Prop<bool>,
+    /// `true`: every toast shows the "×"; `false`: none does; left out, as
+    /// `toast-close-button` says (none, by default). A toast's own
+    /// `closeButton` wins.
+    pub close_button: Prop<Option<bool>>,
     /// `true`: every toast that times out shows the remaining-time bar;
     /// `false`: none does; left out, toasts with an action or a cancel do.
     /// A toast's own `timer` wins.
@@ -1076,7 +1086,7 @@ fn stack(
                 .map(|(id, _, _)| id.clone())
         })
     });
-    let placement = move || props.placement.get();
+    let placement = move || placement_of(t, props);
     let spans = move || !pointer() || window().width < px(NARROW);
     // Each side: the app's `offset` for it, else `toast-offset`; inside the
     // safe area.
@@ -1201,7 +1211,7 @@ fn one(
         computed(move || !state.is_expanded() && front.with(|f| f.as_ref() != Some(&behind_id)));
     let toast = move || item().1;
     let animate = move || t.number(TOAST_ANIMATE) != 0.0 && !reduce_motion();
-    let top = move || props.placement.get().top();
+    let top = move || placement_of(t, props).top();
     let away = move || {
         if top() {
             "opacity-0 -translate-y-full"
@@ -1224,7 +1234,7 @@ fn one(
     let el = base_toast()
         .transition_status(move || item().2)
         .accessibility_label(move || Some(announcement(&toast())))
-        .swipe_direction(move || Some(props.placement.get().swipe(!pointer())))
+        .swipe_direction(move || Some(placement_of(t, props).swipe(!pointer())))
         .on_dismiss_request(move || dismiss_with(&dismiss_id, None))
         .starting_class(move || animate().then(|| SharedString::from(away())))
         .ending_class(move || {
@@ -1316,12 +1326,9 @@ fn boxed(
 ) -> impl IntoElement {
     let toast = move || item().1;
     let font_size = move || t.length(TOAST_FONT_SIZE);
-    let close_shown = move || {
-        toast()
-            .options
-            .close_button
-            .unwrap_or_else(|| props.close_button.get())
-    };
+    let close_shown = move || close_of(t, props, toast().options.close_button) != CloseShown::None;
+    let close_on_hover =
+        move || close_of(t, props, toast().options.close_button) == CloseShown::OnHover;
     let kind = move || toast().options.kind;
     let countdown = countdown(props, paused, id.clone(), item);
     let icon_id = id.clone();
@@ -1352,7 +1359,14 @@ fn boxed(
                 shadow::level(t.number(TOAST_SHADOW)),
             ))
         })
-        .app_class(props.toast_class)
+        // The group a "×" shown on hover follows.
+        .app_class(move || {
+            Some(
+                Classes::new()
+                    .push(TOAST_GROUP)
+                    .then(props.toast_class.get()),
+            )
+        })
         .inline_style(move || props.toast_style.get())
         // A layer behind the front one shows no content: screen readers
         // skip its text and buttons as the eye does (the toast keeps its
@@ -1476,6 +1490,7 @@ fn boxed(
                 behind,
                 &close_test_id,
                 font_size,
+                close_on_hover,
             )
             .into_element(),
         ]
@@ -1538,7 +1553,7 @@ fn timer(
     behind: Memo<bool>,
     countdown: Memo<Option<Countdown>>,
 ) -> impl IntoElement {
-    let top = move || props.placement.get().top();
+    let top = move || placement_of(t, props).top();
     let inner_radius = move || px((t.length(TOAST_RADIUS).0 - t.length(BORDER_WIDTH).0).max(0.0));
     // A view's first style does not transition: mounted while the time
     // runs (the stack moved into a dialog), the bar first stands at what
@@ -1597,6 +1612,50 @@ fn timer(
         .child(bar)
 }
 
+/// The group of a toast's box, which a "×" shown on hover follows.
+const TOAST_GROUP: &str = "group/nlb-toast";
+
+/// The classes of a "×" shown on hover.
+const ON_HOVER: &str = "opacity-0 group-hover/nlb-toast:opacity-100 focus-visible:opacity-100";
+
+/// Where a toaster's stack is: its `placement`, else `toast-placement`.
+fn placement_of(t: Theme, props: ToasterProps) -> ToastPlacement {
+    props
+        .placement
+        .get()
+        .unwrap_or_else(|| match t.number(TOAST_PLACEMENT) as i32 {
+            0 => ToastPlacement::TopLeft,
+            1 => ToastPlacement::TopCenter,
+            2 => ToastPlacement::TopRight,
+            3 => ToastPlacement::BottomLeft,
+            4 => ToastPlacement::BottomCenter,
+            _ => ToastPlacement::BottomRight,
+        })
+}
+
+/// Whether a toast shows its "×", and when.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CloseShown {
+    None,
+    Always,
+    OnHover,
+}
+
+/// A toast's "×": its own `closeButton`, else its toaster's, else
+/// `toast-close-button` (shown on hover only where there is a pointer).
+fn close_of(t: Theme, props: ToasterProps, own: Option<bool>) -> CloseShown {
+    match own.or_else(|| props.close_button.get()) {
+        Some(true) => CloseShown::Always,
+        Some(false) => CloseShown::None,
+        None => match t.number(TOAST_CLOSE_BUTTON) as i32 {
+            1 => CloseShown::Always,
+            2 if pointer() => CloseShown::OnHover,
+            2 => CloseShown::Always,
+            _ => CloseShown::None,
+        },
+    }
+}
+
 /// A toast's "×": a borderless icon button, last in the row at its
 /// top-end corner, centered on the first line of the text; pulled `spacing`
 /// into the padding so the glyph, not its hover fill, lines up with the
@@ -1608,8 +1667,18 @@ fn close(
     behind: Memo<bool>,
     test_id: &Option<SharedString>,
     font_size: impl Fn() -> Points + Copy + 'static,
+    on_hover: impl Fn() -> bool + Copy + 'static,
 ) -> impl IntoElement {
     let side = move || t.length(TOAST_CLOSE_SIZE);
+    // Shown on hover: hidden until the pointer is on its toast or the
+    // keyboard focus on it (gpui-kit's notifications).
+    let reveal = move || {
+        Some(
+            Classes::new()
+                .push_if(on_hover(), ON_HOVER)
+                .then(props.close_class.get()),
+        )
+    };
     let el = with_test_id(nsh_base::button(), test_id)
         .accessibility_label(move || Some(labels::text(Label::Close)))
         .flex_shrink_0()
@@ -1637,10 +1706,10 @@ fn close(
                 None,
             )
         })
-        .app_class(props.close_class)
+        .app_class(reveal)
         .inline_style(move || props.close_style.get())
         .on_press(move || dismiss_with(&id, None))
-        .opacity(move || if behind.get() { 0.0_f32 } else { 1.0 })
+        .style_when(move || behind.get(), |s| s.opacity(0.0_f32))
         .focusable(move || !behind.get())
         .child(icon_view(t, || IconName::X, || px(14.0)));
     motion::transition_all(el, t)
