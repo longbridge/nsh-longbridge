@@ -35,10 +35,7 @@ use crate::{
         field_ref::FieldRef,
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
-        menu::{
-            self, ListLook, MENU_ITEM_PADDING_X, MENU_PADDING, MENU_SEPARATOR, MENU_SHEET_PADDING,
-            list_look,
-        },
+        menu::{self, ListLook, MENU_PADDING, MENU_SEPARATOR, MENU_SHEET_PADDING, list_look},
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
         size::Size,
         trigger,
@@ -481,7 +478,7 @@ fn search_style(t: Theme, size: Size, app: InputPartStyle) -> InputPartStyle {
         t.length(MENU_SHEET_PADDING)
     } else {
         t.length(MENU_PADDING)
-    } + t.length(MENU_ITEM_PADDING_X);
+    } + menu::field_list_padding_x(t, size);
     let font_size = t.length(menu::item_font_size_token(size));
     let look = StyleRefinement::default()
         .flex_shrink_0()

@@ -248,7 +248,9 @@ No variants.
 ### The list
 
 Select's list, the same parts and values (Select's "The list"): the popup surface (`popover`, `popover-border`,
-`popover-radius`, shadow tier 3), padding `menu-padding`, rows `menu-item-height-<size>` with the title and the check
+`popover-radius`, shadow tier 3), padding `menu-padding`, rows `menu-item-height-<size>` (their padding at the sides
+`input-padding-x-<size>` − `menu-padding`, so the titles start where the field's text does: Select's Decisions 20)
+with the title and the check
 at the end (each chosen value checked), group headings in `menu-label-font-size` / `menu-label-foreground`, as wide
 as the field and at least as `menu-min-width` and as its widest title (measured in `menu-item-match-font-weight`, the
 weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below it. Its height is at most

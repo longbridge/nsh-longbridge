@@ -30,6 +30,7 @@ use super::{
     typography::{font_weight, line_height},
 };
 use crate::{
+    components::input,
     foundation::popup::POPOVER_RADIUS,
     theme::{
         Theme, Token, kind,
@@ -398,7 +399,7 @@ macro_rules! list_look {
         });
         let parts = $root.__element().__props_mut();
         parts.list_style = menu::list_style(t, look.max_height);
-        parts.item_style = menu::list_item_style(t, look.size, look.item_style);
+        parts.item_style = menu::list_item_style(t, look.size, true, look.item_style);
         parts.group_style = menu::list_heading_style(t, look.size, look.label_style);
     }};
 }
@@ -471,7 +472,7 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
             (title, heading)
         });
         let sides =
-            (t.length(BORDER_WIDTH) + t.length(MENU_PADDING) + t.length(MENU_ITEM_PADDING_X)) * 2.0;
+            (t.length(BORDER_WIDTH) + t.length(MENU_PADDING) + field_list_padding_x(t, size)) * 2.0;
         px(title.max(heading).0.ceil()) + sides
     }
 }
@@ -524,21 +525,42 @@ pub(crate) fn list_style(t: Theme, max_height: Option<Token<kind::Length>>) -> P
     }))
 }
 
+/// The padding at the sides of a field's list's rows (a `Select`'s, a
+/// `Combobox`'s): the field's own (`input-padding-x-<size>`) less
+/// `menu-padding`, so that a title starts where the field's text does,
+/// the surface's edge and the field's being one width (the Design Guides'
+/// "Inputs and lists share padding"); 12 − 4 = 8 at `md`, as a menu's
+/// rows, and 10 − 4 = 6 at `sm`, 8 − 4 = 4 at `xs`. In a sheet, which is
+/// not beside the field, a menu row's `menu-item-padding-x`.
+pub(crate) fn field_list_padding_x(t: Theme, size: Size) -> Points {
+    if list_as_sheet() {
+        t.length(MENU_ITEM_PADDING_X)
+    } else {
+        (t.length(input::padding_token(size)) - t.length(MENU_PADDING)).max(px(0.0))
+    }
+}
+
 /// A list row's look: the menu row of `size`, growing with content taller
 /// than its line as a menu's rows do ([`item_grows`]), its one child (the
-/// row's content) stretched across it; the app's `style` last.
+/// row's content) stretched across it; the app's `style` last. A field's
+/// list (`field`) puts [`field_list_padding_x`] at the sides.
 pub(crate) fn list_item_style(
     t: Theme,
     size: Prop<Size>,
+    field: bool,
     app: Prop<TextPartStyle>,
 ) -> Prop<TextPartStyle> {
     Prop::from(IntoReactive::<TextPartStyle>::into_reactive(move || {
         let size = size.get();
         let look = item_row(StyleRefinement::default(), t, move || size);
-        let look = item_grows(look, t, move || size)
-            .flex_col()
-            .items_stretch()
-            .justify_center();
+        let look = item_grows(look, t, move || size);
+        // After the row's own padding, which `item_row` sets as it is drawn.
+        let look = if field {
+            look.style_with(move |s| s.px(field_list_padding_x(t, size)))
+        } else {
+            look
+        };
+        let look = look.flex_col().items_stretch().justify_center();
         TextPartStyle::from(Style::from(look).then(&Style::from(app.get())))
     }))
 }
@@ -547,7 +569,9 @@ pub(crate) fn list_item_style(
 /// text; the app's `style` last.
 pub(crate) fn list_heading_style(t: Theme, size: Prop<Size>, app: Prop<Style>) -> Prop<Style> {
     Prop::from(IntoReactive::<Style>::into_reactive(move || {
-        heading_look(t, size.get()).then(&app.get())
+        let size = size.get();
+        let padding = Style::from(StyleRefinement::default().px(field_list_padding_x(t, size)));
+        heading_look(t, size).then(&padding).then(&app.get())
     }))
 }
 
