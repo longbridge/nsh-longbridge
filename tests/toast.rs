@@ -1672,7 +1672,7 @@ fn HostTop() -> impl IntoElement {
             .tokens(
                 ScopeTokens::new()
                     .set("toast-placement", 1)
-                    .set("toast-close-button", 2),
+                    .set("toast-close-button-visible", 2),
             )
             .child(toaster())
             .into_element(),
@@ -1688,7 +1688,7 @@ fn HostOverridden() -> impl IntoElement {
             .tokens(
                 ScopeTokens::new()
                     .set("toast-placement", 1)
-                    .set("toast-close-button", 2),
+                    .set("toast-close-button-visible", 2),
             )
             .child(
                 toaster()
@@ -1700,7 +1700,7 @@ fn HostOverridden() -> impl IntoElement {
 }
 
 /// `toast-placement` 1 puts a toaster's stack at the top center when its
-/// `placement` is left out; `toast-close-button` 2 shows the "×" only
+/// `placement` is left out; `toast-close-button-visible` 2 shows the "×" only
 /// while the pointer is on the toast.
 #[test]
 fn a_toasters_placement_and_close_button_follow_the_hosts_tokens() {
@@ -1728,7 +1728,7 @@ fn a_toasters_props_win_over_the_hosts_tokens() {
     assert!(!app.screen().matches("role:button[Close]").unwrap());
 }
 
-/// Without a pointer, `toast-close-button` 2 shows the "×" all the time.
+/// Without a pointer, `toast-close-button-visible` 2 shows the "×" all the time.
 #[test]
 fn on_a_touch_screen_a_close_button_shown_on_hover_is_always_shown() {
     let (mut app, styles) = common::start_styled::<HostTop>(false);

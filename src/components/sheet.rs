@@ -78,7 +78,7 @@ tokens! {
     /// Whether a `SheetContent` whose `showCloseButton` is left out shows
     /// the "×" at its top right (1) or not (0), for a host whose sheets
     /// close with their own buttons, a swipe or the back gesture.
-    SHEET_CLOSE_BUTTON: Number = "sheet-close-button" => |t| t.value(1.0),
+    SHEET_CLOSE_BUTTON_VISIBLE: Number = "sheet-close-button-visible" => |t| t.value(1.0),
 }
 
 /// The share of the window's width a side panel takes (`w-3/4`).
@@ -191,7 +191,7 @@ pub struct SheetContentProps {
     #[prop(default = Placement::Right)]
     pub side: Prop<Placement>,
     /// The "×" button at the panel's top right; left out, as
-    /// `sheet-close-button` says (shown, by default).
+    /// `sheet-close-button-visible` says (shown, by default).
     pub show_close_button: Prop<Option<bool>>,
     /// Tailwind classes of the panel, after its own look
     /// (`sm:max-w-[540px]`).
@@ -224,7 +224,7 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     let shown = computed(move || {
         asked
             .get()
-            .unwrap_or_else(|| t.number(SHEET_CLOSE_BUTTON) != 0.0)
+            .unwrap_or_else(|| t.number(SHEET_CLOSE_BUTTON_VISIBLE) != 0.0)
     });
     provide_context(CloseShown(shown));
     let side = props.side;

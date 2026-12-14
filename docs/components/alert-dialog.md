@@ -218,7 +218,7 @@ It reads every `dialog-*` token (dialog.md "Tokens"). Its own, generated from th
   tokens: a theme that rounds dialogs rounds alerts too. A scope can still change them for alerts alone.
 - The media's corners are `radius-md` (`rounded-md`), not a token of its own.
 - A host's dialog conventions (`dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`) are `Dialog`'s
-  tokens and apply here too (dialog.md Decisions 16); `dialog-close-button` does not, as an alert has no "×".
+  tokens and apply here too (dialog.md Decisions 16); `dialog-close-button-visible` does not, as an alert has no "×".
 
 ## Examples
 

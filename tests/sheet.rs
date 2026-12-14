@@ -1009,12 +1009,12 @@ fn from_tsx_one_escape_in_its_field_closes_it() {
     assert!(!app.shows("Notes"), "one Escape closes it");
 }
 
-/// `sheet-close-button` 0 leaves the "×" out of a sheet whose
+/// `sheet-close-button-visible` 0 leaves the "×" out of a sheet whose
 /// `showCloseButton` is left out.
 #[component]
 fn HostNoClose() -> impl IntoElement {
     theme_scope()
-        .tokens(ScopeTokens::new().set("sheet-close-button", 0))
+        .tokens(ScopeTokens::new().set("sheet-close-button-visible", 0))
         .child(
             sheet().default_open(true).child(
                 sheet_content().child(

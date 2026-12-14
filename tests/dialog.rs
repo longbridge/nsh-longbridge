@@ -1569,7 +1569,10 @@ fn RowStart() -> impl IntoElement {
 
 #[component]
 fn CenteredBare() -> impl IntoElement {
-    hosted(&[("dialog-header-align", "2"), ("dialog-close-button", "0")])
+    hosted(&[
+        ("dialog-header-align", "2"),
+        ("dialog-close-button-visible", "0"),
+    ])
 }
 
 /// The panel's start and end, inside its padding (24) and edge (1).
@@ -1625,7 +1628,7 @@ fn a_hosts_tokens_override_the_narrow_windows_layout() {
 }
 
 /// On a wide window, `dialog-header-align` 2 centers the title and
-/// `dialog-close-button` 0 leaves the "×" out.
+/// `dialog-close-button-visible` 0 leaves the "×" out.
 #[test]
 fn a_hosts_tokens_center_the_title_and_drop_the_close_button() {
     let mut app = start_at::<CenteredBare>(800.0, true);

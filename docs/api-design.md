@@ -346,8 +346,8 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
     `TEXT_CONTROL_XS` … `TEXT_CONTROL_LG`; rename the names passed to `set_tokens` and `provide_theme_scope` too.
 - **Four props that follow a host's token when left out are optional (V1: a Rust field's type).** `DialogContent`'s
   and `SheetContent`'s `showCloseButton` and `Toaster`'s `closeButton` and `placement` had a default of their own;
-  left out, they now take the host's convention from a token (`dialog-close-button`, `sheet-close-button`,
-  `toast-close-button`, `toast-placement`; [tokens.md](tokens.md), "Host conventions"), and given, they win. The
+  left out, they now take the host's convention from a token (`dialog-close-button-visible`, `sheet-close-button-visible`,
+  `toast-close-button-visible`, `toast-placement`; [tokens.md](tokens.md), "Host conventions"), and given, they win. The
   tokens' defaults are the old defaults, so an app that sets neither sees no change. Made as the maintainer decided.
   Migration:
   - TSX: nothing. The props were optional and keep their types.

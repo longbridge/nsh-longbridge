@@ -104,7 +104,7 @@ tokens! {
     /// says: 0 not shown (the default), 1 shown, 2 shown while the pointer
     /// is on the toast or the keyboard focus on the "×" (shown on touch
     /// screens, which have no pointer).
-    TOAST_CLOSE_BUTTON: Number = "toast-close-button" => |t| t.value(0.0),
+    TOAST_CLOSE_BUTTON_VISIBLE: Number = "toast-close-button-visible" => |t| t.value(0.0),
     /// The remaining-time bar's fill (`primary`, the action's).
     TOAST_TIMER: Color = "toast-timer" => |t| t.color(PRIMARY),
     /// The remaining-time bar's height.
@@ -866,7 +866,7 @@ pub struct ToasterProps {
     /// `toast-duration` (4000).
     pub duration: Prop<Option<f64>>,
     /// `true`: every toast shows the "×"; `false`: none does; left out, as
-    /// `toast-close-button` says (none, by default). A toast's own
+    /// `toast-close-button-visible` says (none, by default). A toast's own
     /// `closeButton` wins.
     pub close_button: Prop<Option<bool>>,
     /// `true`: every toast that times out shows the remaining-time bar;
@@ -1642,12 +1642,12 @@ enum CloseShown {
 }
 
 /// A toast's "×": its own `closeButton`, else its toaster's, else
-/// `toast-close-button` (shown on hover only where there is a pointer).
+/// `toast-close-button-visible` (shown on hover only where there is a pointer).
 fn close_of(t: Theme, props: ToasterProps, own: Option<bool>) -> CloseShown {
     match own.or_else(|| props.close_button.get()) {
         Some(true) => CloseShown::Always,
         Some(false) => CloseShown::None,
-        None => match t.number(TOAST_CLOSE_BUTTON) as i32 {
+        None => match t.number(TOAST_CLOSE_BUTTON_VISIBLE) as i32 {
             1 => CloseShown::Always,
             2 if pointer() => CloseShown::OnHover,
             2 => CloseShown::Always,

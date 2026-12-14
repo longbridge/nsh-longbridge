@@ -98,7 +98,7 @@ tokens! {
     /// Whether a `DialogContent` whose `showCloseButton` is left out shows
     /// the "×" at its top right (1) or not (0), for a host whose dialogs
     /// close with their buttons alone.
-    DIALOG_CLOSE_BUTTON: Number = "dialog-close-button" => |t| t.value(1.0),
+    DIALOG_CLOSE_BUTTON_VISIBLE: Number = "dialog-close-button-visible" => |t| t.value(1.0),
     /// How a dialog's title and description align: 0 centered on a window
     /// narrower than 640 and start-aligned from 640, 1 start-aligned, 2
     /// centered. `DialogHeader`, `AlertDialogHeader` (but at size `sm`,
@@ -1024,7 +1024,7 @@ pub struct DialogContentProps {
     #[prop(default)]
     pub placement: Prop<DialogPlacement>,
     /// The "×" button at the panel's top right; left out, as
-    /// `dialog-close-button` says (shown, by default).
+    /// `dialog-close-button-visible` says (shown, by default).
     pub show_close_button: Prop<Option<bool>>,
     /// Tailwind classes of the panel, after its own look
     /// (`max-w-[425px]`).
@@ -1066,7 +1066,7 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
     let shown = computed(move || {
         asked
             .get()
-            .unwrap_or_else(|| t.number(DIALOG_CLOSE_BUTTON) != 0.0)
+            .unwrap_or_else(|| t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0)
     });
     provide_context(CloseShown(shown));
     let placed = Placed {

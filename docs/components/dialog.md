@@ -225,7 +225,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
-| `showCloseButton` | `show_close_button` | `boolean` | (`dialog-close-button`) | The "×" button at the top right; left out, as the token says (shown, by default; Decisions 16) |
+| `showCloseButton` | `show_close_button` | `boolean` | (`dialog-close-button-visible`) | The "×" button at the top right; left out, as the token says (shown, by default; Decisions 16) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -460,7 +460,7 @@ Values are those of `nsh/base`'s default theme.
 | `dialog-animate` | number | `1` | 1 |
 | `dialog-from-press` | number | `1` | 1 |
 | `dialog-from-press-scale` | number | `0.2` | 0.2 |
-| `dialog-close-button` | number | `1` | 1 |
+| `dialog-close-button-visible` | number | `1` | 1 |
 | `dialog-header-align` | number | `0` | 0 |
 | `dialog-footer-layout` | number | `0` | 0 |
 | `dialog-footer-order` | number | `0` | 0 |
@@ -474,7 +474,7 @@ Values are those of `nsh/base`'s default theme.
   changes dialog titles too.
 - `dialog-duration` is a number of milliseconds derived from the `duration` seed (4/3 of 150), so a theme that
   slows everything slows dialogs too.
-- `dialog-close-button`, `dialog-header-align`, `dialog-footer-layout` and `dialog-footer-order` are a host's
+- `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout` and `dialog-footer-order` are a host's
   conventions (Decisions 16), numbers whose defaults are the look above; `AlertDialog` reads the last three too.
 - Other tokens it reads: `border-width`, `radius-xs` (the semantic `max(radius − 8, 0)`, 2, Tailwind's
   `rounded-xs`; added with this component, see Decisions 5), `font-weight-semibold`, `icon-size-md`, `ring-width`,
@@ -724,7 +724,7 @@ Settled in review.
     - The header's alignment, `dialog-header-align`: centered, as iOS's and macOS's system alerts draw it (the
       guidelines name no rule), start-aligned, as Material 3's and Windows' dialogs are, or the window-width rule,
       shadcn/ui's `text-center sm:text-left`, the default.
-    - The "×", `dialog-close-button`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
+    - The "×", `dialog-close-button-visible`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
       dialogs and Apple's alerts close with their buttons. `showCloseButton` is optional so that, left out, the token
       decides and, given, the prop wins (api-design.md "Exceptions").
 

@@ -42,7 +42,7 @@ TSX: `toast(title: string, options?: ToastOptions): Promise<{ action: string | n
 | `duration` | `number` (ms) | `Toaster`'s `duration` (4000) | How long it stays; `Infinity` until dismissed. Paused under the conditions of "How `toast()` reaches the `Toaster`": stack expanded, keyboard focus in it, app out of sight, its window not focused |
 | `action` | `{ id: string, label: string }` | — | A button after the text (`Button` `xs`, default variant); a press closes the toast and resolves `{ action: id }` |
 | `cancel` | `{ id: string, label: string }` | — | A secondary button before the action (`Button` `xs`, secondary); a press closes it and resolves `{ action: id }` |
-| `closeButton` | `boolean` | `Toaster`'s `closeButton` | The small "×" at its corner; left out on both, as `toast-close-button` says |
+| `closeButton` | `boolean` | `Toaster`'s `closeButton` | The small "×" at its corner; left out on both, as `toast-close-button-visible` says |
 | `timer` | `boolean` | `Toaster`'s `timer`; left out there too, shown when the toast has an `action` or a `cancel` | The remaining-time bar along its edge; never on a toast that does not time out (`loading`, `Infinity`) |
 | `accessibilityLabel` | `string` | its title, then its description | What screen readers read as it shows, and the toast's name; the text shown is unchanged. To add words that are not shown (a shortcut, a hint), give the whole sentence: `"Message archived. Press Z to undo."` |
 | `testID` | `string` | — | The id UI tests find the toast (its `alert`) by |
@@ -112,7 +112,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibilit
 | `offset` | `offset` | `ToastOffset`: `{ top?, right?, bottom?, left?: number \| null }` (points) | `{}` | The stack's distance from each window edge, inside the safe area. A side given replaces `toast-offset` for that side; a side left out keeps `toast-offset`. Reactive: a change moves the mounted stack (Decisions 20) |
 | `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait |
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
-| `closeButton` | `close_button` | `boolean` | (`toast-close-button`) | `true`: every toast shows the "×"; `false`: none does; left out, as the token says (none, by default). A toast's own `closeButton` wins |
+| `closeButton` | `close_button` | `boolean` | (`toast-close-button-visible`) | `true`: every toast shows the "×"; `false`: none does; left out, as the token says (none, by default). A toast's own `closeButton` wins |
 | `timer` | `timer` | `boolean` (Rust `Option<bool>`) | left out: shown on toasts with a button | `true`: every toast that times out shows the remaining-time bar; `false`: none does. A toast's own `timer` wins |
 | `renderIcon` | `render_icon` | `(icon: ToastIcon) => element` / `Renderer<ToastIcon>` | — | A kind's icon in place of the library's, given `{ kind }`, for the kinds that have one (`success`, `info`, `warning`, `error`); the library still sizes and places it. A loading toast keeps the spinner (Decisions 17) |
 | `class` / `style` | `class` / `style` | | | The stack |
@@ -261,7 +261,7 @@ spawn(async move {
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toast`, `toast-foreground`, `toast-border`, `toast-description-foreground`, `toast-radius`, `toast-shadow`, `toast-width`, `toast-padding`, `toast-gap`, `toast-font-size`, `toast-icon-size`, `toast-close-size`, `toast-stack-gap`, `toast-stack-peek`, `toast-offset`, `toast-duration`, `toast-animate`, `toast-placement`, `toast-close-button`, `toast-timer`, `toast-timer-height`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toast`, `toast-foreground`, `toast-border`, `toast-description-foreground`, `toast-radius`, `toast-shadow`, `toast-width`, `toast-padding`, `toast-gap`, `toast-font-size`, `toast-icon-size`, `toast-close-size`, `toast-stack-gap`, `toast-stack-peek`, `toast-offset`, `toast-duration`, `toast-animate`, `toast-placement`, `toast-close-button-visible`, `toast-timer`, `toast-timer-height`.
 
 ## Full spec
 
