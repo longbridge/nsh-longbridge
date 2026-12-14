@@ -69,7 +69,7 @@ fn a_switch_goes_to_its_value_and_back() {
     assert_eq!(switch_from_token_value("on"), None);
 }
 
-// The generated files: `themes/host-conventions.json`, the tables of
+// The generated files: `bindings/host-conventions.json`, the tables of
 // `docs/tokens.md` "Host conventions" and `bindings/host-conventions.*`, all
 // made from `HostConventions::decls()`.
 // `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` rewrites them.
@@ -240,7 +240,7 @@ fn markdown() -> String {
 }
 
 const GENERATED: &str = "Generated from nsh-longbridge's host conventions \
-(`themes/host-conventions.json`, `docs/tokens.md` \"Host conventions\"). Do not edit.";
+(`bindings/host-conventions.json`, `docs/tokens.md` \"Host conventions\"). Do not edit.";
 
 fn typescript() -> String {
     let decls = HostConventions::decls();
@@ -339,7 +339,7 @@ fn kotlin() -> String {
 
 #[test]
 fn the_generated_files_follow_the_code() {
-    check_file(&root().join("themes/host-conventions.json"), &manifest());
+    check_file(&root().join("bindings/host-conventions.json"), &manifest());
     check_block(&root().join("docs/tokens.md"), &markdown());
     check_file(&root().join("bindings/host-conventions.ts"), &typescript());
     check_file(&root().join("bindings/HostConventions.swift"), &swift());

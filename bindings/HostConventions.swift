@@ -1,4 +1,4 @@
-// Generated from nsh-longbridge's host conventions (`themes/host-conventions.json`, `docs/tokens.md` "Host conventions"). Do not edit.
+// Generated from nsh-longbridge's host conventions (`bindings/host-conventions.json`, `docs/tokens.md` "Host conventions"). Do not edit.
 
 /// The host conventions' token names.
 public enum HostConventionToken {

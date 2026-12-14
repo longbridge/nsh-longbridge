@@ -60,7 +60,7 @@ pub enum HostKind {
     Choice,
 }
 
-/// A host convention as `themes/host-conventions.json` lists it.
+/// A host convention as `bindings/host-conventions.json` lists it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostConventionDecl {
     /// The token's name.
@@ -178,7 +178,7 @@ macro_rules! host_conventions {
             }
 
             /// Every host convention, switches first: what
-            /// `themes/host-conventions.json` lists and the files in
+            /// `bindings/host-conventions.json` lists and the files in
             /// `bindings/` are made from.
             pub fn decls() -> Vec<HostConventionDecl> {
                 vec![

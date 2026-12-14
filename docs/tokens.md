@@ -190,7 +190,7 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 ### Setting them from a host
 
 A host writes a convention by its name, not as a bare number. Every convention is listed, generated from the code, in
-`themes/host-conventions.json`, with its name, its kind (`switch` or `choice`), its values (each a number, an
+`bindings/host-conventions.json`, with its name, its kind (`switch` or `choice`), its values (each a number, an
 UpperCamelCase name and what it draws), its default and the components that read it. The same list gives the tables
 above and the constants in `bindings/`. `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them
 all, and the test fails while any is out of date.
