@@ -5,6 +5,14 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Stepper: indicator edges
+
+A step's indicator can have an edge, for design systems that outline the current step (a ring with its number) or the
+upcoming ones rather than fill them: `stepper-indicator-border`, `stepper-current-indicator-border` and
+`stepper-done-indicator-border` (transparent), `stepper-indicator-border-width` (`border-width`) and
+`stepper-current-indicator-border-width` (the former's). The edge is inside the indicator's size. Additive; the
+components look the same.
+
 ### Small and large controls' text is 14 and 16
 
 The controls' four text sizes now follow the steps most desktop and web design systems give their controls, 12 / 14 /
