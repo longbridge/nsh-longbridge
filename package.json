@@ -2,7 +2,7 @@
   "name": "nsh-longbridge-mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "An MCP server for coding agents building NSH apps with nsh-longbridge: its components, specs, tokens and rules.",
+  "description": "An MCP server for coding agents building NSH apps with nsh-longbridge: its components, specs, tokens and rules; checks code against them, adds the library to an app, makes theme files.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -13,6 +13,7 @@
     "skills/",
     "docs/components/",
     "docs/tokens.md",
+    "docs/conventions.md",
     "themes/"
   ],
   "engines": {

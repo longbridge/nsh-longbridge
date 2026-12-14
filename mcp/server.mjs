@@ -1,99 +1,53 @@
 #!/usr/bin/env node
-// An MCP server (stdio) for coding agents building apps with nsh-longbridge:
-// the components to choose from, each one's reference and full spec, the
-// tokens, the themes and the skill's rules, looked up on demand.
+// An MCP server (stdio) for coding agents building apps with nsh-longbridge.
+// Besides looking up what the agent skill holds (the components, each one's
+// reference and full spec, the tokens, the themes and the rules), it acts on
+// the app: it checks code against the specs (`check_usage`), adds the
+// library to the app pinned to a commit (`add_to_project`), makes theme files
+// (`create_theme`), and says when the app pins another revision than the
+// docs served.
 //
-//   npx -y github:longbridge/nsh-longbridge          (an app's .mcp.json)
-//   node mcp/server.mjs                              (in this repository)
+//   npx -y github:longbridge/nsh-longbridge#<commit>   (an app's .mcp.json)
+//   node mcp/server.mjs                                 (in this repository)
 //
-// It serves the files this repository already generates and checks
-// (`cargo test --test skill`, `--test tokens`): the skill's references, the
-// component specs, `docs/tokens.md` and `themes/*.json`; it keeps no copy of
-// its own. No dependencies: Node 18 or later.
+// It reads only the files this repository already generates and checks
+// (`cargo test --test skill`, `--test tokens`, `--test api`): the skill's
+// references, the component specs, `docs/tokens.md` and `themes/*.json`; it
+// keeps no copy of its own. No dependencies: Node 18 or later.
 //
 // Protocol: MCP over stdio, JSON-RPC 2.0, one message per line (stdin in,
 // stdout out, logs on stderr). Tools only: `initialize`, `tools/list`,
 // `tools/call`, `ping`.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
+import { checkUsage } from "./check.mjs";
+import {
+  REFERENCES,
+  ROOT,
+  SKILL,
+  SPECS,
+  THEMES,
+  components,
+  findComponent,
+  lower,
+  markdown,
+  presets,
+  read,
+  tokenTable,
+} from "./data.mjs";
+import { addToProject, servedRevision, versionNote } from "./project.mjs";
+import { createTheme, seedSummary } from "./theme.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SKILL = join(ROOT, "skills/nsh-longbridge");
-const REFERENCES = join(SKILL, "references");
-const SPECS = join(ROOT, "docs/components");
-const THEMES = join(ROOT, "themes");
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
-
-const read = (path) => readFileSync(path, "utf8");
 const version = JSON.parse(read(join(ROOT, "package.json"))).version;
 
-// ---- Data ----
-
-/** Each row of the component index: its key (file name), its names, what
- * it is for and what it is not for. */
-function loadComponents() {
-  const rows = [];
-  for (const line of read(join(REFERENCES, "components.md")).split("\n")) {
-    const link = line.match(/^\| \[`(\w+)`\]\(([\w-]+)\.md\)(.*?) \| (.*) \| (.*) \|$/);
-    if (!link) continue;
-    const [, name, key, rest, forText, notFor] = link;
-    const parts = [...rest.matchAll(/`(\w+)`/g)].map((m) => m[1]);
-    rows.push({ key, name, parts, for: forText, notFor });
-  }
-  return rows;
-}
-
-const components = loadComponents();
-
-const lower = (s) => String(s).toLowerCase();
-const kebab = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-
-/** The component a name, a part's name or a file key names. */
-function findComponent(name) {
-  const n = lower(name).replace(/\s+/g, "");
-  return (
-    components.find((c) => c.key === n || lower(c.name) === n || c.key === kebab(name)) ??
-    components.find((c) => c.parts.some((p) => lower(p) === n)) ??
-    // A part the index does not list (`SelectItem`, `TabsTrigger`): the
-    // component whose name starts it, the longest (`ToggleGroupItem` is
-    // `ToggleGroup`'s, not `Toggle`'s).
-    components
-      .filter((c) => n.startsWith(lower(c.name)))
-      .sort((a, b) => b.name.length - a.name.length)[0]
-  );
-}
-
-/** A Markdown file without its generated-file comment. */
-const markdown = (path) => read(path).replace(/^<!--[^\n]*-->\n+/, "");
-
-/** The section of `text` under `## heading`, up to the next `## `. */
-function section(text, heading) {
-  const start = text.indexOf(`\n## ${heading}\n`);
-  if (start < 0) return null;
-  const end = text.indexOf("\n## ", start + 4);
-  return text.slice(start + 1, end < 0 ? undefined : end).trim();
-}
-
-/** A component's tokens: the generated table in its spec. */
-function tokenTable(key) {
-  const spec = join(SPECS, `${key}.md`);
-  if (!existsSync(spec)) return null;
-  const m = read(spec).match(/<!-- tokens:[\w-]+ -->\n([\s\S]*?)<!-- \/tokens -->/);
-  return m ? m[1].trim() : null;
-}
-
-const presets = () =>
-  readdirSync(THEMES)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => f.slice(0, -5));
-
 const componentList = () =>
-  components
+  components()
     .map((c) => `- ${c.name}${c.parts.length ? ` (${c.parts.join(", ")})` : ""}: ${c.for}`)
     .join("\n");
+
+const dirOf = (dir) => (dir ? String(dir) : process.cwd());
 
 // ---- Tools ----
 
@@ -103,7 +57,7 @@ const TOOLS = [
     description:
       "Every nsh-longbridge component with its parts and what it is for. Start here before building UI: use a library component wherever one fits.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    run: () => `${components.length} components. get_component gives one's props, events, parts and examples.\n\n${componentList()}`,
+    run: () => `${components().length} components. get_component gives one's props, events, parts and examples.\n\n${componentList()}`,
   },
   {
     name: "search_components",
@@ -118,7 +72,7 @@ const TOOLS = [
     run: ({ query }) => {
       const words = lower(query).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
       if (!words.length) throw new Error("query has no words");
-      const scored = components
+      const scored = components()
         .map((c) => {
           const head = lower(`${c.name} ${c.parts.join(" ")}`);
           const uses = lower(c.for);
@@ -188,6 +142,67 @@ const TOOLS = [
     },
   },
   {
+    name: "check_usage",
+    description:
+      "Check code that uses nsh-longbridge against its specs before running it: TSX (JSX tags and their props, events and string values), Rust builder chains (setters, enum variants), or a theme file. Reports, with line numbers, every component, prop, event, value and token name the specs do not define, with the closest one that they do, and lists what it could not judge.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "A file or a snippet" },
+        language: { type: "string", enum: ["tsx", "rust", "json"], description: "Guessed when left out" },
+        dir: { type: "string", description: "The app, whose own theme tokens are allowed (default: the server's working directory)" },
+      },
+      required: ["code"],
+      additionalProperties: false,
+    },
+    run: ({ code, language, dir }) => checkUsage({ code: String(code), language, dir: dirOf(dir) }).text,
+  },
+  {
+    name: "add_to_project",
+    description:
+      "Make an NSH app depend on nsh-longbridge, pinned to the commit of these docs: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). Returns the exact edits; apply: true writes them (only those files, idempotently).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dir: { type: "string", description: "The app's directory (default: the server's working directory)" },
+        apply: { type: "boolean", description: "Write the edits (default: only return them)" },
+        rev: { type: "string", description: "Another commit of longbridge/nsh-longbridge to pin (default: the docs')" },
+      },
+      additionalProperties: false,
+    },
+    run: ({ dir, apply, rev }) => {
+      const { text, failed } = addToProject({ dir: dirOf(dir), apply: apply === true, rev });
+      if (failed) throw new Error(text);
+      return text;
+    },
+  },
+  {
+    name: "create_theme",
+    description: (() => {
+      const { seeds, colors } = seedSummary();
+      return `Make a theme file (themes/*.json's format, for nsh.json "theme") from a few tokens, checked against the token names and kinds: unknown names and values of the wrong kind are errors. Seeds move everything: ${seeds.join(", ")}; semantic colors: ${colors.join(", ")}; text tiers (text-sm, ...) and component tokens too. A color is one value or { light, dark }; a length is a number of points or a px / rem string. A color given without its -foreground gets a readable one.`;
+    })(),
+    inputSchema: {
+      type: "object",
+      properties: {
+        tokens: {
+          type: "object",
+          description: 'Token → value: { "primary": { "light": "#2563eb", "dark": "#60a5fa" }, "radius": 6, "control-height": 28 }',
+          additionalProperties: true,
+        },
+        preset: { type: "string", description: "A preset to start from (a color preset, compact)" },
+        name: { type: "string", description: "The theme's name" },
+      },
+      required: ["tokens"],
+      additionalProperties: false,
+    },
+    run: ({ tokens, preset, name }) => {
+      const { theme, notes } = createTheme({ tokens: tokens ?? {}, preset, name });
+      const text = `${JSON.stringify(theme, null, 2)}\n`;
+      return notes.length ? `${text}\n${notes.map((n) => `Note: ${n}`).join("\n")}` : text;
+    },
+  },
+  {
     name: "get_rules",
     description:
       "The rules for building with nsh-longbridge: the library is the app's ui layer, forms are Fields, looks change through tokens, composition, testing. Read once before writing screens.",
@@ -214,9 +229,9 @@ function handle(message) {
       return reply(id, {
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "nsh-longbridge", version },
+        serverInfo: { name: "nsh-longbridge", version, ...(servedRevision() ? { revision: servedRevision() } : {}) },
         instructions:
-          "nsh-longbridge is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component.",
+          "nsh-longbridge is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component, and run check_usage on the code you write. add_to_project adds the library to an app; create_theme makes its theme file.",
       });
     }
     case "ping":
@@ -228,10 +243,18 @@ function handle(message) {
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === params?.name);
       if (!tool) return fail(id, -32602, `No tool ${String(params?.name)}`);
+      const args = params?.arguments ?? {};
+      // Every result says when the app pins another revision than these
+      // docs (add_to_project's app is the one it was given).
+      const note = () => versionNote(dirOf(tool.name === "add_to_project" ? args.dir : undefined));
+      const text = (body) => {
+        const n = note();
+        return n ? `${body}\n\n${n}` : body;
+      };
       try {
-        return reply(id, { content: [{ type: "text", text: tool.run(params?.arguments ?? {}) }] });
+        return reply(id, { content: [{ type: "text", text: text(tool.run(args)) }] });
       } catch (e) {
-        return reply(id, { content: [{ type: "text", text: e.message }], isError: true });
+        return reply(id, { content: [{ type: "text", text: text(e.message) }], isError: true });
       }
     }
     default:

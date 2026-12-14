@@ -604,29 +604,17 @@ fn the_helpers_read_markdown() {
     assert_eq!(linked, "[a](B.MD) `x` [c](#D)\n```\n[e](f)\n```\n");
 }
 
-/// Where `llms.txt` and `llms-full.txt` go: the website's root.
+/// Where `llms.txt` goes: the website's root. `llms-full.txt`, every
+/// reference in one file, is made when the site is built
+/// (`website/scripts/llms-full.mjs`), not kept in the repository.
 const LLMS: &str = "website/public";
 
 /// The files the site serves, raw, for links from `llms.txt`.
 const RAW: &str = "https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/";
 
-/// The skill's own text, without its front matter.
-fn skill_body() -> String {
-    let text = read(&format!("{SKILL}/SKILL.md"));
-    let body = text
-        .strip_prefix("---\n")
-        .and_then(|t| t.split_once("\n---\n"))
-        .map(|(_, body)| body)
-        .expect("SKILL.md has front matter");
-    body.trim_start().to_owned()
-}
-
 /// `llms.txt` (llmstxt.org): what the library is, how an agent gets it, and
-/// a link to each component's reference with what it is for; and
-/// `llms-full.txt`: the skill and every reference in one file, links made
-/// absolute.
-fn llms() -> [(String, String); 2] {
-    let refs = references();
+/// a link to each component's reference with what it is for.
+fn llms_txt() -> String {
     let rows: Vec<(String, String, String)> =
         read("skills/nsh-longbridge/references/components.md")
             .lines()
@@ -645,7 +633,8 @@ fn llms() -> [(String, String); 2] {
          Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from \
          https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` \
          installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge`) serves the same references on \
-         demand. Never invent an API: look each name up in its reference.\n\n\
+         demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look \
+         each name up in its reference.\n\n\
          ## Docs\n\n",
     );
     short.push_str(&format!(
@@ -664,51 +653,20 @@ fn llms() -> [(String, String); 2] {
          - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
          - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n"
     ));
-
-    let absolute = |text: &str, base: &str| {
-        map_links(text, |target| {
-            if external(target) || target.starts_with('#') {
-                target.to_owned()
-            } else {
-                format!("{RAW}{base}{target}")
-            }
-        })
-    };
-    let mut full = String::from("# nsh-longbridge\n\n");
-    full.push_str(&absolute(&skill_body(), &format!("{SKILL}/")));
-    let mut order = vec!["components.md".to_owned(), "theming.md".to_owned()];
-    order.extend(rows.iter().map(|(_, file, _)| file.clone()));
-    for file in order {
-        let text = &refs[&file];
-        let text = text
-            .strip_prefix("<!--")
-            .and_then(|t| t.split_once("-->\n"))
-            .map_or(text.as_str(), |(_, rest)| rest)
-            .trim_start();
-        full.push_str("\n---\n\n");
-        full.push_str(&absolute(text, &format!("{SKILL}/references/")));
-    }
-    [
-        // No generated-file comment: llms.txt starts with its title.
-        // `llms_txt_is_current` keeps both current.
-        ("llms.txt".into(), short),
-        ("llms-full.txt".into(), full),
-    ]
+    // No generated-file comment: llms.txt starts with its title.
+    short
 }
 
 #[test]
 fn llms_txt_is_current() {
-    let mut outdated = Vec::new();
-    for (name, text) in llms() {
-        let path = root().join(LLMS).join(&name);
-        if writing() {
-            std::fs::write(&path, &text).unwrap();
-        } else if std::fs::read_to_string(&path).unwrap_or_default() != text {
-            outdated.push(name);
-        }
+    let path = root().join(LLMS).join("llms.txt");
+    let text = llms_txt();
+    if writing() {
+        std::fs::write(&path, &text).unwrap();
+    } else {
+        assert!(
+            std::fs::read_to_string(&path).unwrap_or_default() == text,
+            "{LLMS}/llms.txt is out of date; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+        );
     }
-    assert!(
-        outdated.is_empty(),
-        "{LLMS}/ is out of date: {outdated:?}; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
-    );
 }
