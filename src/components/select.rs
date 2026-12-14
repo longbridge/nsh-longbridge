@@ -64,6 +64,14 @@ tokens! {
     SELECT_EMPTY_FOREGROUND: Color = "select-empty-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// A searchable list's greatest height on desktops.
     SELECT_LIST_MAX_HEIGHT: Length = "select-list-max-height" => |t| t.length(SPACING) * 87.0,
+    /// Where a desktop's list opens when `cover` is left out: 0 the
+    /// platform's way (over the trigger on macOS, below it elsewhere), 1
+    /// with the chosen row over the trigger, 2 on a side of it. A searchable
+    /// list opens on a side whatever this says.
+    SELECT_COVER: Number = "select-cover" => |t| t.value(0.0),
+    /// The trigger's icon: 0 a chevron down (the default), 1 a pair of
+    /// chevrons up and down (macOS's pop-up buttons).
+    SELECT_TRIGGER_ICON: Number = "select-trigger-icon" => |t| t.value(0.0),
 }
 
 /// The props of [`Select`].
@@ -118,9 +126,9 @@ pub struct SelectProps {
     #[prop(default = Align::Start)]
     pub align: Prop<Align>,
     /// Desktops: the list opens with the chosen row over the trigger
-    /// (`true`) or on a side of it (`false`). Left out, the platform's way:
-    /// over it on macOS, on a side elsewhere; a searchable list on a side
-    /// everywhere.
+    /// (`true`) or on a side of it (`false`). Left out, as `select-cover`
+    /// says, by default the platform's way: over it on macOS, on a side
+    /// elsewhere; a searchable list on a side everywhere.
     pub cover: Prop<Option<bool>>,
     /// A search field at the top of the list filters the options by title
     /// (ignoring case); the trigger stays a button showing the value.
@@ -312,10 +320,16 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         // A searchable list drops to a side, also on macOS: a field typed
         // into stays put while the query moves the rows (Decisions 6).
         .cover(move || {
-            props
-                .cover
-                .get()
-                .or_else(|| props.searchable.get().then_some(false))
+            props.cover.get().or_else(|| {
+                if props.searchable.get() {
+                    return Some(false);
+                }
+                match t.number(SELECT_COVER) as i32 {
+                    1 => Some(true),
+                    2 => Some(false),
+                    _ => None,
+                }
+            })
         })
         .offset(move || t.length(POPOVER_OFFSET))
         .margin(move || t.length(POPOVER_MARGIN))
@@ -625,7 +639,13 @@ fn trigger(
     };
     let chevron = icon_view(
         t,
-        || IconName::ChevronDown,
+        move || {
+            if t.number(SELECT_TRIGGER_ICON) == 1.0 {
+                IconName::ChevronsUpDown
+            } else {
+                IconName::ChevronDown
+            }
+        },
         move || t.length(icon_size_token(size())),
     )
     .text_color(move || t.color(SELECT_ICON_FOREGROUND))
