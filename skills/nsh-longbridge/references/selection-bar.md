@@ -152,9 +152,7 @@ const inset = signal(0);
   <SelectionBarAction icon="chevron-down" label="Add to group" onPress={openGroups} />
   <Button size="md" onPress={merge}>Merge</Button>
 </SelectionBar>
-```
-
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)); an action's
+```; an action's
 words are its `label`, a prop, so they need nothing.
 
 Rust:

@@ -274,9 +274,7 @@ import { Pencil, Pin } from "nsh-icon-lucide";
     <DropdownMenuItem onSelect={openSettings}>Settings</DropdownMenuItem>
   </DropdownMenuSub>
 </DropdownMenu>
-```
-
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here (`settings`,
+``` The icons named here (`settings`,
 `log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
 
 ```rust
