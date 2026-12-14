@@ -1527,3 +1527,115 @@ fn the_triggers_openings_do_not_use_press_position() {
         [vec![trigger.origin.x.0 + at.x.0 - 400.0, 0.0]]
     );
 }
+
+/// `Basic`'s dialog, open, in a scope setting a host's conventions.
+fn hosted(tokens: &'static [(&'static str, &'static str)]) -> impl IntoElement {
+    let scope = tokens
+        .iter()
+        .fold(ScopeTokens::new(), |s, (name, value)| s.set(name, *value));
+    view().items_start().child(
+        theme_scope().tokens(scope).child(
+            dialog().default_open(true).child(
+                dialog_content()
+                    .child(
+                        dialog_header()
+                            .test_id("header")
+                            .child(dialog_title().test_id("title").child("Edit profile")),
+                    )
+                    .child(
+                        dialog_footer()
+                            .child(dialog_close().child("Cancel"))
+                            .child(button().child("Save changes")),
+                    ),
+            ),
+        ),
+    )
+}
+
+#[component]
+fn Reversed() -> impl IntoElement {
+    hosted(&[("dialog-footer-order", "1")])
+}
+
+#[component]
+fn Shared() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "2"), ("dialog-footer-order", "1")])
+}
+
+#[component]
+fn RowStart() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "1"), ("dialog-header-align", "1")])
+}
+
+#[component]
+fn CenteredBare() -> impl IntoElement {
+    hosted(&[("dialog-header-align", "2"), ("dialog-close-button", "0")])
+}
+
+/// The panel's start and end, inside its padding (24) and edge (1).
+fn inner(app: &Headless) -> (f32, f32) {
+    let panel = panel(app);
+    (
+        panel.origin.x.0 + 25.0,
+        panel.origin.x.0 + panel.size.width.0 - 25.0,
+    )
+}
+
+/// `dialog-footer-order` 1 (Windows): the confirming button first, the
+/// row still at the end.
+#[test]
+fn footer_order_1_puts_the_confirming_button_first() {
+    let mut app = start_at::<Reversed>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert!(save.origin.x < cancel.origin.x, "Save first");
+    let (_, end) = inner(&app);
+    assert!((cancel.origin.x.0 + cancel.size.width.0 - end).abs() < 0.5);
+}
+
+/// `dialog-footer-layout` 2: the buttons share the panel's width.
+#[test]
+fn footer_layout_2_shares_the_width() {
+    let mut app = start_at::<Shared>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, end) = inner(&app);
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert_eq!(cancel.size.width, save.size.width, "as wide");
+    assert!((save.origin.x.0 - start).abs() < 0.5, "Save at the start");
+    assert!((cancel.origin.x.0 + cancel.size.width.0 - end).abs() < 0.5);
+}
+
+/// On a narrow window, `dialog-footer-layout` 1 keeps the row and
+/// `dialog-header-align` 1 the title at the start.
+#[test]
+fn a_hosts_tokens_override_the_narrow_windows_layout() {
+    let mut app = start_at::<RowStart>(390.0, false);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert!(cancel.origin.x < save.origin.x, "in order");
+    let (start, _) = inner(&app);
+    let title = bounds(&app, "id:title");
+    assert!((title.origin.x.0 - start).abs() < 0.5, "start: {title:?}");
+}
+
+/// On a wide window, `dialog-header-align` 2 centers the title and
+/// `dialog-close-button` 0 leaves the "×" out.
+#[test]
+fn a_hosts_tokens_center_the_title_and_drop_the_close_button() {
+    let mut app = start_at::<CenteredBare>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+    let (start, end) = inner(&app);
+    let title = bounds(&app, "id:title");
+    let middle = title.origin.x.0 + title.size.width.0 / 2.0;
+    assert!(
+        (middle - (start + end) / 2.0).abs() < 0.5,
+        "centered: {title:?}"
+    );
+}
