@@ -30,6 +30,7 @@ use crate::{
         trigger,
         typography::{line_height, reset_inherited, semibold},
     },
+    theme::host::host_choice,
     theme::{
         Theme, Token, kind,
         seeds::{DURATION, SPACING},
@@ -126,13 +127,71 @@ pub(crate) fn wide() -> bool {
     window().width >= px(WIDE)
 }
 
+/// How a dialog's title and description align: `dialog-header-align`'s
+/// values, in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogHeaderAlign {
+    /// Centered on a window narrower than 640, start-aligned from 640.
+    #[default]
+    Auto = 0,
+    /// Start-aligned.
+    Start = 1,
+    /// Centered.
+    Center = 2,
+}
+
+host_choice!(DialogHeaderAlign => DIALOG_HEADER_ALIGN {
+    Auto = 0: "Centered on a window narrower than 640, start-aligned from 640",
+    Start = 1: "Start-aligned",
+    Center = 2: "Centered",
+});
+
+/// How a dialog's buttons are laid out: `dialog-footer-layout`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogFooterLayout {
+    /// A column on a window narrower than 640, a row at the end from 640.
+    #[default]
+    Auto = 0,
+    /// A row at the end.
+    Row = 1,
+    /// A row of buttons sharing the panel's width.
+    Fill = 2,
+    /// A column, each button as wide as the panel.
+    Column = 3,
+}
+
+host_choice!(DialogFooterLayout => DIALOG_FOOTER_LAYOUT {
+    Auto = 0: "A column on a window narrower than 640, a row at the end from 640",
+    Row = 1: "A row at the end",
+    Fill = 2: "A row of buttons sharing the panel's width",
+    Column = 3: "A column, each button as wide as the panel",
+});
+
+/// The order of a dialog's buttons, written dismissing first and
+/// confirming last: `dialog-footer-order`'s values, in their numbers' order
+/// (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogFooterOrder {
+    /// As written: the confirming button at a row's end, a column's top.
+    #[default]
+    AsWritten = 0,
+    /// Reversed: the confirming button at a row's start, a column's bottom.
+    Reversed = 1,
+}
+
+host_choice!(DialogFooterOrder => DIALOG_FOOTER_ORDER {
+    AsWritten = 0: "As written: the confirming button at a row's end, a column's top",
+    Reversed = 1: "Reversed: the confirming button at a row's start, a column's bottom",
+});
+
 /// Whether a dialog's header is start-aligned (`dialog-header-align`;
 /// tracked).
 pub(crate) fn header_start(t: Theme) -> bool {
-    match t.number(DIALOG_HEADER_ALIGN) as i32 {
-        1 => true,
-        2 => false,
-        _ => wide(),
+    match DialogHeaderAlign::of(t) {
+        DialogHeaderAlign::Start => true,
+        DialogHeaderAlign::Center => false,
+        DialogHeaderAlign::Auto => wide(),
     }
 }
 
@@ -149,12 +208,12 @@ pub(crate) enum FooterLayout {
 
 /// The layout `dialog-footer-layout` gives a dialog's buttons (tracked).
 pub(crate) fn footer_layout(t: Theme) -> FooterLayout {
-    match t.number(DIALOG_FOOTER_LAYOUT) as i32 {
-        1 => FooterLayout::Row,
-        2 => FooterLayout::Fill,
-        3 => FooterLayout::Column,
-        _ if wide() => FooterLayout::Row,
-        _ => FooterLayout::Column,
+    match DialogFooterLayout::of(t) {
+        DialogFooterLayout::Row => FooterLayout::Row,
+        DialogFooterLayout::Fill => FooterLayout::Fill,
+        DialogFooterLayout::Column => FooterLayout::Column,
+        DialogFooterLayout::Auto if wide() => FooterLayout::Row,
+        DialogFooterLayout::Auto => FooterLayout::Column,
     }
 }
 
@@ -166,7 +225,7 @@ pub(crate) fn footer(
     children: Prop<Children>,
     layout: impl Fn() -> FooterLayout + Copy + 'static,
 ) -> View {
-    let reversed = move || t.number(DIALOG_FOOTER_ORDER) == 1.0;
+    let reversed = move || DialogFooterOrder::of(t) == DialogFooterOrder::Reversed;
     view()
         .gap(move || t.length(DIALOG_FOOTER_GAP))
         .style_with(move |s| match (layout(), reversed()) {

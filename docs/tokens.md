@@ -176,6 +176,61 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
 | `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
+| `dialog-close-button-visible` | 1 | No "×" (when `showCloseButton` is left out) | The "×" at the top right | `DialogContent` |
+| `sheet-close-button-visible` | 1 | No "×" (when `showCloseButton` is left out) | The "×" at the top right | `SheetContent` |
+
+#### `dialog-header-align`
+
+Rust `DialogHeaderAlign`; read by `DialogHeader`, `AlertDialogHeader`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | Centered on a window narrower than 640, start-aligned from 640 | ✓ |
+| 1 | `Start` | Start-aligned |  |
+| 2 | `Center` | Centered |  |
+
+#### `dialog-footer-layout`
+
+Rust `DialogFooterLayout`; read by `DialogFooter`, `AlertDialogFooter`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | A column on a window narrower than 640, a row at the end from 640 | ✓ |
+| 1 | `Row` | A row at the end |  |
+| 2 | `Fill` | A row of buttons sharing the panel's width |  |
+| 3 | `Column` | A column, each button as wide as the panel |  |
+
+#### `dialog-footer-order`
+
+Rust `DialogFooterOrder`; read by `DialogFooter`, `AlertDialogFooter`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `AsWritten` | As written: the confirming button at a row's end, a column's top | ✓ |
+| 1 | `Reversed` | Reversed: the confirming button at a row's start, a column's bottom |  |
+
+#### `toast-placement`
+
+Rust `ToastPlacement`; read by `Toaster`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `TopLeft` | The top left corner |  |
+| 1 | `TopCenter` | The middle of the top edge |  |
+| 2 | `TopRight` | The top right corner |  |
+| 3 | `BottomLeft` | The bottom left corner |  |
+| 4 | `BottomCenter` | The middle of the bottom edge |  |
+| 5 | `BottomRight` | The bottom right corner | ✓ |
+
+#### `toast-close-button-visible`
+
+Rust `ToastCloseButton`; read by `Toaster`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Hidden` | No "×" | ✓ |
+| 1 | `Shown` | A "×" |  |
+| 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
 <!-- /host-conventions -->
 
 - Where a component has a prop for the same thing (`showCloseButton`, `Toaster`'s `placement` and `closeButton`),

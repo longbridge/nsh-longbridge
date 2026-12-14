@@ -46,6 +46,7 @@ use crate::{
         size::{Size, hit_slop, pointer},
         typography::{line_height, medium, reset_inherited},
     },
+    theme::host::host_choice,
     theme::{
         CapturedScope, Theme, capture_scope,
         seeds::SPACING,
@@ -782,19 +783,51 @@ pub fn ToasterOutlet(_props: ToasterOutletProps, _cx: Scope<NoEvent>) -> impl In
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, PropEnum)]
 pub enum ToastPlacement {
     /// The top left corner.
-    TopLeft,
+    TopLeft = 0,
     /// The middle of the top edge.
-    TopCenter,
+    TopCenter = 1,
     /// The top right corner.
-    TopRight,
+    TopRight = 2,
     /// The bottom left corner.
-    BottomLeft,
+    BottomLeft = 3,
     /// The middle of the bottom edge.
-    BottomCenter,
+    BottomCenter = 4,
     /// The bottom right corner.
     #[default]
-    BottomRight,
+    BottomRight = 5,
 }
+
+// `toast-placement`'s numbers are the variants' discriminants (public API:
+// never renumbered).
+host_choice!(ToastPlacement => TOAST_PLACEMENT {
+    TopLeft = 0: "The top left corner",
+    TopCenter = 1: "The middle of the top edge",
+    TopRight = 2: "The top right corner",
+    BottomLeft = 3: "The bottom left corner",
+    BottomCenter = 4: "The middle of the bottom edge",
+    BottomRight = 5: "The bottom right corner",
+});
+
+/// Whether a toast shows its "×" when neither it nor its `Toaster` says:
+/// `toast-close-button-visible`'s values, in their numbers' order (public
+/// API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ToastCloseButton {
+    /// No "×".
+    #[default]
+    Hidden = 0,
+    /// A "×".
+    Shown = 1,
+    /// A "×" shown while the pointer is on the toast or the keyboard focus
+    /// on it; shown on touch screens, which have no pointer.
+    OnHover = 2,
+}
+
+host_choice!(ToastCloseButton => TOAST_CLOSE_BUTTON_VISIBLE {
+    Hidden = 0: "No \"×\"",
+    Shown = 1: "A \"×\"",
+    OnHover = 2: "A \"×\" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens)",
+});
 
 impl ToastPlacement {
     fn anchor(self) -> Anchor {
@@ -1623,14 +1656,7 @@ fn placement_of(t: Theme, props: ToasterProps) -> ToastPlacement {
     props
         .placement
         .get()
-        .unwrap_or_else(|| match t.number(TOAST_PLACEMENT) as i32 {
-            0 => ToastPlacement::TopLeft,
-            1 => ToastPlacement::TopCenter,
-            2 => ToastPlacement::TopRight,
-            3 => ToastPlacement::BottomLeft,
-            4 => ToastPlacement::BottomCenter,
-            _ => ToastPlacement::BottomRight,
-        })
+        .unwrap_or_else(|| ToastPlacement::of(t))
 }
 
 /// Whether a toast shows its "×", and when.
@@ -1647,11 +1673,11 @@ fn close_of(t: Theme, props: ToasterProps, own: Option<bool>) -> CloseShown {
     match own.or_else(|| props.close_button.get()) {
         Some(true) => CloseShown::Always,
         Some(false) => CloseShown::None,
-        None => match t.number(TOAST_CLOSE_BUTTON_VISIBLE) as i32 {
-            1 => CloseShown::Always,
-            2 if pointer() => CloseShown::OnHover,
-            2 => CloseShown::Always,
-            _ => CloseShown::None,
+        None => match ToastCloseButton::of(t) {
+            ToastCloseButton::Shown => CloseShown::Always,
+            ToastCloseButton::OnHover if pointer() => CloseShown::OnHover,
+            ToastCloseButton::OnHover => CloseShown::Always,
+            ToastCloseButton::Hidden => CloseShown::None,
         },
     }
 }
