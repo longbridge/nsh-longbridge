@@ -1,0 +1,71 @@
+{
+  "name": "nsh-longbridge host conventions",
+  "tokens": [
+    {
+      "name": "menu-item-icon-visible",
+      "kind": "switch",
+      "doc": "Whether a row draws what leads its label (1): its `icon`, an element before its label, an `inset` row's blank. 0 draws none of them, so every label starts at the row's start, as menus on web pages do; what sits at a row's end (a shortcut, a badge, a check, a chevron) stays. A host's convention: desktop and phone apps draw icons in menus, web pages do not.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No leading icon, leading element or `inset` blank in a menu row" },
+        { "value": 1, "name": "On", "doc": "A menu row's leading icon, leading element and `inset` blank" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu"]
+    },
+    {
+      "name": "menu-group-separator-visible",
+      "kind": "switch",
+      "doc": "Whether the line between groups of rows is drawn (1). 0 draws neither the line nor the space around it, so the groups run on as one list, as menus on web pages do; group headings stay. A host's convention: desktop and phone apps divide a menu's groups, web pages do not.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No line, and no space, between a menu's groups" },
+        { "value": 1, "name": "On", "doc": "A line between a menu's groups" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu", "Command"]
+    },
+    {
+      "name": "menu-shortcut-visible",
+      "kind": "switch",
+      "doc": "Whether a row shows its keyboard shortcut (1): a `DropdownMenuShortcut`, a command's shortcut. 0 lays none out, for a host whose menus show no shortcuts (a phone app, with no keyboard).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No keyboard shortcut at a row's end" },
+        { "value": 1, "name": "On", "doc": "A row's keyboard shortcut at its end" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu", "Command"]
+    },
+    {
+      "name": "link-cursor",
+      "kind": "switch",
+      "doc": "Whether a link takes the pointing hand under the pointer (1) or the arrow (0): `Button`'s `link` variant, a `BreadcrumbLink`. The hand by default; a host whose links keep the arrow turns it off. Touch screens have no pointer.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "The arrow over a link" },
+        { "value": 1, "name": "On", "doc": "The pointing hand over a link" }
+      ],
+      "default": 1,
+      "read_by": ["Button", "BreadcrumbLink"]
+    },
+    {
+      "name": "link-hover-underline",
+      "kind": "switch",
+      "doc": "Whether a link underlines under the pointer (1) or not (0): `Button`'s `link` variant. Underlined by default; a host whose links do not underline turns it off.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No underline on a link under the pointer" },
+        { "value": 1, "name": "On", "doc": "A link underlines under the pointer" }
+      ],
+      "default": 1,
+      "read_by": ["Button"]
+    },
+    {
+      "name": "accordion-trigger-hover-underline",
+      "kind": "switch",
+      "doc": "Whether a trigger's title underlines under the pointer (1) or not (0), for a host whose disclosures do not underline.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No underline on an accordion's title under the pointer" },
+        { "value": 1, "name": "On", "doc": "An accordion's title underlines under the pointer" }
+      ],
+      "default": 1,
+      "read_by": ["AccordionTrigger"]
+    }
+  ]
+}

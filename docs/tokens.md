@@ -167,14 +167,16 @@ they switch, so none reads as a color: whether a part is drawn at all ends in **
 (`menu-item-icon-visible`, beside `menu-item-icon-foreground`, the icon's color); a look shown in a state ends in what
 it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice of cursor is `-cursor`.
 
-| Token | Default | 0 | Read by |
-|---|---|---|---|
-| `menu-item-icon-visible` | 1 | No leading icon, leading element or `inset` blank in a menu row | `DropdownMenu`, `ContextMenu` |
-| `menu-group-separator-visible` | 1 | No line, and no space, between a menu's groups | `DropdownMenu`, `ContextMenu`, `Command` |
-| `menu-shortcut-visible` | 1 | No keyboard shortcut at a row's end | `DropdownMenu`, `ContextMenu`, `Command` |
-| `link-cursor` | 1 | The arrow over a link instead of the pointing hand | `Button` (`link`), `BreadcrumbLink` |
-| `link-hover-underline` | 1 | No underline on a link under the pointer | `Button` (`link`) |
-| `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | `AccordionTrigger` |
+<!-- host-conventions -->
+| Switch | Default | 0 (`Off`) | 1 (`On`) | Read by |
+|---|---|---|---|---|
+| `menu-item-icon-visible` | 1 | No leading icon, leading element or `inset` blank in a menu row | A menu row's leading icon, leading element and `inset` blank | `DropdownMenu`, `ContextMenu` |
+| `menu-group-separator-visible` | 1 | No line, and no space, between a menu's groups | A line between a menu's groups | `DropdownMenu`, `ContextMenu`, `Command` |
+| `menu-shortcut-visible` | 1 | No keyboard shortcut at a row's end | A row's keyboard shortcut at its end | `DropdownMenu`, `ContextMenu`, `Command` |
+| `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
+| `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
+| `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
+<!-- /host-conventions -->
 
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
@@ -187,16 +189,48 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 
 ### Setting them from a host
 
-- **Rust**: `HostConventions` (at the crate root) has a field for each, an `Option` that is `None` by default, and a
-  setter of the same name (`HostConventions::default().menu_shortcut_visible(false)`).
-  `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the theme the host gives its apps;
-  `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its default. A switch is a `bool`
-  (`theme::switch_to_token_value`, `theme::switch_from_token_value`). A choice among more values is an enum that
-  implements `HostConvention`: `TOKEN` (the token's name), `to_token_value()` and `from_token_value()`. Its
-  variants' discriminants are the values' numbers. They are public API: a variant is never renumbered or reordered,
-  and a new one takes the next number.
-- **TSX**: the library exports no constants to TypeScript, so a package reads these tokens as numbers, which the
-  tables here explain.
+A host writes a convention by its name, not as a bare number. Every convention is listed, generated from the code, in
+`themes/host-conventions.json`, with its name, its kind (`switch` or `choice`), its values (each a number, an
+UpperCamelCase name and what it draws), its default and the components that read it. The same list gives the tables
+above and the constants in `bindings/`. `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them
+all, and the test fails while any is out of date.
+
+A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
+thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
+a value is never renumbered or reordered, and a new one takes the next number. A theme's value is the number as a
+string (`"1"`).
+
+- **Rust**: `HostConventions` (at the crate root) has a field for each convention, an `Option` that is `None` by
+  default, and a setter of the same name. `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the
+  theme the host gives its apps; `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its
+  default. A switch is a `bool`. A choice is an enum that implements `HostConvention`: `TOKEN` (the token's name),
+  `VALUES`, `to_token_value()` and `from_token_value()`.
+
+  ```rust
+  let tokens = HostConventions::default()
+      .menu_shortcut_visible(false)
+      .link_cursor(false)
+      .to_tokens(); // [("menu-shortcut-visible", "0"), ("link-cursor", "0")]
+  ```
+
+- **TypeScript** (`bindings/host-conventions.ts`): `as const` objects and their types. The library exports no
+  constants to TSX apps, so a host or a package copies this file in.
+
+  ```ts
+  theme[HostConventionToken.MenuShortcutVisible] = String(HostSwitch.Off);
+  ```
+
+- **Swift** (`bindings/HostConventions.swift`): an `enum: Int` per choice and the token names.
+
+  ```swift
+  theme[HostConventionToken.menuShortcutVisible] = String(HostSwitch.off.rawValue)
+  ```
+
+- **Kotlin** (`bindings/HostConventions.kt`): an `enum class (val value: Int)` per choice and the token names.
+
+  ```kotlin
+  theme[HostConventionToken.MENU_SHORTCUT_VISIBLE] = HostSwitch.Off.value.toString()
+  ```
 
 ## Resolution
 

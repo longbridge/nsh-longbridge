@@ -27,12 +27,54 @@ pub trait HostConvention: Copy + Default + Sized + 'static {
     /// The token's name: `toast-placement`.
     const TOKEN: &'static str;
 
+    /// Every value, in its number's order: the number, the variant's name,
+    /// its doc.
+    const VALUES: &'static [HostValue];
+
     /// The value a theme sets for this variant: its number (`"2"`).
     fn to_token_value(self) -> &'static str;
 
     /// The variant a theme's value names: `"2"` (or `"2.0"`) gives the
     /// variant numbered 2; `None` for a value no variant has.
     fn from_token_value(value: &str) -> Option<Self>;
+}
+
+/// One value of a host convention: its number, its name (the Rust
+/// variant's, `TopLeft`; `Off` and `On` for a switch) and what it draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HostValue {
+    /// The number a theme sets.
+    pub value: u8,
+    /// The value's name, in UpperCamelCase.
+    pub name: &'static str,
+    /// What it draws.
+    pub doc: &'static str,
+}
+
+/// Whether a host convention is a switch or a choice among more values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostKind {
+    /// 0 off, 1 on: a `bool` in Rust.
+    Switch,
+    /// One of more values: an enum implementing [`HostConvention`].
+    Choice,
+}
+
+/// A host convention as `themes/host-conventions.json` lists it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HostConventionDecl {
+    /// The token's name.
+    pub token: &'static str,
+    /// A switch or a choice.
+    pub kind: HostKind,
+    /// The Rust enum of a choice (`ToastPlacement`).
+    pub enum_name: Option<&'static str>,
+    /// Its values, in their numbers' order.
+    pub values: &'static [HostValue],
+    /// The default's number.
+    pub default: u8,
+    /// The components that read it.
+    pub read_by: &'static [&'static str],
 }
 
 /// A switch's value in a theme: `"1"` on, `"0"` off.
@@ -65,7 +107,15 @@ impl<T: HostConvention> TokenValue for T {
 }
 
 macro_rules! host_conventions {
-    ($( $(#[$doc:meta])* $field:ident: $ty:ty = $default:expr => $token:path; )*) => {
+    (
+        switches {
+            $( $(#[$sdoc:meta])* $sfield:ident = $sdefault:literal => $stoken:path,
+                read by [$($sby:literal),*], off $off:literal, on $on:literal; )*
+        }
+        choices {
+            $( $(#[$cdoc:meta])* $cfield:ident: $cty:ident, read by [$($cby:literal),*]; )*
+        }
+    ) => {
         /// The host conventions a host sets: each field a token, `None` (the
         /// default) leaving it to the theme. [`HostConventions::to_tokens`]
         /// gives the ones set as a theme's `(name, value)` pairs, for the
@@ -81,20 +131,31 @@ macro_rules! host_conventions {
         #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
         #[non_exhaustive]
         pub struct HostConventions {
-            $( $(#[$doc])* pub $field: Option<$ty>, )*
+            $( $(#[$sdoc])* pub $sfield: Option<bool>, )*
+            $( $(#[$cdoc])* pub $cfield: Option<$cty>, )*
         }
 
         impl HostConventions {
             /// Every convention set to its default: the library's own look,
             /// `themes/default.json`'s values.
             pub fn defaults() -> Self {
-                Self { $( $field: Some($default), )* }
+                Self {
+                    $( $sfield: Some($sdefault), )*
+                    $( $cfield: Some(<$cty>::default()), )*
+                }
             }
 
             $(
-                #[doc = concat!("Sets `", stringify!($field), "`.")]
-                pub fn $field(mut self, value: $ty) -> Self {
-                    self.$field = Some(value);
+                #[doc = concat!("Sets `", stringify!($sfield), "`.")]
+                pub fn $sfield(mut self, value: bool) -> Self {
+                    self.$sfield = Some(value);
+                    self
+                }
+            )*
+            $(
+                #[doc = concat!("Sets `", stringify!($cfield), "`.")]
+                pub fn $cfield(mut self, value: $cty) -> Self {
+                    self.$cfield = Some(value);
                     self
                 }
             )*
@@ -104,35 +165,95 @@ macro_rules! host_conventions {
             pub fn to_tokens(&self) -> Vec<(&'static str, &'static str)> {
                 let mut out = Vec::new();
                 $(
-                    if let Some(v) = self.$field {
-                        out.push(($token.name(), TokenValue::token_value(v)));
+                    if let Some(v) = self.$sfield {
+                        out.push(($stoken.name(), TokenValue::token_value(v)));
+                    }
+                )*
+                $(
+                    if let Some(v) = self.$cfield {
+                        out.push((<$cty as HostConvention>::TOKEN, TokenValue::token_value(v)));
                     }
                 )*
                 out
+            }
+
+            /// Every host convention, switches first: what
+            /// `themes/host-conventions.json` lists and the files in
+            /// `bindings/` are made from.
+            pub fn decls() -> Vec<HostConventionDecl> {
+                vec![
+                    $(
+                        HostConventionDecl {
+                            token: $stoken.name(),
+                            kind: HostKind::Switch,
+                            enum_name: None,
+                            values: &[
+                                HostValue { value: 0, name: "Off", doc: $off },
+                                HostValue { value: 1, name: "On", doc: $on },
+                            ],
+                            default: $sdefault as u8,
+                            read_by: &[$($sby),*],
+                        },
+                    )*
+                    $(
+                        HostConventionDecl {
+                            token: <$cty as HostConvention>::TOKEN,
+                            kind: HostKind::Choice,
+                            enum_name: Some(stringify!($cty)),
+                            values: <$cty as HostConvention>::VALUES,
+                            default: <$cty>::default()
+                                .to_token_value()
+                                .parse()
+                                .unwrap_or_default(),
+                            read_by: &[$($cby),*],
+                        },
+                    )*
+                ]
             }
         }
     };
 }
 
 host_conventions! {
-    /// `menu-item-icon-visible`: whether a menu row leads with its icon
-    /// (default `true`).
-    menu_item_icon_visible: bool = true => MENU_ITEM_ICON_VISIBLE;
-    /// `menu-group-separator-visible`: whether a line divides a menu's
-    /// groups (default `true`).
-    menu_group_separator_visible: bool = true => MENU_GROUP_SEPARATOR_VISIBLE;
-    /// `menu-shortcut-visible`: whether a menu row shows its keyboard
-    /// shortcut (default `true`).
-    menu_shortcut_visible: bool = true => MENU_SHORTCUT_VISIBLE;
-    /// `link-cursor`: whether the pointer over a link is the pointing hand
-    /// (default `true`), else the arrow.
-    link_cursor: bool = true => LINK_CURSOR;
-    /// `link-hover-underline`: whether a link underlines under the pointer
-    /// (default `true`).
-    link_hover_underline: bool = true => LINK_HOVER_UNDERLINE;
-    /// `accordion-trigger-hover-underline`: whether an accordion's title
-    /// underlines under the pointer (default `true`).
-    accordion_trigger_hover_underline: bool = true => ACCORDION_TRIGGER_HOVER_UNDERLINE;
+    switches {
+        /// `menu-item-icon-visible`: whether a menu row leads with its icon
+        /// (default `true`).
+        menu_item_icon_visible = true => MENU_ITEM_ICON_VISIBLE,
+            read by ["DropdownMenu", "ContextMenu"],
+            off "No leading icon, leading element or `inset` blank in a menu row",
+            on "A menu row's leading icon, leading element and `inset` blank";
+        /// `menu-group-separator-visible`: whether a line divides a menu's
+        /// groups (default `true`).
+        menu_group_separator_visible = true => MENU_GROUP_SEPARATOR_VISIBLE,
+            read by ["DropdownMenu", "ContextMenu", "Command"],
+            off "No line, and no space, between a menu's groups",
+            on "A line between a menu's groups";
+        /// `menu-shortcut-visible`: whether a menu row shows its keyboard
+        /// shortcut (default `true`).
+        menu_shortcut_visible = true => MENU_SHORTCUT_VISIBLE,
+            read by ["DropdownMenu", "ContextMenu", "Command"],
+            off "No keyboard shortcut at a row's end",
+            on "A row's keyboard shortcut at its end";
+        /// `link-cursor`: whether the pointer over a link is the pointing hand
+        /// (default `true`), else the arrow.
+        link_cursor = true => LINK_CURSOR,
+            read by ["Button", "BreadcrumbLink"],
+            off "The arrow over a link",
+            on "The pointing hand over a link";
+        /// `link-hover-underline`: whether a link underlines under the pointer
+        /// (default `true`).
+        link_hover_underline = true => LINK_HOVER_UNDERLINE,
+            read by ["Button"],
+            off "No underline on a link under the pointer",
+            on "A link underlines under the pointer";
+        /// `accordion-trigger-hover-underline`: whether an accordion's title
+        /// underlines under the pointer (default `true`).
+        accordion_trigger_hover_underline = true => ACCORDION_TRIGGER_HOVER_UNDERLINE,
+            read by ["AccordionTrigger"],
+            off "No underline on an accordion's title under the pointer",
+            on "An accordion's title underlines under the pointer";
+    }
+    choices {}
 }
 
 impl HostConventions {
