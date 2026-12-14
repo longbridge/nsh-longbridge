@@ -189,11 +189,9 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 
 ### Setting them from a host
 
-A host writes a convention by its name, not as a bare number. Every convention is listed, generated from the code, in
-`bindings/host-conventions.json`, with its name, its kind (`switch` or `choice`), its values (each a number, an
-UpperCamelCase name and what it draws), its default and the components that read it. The same list gives the tables
-above and the constants in `bindings/`. `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them
-all, and the test fails while any is out of date.
+A host writes a convention by its name, not as a bare number. The tables above are generated from the code
+(`NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them; the test fails while they are out of
+date).
 
 A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
 thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
@@ -204,7 +202,7 @@ string (`"1"`).
   default, and a setter of the same name. `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the
   theme the host gives its apps; `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its
   default. A switch is a `bool`. A choice is an enum that implements `HostConvention`: `TOKEN` (the token's name),
-  `VALUES`, `to_token_value()` and `from_token_value()`.
+  `to_token_value()` and `from_token_value()`.
 
   ```rust
   let tokens = HostConventions::default()
@@ -213,24 +211,8 @@ string (`"1"`).
       .to_tokens(); // [("menu-shortcut-visible", "0"), ("link-cursor", "0")]
   ```
 
-- **TypeScript** (`bindings/host-conventions.ts`): `as const` objects and their types. The library exports no
-  constants to TSX apps, so a host or a package copies this file in.
-
-  ```ts
-  theme[HostConventionToken.MenuShortcutVisible] = String(HostSwitch.Off);
-  ```
-
-- **Swift** (`bindings/HostConventions.swift`): an `enum: Int` per choice and the token names.
-
-  ```swift
-  theme[HostConventionToken.menuShortcutVisible] = String(HostSwitch.off.rawValue)
-  ```
-
-- **Kotlin** (`bindings/HostConventions.kt`): an `enum class (val value: Int)` per choice and the token names.
-
-  ```kotlin
-  theme[HostConventionToken.MENU_SHORTCUT_VISIBLE] = HostSwitch.Off.value.toString()
-  ```
+- **TSX**: the library exports no constants to TypeScript (NSH's registry exports components, modules and classes),
+  so a package reads these tokens as the numbers the tables give.
 
 ## Resolution
 

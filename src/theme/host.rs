@@ -28,7 +28,8 @@ pub trait HostConvention: Copy + Default + Sized + 'static {
     const TOKEN: &'static str;
 
     /// Every value, in its number's order: the number, the variant's name,
-    /// its doc.
+    /// its doc. What the generated tables are made from, not public API.
+    #[doc(hidden)]
     const VALUES: &'static [HostValue];
 
     /// The value a theme sets for this variant: its number (`"2"`).
@@ -41,6 +42,9 @@ pub trait HostConvention: Copy + Default + Sized + 'static {
 
 /// One value of a host convention: its number, its name (the Rust
 /// variant's, `TopLeft`; `Off` and `On` for a switch) and what it draws.
+/// What the generated tables are made from (`tests/host_conventions.rs`),
+/// not public API: hidden, and free to change.
+#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostValue {
     /// The number a theme sets.
@@ -52,6 +56,8 @@ pub struct HostValue {
 }
 
 /// Whether a host convention is a switch or a choice among more values.
+/// Not public API, as [`HostValue`].
+#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostKind {
     /// 0 off, 1 on: a `bool` in Rust.
@@ -60,7 +66,9 @@ pub enum HostKind {
     Choice,
 }
 
-/// A host convention as `bindings/host-conventions.json` lists it.
+/// A host convention as the generated tables list it. Not public API, as
+/// [`HostValue`].
+#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostConventionDecl {
     /// The token's name.
@@ -177,9 +185,9 @@ macro_rules! host_conventions {
                 out
             }
 
-            /// Every host convention, switches first: what
-            /// `bindings/host-conventions.json` lists and the files in
-            /// `bindings/` are made from.
+            /// Every host convention, switches first: what the generated
+            /// tables of `docs/tokens.md` are made from. Not public API.
+            #[doc(hidden)]
             pub fn decls() -> Vec<HostConventionDecl> {
                 vec![
                     $(

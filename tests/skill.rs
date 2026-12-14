@@ -652,8 +652,7 @@ fn llms_txt() -> String {
         "\n## Optional\n\n\
          - [Everything in one file](https://longbridge.github.io/nsh-longbridge/llms-full.txt): the rules and every reference\n\
          - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
-         - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n\
-         - [Host conventions]({RAW}bindings/host-conventions.json): the tokens a host sets for its platform's conventions, each value named; TypeScript, Swift and Kotlin constants beside it\n"
+         - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n"
     ));
     // No generated-file comment: llms.txt starts with its title.
     short
