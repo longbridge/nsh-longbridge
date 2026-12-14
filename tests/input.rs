@@ -556,6 +556,7 @@ fn Cleanable() -> impl IntoElement {
             input()
                 .cleanable(true)
                 .test_id("city")
+                .input_test_id("city-input")
                 .value(move || Some(city.get().into()))
                 .on_change(move |value: &String| city.set(value.clone()))
                 .accessibility_label("City"),
@@ -584,7 +585,12 @@ fn a_clear_button_empties_the_field_and_reports_the_edit() {
     // frame that draws the look, the text input inside it ends before the
     // button.
     let field = app.screen().layout("id:city").unwrap().unwrap().bounds;
-    let text = app.screen().layout("label:City").unwrap().unwrap().bounds;
+    let text = app
+        .screen()
+        .layout("id:city-input")
+        .unwrap()
+        .unwrap()
+        .bounds;
     let button = app
         .screen()
         .layout("role:button[Clear] >> nth=0")

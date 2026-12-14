@@ -50,6 +50,7 @@ Single-line text entry: a name, an email, a password, a search term, short text 
 | `cleanable` | `cleanable` | `boolean` (Rust: `Option<bool>`) | `input-clear-button-visible` (no button) | A button at the field's end that clears its text: [Clear button](#clear-button). Left out, the host's convention decides. Read when the field is made; not drawn in an `InputGroup` or with `variant="unstyled"` |
 | `class` | `class` | `string` | — | The root's (the field's) Tailwind classes, merged last, over the component's. With a clear button, the root is the frame |
 | `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor`. With a clear button, the root is the frame: those go in `inputStyle` |
+| `inputTestID` | `input_test_id` | `string` | — | With a clear button, the id UI tests find the text input by (`testID` is the frame's); unused without one. Read when the field is made |
 | `inputClass` / `inputStyle` | `input_class` / `input_style` | `string` / `InputPartStyle` | — | With a clear button, the text input inside the frame, after the library's look; `inputStyle` takes `placeholderColor`, `caretColor`, `selectionColor`. Unused without one (the root is the input) |
 | `clearButtonClass` / `clearButtonStyle` | `clear_button_class` / `clear_button_style` | `string` / `Style` | — | The clear button, after its own look |
 
@@ -173,7 +174,7 @@ one, macOS's and the web's do not), a square button with a cross sits at the fie
 - The button takes no focus, so the keyboard stays in the field; screen readers name it "Clear" (`labels`).
 - The field is then a frame (the root, with the field look and its focus ring while the input inside has the focus)
   around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles
-  go in `inputClass` / `inputStyle`. Without the button, nothing changes: the root is the input.
+  go in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the input.
 - Not drawn inside an `InputGroup` (whose addons are the place for buttons) or with `variant="unstyled"` (whose frame
   is drawn around it by something else).
 

@@ -318,6 +318,12 @@ pub struct InputProps {
     /// an `InputGroup` or with `variant="unstyled"`, whose frame is not the
     /// field's.
     pub cleanable: Prop<Option<bool>>,
+    /// The id UI tests find the text input inside the frame by, when the
+    /// field has a clear button (`testID` is then the frame's); without
+    /// one the root is the input, and `testID` is its. Read when the field
+    /// is made.
+    #[prop(rename = "inputTestID")]
+    pub input_test_id: Prop<Option<SharedString>>,
     /// Tailwind classes of the text input inside the frame, when the field
     /// has a clear button (`cleanable`); without one the root is the
     /// input, and `class` takes them.
@@ -604,7 +610,10 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 .bg(AdaptiveColor::TRANSPARENT)
                 .text_color(move || t.color(INPUT_FOREGROUND))
                 .app_class(props.input_class)
-                .inline_style(move || Style::from(props.input_style.get()));
+                .inline_style(move || Style::from(props.input_style.get()))
+                .when_some(props.input_test_id.get_untracked(), |el, id| {
+                    el.test_id(&id)
+                });
             let frame = view()
                 .flex_row()
                 .items_center()
