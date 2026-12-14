@@ -712,16 +712,18 @@ Settled in review.
     zooms in place.
 16. **A host's dialog conventions are tokens** ([tokens.md](../tokens.md), "Host conventions"). The platforms'
     guidelines lay a dialog out differently, and it is the host, not the screen, that follows one:
-    - The buttons' order, `dialog-footer-order`: Windows puts the confirming button first
-      ([Dialog controls](https://learn.microsoft.com/en-us/windows/apps/design/controls/dialogs-and-flyouts/dialogs));
-      Apple's [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), Material 3's
-      [Dialogs](https://m3.material.io/components/dialogs/guidelines) and the web's dialogs put it last. Apps write it
+    - The buttons' order, `dialog-footer-order`: Windows puts the "do it" button leftmost and the safe one rightmost
+      ([Dialog controls](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs));
+      Apple places the default button "on the trailing side of a row or at the top of a stack"
+      ([Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), "Buttons"), as Material 3's
+      [Dialogs](https://m3.material.io/components/dialogs/guidelines) and the web's dialogs do. Apps write it
       last (a `DialogClose` "Cancel", then the action), as shadcn/ui's examples do; 1 reverses the order drawn.
     - The buttons' layout, `dialog-footer-layout`: a row at the end (macOS, Material 3), a row of buttons sharing the
       width (Windows' `ContentDialog`, iOS's two-button alerts), a column (iOS's alerts of three or more), or the
       window-width rule, shadcn/ui's `flex-col-reverse sm:flex-row`, the default.
-    - The header's alignment, `dialog-header-align`: centered (iOS's and macOS's alerts), start-aligned (Material 3's
-      and Windows' dialogs), or the window-width rule, shadcn/ui's `text-center sm:text-left`, the default.
+    - The header's alignment, `dialog-header-align`: centered, as iOS's and macOS's system alerts draw it (the
+      guidelines name no rule), start-aligned, as Material 3's and Windows' dialogs are, or the window-width rule,
+      shadcn/ui's `text-center sm:text-left`, the default.
     - The "×", `dialog-close-button`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
       dialogs and Apple's alerts close with their buttons. `showCloseButton` is optional so that, left out, the token
       decides and, given, the prop wins (api-design.md "Exceptions").

@@ -344,6 +344,19 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   - TSX: a `ThemeScope`'s `tokens` and a `setTheme` theme name the new tokens (`tokens={{ "text-control": "13px" }}`).
   - Rust: `theme::seeds::FONT_SIZE` becomes `TEXT_CONTROL`, `theme::semantic::FONT_SIZE_XS` … `FONT_SIZE_LG` become
     `TEXT_CONTROL_XS` … `TEXT_CONTROL_LG`; rename the names passed to `set_tokens` and `provide_theme_scope` too.
+- **Four props that follow a host's token when left out are optional (V1: a Rust field's type).** `DialogContent`'s
+  and `SheetContent`'s `showCloseButton` and `Toaster`'s `closeButton` and `placement` had a default of their own;
+  left out, they now take the host's convention from a token (`dialog-close-button`, `sheet-close-button`,
+  `toast-close-button`, `toast-placement`; [tokens.md](tokens.md), "Host conventions"), and given, they win. The
+  tokens' defaults are the old defaults, so an app that sets neither sees no change. Made as the maintainer decided.
+  Migration:
+  - TSX: nothing. The props were optional and keep their types.
+  - Rust builders: nothing. `.show_close_button(false)`, `.close_button(true)` and
+    `.placement(ToastPlacement::TopRight)` still compile.
+  - Rust code that names the props' fields: `DialogContentProps::show_close_button` and
+    `SheetContentProps::show_close_button` are `Prop<Option<bool>>`, `ToasterProps::close_button` is
+    `Prop<Option<bool>>`, `ToasterProps::placement` is `Prop<Option<ToastPlacement>>`. Wrap a value in `Some`, and
+    read one with `.unwrap_or(…)`: `None` is "as the token says".
 
 ## What review checks
 

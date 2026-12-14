@@ -178,6 +178,9 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
 <!-- /host-conventions -->
 
+- Where a component has a prop for the same thing (`showCloseButton`, `Toaster`'s `placement` and `closeButton`),
+  the prop is optional: left out, the token decides; given, the prop wins. A screen that must look one way says so
+  with the prop; a host's convention is the token.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a

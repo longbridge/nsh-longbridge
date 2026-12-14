@@ -410,9 +410,10 @@ sheet from a library text field too, dialog.md Decisions 14). None of its own.
 11. **`SheetHeader`'s room for the "×" follows `sheet-close-offset`**, so a theme that moves the "×" in does not put it
     over a long title. `DialogHeader` still leaves `dialog-padding`'s room, as before: a change there is `Dialog`'s.
 12. **The "×" is a host's to leave out, with `sheet-close-button`** ([tokens.md](../tokens.md), "Host
-    conventions"). shadcn/ui's sheets and Material 3's modal side sheets show a close button; Apple's sheets
-    ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)) and Material 3's bottom sheets
-    close with their own buttons, a swipe or the back gesture. `showCloseButton` is optional so that, left out, the
+    conventions"). shadcn/ui's sheets and Material 3's modal side sheets show a close button; Apple's sheets close
+    with Cancel and Done buttons in their toolbar and, on iOS, a vertical swipe
+    ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), "Anatomy", "iOS, iPadOS"), and
+    Material 3's bottom sheets with a swipe or the back gesture. `showCloseButton` is optional so that, left out, the
     token decides and, given, the prop wins (api-design.md "Exceptions"), as `DialogContent`'s.
 
 ## Open questions
