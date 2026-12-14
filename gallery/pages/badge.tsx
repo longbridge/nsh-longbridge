@@ -95,7 +95,7 @@ export function BadgePage() {
         </Demo>
       </Section>
 
-      <Section title="Status tints and dots" description="success, warning and info are tints: the status color faint, the text a shade of it. dot puts the color in a dot before neutral text, for a dense column.">
+      <Section title="Status tints and dots" description="success, warning and info are tints: the status color faint, the text a shade of it. The dot presentation puts the color in a dot before neutral text, for a dense column.">
         <Demos>
           <Demo label="Tints" class="items-stretch">
             <View class="w-full max-w-[460px] self-center rounded-lg border border-border">
@@ -119,7 +119,7 @@ export function BadgePage() {
                   <Text class="font-mono text-sm text-muted-foreground">{r.id}</Text>
                   <Text class="flex-1 text-sm text-foreground">{r.title}</Text>
                   <View class="w-28">
-                    <Badge variant={r.variant} dot>
+                    <Badge variant={r.variant} presentation="dot">
                       <Text>{r.status}</Text>
                     </Badge>
                   </View>

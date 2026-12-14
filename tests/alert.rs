@@ -656,3 +656,26 @@ fn the_icon_takes_its_own_token() {
     let title = app.screen().span_style("text:Expiring").unwrap().color;
     assert_eq!(title, common::dark(ALERT_WARNING_FOREGROUND));
 }
+
+#[component]
+fn CustomTextAlert() -> impl IntoElement {
+    alert()
+        .text_color(AdaptiveColor::rgb(0x2563eb, 0x93c5fd))
+        .icon(Some(IconName::Info))
+        .child(alert_title().child("Ready"))
+}
+
+#[test]
+fn an_unmodified_icon_still_inherits_the_alert_text_style() {
+    let (app, strokes) = common::start_dark::<CustomTextAlert>();
+    let ink = app.screen().span_style("text:Ready").unwrap().color;
+    assert_eq!(ink, nsh_core::Color::parse("#93c5fd").unwrap());
+    let drawn: Vec<_> = strokes
+        .lock()
+        .unwrap()
+        .values()
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(drawn, vec![ink]);
+}

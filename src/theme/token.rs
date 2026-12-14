@@ -186,7 +186,8 @@ impl Derive {
         }
     }
 
-    /// A CSS color, the same in both appearances (`"oklch(1 0 0)"`).
+    /// A CSS color. A literal is the same in both appearances.
+    /// A `var()` reference reads a semantic color in each appearance.
     pub fn css(&self, color: &'static str) -> ColorExpr {
         ColorExpr::Css(color)
     }
@@ -231,7 +232,7 @@ impl Derive {
 pub enum ColorExpr {
     /// Another token.
     Token(Token<kind::Color>),
-    /// A CSS color literal.
+    /// A CSS color, including a mix of semantic colors named by `var()`.
     Css(&'static str),
     /// A color already resolved.
     Fixed(AdaptiveColor),
@@ -239,9 +240,6 @@ pub enum ColorExpr {
     Opacity(Box<ColorExpr>, Box<NumExpr>),
     /// One color per appearance.
     LightDark(Box<ColorExpr>, Box<ColorExpr>),
-    /// Two colors mixed in Oklab, `f32` (0 to 1) of the first: CSS's
-    /// `color-mix(in oklab, a 60%, b)`.
-    Mix(Box<ColorExpr>, Box<ColorExpr>, f32),
 }
 
 impl ColorExpr {
@@ -249,13 +247,6 @@ impl ColorExpr {
     /// number token's expression).
     pub fn opacity(self, alpha: impl Into<NumExpr>) -> ColorExpr {
         ColorExpr::Opacity(Box::new(self), Box::new(alpha.into()))
-    }
-
-    /// This color mixed with `other` in Oklab, `amount` (0 to 1) of this
-    /// one: `success` toward `foreground`, a shade for text that keeps its
-    /// hue and reads on a tint of it in either appearance.
-    pub fn mix(self, other: impl Into<ColorExpr>, amount: f32) -> ColorExpr {
-        ColorExpr::Mix(Box::new(self), Box::new(other.into()), amount)
     }
 }
 

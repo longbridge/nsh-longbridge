@@ -14,8 +14,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, CARD, CARD_FOREGROUND, DESTRUCTIVE, FOREGROUND, INFO,
-            MUTED_FOREGROUND, RADIUS_LG, SUCCESS, TEXT_SM, WARNING,
+            BORDER, BORDER_WIDTH, CARD, CARD_FOREGROUND, DESTRUCTIVE, INFO, MUTED_FOREGROUND,
+            RADIUS_LG, SUCCESS, TEXT_SM, WARNING,
         },
         theme,
     },
@@ -45,7 +45,7 @@ tokens! {
     ALERT_SUCCESS_BORDER: Color = "alert-success-border" => |t| t.color(SUCCESS).opacity(0.3),
     /// The success variant's title and text: `success` mixed 60 % with
     /// `foreground`, a shade that reads on its tint in either appearance.
-    ALERT_SUCCESS_FOREGROUND: Color = "alert-success-foreground" => |t| t.color(SUCCESS).mix(t.color(FOREGROUND), 0.6),
+    ALERT_SUCCESS_FOREGROUND: Color = "alert-success-foreground" => |t| t.css("color-mix(in oklab, var(--success) 60%, var(--foreground))"),
     /// The success variant's description.
     ALERT_SUCCESS_DESCRIPTION_FOREGROUND: Color = "alert-success-description-foreground" => |t| t.color(ALERT_SUCCESS_FOREGROUND).opacity(0.9),
     /// The success variant's icon: its title's color.
@@ -56,9 +56,9 @@ tokens! {
     ALERT_WARNING_BORDER: Color = "alert-warning-border" => |t| t.color(WARNING).opacity(0.3),
     /// The warning variant's title and text: `warning` mixed 60 % with
     /// `foreground`, a shade that reads on its tint in either appearance.
-    ALERT_WARNING_FOREGROUND: Color = "alert-warning-foreground" => |t| t.color(WARNING).mix(t.color(FOREGROUND), 0.6),
+    ALERT_WARNING_FOREGROUND: Color = "alert-warning-foreground" => |t| t.css("color-mix(in oklab, var(--warning) 60%, var(--foreground))"),
     /// The warning variant's description.
-    ALERT_WARNING_DESCRIPTION_FOREGROUND: Color = "alert-warning-description-foreground" => |t| t.color(ALERT_WARNING_FOREGROUND).opacity(0.9),
+    ALERT_WARNING_DESCRIPTION_FOREGROUND: Color = "alert-warning-description-foreground" => |t| t.color(ALERT_WARNING_FOREGROUND).opacity(0.95),
     /// The warning variant's icon: its title's color.
     ALERT_WARNING_ICON_FOREGROUND: Color = "alert-warning-icon-foreground" => |t| t.color(ALERT_WARNING_FOREGROUND),
     /// The info variant's fill: `info` at 10 %, 20 % in the dark.
@@ -67,7 +67,7 @@ tokens! {
     ALERT_INFO_BORDER: Color = "alert-info-border" => |t| t.color(INFO).opacity(0.3),
     /// The info variant's title and text: `info` mixed 60 % with
     /// `foreground`, a shade that reads on its tint in either appearance.
-    ALERT_INFO_FOREGROUND: Color = "alert-info-foreground" => |t| t.color(INFO).mix(t.color(FOREGROUND), 0.6),
+    ALERT_INFO_FOREGROUND: Color = "alert-info-foreground" => |t| t.css("color-mix(in oklab, var(--info) 60%, var(--foreground))"),
     /// The info variant's description.
     ALERT_INFO_DESCRIPTION_FOREGROUND: Color = "alert-info-description-foreground" => |t| t.color(ALERT_INFO_FOREGROUND).opacity(0.9),
     /// The info variant's icon: its title's color.
@@ -154,7 +154,7 @@ pub struct AlertProps {
     /// a status tint (`success`, `warning`, `info`).
     #[prop(default)]
     pub variant: Prop<AlertVariant>,
-    /// An icon at its start, beside the title, in the alert's text color.
+    /// An icon at its start, beside the title, in its variant's icon color.
     /// Decorative: screen readers do not read it.
     pub icon: Prop<Option<IconName>>,
     /// What it is for screen readers, which also says how they hear it as
@@ -200,7 +200,12 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .h(move || line_height(t.length(ALERT_TITLE_FONT_SIZE)))
                 .items_center()
                 .justify_center()
-                .text_color(move || icon_foreground(t, cx.variant.get()))
+                // With the default icon token, keep inheriting the app's
+                // text style on the alert as the original variants did.
+                .style_when(
+                    move || icon_foreground(t, cx.variant.get()) != foreground(t, cx.variant.get()),
+                    move |s| s.text_color(move || icon_foreground(t, cx.variant.get())),
+                )
                 .child(
                     icon_view(t, move || name, icon_side)
                         .app_class(props.icon_class)

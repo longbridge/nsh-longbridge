@@ -7,7 +7,7 @@ mod common;
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    BadgeVariant, IconName, ScopeTokens, badge,
+    BadgePresentation, BadgeVariant, IconName, ScopeTokens, badge,
     components::badge::{
         BADGE_DEFAULT, BADGE_DESTRUCTIVE, BADGE_DOT_FOREGROUND, BADGE_INFO, BADGE_INFO_FOREGROUND,
         BADGE_SECONDARY, BADGE_SUCCESS, BADGE_SUCCESS_DOT, BADGE_SUCCESS_FOREGROUND, BADGE_WARNING,
@@ -213,7 +213,7 @@ fn Tones() -> impl IntoElement {
             badge()
                 .test_id("dot")
                 .variant(BadgeVariant::Success)
-                .dot(true)
+                .presentation(BadgePresentation::Dot)
                 .child("Online"),
         )
         .child(
@@ -227,7 +227,7 @@ fn Tones() -> impl IntoElement {
                     badge()
                         .test_id("scoped-dot")
                         .variant(BadgeVariant::Warning)
-                        .dot(true)
+                        .presentation(BadgePresentation::Dot)
                         .child("Expiring"),
                 ),
         )
@@ -316,4 +316,28 @@ fn the_dot_form_has_a_colored_dot_neutral_text_and_no_fill() {
             .iter()
             .all(|(fill, _)| fill.is_none())
     );
+}
+
+#[component]
+fn WideDot() -> impl IntoElement {
+    view().child(
+        badge()
+            .test_id("status")
+            .app_class(Some("w-48".into()))
+            .presentation(BadgePresentation::Dot)
+            .dot_class(Some("bg-[#e11d48]".into()))
+            .child("Ready"),
+    )
+}
+
+#[test]
+fn a_dot_stays_at_the_start_of_a_wide_status_column_and_takes_its_class() {
+    let app = start::<WideDot>(true);
+    let status = bounds(&app, "id:status");
+    assert_eq!(status.size.width, px(192.0));
+    assert_eq!(
+        bounds(&app, "text:Ready").origin.x - status.origin.x,
+        px(11.0)
+    );
+    assert!(children(&app, "id:status").contains(&(css("#e11d48"), (6.0, 6.0))));
 }

@@ -41,15 +41,15 @@ tokens! {
     /// The success variant's text and icons: `success` mixed 60 % with
     /// `foreground`, a shade of it that reads on its tint (darker in the
     /// light appearance, lighter in the dark).
-    BADGE_SUCCESS_FOREGROUND: Color = "badge-success-foreground" => |t| t.color(SUCCESS).mix(t.color(FOREGROUND), 0.6),
+    BADGE_SUCCESS_FOREGROUND: Color = "badge-success-foreground" => |t| t.css("color-mix(in oklab, var(--success) 60%, var(--foreground))"),
     /// The warning variant's fill.
     BADGE_WARNING: Color = "badge-warning" => |t| t.light_dark(t.color(WARNING).opacity(0.1), t.color(WARNING).opacity(0.2)),
     /// The warning variant's text and icons.
-    BADGE_WARNING_FOREGROUND: Color = "badge-warning-foreground" => |t| t.color(WARNING).mix(t.color(FOREGROUND), 0.6),
+    BADGE_WARNING_FOREGROUND: Color = "badge-warning-foreground" => |t| t.css("color-mix(in oklab, var(--warning) 60%, var(--foreground))"),
     /// The info variant's fill.
     BADGE_INFO: Color = "badge-info" => |t| t.light_dark(t.color(INFO).opacity(0.1), t.color(INFO).opacity(0.2)),
     /// The info variant's text and icons.
-    BADGE_INFO_FOREGROUND: Color = "badge-info-foreground" => |t| t.color(INFO).mix(t.color(FOREGROUND), 0.6),
+    BADGE_INFO_FOREGROUND: Color = "badge-info-foreground" => |t| t.css("color-mix(in oklab, var(--info) 60%, var(--foreground))"),
     /// The outline variant's edge.
     BADGE_OUTLINE_BORDER: Color = "badge-outline-border" => |t| t.color(BORDER),
     /// The outline variant's text and icons.
@@ -67,9 +67,9 @@ tokens! {
     BADGE_GAP: Length = "badge-gap" => |t| t.length(SPACING),
     /// The text size.
     BADGE_FONT_SIZE: Length = "badge-font-size" => |t| t.length(TEXT_CONTROL_XS),
-    /// The dot's width and height, with `dot`.
+    /// The dot's width and height, with `presentation="dot"`.
     BADGE_DOT_SIZE: Length = "badge-dot-size" => |t| t.length(SPACING) * 1.5,
-    /// The text and icons with `dot`: neutral, the dot carrying the color.
+    /// The text and icons with `presentation="dot"`: neutral, the dot carrying the color.
     BADGE_DOT_FOREGROUND: Color = "badge-dot-foreground" => |t| t.color(FOREGROUND),
     /// The default variant's dot.
     BADGE_DEFAULT_DOT: Color = "badge-default-dot" => |t| t.color(PRIMARY),
@@ -109,6 +109,18 @@ pub enum BadgeVariant {
 
 nsh_core::static_reactive!(BadgeVariant: BadgeVariant);
 
+/// How the badge presents the variant's color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
+pub enum BadgePresentation {
+    /// The usual pill.
+    #[default]
+    Default,
+    /// A dot before neutral text, with no fill or side padding.
+    Dot,
+}
+
+nsh_core::static_reactive!(BadgePresentation: BadgePresentation);
+
 /// The props of [`Badge`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct BadgeProps {
@@ -116,10 +128,14 @@ pub struct BadgeProps {
     /// a status tint (`success`, `warning`, `info`).
     #[prop(default)]
     pub variant: Prop<BadgeVariant>,
-    /// The dot form: a dot in the variant's color before neutral text, no
-    /// fill, no edge and no side padding, for a dense column of statuses.
+    /// The usual pill (`default`) or a colored dot before neutral text (`dot`).
     #[prop(default)]
-    pub dot: Prop<bool>,
+    pub presentation: Prop<BadgePresentation>,
+    /// Tailwind classes of the decorative dot.
+    pub dot_class: Prop<Option<SharedString>>,
+    /// The inline style of the decorative dot.
+    #[prop(default)]
+    pub dot_style: Prop<Style>,
     /// Tailwind classes of the label: the part each string child sits in
     /// (its text takes the label's text classes).
     pub label_class: Prop<Option<SharedString>>,
@@ -140,13 +156,14 @@ pub fn Badge(props: BadgeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     provide_text_color();
     let t = theme();
     let variant = move || props.variant.get();
-    let dot = move || props.dot.get();
+    let dot = move || props.presentation.get() == BadgePresentation::Dot;
     let font_size = move || t.length(BADGE_FONT_SIZE);
     provide_icon_size(|| Size::Xs);
     view()
         .flex_row()
         .items_center()
         .justify_center()
+        .style_when(dot, |s| s.justify_start())
         // `w-fit`: as wide as its content where a column stretches
         // its children, while a row's `items-center` still centers it (an
         // `align-self` would override the row's alignment). A class, as
@@ -154,6 +171,9 @@ pub fn Badge(props: BadgeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         // At least as wide as it is tall, so one character (a count) makes
         // a circle, not a pill narrower than its height.
         .app_class(move || {
+            if dot() {
+                return Some(SharedString::from("w-fit"));
+            }
             let height = line_height(font_size())
                 + t.length(BADGE_PADDING_Y) * 2.0
                 + t.length(BORDER_WIDTH) * 2.0;
@@ -210,9 +230,19 @@ pub fn Badge(props: BadgeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             dot().then(|| {
                 view()
                     .flex_shrink_0()
-                    .size(move || t.length(BADGE_DOT_SIZE))
-                    .rounded(move || t.length(BADGE_DOT_SIZE) * 0.5)
-                    .bg(move || dot_color(t, variant()))
+                    .app_class(move || {
+                        let side = t.length(BADGE_DOT_SIZE);
+                        Some(
+                            Classes::new()
+                                .length("", "w", side)
+                                .length("", "h", side)
+                                .length("", "rounded", side * 0.5)
+                                .color("", "bg", dot_color(t, variant()))
+                                .then(props.dot_class.get()),
+                        )
+                    })
+                    .inline_style(move || props.dot_style.get())
+                    .accessible(false)
                     .accessibility_elements_hidden(true)
             })
         }))

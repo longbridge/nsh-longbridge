@@ -15,7 +15,7 @@
   keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
 - A lone dot with no words (online, unread): a round `view`, not an empty badge. A dot before a status's words is
-  `dot`.
+  `presentation="dot"`.
 - Market colors such as gains and losses: business components, not in this library. Do not add badge variants for them
   (use scoped tokens or `class`).
 
@@ -24,7 +24,8 @@
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `variant` | `variant` | `"default"` \| `"secondary"` \| `"destructive"` \| `"outline"` \| `"success"` \| `"warning"` \| `"info"` (`BadgeVariant`) | `"default"` | Colors |
-| `dot` | `dot` | `boolean` | `false` | The dot form: a dot in the variant's color before neutral text, no fill, edge or side padding |
+| `presentation` | `presentation` | `"default"` \| `"dot"` (`BadgePresentation`) | `"default"` | A pill or a colored dot before neutral text. The dot presentation removes the fill, visible edge and side padding |
+| `dotClass` / `dotStyle` | `dot_class` / `dot_style` | string / Style | — | The decorative dot in the `dot` presentation (P2, P4) |
 | `children` | `.child(..)` | Text, icons | | Content: strings, and the library's `Icon` before or after the text |
 | `class` / `style` | `class` / `style` | | | The root |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The text made from string children |
@@ -46,6 +47,8 @@ import { Badge, Icon } from "nsh-longbridge";
   <Badge variant="secondary">Secondary</Badge>
   <Badge variant="destructive">Destructive</Badge>
   <Badge variant="outline">Outline</Badge>
+  <Badge variant="warning">Pending</Badge>
+  <Badge variant="success" presentation="dot">Approved</Badge>
   <Badge variant="secondary">
     <Icon name="plus" />
     New
