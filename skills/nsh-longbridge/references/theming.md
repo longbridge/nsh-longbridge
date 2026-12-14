@@ -97,6 +97,8 @@ Tailwind 4's `--line-height` (`text-sm--line-height`).
   and one above 1 (a press that grows) leaves the small controls still; set `scale-active-sm` itself for either.
   `scale-active: 1` draws no sink anywhere, for a design system whose controls do not move when pressed; a held
   `Switch`'s thumb still stretches (its own motion, `switch.md`, not a sink).
+- **Links**: `link-cursor` and `link-hover-underline`, 1 by default: the pointing hand over a link and its underline
+  under the pointer, which a host turns off with 0 ("Host conventions" below).
 - **Motion**: `duration-fast` = duration × 2/3, `duration-slow` = duration × 5/3; derived durations are whole
   milliseconds (rounded). Easing curves are fixed in `foundation`; with reduced motion a press does not scale and
   transitions take no time.
