@@ -103,6 +103,12 @@ fn Small() -> impl IntoElement {
     logged(Size::Sm, true, true)
 }
 
+/// A small alert with its action alone.
+#[component]
+fn SmallActionOnly() -> impl IntoElement {
+    logged(Size::Sm, false, false)
+}
+
 #[component]
 fn WithMedia() -> impl IntoElement {
     logged(Size::Md, true, true)
@@ -931,5 +937,19 @@ fn header_align_2_centers_an_alerts_header_on_a_wide_window() {
     assert!(
         media.origin.y.0 + 64.0 <= title.origin.y.0,
         "above the title"
+    );
+}
+
+/// `sm` with one button: half the row, as two would share it (a grid of
+/// two columns), under the default `dialog-footer-layout`.
+#[test]
+fn a_small_alerts_lone_button_takes_half_the_row() {
+    let mut app = start::<SmallActionOnly>(true);
+    open(&mut app);
+    let action = bounds(&app, "role:button[Continue]");
+    assert_eq!(
+        action.size.width.0,
+        (320.0 - 50.0 - 8.0) / 2.0,
+        "{action:?}"
     );
 }

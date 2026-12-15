@@ -28,8 +28,8 @@ use crate::{
 /// variant a value. The variants' discriminants are the values' numbers,
 /// written out (`TopLeft = 0`): they are public API, so a variant is never
 /// renumbered or reordered, and a new one takes the next number. Where a
-/// prop chooses the same thing (`Toaster`'s `placement`), the token's
-/// numbers are that prop's enum in order.
+/// prop chooses the same thing, the token's numbers are that prop's enum
+/// in order.
 ///
 /// Sealed: only the library's enums implement it, since `VALUES` is hidden
 /// table plumbing an outside type could not keep in step.

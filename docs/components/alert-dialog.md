@@ -170,7 +170,7 @@ Panel, overlay and motion: `Dialog`'s (dialog.md "Look", "Long content" and "Mot
 | `AlertDialogMedia` | `mb-2 inline-flex size-16 items-center justify-center rounded-md bg-muted *:[svg]:size-8` | A square `alert-dialog-media-size` (64), content centered, corners `radius-md`, fill `alert-dialog-media` (`muted`); bottom margin 8 while centered above the title; icons `alert-dialog-media-icon-size` (32) |
 | `AlertDialogTitle` | `text-lg font-semibold` | Size `dialog-title-font-size` (18), line height from foundation (28: no `leading-none`, unlike `DialogTitle`), `font-weight-semibold` |
 | `AlertDialogDescription` | `text-sm text-muted-foreground` | As `DialogDescription` |
-| `AlertDialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end`; size `sm`: `grid grid-cols-2` | `md`: as `DialogFooter` (a reversed column below 640, a row at the end from 640; `dialog-footer-layout` and `dialog-footer-order` change both). `sm`: a row of two buttons sharing the width at every width (Cancel left, action right; `dialog-footer-order` 1 puts the action left), gap 8 |
+| `AlertDialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end`; size `sm`: `grid grid-cols-2` | `md`: as `DialogFooter` (a reversed column below 640, a row at the end from 640; `dialog-footer-layout` and `dialog-footer-order` change both). `sm`: a grid of two equal columns at every width (Cancel left, action right; a lone button half the row), gap 8; `dialog-footer-order` 1 puts the action left, the buttons then sharing the row |
 
 - "Has media" (CSS's `has-data-[slot=alert-dialog-media]:`) is context, not a selector (NSH has no `:has()`): the
   media registers with the header on mount and clears on cleanup, as `CardAction` does with `CardHeader`.

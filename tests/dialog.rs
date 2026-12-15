@@ -1693,3 +1693,82 @@ fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
         "true does not force it"
     );
 }
+
+/// `Basic`'s dialog, open, its footer's classes and Cancel's the app's.
+fn classed(
+    tokens: &'static [(&'static str, &'static str)],
+    footer: &'static str,
+    cancel: &'static str,
+) -> impl IntoElement {
+    let scope = tokens
+        .iter()
+        .fold(ScopeTokens::new(), |s, (name, value)| s.set(name, *value));
+    view().items_start().child(
+        theme_scope().tokens(scope).child(
+            dialog().default_open(true).child(
+                dialog_content()
+                    .child(
+                        dialog_header()
+                            .test_id("header")
+                            .child(dialog_title().child("Edit profile")),
+                    )
+                    .child(
+                        dialog_footer()
+                            .app_class(Some(footer.into()))
+                            .child(
+                                dialog_close()
+                                    .app_class(Some(cancel.into()))
+                                    .child("Cancel"),
+                            )
+                            .child(button().child("Save changes")),
+                    ),
+            ),
+        ),
+    )
+}
+
+#[component]
+fn CancelApart() -> impl IntoElement {
+    classed(&[], "", "mr-auto")
+}
+
+#[component]
+fn ReversedAtStart() -> impl IntoElement {
+    classed(&[("dialog-footer-order", "1")], "justify-start", "")
+}
+
+/// Under the default tokens the footer's buttons are its own children, as
+/// before the host conventions: a button's `mr-auto` takes it to the start
+/// of the row.
+#[test]
+fn a_buttons_own_classes_place_it_in_the_default_footer() {
+    let mut app = start_at::<CancelApart>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, end) = inner(&app);
+    assert!(
+        (cancel.origin.x.0 - start).abs() < 0.5,
+        "Cancel at the start: {cancel:?}"
+    );
+    assert!(
+        (save.origin.x.0 + save.size.width.0 - end).abs() < 0.5,
+        "Save at the end: {save:?}"
+    );
+}
+
+/// `dialog-footer-order` 1 keeps what the footer's `justify-start` means:
+/// the reversed buttons at the start of the row.
+#[test]
+fn a_reversed_footers_justify_start_keeps_the_buttons_at_the_start() {
+    let mut app = start_at::<ReversedAtStart>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, _) = inner(&app);
+    assert!(save.origin.x < cancel.origin.x, "Save first");
+    assert!(
+        (save.origin.x.0 - start).abs() < 0.5,
+        "at the start: {save:?}"
+    );
+}

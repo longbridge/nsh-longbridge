@@ -374,7 +374,7 @@ pub struct AlertDialogFooterProps {
     pub children: Prop<Children>,
 }
 
-/// The alert's buttons: at size `sm`, a row of buttons sharing the width;
+/// The alert's buttons: at size `sm`, a grid of two equal columns;
 /// else a row at the end from 640 wide, and narrower a column with the
 /// first button at the bottom (as `dialog-footer-layout` and
 /// `dialog-footer-order` say).
@@ -383,7 +383,7 @@ pub fn AlertDialogFooter(props: AlertDialogFooterProps, _cx: Scope<NoEvent>) -> 
     let t = theme();
     footer(t, props.children, move || {
         if small() {
-            FooterLayout::Fill
+            FooterLayout::Pair
         } else {
             footer_layout(t)
         }

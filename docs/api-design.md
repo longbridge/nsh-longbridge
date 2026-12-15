@@ -358,6 +358,7 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
 - **`Toaster`'s `placement` is removed (V1: removing a prop).** Where the stack of toasts is is a host's convention,
   `toast-placement` ([tokens.md](tokens.md), "Host conventions"; D6), so an app no longer chooses it per `Toaster`.
   The token's default is the old default, `bottomRight`, so an app that did not set `placement` sees no change.
+  Made as the maintainer decided.
   Migration:
   - TSX: drop `placement`. A screen that needs another place wraps its `Toaster` in a `ThemeScope` that sets the
     token, numbered in `ToastPlacement`'s order (0 `topLeft` … 5 `bottomRight`):
@@ -366,7 +367,7 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
     ToastPlacement::TopCenter as u8)).child(toaster())`.
 - **`Toaster`'s and a toast's `closeButton` can only take the "×" away (V1: a default, and what a value means).**
   `true` used to show the "×" on every toast; it now leaves it to `toast-close-button-visible` (D6), whose default,
-  0, shows none. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or a toast, still
+  0, shows none. Made as the maintainer decided. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or a toast, still
   shows none, so an app that set neither sees no change. Migration: an app that showed the "×" with `closeButton`
   asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its `Toaster`
   (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of its

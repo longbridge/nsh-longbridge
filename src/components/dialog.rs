@@ -108,7 +108,7 @@ tokens! {
     /// How a dialog's buttons are laid out: 0 a column on a window narrower
     /// than 640 and a row at the end from 640, 1 a row at the end, 2 a row
     /// of buttons sharing the panel's width, 3 a column. `DialogFooter`,
-    /// `AlertDialogFooter` (but at size `sm`, always sharing the width).
+    /// `AlertDialogFooter` (but at size `sm`, always two equal columns).
     DIALOG_FOOTER_LAYOUT: Number = "dialog-footer-layout" => |t| t.value(0.0),
     /// The order of a dialog's buttons, written dismissing first and
     /// confirming last: 0 as written (the confirming one at the row's end,
@@ -204,6 +204,8 @@ pub(crate) enum FooterLayout {
     Fill,
     /// A column, each button as wide as the panel.
     Column,
+    /// A grid of two equal columns (a small alert's).
+    Pair,
 }
 
 /// The layout `dialog-footer-layout` gives a dialog's buttons (tracked).
@@ -218,37 +220,70 @@ pub(crate) fn footer_layout(t: Theme) -> FooterLayout {
 }
 
 /// A dialog's buttons, laid out as `layout` says and ordered as
-/// `dialog-footer-order` says. Each child is placed in a box of its own,
-/// so that sharing the width needs nothing of the app's buttons.
+/// `dialog-footer-order` says. Under the default tokens they are the
+/// footer's own children, as before the host conventions, so an app's
+/// classes on them (`mr-auto`, `flex-1`, `self-*`) and on the footer
+/// (`justify-*`) mean what they meant. A host's other choices take a box
+/// around them (reversed, which the footer's `justify-*` then places as it
+/// placed the buttons) and around each (sharing the width).
 pub(crate) fn footer(
     t: Theme,
     children: Prop<Children>,
     layout: impl Fn() -> FooterLayout + Copy + 'static,
 ) -> View {
     let reversed = move || DialogFooterOrder::of(t) == DialogFooterOrder::Reversed;
+    let fill = move || matches!(layout(), FooterLayout::Fill | FooterLayout::Pair);
+    let own = computed(move || !reversed() && layout() != FooterLayout::Fill);
+    // What the buttons are placed in: made again only when it changes (not
+    // as a window's width turns a row into a column), so a button keeps
+    // its focus.
+    let shape = computed(move || (own.get(), !own.get() && fill()));
     view()
         .gap(move || t.length(DIALOG_FOOTER_GAP))
-        .style_with(move |s| match (layout(), reversed()) {
-            // A reversed row packs at its main start, the right.
-            (FooterLayout::Row | FooterLayout::Fill, false) => s.flex_row().justify_end(),
-            (FooterLayout::Row | FooterLayout::Fill, true) => s.flex_row_reverse().justify_start(),
+        .style_with(move |s| match layout() {
+            FooterLayout::Pair if own.get() => s.grid().grid_cols(2),
+            FooterLayout::Row | FooterLayout::Fill | FooterLayout::Pair => {
+                s.flex_row().justify_end()
+            }
             // Written first, the dismissing button is at the bottom.
-            (FooterLayout::Column, false) => s.flex_col_reverse(),
-            (FooterLayout::Column, true) => s.flex_col(),
+            FooterLayout::Column => s.flex_col_reverse(),
         })
-        .children_each(children, move |child, _| {
-            let placed = if child.is_text() {
-                text("").child(child).into_element()
-            } else {
-                child.into_element()
-            };
-            view()
-                .style_when(
-                    move || layout() == FooterLayout::Fill,
-                    |s| s.flex_1().min_w(px(0.0)),
-                )
-                .child(placed)
+        .child(dynamic(move || match shape.get() {
+            (true, _) => children.into_element(),
+            (false, each) => placed(t, children, layout, reversed, each).into_element(),
+        }))
+}
+
+/// A footer's buttons in a box of their own, reversed while `reversed`
+/// says, and with `each`, each in a box sharing the width (`Fill`, and a
+/// reversed `Pair`).
+fn placed(
+    t: Theme,
+    children: Prop<Children>,
+    layout: impl Fn() -> FooterLayout + Copy + 'static,
+    reversed: impl Fn() -> bool + Copy + 'static,
+    each: bool,
+) -> View {
+    let group = view()
+        .gap(move || t.length(DIALOG_FOOTER_GAP))
+        .style_with(move |s| match (layout(), reversed()) {
+            (FooterLayout::Column, false) => s.flex_col_reverse().w_full(),
+            (FooterLayout::Column, true) => s.flex_col().w_full(),
+            (_, false) => s.flex_row(),
+            (_, true) => s.flex_row_reverse(),
         })
+        .style_when(each, |s| s.flex_1().min_w(px(0.0)));
+    if !each {
+        return group.child(children);
+    }
+    group.children_each(children, move |child, _| {
+        let placed = if child.is_text() {
+            text("").child(child).into_element()
+        } else {
+            child.into_element()
+        };
+        view().flex_1().min_w(px(0.0)).child(placed)
+    })
 }
 
 /// The easing of a dialog's motion (Tailwind's, as `foundation::motion`).

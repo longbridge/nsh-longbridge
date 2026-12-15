@@ -153,10 +153,12 @@ function UploadDemo() {
   const upload = (fails: boolean) => {
     busy.set(true);
     toast("Uploading report.pdf…", { id: "upload", kind: "loading" });
-    setTimeout(() => {
+    setTimeout(async () => {
       busy.set(false);
       if (fails) {
-        toast("Upload failed", { id: "upload", kind: "error", description: "Check your connection.", duration: Infinity, closeButton: true });
+        // It stays until answered, so it gives its own way out: no "×" shows under the default tokens.
+        const { action } = await toast("Upload failed", { id: "upload", kind: "error", description: "Check your connection.", duration: Infinity, action: { id: "retry", label: "Retry" } });
+        if (action === "retry") upload(false);
       } else {
         toast("Uploaded report.pdf", { id: "upload", kind: "success" });
       }

@@ -730,5 +730,8 @@ Settled in review.
       convention, never force it in (api-design.md D6).
 
     Closing on an overlay press is not one of them: the kind of dialog decides it (an `AlertDialog` never closes so,
-    a form may choose not to), so it stays `closeOnBackdropPress`. Each child of a `DialogFooter` is placed in a box
-    of its own, so that sharing the width asks nothing of the app's buttons.
+    a form may choose not to), so it stays `closeOnBackdropPress`. Under the default tokens a `DialogFooter`'s
+    buttons are its own children, as before, so an app's classes on them (`mr-auto`, `flex-1`, `self-*`) and on the
+    footer (`justify-*`) mean what they meant. A host's other choices put them in a box (reversed: the footer's
+    `justify-*` then places the box as it placed the buttons), and each in a box of its own to share the width, so
+    sharing it asks nothing of the app's buttons.
