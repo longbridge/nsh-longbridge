@@ -2564,7 +2564,11 @@ fn with_the_icons_at_the_end_inset_rows_and_sub_triggers_start_with_the_label() 
     let row = common::bounds(&app, "id:sub");
     let label = common::bounds(&app, "id:sub >> text:Invite");
     let boxes = parts(&app, "id:sub");
-    assert_eq!(boxes.len(), 3, "the label, the icon, the chevron: {boxes:?}");
+    assert_eq!(
+        boxes.len(),
+        3,
+        "the label, the icon, the chevron: {boxes:?}"
+    );
     assert!(boxes[1].origin.x.0 > end(label), "the icon after the label");
     assert_eq!(end(boxes[2]), end(row) - 8.0, "the chevron last");
 }

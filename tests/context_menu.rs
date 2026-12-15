@@ -536,5 +536,8 @@ fn a_context_menu_follows_the_hosts_menu_tokens() {
         .unwrap();
     let label = common::bounds(&app, &format!("{row} >> text:Pinned"));
     assert!(first.bounds.origin.x < label.origin.x, "the check first");
-    assert_eq!((first.bounds.size.width.0, first.bounds.size.height.0), (16.0, 16.0));
+    assert_eq!(
+        (first.bounds.size.width.0, first.bounds.size.height.0),
+        (16.0, 16.0)
+    );
 }
