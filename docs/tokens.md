@@ -233,10 +233,12 @@ Rust `ToastCloseButton`; read by `Toaster`.
 | 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
 <!-- /host-conventions -->
 
-- A host's convention is the host's (api-design.md D6). Where a component has a prop for the same part
-  (`showCloseButton`, `Toaster`'s `closeButton`), the prop can only take the part away: `false` leaves it out, and
-  `true`, its default, leaves it to the token. Where toasts stack (`toast-placement`) has no prop; a screen that needs
-  another value sets the token in a `ThemeScope`.
+- Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by
+  whether a screen has a good reason to turn the part on, or to pick a value, whatever the host's convention:
+  - A platform's convention only (`showCloseButton`, `Toaster`'s and a toast's `closeButton`): the prop can only take
+    the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
+    (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
+  - A screen's choice: the prop is optional. Left out, the token decides; given, the prop wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a

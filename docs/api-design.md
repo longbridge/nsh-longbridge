@@ -177,11 +177,17 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
   a default. *(review; test `shared_props_have_one_type` for `size`)*
 - **D5. One type per value**: never `string | number` or `boolean | string`. *(naming, "Shapes that can grow";
   review)*
-- **D6. A host's convention is the host's** ([tokens.md](tokens.md), "Host conventions"). A prop for a part that a
-  host-convention token shows (`showCloseButton`, `Toaster`'s `closeButton`) is a `boolean`, default `true`, that
-  can only take the part away: the part is drawn while the prop and the token both say so, and `true` never forces
-  in what a host leaves out. What the host alone decides (where toasts stack, `toast-placement`) has no prop; a
-  screen that needs another value sets the token in a `ThemeScope`. *(a maintainer's decision)*
+- **D6. A host's convention and a screen's choice** ([tokens.md](tokens.md), "Host conventions"). A prop for what a
+  host-convention token also decides falls in one of two kinds, by one test: does a screen have a good reason to
+  turn the part on, or to pick a value, whatever the host's convention?
+  - No: a platform's convention only (the "×" of a `DialogContent`, a `SheetContent` or a toast). The host decides,
+    and the app can only take the part away: the prop is a `boolean`, default `true`, and the part is drawn while
+    the prop and the token both say so; `true` never forces in what a host leaves out. What the host alone decides
+    and an app never needs to turn off (where toasts stack, `toast-placement`) has no prop; a screen that needs
+    another value sets the token in a `ThemeScope`.
+  - Yes: a choice a screen makes for its own reasons. The prop is optional (`T | null`, D4): left out, the token
+    decides; given, the prop wins.
+  *(a maintainer's decision)*
 
 ## Parts, classes and styles
 
