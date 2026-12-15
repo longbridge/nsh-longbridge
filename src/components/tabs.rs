@@ -159,8 +159,9 @@ tokens! {
     /// its parent has no room for: 0 keeps them in the row, past the
     /// parent's end, for the app's scroll view (the default: shadcn/ui's);
     /// 1 moves those that do not fit to a "More" menu at the row's end
-    /// (Material's and many desktop apps' tab strips). Read when the list
-    /// is made.
+    /// (Material's and many desktop apps' tab strips; a `metric` list keeps
+    /// every tab, its columns sharing the width). Read when the list is
+    /// made.
     TABS_LIST_OVERFLOW: Number = "tabs-list-overflow" => |t| t.value(0.0),
 }
 
@@ -271,6 +272,9 @@ struct Entry {
     disabled: Prop<bool>,
     /// Its width the last time it was in the row.
     width: Signal<f32>,
+    /// Where it starts in its parent, the last time it was in the row: the
+    /// first trigger's is how far in from the list's edge its room starts.
+    start: Signal<f32>,
 }
 
 /// The selected trigger of a list, as its indicator needs it.
@@ -375,7 +379,7 @@ pub struct TabsListProps {
     /// for: `"visible"` keeps them in the row, for the app's scroll view;
     /// `"menu"` moves those that do not fit to a "More" menu at its end.
     /// Left out, as `tabs-list-overflow` says (`"visible"` by default).
-    /// Read when made; a vertical list keeps every tab.
+    /// Read when made; a vertical list and a `metric` list keep every tab.
     pub overflow: Prop<Option<TabsListOverflow>>,
     /// The `TabsTrigger`s, or views around them.
     pub children: Prop<Children>,
@@ -397,8 +401,9 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         c.radio.set(true);
     }
     // The "More" menu: a horizontal list's, asked for or the host's
-    // convention. The list then sits in a row as wide as its parent, whose
-    // width is the room the triggers have.
+    // convention. The list is then no wider than its parent, and as wide
+    // while tabs are in the menu, so its width less its insets is the room
+    // the triggers have.
     let menu = horizontal
         && !is_terminal()
         && props
@@ -412,14 +417,22 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         let entries = signal_with(Vec::<Entry>::new(), SignalEquals::Never);
         let hidden = computed(move || {
             let variant = props.variant.get();
+            // A `metric` list's tabs share its width as equal columns: none
+            // is left out for want of room.
+            if variant == TabsVariant::Metric {
+                return Vec::new();
+            }
             let gap = if variant == TabsVariant::Line {
                 t.length(TABS_LINE_GAP).0
             } else {
                 0.0
             };
             let widths: Vec<f32> = entries.with(|e| e.iter().map(|e| e.width.get()).collect());
+            // Inside the list's padding and border, the app's too, taken as
+            // as wide at the end as before the first trigger.
+            let inset = entries.with(|e| e.first().map_or(0.0, |e| e.start.get()));
             let fit = fitting(
-                room.get() - list_padding(t, variant).0 * 2.0,
+                room.get() - inset * 2.0,
                 &widths,
                 gap,
                 // Until it is measured: as wide as the list is high.
@@ -448,6 +461,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         active,
         overflow,
     });
+    let overflowed = move || overflow.is_some_and(|o| !o.hidden.with(Vec::is_empty));
     let line = move || props.variant.get() == TabsVariant::Line;
     let enclosed = move || props.variant.get() == TabsVariant::Enclosed;
     let metric = move || props.variant.get() == TabsVariant::Metric;
@@ -476,6 +490,10 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .app_class(move || {
                     Some(SharedString::from(match (metric(), horizontal) {
                         (true, true) => "w-full",
+                        // With tabs in a "More" menu: as wide as its
+                        // parent (were it as wide as what it shows, its
+                        // room would shrink with each tab it moves there).
+                        (false, true) if overflowed() => "w-full",
                         (true, false) => "h-fit",
                         (false, true) => "w-fit",
                         (false, false) => "w-fit h-fit",
@@ -552,10 +570,28 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .child(
                     overflow.map(|o| more_menu(t, o, tabs, props.variant, props.size, more_width)),
                 )
+                // With a "More" menu, the app's class still on the list
+                // itself: no wider than its parent, its triggers keeping
+                // their widths.
+                .when(menu, |v| {
+                    v.style_when(
+                        move || !metric(),
+                        |s| {
+                            // From its start: the first trigger's place is
+                            // the inset of its room, and while tabs are in
+                            // the menu the row starts at the start.
+                            s.justify_start()
+                                .flex_shrink(1.0)
+                                .max_w(Length::Definite(relative(1.0)))
+                                .min_w(px(0.0))
+                        },
+                    )
+                    .on_layout(move |b: &Bounds<Points>| room.set(b.size.width.0))
+                })
                 .into_element()
         }};
     }
-    let list = if radio {
+    if radio {
         look!(base_radio_group().accessibility_label(props.accessibility_label))
     } else {
         if role.is_some_and(|r| r != AccessibilityRole::Tablist) {
@@ -567,19 +603,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .orientation(Some(orientation))
                 .accessibility_label(props.accessibility_label)
         )
-    };
-    if !menu {
-        return list;
     }
-    // The room the triggers have: a row as wide as the parent, whose width
-    // does not follow the list's.
-    view()
-        .flex_row()
-        .w_full()
-        .min_w(px(0.0))
-        .on_layout(move |b: &Bounds<Points>| room.set(b.size.width.0))
-        .child(list)
-        .into_element()
 }
 
 /// Which triggers stay in a row `room` wide (inside the list's padding),
@@ -1090,6 +1114,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     // (and out of the arrows' reach) while it does not fit.
     let overflow = list.and_then(|l| l.overflow);
     let width = signal(0.0f32);
+    let start = signal(0.0f32);
     if let Some(o) = overflow {
         let label = computed(move || {
             props
@@ -1105,6 +1130,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 label,
                 disabled: props.disabled,
                 width,
+                start,
             })
         });
         // The list may go first (as for `active` below).
@@ -1283,9 +1309,21 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 })
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
                 .style_when(hidden, |s| s.hidden())
+                // In a list with a "More" menu, which is no wider than its
+                // parent and as wide while tabs are in the menu: its own
+                // width, neither grown nor shrunk, measured to choose what
+                // fits (a `metric` list's columns share the width).
+                .style_when(
+                    move || {
+                        overflow.is_some()
+                            && list.is_some_and(|l| l.variant.get() != TabsVariant::Metric)
+                    },
+                    |s| s.flex_grow(0.0).flex_shrink_0(),
+                )
                 .on_layout(move |b: &Bounds<Points>| {
                     if b.size.width.0 > 0.0 {
                         width.set(b.size.width.0);
+                        start.set(b.origin.x.0);
                     }
                 });
             let root = motion::transition_all(root, t)

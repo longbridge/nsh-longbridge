@@ -1874,3 +1874,72 @@ fn the_arrows_pass_over_tabs_in_the_menu() {
     // Round the row's tabs back to the first, never to one in the menu.
     app.wait_for("text:tab:overview").unwrap();
 }
+
+/// A 320 point column holding a list with a "More" menu, `class` on it
+/// and the given `variant`, of `names`.
+fn classed_menu(
+    label: &'static str,
+    class: &'static str,
+    variant: TabsVariant,
+    names: &'static [&'static str],
+) -> impl IntoElement {
+    let mut list = tabs_list()
+        .accessibility_label(label)
+        .variant(variant)
+        .overflow(TabsListOverflow::Menu)
+        .app_class(Some(class.into()));
+    for name in names {
+        list = list.child(
+            tabs_trigger()
+                .value(name.to_lowercase())
+                .text_value(*name)
+                .child(*name),
+        );
+    }
+    view()
+        .w(px(320.0))
+        .child(tabs().default_value("overview").child(list))
+}
+
+#[component]
+fn PaddedMenu() -> impl IntoElement {
+    classed_menu("Padded", "px-4", TabsVariant::Default, &SECTIONS)
+}
+
+#[component]
+fn WideMenu() -> impl IntoElement {
+    classed_menu("Wide", "w-full", TabsVariant::Default, &SECTIONS[..2])
+}
+
+#[component]
+fn MetricMenu() -> impl IntoElement {
+    classed_menu("Metric", "", TabsVariant::Metric, &SECTIONS)
+}
+
+/// With a "More" menu, the app's `class` is the list's own, as without
+/// one: `w-full` widens the list, and the room for the tabs is inside its
+/// `px-4`.
+#[test]
+fn a_menu_lists_class_is_on_the_list_and_its_padding_bounds_the_tabs() {
+    let app = start::<WideMenu>(true);
+    let list = bounds(&app, "label:Wide");
+    assert_eq!(list.size.width.0, 320.0, "{list:?}");
+    let mut app = start::<PaddedMenu>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let list = bounds(&app, "label:Padded");
+    let more = bounds(&app, "role:button[More]");
+    assert!(
+        more.origin.x.0 + more.size.width.0 <= list.origin.x.0 + 320.0 - 16.0 + 0.5,
+        "{list:?} {more:?}"
+    );
+}
+
+/// A `metric` list's tabs share its width as equal columns, so none is
+/// left out for want of room: it keeps every tab and has no "More" menu.
+#[test]
+fn a_metric_list_keeps_every_tab_without_a_menu() {
+    let mut app = start::<MetricMenu>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(app.screen().count("role:button[More]").unwrap(), 0);
+    assert_eq!(app.screen().count("label:Metric >> role:tab").unwrap(), 8);
+}

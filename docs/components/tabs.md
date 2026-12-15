@@ -92,9 +92,9 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
-| `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list keeps every tab |
+| `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
-| `class` / `style` | `class` / `style` | | | The list; with the "More" menu, the row around it (the root) |
+| `class` / `style` | `class` / `style` | | | The list, with the "More" menu too |
 
 ### `TabsTrigger`
 
@@ -168,8 +168,12 @@ By default a horizontal list is as long as its tabs, past its parent's end: the 
 With `overflow="menu"` (or, left out, `tabs-list-overflow` set to 1 by the host, as Material's and many desktop apps'
 tab strips do), the tabs that do not fit leave the row for a "More" menu at its end:
 
-- The row is as wide as the list's parent: the list sits in a row that fills it (the root, which takes `class` /
-  `style`). A `Tabs` in a parent that sizes to its content gives it no limit, so every tab fits.
+- The list is no wider than its parent, and as wide while tabs are in the menu; `class` / `style` stay on the list,
+  as without the menu (an app's `w-full` widens it, its `px-4` narrows the room). The room is inside the list's
+  padding and border, the app's too, taken as wide at the end as before the first trigger. A `Tabs` in a parent
+  that sizes to its content gives it no limit, so every tab fits.
+- The triggers keep their own widths in the row (in the `default` look too, whose segments otherwise share it). A
+  `metric` list keeps every tab: its tabs are equal columns sharing its width, so none is left out for want of room.
 - As many tabs as fit stay, from the start; the selected one always does, in place of the last ones it needs room
   for. Each trigger is measured while it is in the row.
 - The "More" button has a trigger's look: "More" (`more-tabs`, translatable) and a chevron. Its menu lists the other
