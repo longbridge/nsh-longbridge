@@ -599,11 +599,14 @@ fn a_clear_button_empties_the_field_and_reports_the_edit() {
         .bounds;
     let field_end = field.origin.x.0 + field.size.width.0;
     let button_end = button.origin.x.0 + button.size.width.0;
-    assert!(
-        button_end < field_end && field_end - button_end < 8.0,
+    // As far from the field's end as from its top and bottom (`SPACING`,
+    // 4), as a combobox's buttons: concentric with its corners.
+    assert_eq!(field_end - button_end, 4.0, "{field:?} {button:?}");
+    assert_eq!(
+        button.origin.y.0 - field.origin.y.0,
+        4.0,
         "{field:?} {button:?}"
     );
-    assert!(button.origin.y.0 > field.origin.y.0);
     assert!(
         text.origin.x.0 + text.size.width.0 <= button.origin.x.0,
         "{field:?} {text:?} {button:?}"
@@ -687,4 +690,38 @@ fn without_a_clear_button_test_id_and_class_land_on_the_text_input() {
     }
     app.type_text("id:plain", "Ada").unwrap();
     app.wait_for("text:typed:Ada").unwrap();
+}
+
+/// On a touch screen the clear button is a touch target tall: its slop
+/// above and below makes up what its side lacks, as a combobox's buttons.
+#[test]
+fn on_a_touch_screen_the_clear_buttons_slop_makes_a_touch_target() {
+    use std::sync::{Arc, Mutex};
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Cleanable>())
+    };
+    config.environment.os = Os::Ios;
+    let mut app = Headless::start(config).unwrap();
+    let slops = Arc::new(Mutex::new(std::collections::HashMap::new()));
+    let seen = slops.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewProps { id, props } = item {
+                seen.lock().unwrap().insert(*id, props.hit_slop);
+            }
+        }
+    });
+    app.first_render().unwrap();
+    let selector = "role:button[Clear] >> nth=0";
+    let id = app.screen().id(selector).unwrap();
+    let slop = slops.lock().unwrap().get(&id).copied().unwrap_or_default();
+    let button = app.screen().layout(selector).unwrap().unwrap().bounds;
+    assert!(slop.top.0 > 0.0, "{slop:?}");
+    assert_eq!(slop.top, slop.bottom, "{slop:?}");
+    assert_eq!(
+        button.size.height.0 + slop.top.0 + slop.bottom.0,
+        44.0,
+        "{button:?} {slop:?}"
+    );
 }

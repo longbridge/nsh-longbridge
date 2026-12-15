@@ -25,8 +25,9 @@ use crate::{
             INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS, INPUT_FOREGROUND,
             INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS, INPUT_PADDING_X_LG,
             INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_button_frame, field_button_inset,
-            field_button_press, joined_field_look, joined_frame_look,
+            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_button_frame,
+            field_button_inner_inset, field_button_inset, field_button_press, field_button_side,
+            joined_field_look, joined_frame_look,
         },
         field_ref::FieldRef,
         icon::{IconName, icon_size_token, icon_view},
@@ -621,7 +622,9 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 .min_w(px(0.0))
                 .style_when(move || joined.in_row() || item.along_row(), |s| s.flex_1())
                 .h(height)
-                .pe(move || field_button_inset(t));
+                // From the inner edge, inside the border: as far from the
+                // end as from the top and bottom, as a combobox's buttons.
+                .pe(move || field_button_inner_inset(t));
             joined_frame_look(frame, t, invalid, disabled, item)
                 .child(el)
                 .child(clear_button(t, props.clone(), size, shown, move || {
@@ -672,6 +675,8 @@ fn clear_button(
         .flex_shrink_0()
         .style_with(move |s| field_button_frame(s, t, size()))
         .style_when(move || !shown(), |s| s.hidden())
+        // A touch target tall on a touch screen, as a combobox's buttons.
+        .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size())))
         .hover(move |s| s.bg(move || t.color(BUTTON_GHOST_HOVER)))
         .active(move |s| field_button_press(s, t))
         .on_press(clear)
