@@ -528,3 +528,13 @@ fn controls_right_left_out_follows_number_input_controls() {
             >= field.origin.x.0 + field.size.width.0 - 1.0
     );
 }
+
+/// The forms `docs/api-design.md` "Exceptions" gives for `controls_right`
+/// now that it is optional: a value, a closure over a `bool` handle, an
+/// optional handle. A compile check; the layouts are tested above.
+#[allow(dead_code)]
+fn controls_right_takes_the_migrations_forms(on: Signal<bool>, chosen: Signal<Option<bool>>) {
+    let _ = number_input().controls_right(true);
+    let _ = number_input().controls_right(move || on.get());
+    let _ = number_input().controls_right(chosen);
+}

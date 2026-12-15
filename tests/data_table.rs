@@ -878,3 +878,13 @@ fn stripe_left_out_follows_table_row_stripe_visible() {
     );
     assert_eq!(fill_up(&app, &row_of(&app, "Said", "Ben")), None);
 }
+
+/// The forms `docs/api-design.md` "Exceptions" gives for `stripe` now that it
+/// is optional: a value, a closure over a `bool` handle, an optional handle.
+/// A compile check; the striping is tested above.
+#[allow(dead_code)]
+fn stripe_takes_the_migrations_forms(on: Signal<bool>, chosen: Signal<Option<bool>>) {
+    let _ = data_table().stripe(true);
+    let _ = data_table().stripe(move || on.get());
+    let _ = data_table().stripe(chosen);
+}

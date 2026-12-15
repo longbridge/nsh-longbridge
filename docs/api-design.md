@@ -379,7 +379,9 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   app that sets neither sees no change.
   Migration:
   - TSX: nothing. The prop was optional and keeps its type.
-  - Rust builders: nothing. `.stripe(true)` still compiles.
+  - Rust builders: a value (`.stripe(true)`) or a closure that returns one (`.stripe(move || on.get())`)
+    still compiles. A `Signal<bool>`, `Memo<bool>` or `Prop<bool>` passed as it is no longer does: NSH turns a
+    handle into a prop of its own type only. Pass a closure that reads it, or hold a `Signal<Option<bool>>`.
   - Rust code that names the field: `DataTableProps::stripe` is `Prop<Option<bool>>`. Wrap a value in `Some`, and
     read one with `.unwrap_or(…)`: `None` is "as the token says".
 - **`NumberInput`'s `controlsRight` is optional (V1: a Rust field's type).** It had a default of its own (`false`);
@@ -388,7 +390,10 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   default, 0 (a minus and a plus at the ends), is the old default, so an app that sets neither sees no change.
   Migration:
   - TSX: nothing. The prop was optional and keeps its type.
-  - Rust builders: nothing. `.controls_right(true)` still compiles.
+  - Rust builders: a value (`.controls_right(true)`) or a closure that returns one
+    (`.controls_right(move || on.get())`) still compiles. A `Signal<bool>`, `Memo<bool>` or `Prop<bool>` passed
+    as it is no longer does: NSH turns a handle into a prop of its own type only. Pass a closure that reads it, or
+    hold a `Signal<Option<bool>>`.
   - Rust code that names the field: `NumberInputProps::controls_right` is `Prop<Option<bool>>`. Wrap a value in
     `Some`, and read one with `.unwrap_or(…)`: `None` is "as the token says".
 
