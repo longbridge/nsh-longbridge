@@ -1526,3 +1526,14 @@ fn check_side_1_puts_a_rows_check_before_its_title() {
         "{row:?} {title:?}"
     );
 }
+
+/// `menu-item-check-side` 1: every row keeps the check's room before its
+/// title, so the titles of chosen and other rows line up.
+#[test]
+fn check_side_1_lines_up_the_titles_of_chosen_and_other_rows() {
+    let mut app = start::<CheckFirst>(true);
+    open(&mut app, "Chosen");
+    let chosen = bounds(&app, "role:option[Carrot] >> text:Carrot");
+    let other = bounds(&app, "role:option[Apple] >> text:Apple");
+    assert_eq!(chosen.origin.x, other.origin.x, "{chosen:?} {other:?}");
+}

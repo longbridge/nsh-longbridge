@@ -488,6 +488,11 @@ fn row(
     query: Memo<SharedString>,
 ) -> impl Fn(&CommandEntry) -> View + 'static {
     let size = props.size;
+    // With the checks at the start, every row keeps the check's room while
+    // any item is checked: a room only the checked row had would push its
+    // label out of line with the others'.
+    let items = props.items;
+    let any_checked = computed(move || items.with(|i| i.iter().any(|i| i.checked)));
     move |entry: &CommandEntry| {
         let label = match props.render_item.get() {
             Some(render) => render
@@ -506,16 +511,23 @@ fn row(
         // At the end, or before the label (`menu-item-check-side` 1).
         let checked = entry.checked;
         let check = move |at_start: bool| {
-            checked.then(|| {
+            if at_start {
                 let mark = icon_view(t, || IconName::Check, side)
                     .flex_shrink_0()
-                    .style_when(move || menu::check_at_start(t) != at_start, |s| s.hidden());
-                if at_start {
-                    mark
-                } else {
+                    .opacity(if checked { 1.0_f32 } else { 0.0 })
+                    .style_when(
+                        move || !menu::check_at_start(t) || !(checked || any_checked.get()),
+                        |s| s.hidden(),
+                    );
+                Some(mark)
+            } else {
+                checked.then(|| {
+                    let mark = icon_view(t, || IconName::Check, side)
+                        .flex_shrink_0()
+                        .style_when(move || menu::check_at_start(t), |s| s.hidden());
                     menu::end_lane(mark, t)
-                }
-            })
+                })
+            }
         };
         view()
             .flex_row()

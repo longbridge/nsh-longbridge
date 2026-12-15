@@ -553,7 +553,7 @@ pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
 /// [`field_list_inset`] on both sides, and beside a title the check's
 /// room (`menu-item-end-gap` and the icon) where its row makes it
 /// ([`ListLook::keep_check_room`]: the chosen row only, unless every row
-/// keeps it). The titles are measured by the
+/// keeps it, as every row does with the checks at the start). The titles are measured by the
 /// platform in the system font at the rows' size (in `title_weight` when
 /// set), rounded up; nothing while the app draws the rows (`renderItem`,
 /// whose width the library cannot know) or on touch screens, whose sheet
@@ -580,7 +580,7 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
                 .iter()
                 .map(|i| {
                     let title = measure_text(&title_font, &i.title);
-                    if look.keep_check_room || (look.chosen)(&i.value) {
+                    if keep_check_room(t, look.keep_check_room) || (look.chosen)(&i.value) {
                         title + check
                     } else {
                         title
@@ -742,11 +742,19 @@ pub(crate) fn list_item_class(t: Theme, app: Option<SharedString>) -> SharedStri
         .then(app)
 }
 
+/// Whether every row of a list keeps the check's room, chosen or not: as
+/// its look asks ([`ListLook::keep_check_room`]), or with the checks at the
+/// start (`menu-item-check-side`), where a room only the chosen row kept
+/// would push its title out of line with the others'.
+fn keep_check_room(t: Theme, look: bool) -> bool {
+    look || check_at_start(t)
+}
+
 /// A list row's content: the title (or the app's `renderItem`), then the
 /// check while the item is chosen. A row not chosen gives the check's room
-/// to its title (unless every row keeps it:
-/// [`ListLook::keep_check_room`]), so a list is no wider than its trigger
-/// for a long title beside an empty check column ([`fit_width`]).
+/// to its title (unless every row keeps it: [`keep_check_room`]), so a
+/// list is no wider than its trigger for a long title beside an empty
+/// check column ([`fit_width`]).
 pub(crate) fn list_row(t: Theme, look: ListLook) -> impl Fn(&SelectEntry) -> View + 'static {
     list_row_with(t, look, |entry: &SelectEntry| {
         title_text(text(entry.title.clone()))
@@ -767,7 +775,7 @@ pub(crate) fn list_row_with(
         let value = entry.value.clone();
         let chosen = look.chosen.clone();
         let chosen = computed(move || chosen(&value));
-        let room = move || keep || chosen.get();
+        let room = move || keep_check_room(t, keep) || chosen.get();
         let side = move || {
             if room() {
                 t.length(icon_size_token(size.get()))
