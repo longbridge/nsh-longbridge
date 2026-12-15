@@ -362,12 +362,19 @@ fn leading(
                 el.into_element()
             })
         }
-        None => (!at_end && inset.get() && here()).then(|| blank(t, size).into_element()),
+        None => (!at_end && inset.get() && inset_blank(t)).then(|| blank(t, size).into_element()),
     })
 }
 
+/// Whether an `inset` row or label starts with a [`blank`] (tracked): where
+/// a row's icon is drawn at its start, or its check is
+/// (`menu-item-check-side` 1), so its label lines up with theirs.
+fn inset_blank(t: Theme) -> bool {
+    (leading_drawn(t) && !icon_at_end(t)) || check_at_start(t)
+}
+
 /// A blank the side of a row's icon: an `inset` row's leading part, so
-/// its label starts where an icon row's does.
+/// its label starts where an icon row's or a check's does.
 fn blank(t: Theme, size: Memo<Size>) -> View {
     let side = move || t.length(icon_size_token(size.get()));
     view().w(side).h(side).flex_shrink_0()
@@ -1026,7 +1033,7 @@ pub fn DropdownMenuLabel(props: DropdownMenuLabelProps, _cx: Scope<NoEvent>) -> 
     };
     el.role(AccessibilityRole::Header)
         .child(dynamic(move || {
-            (props.inset.get() && leading_drawn(t) && !icon_at_end(t)).then(|| blank(t, size))
+            (props.inset.get() && inset_blank(t)).then(|| blank(t, size))
         }))
         .children_each(props.children, |child, _| {
             text("").flex_1().min_w(px(0.0)).truncate().child(child)

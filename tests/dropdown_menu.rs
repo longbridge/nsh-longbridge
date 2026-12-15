@@ -2482,6 +2482,45 @@ fn icons_and_checks_take_the_side_their_tokens_say() {
     );
 }
 
+/// A menu, open, with the icons at the rows' end and the checks at their
+/// start: a checkbox row, an `inset` row and an `inset` label.
+#[component]
+fn InsetSides() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("menu-item-icon-side", 1)
+                    .set("menu-item-check-side", 1),
+            )
+            .child(
+                dropdown_menu()
+                    .default_open(true)
+                    .trigger(button().child("Open"))
+                    .child(dropdown_menu_label().inset(true).child("Heading"))
+                    .child(dropdown_menu_checkbox_item().checked(true).child("Checked"))
+                    .child(dropdown_menu_item().inset(true).child("Inset")),
+            ),
+    )
+}
+
+/// With the checks at the start, an `inset` row and label keep the check's
+/// room, so their labels line up with a checkbox row's, wherever the icons
+/// are.
+#[test]
+fn inset_rows_line_up_with_checks_at_the_start() {
+    let mut app = start::<InsetSides>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let checked = common::bounds(&app, "text:Checked");
+    let inset = common::bounds(&app, "text:Inset");
+    let heading = common::bounds(&app, "text:Heading");
+    assert_eq!(inset.origin.x, checked.origin.x, "{inset:?} {checked:?}");
+    assert_eq!(
+        heading.origin.x, checked.origin.x,
+        "{heading:?} {checked:?}"
+    );
+}
+
 /// `menu-presentation` 2 shows a desktop's menu as a sheet; 1 a touch
 /// screen's as a popup.
 #[component]

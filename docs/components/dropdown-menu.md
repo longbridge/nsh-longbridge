@@ -283,7 +283,7 @@ In classes:
 | Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground`; none while `menu-item-icon-visible` is 0 |
 | Indicator column | At the row's end: checkbox and radio items end their label (and what sits at its end, a shortcut) at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-end-gap` from the row's end (32 at `md`, shadcn/ui's `pr-8`); the indicator is a box `icon-size-<size>` square, `menu-item-padding-x` from the row's end, kept while unchecked so the rows line up, centered on the row; the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color. Their start is a plain row's: the icon or leading element, else the label at `menu-item-padding-x` |
-| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's |
+| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's, unless the checks are at the start (Decisions 19) |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below; while `menu-group-separator-visible` is 0, not laid out: no line and no space, the groups running on as one list |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground`; none while `menu-shortcut-visible` is 0, its lane taking no room |
@@ -822,7 +822,7 @@ dropdown_menu()
     shortcut.
     Without the line the groups keep no space between them either, as such web menus do: a gap with no line would
     read as a stray margin, and a group that needs naming has its `DropdownMenuLabel`. `menu-item-icon-visible` 0 takes the
-    `inset` blank away too, since there is no icon to line up with. Named after the part with `-visible`, the
+    `inset` blank away too, since there is no icon to line up with (a check at the start keeps it: Decisions 19). Named after the part with `-visible`, the
     property a part's visibility switch ends in ([tokens.md](../tokens.md), "Host conventions"), so none reads as a
     color beside `menu-item-icon-foreground` or `menu-separator` (the line's color).
 19. **Which side a row's icon and check are on, and whether a menu is a sheet, are a host's, with tokens**
@@ -831,7 +831,9 @@ dropdown_menu()
       Windows', Material 3's ([Menus](https://m3.material.io/components/menus/guidelines)) and the web's before it.
       It moves the `icon` prop's icon, which the library draws, after the label and its shortcut; an element the
       app places before the label stays there (NSH has no `order` to move it), so an icon a host may move is given
-      as `icon`. With icons at the end there is nothing to line an `inset` row up with, so `inset` leaves no blank.
+      as `icon`. With icons at the end, an `inset` row or label keeps its blank only while the checks are at the
+      start (`menu-item-check-side` 1), so its label lines up with a checkbox's or a radio item's; else it has
+      nothing to line up with and leaves none.
     - `menu-item-check-side` (0 end, the default; 1 start): macOS's and Windows' menus, and Radix's own examples,
       put the check before the label; shadcn/ui's current styles put it at the end (Decisions 12). The rows of
       `Select`, `Combobox` and `Command` follow the same token, so a host's checks are on one side everywhere.
