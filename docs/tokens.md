@@ -257,7 +257,7 @@ Rust `MenuPresentation`; read by `DropdownMenu`, `ContextMenu`.
 | Value | Name | Draws | Default |
 |---|---|---|---|
 | 0 | `Auto` | A sheet at the bottom of a phone, a popup elsewhere | ✓ |
-| 1 | `Popup` | Always a popup |  |
+| 1 | `Popover` | Always a popup |  |
 | 2 | `Sheet` | Always a sheet |  |
 
 #### `select-cover`

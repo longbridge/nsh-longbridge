@@ -839,7 +839,8 @@ dropdown_menu()
       `Select`, `Combobox` and `Command` follow the same token, so a host's checks are on one side everywhere.
     - `menu-presentation` (0 the device's way, the default; 1 a popup; 2 a sheet): `nsh/base`'s `presentation`,
       for a host whose menus on a phone are popups (a web page, as shadcn/ui's are) or whose menus are sheets on
-      a tablet too. A phone's menus are sheets by default, so the sides above apply in the sheet too: iOS's own
+      a tablet too. Its Rust type is `nsh/base`'s `MenuPresentation` itself (`Auto`, `Popover`, `Sheet`, X4 and
+      A1): its variants, in their order, are the token's numbers, which a compile-time check holds to them. A phone's menus are sheets by default, so the sides above apply in the sheet too: iOS's own
       menus there (`UIMenu`) keep the image after the title, which `menu-item-icon-side` 1 gives.
 
     The parts drawn on the side not taken are made but not laid out (`hidden`), so a theme change moves them with

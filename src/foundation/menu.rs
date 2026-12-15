@@ -174,15 +174,6 @@ pub fn check_at_start(t: Theme) -> bool {
     MenuItemCheckSide::of(t) == MenuItemCheckSide::Start
 }
 
-/// The presentation `menu-presentation` gives `nsh/base`'s menus (tracked).
-pub(crate) fn menu_presentation(t: Theme) -> nsh_base::MenuPresentation {
-    match MenuPresentation::of(t) {
-        MenuPresentation::Popup => nsh_base::MenuPresentation::Popover,
-        MenuPresentation::Sheet => nsh_base::MenuPresentation::Sheet,
-        MenuPresentation::Auto => nsh_base::MenuPresentation::Auto,
-    }
-}
-
 /// Which side of a menu row its `icon` is on: `menu-item-icon-side`'s
 /// values, in their numbers' order (public API: never renumbered).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -215,24 +206,13 @@ host_choice!(MenuItemCheckSide => MENU_ITEM_CHECK_SIDE {
     Start = 1: "A row's check before its label",
 });
 
-/// How a menu presents itself: `menu-presentation`'s values, in their
-/// numbers' order (public API: never renumbered). Its own type, not
-/// `nsh/base`'s `MenuPresentation`, whose variants have no fixed numbers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum MenuPresentation {
-    /// As the device has it: a sheet at the bottom of a phone, a popup
-    /// elsewhere.
-    #[default]
-    Auto = 0,
-    /// Always a popup.
-    Popup = 1,
-    /// Always a sheet.
-    Sheet = 2,
-}
+/// How a menu presents itself: `nsh/base`'s `MenuPresentation`, whose
+/// variants in their order are `menu-presentation`'s numbers (checked).
+pub use nsh_base::MenuPresentation;
 
-host_choice!(MenuPresentation => MENU_PRESENTATION {
+host_choice!(MenuPresentation as menu_presentation => MENU_PRESENTATION {
     Auto = 0: "A sheet at the bottom of a phone, a popup elsewhere",
-    Popup = 1: "Always a popup",
+    Popover = 1: "Always a popup",
     Sheet = 2: "Always a sheet",
 });
 

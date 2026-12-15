@@ -126,8 +126,37 @@ pub(crate) fn token_index(value: &str) -> Option<u8> {
 /// number (its discriminant, checked) and what it draws, and gives it
 /// `of(t)`: the variant the theme's token holds (tracked), the default for
 /// a number no variant has.
+///
+/// `nsh/base`'s own enum for the same choice (`MenuPresentation`) is taken
+/// as it is, its variants in its order checked against the numbers: given
+/// `as name`, the reading is the crate's function `name(t)`, since an
+/// outside type cannot have `of`.
 macro_rules! host_choice {
+    ($ty:ident as $of:ident => $token:path { $( $variant:ident = $n:literal: $doc:literal, )* }) => {
+        $crate::theme::host::host_choice!(@convention $ty => $token { $( $variant = $n: $doc, )* });
+
+        /// The variant the theme's token holds (tracked); the default for a
+        /// number no variant has.
+        pub(crate) fn $of(t: $crate::theme::Theme) -> $ty {
+            let n = t.number($token);
+            $( if n == $n as f32 { return $ty::$variant; } )*
+            $ty::default()
+        }
+    };
     ($ty:ident => $token:path { $( $variant:ident = $n:literal: $doc:literal, )* }) => {
+        $crate::theme::host::host_choice!(@convention $ty => $token { $( $variant = $n: $doc, )* });
+
+        impl $ty {
+            /// The variant the theme's token holds (tracked); the default
+            /// for a number no variant has.
+            pub(crate) fn of(t: $crate::theme::Theme) -> Self {
+                let n = t.number($token);
+                $( if n == $n as f32 { return Self::$variant; } )*
+                Self::default()
+            }
+        }
+    };
+    (@convention $ty:ident => $token:path { $( $variant:ident = $n:literal: $doc:literal, )* }) => {
         const _: () = { $( assert!($ty::$variant as u8 == $n); )* };
 
         impl $crate::theme::host::sealed::Sealed for $ty {}
@@ -147,16 +176,6 @@ macro_rules! host_choice {
                     $( $n => Some(Self::$variant), )*
                     _ => None,
                 }
-            }
-        }
-
-        impl $ty {
-            /// The variant the theme's token holds (tracked); the default
-            /// for a number no variant has.
-            pub(crate) fn of(t: $crate::theme::Theme) -> Self {
-                let n = t.number($token);
-                $( if n == $n as f32 { return Self::$variant; } )*
-                Self::default()
             }
         }
     };
@@ -202,11 +221,19 @@ macro_rules! host_conventions {
         /// let web = HostConventions::default().menu_shortcut_visible(false);
         /// assert_eq!(web.to_tokens(), [("menu-shortcut-visible", "0")]);
         /// ```
-        #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+        #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
         #[non_exhaustive]
         pub struct HostConventions {
             $( $(#[$sdoc])* pub $sfield: Option<bool>, )*
             $( $(#[$cdoc])* pub $cfield: Option<$cty>, )*
+        }
+
+        // By the tokens it sets, which tell two apart as its fields do:
+        // `nsh/base`'s enums it holds (`MenuPresentation`) are not `Hash`.
+        impl std::hash::Hash for HostConventions {
+            fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+                self.to_tokens().hash(state);
+            }
         }
 
         impl HostConventions {
