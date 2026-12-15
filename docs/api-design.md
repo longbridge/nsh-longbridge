@@ -348,7 +348,7 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   and `SheetContent`'s `showCloseButton` and `Toaster`'s `closeButton` and `placement` had a default of their own;
   left out, they now take the host's convention from a token (`dialog-close-button-visible`, `sheet-close-button-visible`,
   `toast-close-button-visible`, `toast-placement`; [tokens.md](tokens.md), "Host conventions"), and given, they win. The
-  tokens' defaults are the old defaults, so an app that sets neither sees no change. Made as the maintainer decided.
+  tokens' defaults are the old defaults, so an app that sets neither sees no change.
   Migration:
   - TSX: nothing. The props were optional and keep their types.
   - Rust builders: nothing. `.show_close_button(false)`, `.close_button(true)` and
