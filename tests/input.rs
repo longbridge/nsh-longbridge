@@ -629,3 +629,62 @@ fn an_uncontrolled_field_clears_its_own_text() {
     app.type_text("label:Host", "a").unwrap();
     assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 2);
 }
+
+/// Fields without a clear button: one that leaves `cleanable` out under the
+/// default `input-clear-button-visible` (0), and one with
+/// `cleanable={false}` under a host that turns it on. Each has a `testID`
+/// and a width class.
+#[component]
+fn NotCleanable() -> impl IntoElement {
+    let typed = signal(String::new());
+    view()
+        .w(px(320.0))
+        .items_start()
+        .child(
+            input()
+                .test_id("plain")
+                .app_class("w-40")
+                .accessibility_label("Plain")
+                .on_change(move |value: &String| typed.set(value.clone())),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-clear-button-visible", "1"))
+                .child(
+                    input()
+                        .cleanable(false)
+                        .test_id("kept")
+                        .app_class("w-40")
+                        .accessibility_label("Kept"),
+                ),
+        )
+        .child(text(move || format!("typed:{}", typed.get())))
+}
+
+/// Without a clear button the root is the text input itself, as before
+/// `cleanable`: `testID` finds it, its `class` sizes it, and text typed
+/// into what `testID` finds is the field's.
+#[test]
+fn without_a_clear_button_test_id_and_class_land_on_the_text_input() {
+    let mut app = start::<NotCleanable>(true);
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 0);
+    for (id, label) in [("plain", "Plain"), ("kept", "Kept")] {
+        let node = app.screen().id(&format!("id:{id}")).unwrap();
+        assert_eq!(
+            node,
+            app.screen().id(&format!("label:{label}")).unwrap(),
+            "{id}: the text input"
+        );
+        let width = app
+            .screen()
+            .layout(&format!("id:{id}"))
+            .unwrap()
+            .unwrap()
+            .bounds
+            .size
+            .width;
+        assert_eq!(width, px(160.0), "{id}: `w-40` on the input");
+    }
+    app.type_text("id:plain", "Ada").unwrap();
+    app.wait_for("text:typed:Ada").unwrap();
+}

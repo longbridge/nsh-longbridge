@@ -199,6 +199,11 @@ one, macOS's and the web's do not), a square button with a cross sits at the fie
 - The field is then a frame (the root, with the field look and its focus ring while the input inside has the focus)
   around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles
   go in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the input.
+- A host that sets `input-clear-button-visible` to 1 gives the button, and so the frame, to every field that leaves
+  `cleanable` out: its `testID`, `class` and `style` then land on the frame. A field whose UI tests type into what
+  `testID` finds, or whose classes style the text, says `cleanable={false}` or gives `inputTestID` / `inputClass` /
+  `inputStyle` as well. The ref (`focus()`, `blur()`), the focus and the text field's role and label stay on the
+  input either way.
 - Not drawn inside an `InputGroup` (whose addons are the place for buttons) or with `variant="unstyled"` (whose frame
   is drawn around it by something else).
 
