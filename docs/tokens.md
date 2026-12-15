@@ -324,7 +324,8 @@ Rust `TabsListOverflow`; read by `TabsList`.
     the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
     (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
   - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
-    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field): the prop is optional. Left out, the token decides; given, the prop
+    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field; `TabsList`'s `overflow`, a list whose tabs must all
+    stay in sight): the prop is optional. Left out, the token decides; given, the prop
     wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included. `number-input-controls` and `input-clear-button-visible` change which elements a field is made of, so

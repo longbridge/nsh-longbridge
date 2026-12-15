@@ -607,6 +607,6 @@ tabs()
     ("1.2k", "$3,400"). `count` serves the other variants too ("Open 12" on a segmented list).
 16. **Tabs that do not fit can go to a "More" menu** (`overflow`, `tabs-list-overflow`). The default keeps today's
     row, which the app scrolls; a host whose platform's tab strips collect the rest in a menu sets the token, and a
-    screen that must look one way says so with the prop. The menu lists the tabs by `textValue`, since NSH's
+    screen that must look one way says so with the prop (api-design.md D6, a screen's choice). The menu lists the tabs by `textValue`, since NSH's
     children cannot be read as text or shown twice. The selected tab stays in the row, so the list's indicator
     always has a tab to mark.
