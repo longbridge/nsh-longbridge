@@ -225,7 +225,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
-| `showCloseButton` | `show_close_button` | `boolean` | (`dialog-close-button-visible`) | The "×" button at the top right; left out, as the token says (shown, by default; Decisions 16) |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -649,7 +649,7 @@ Settled in review.
     would leave `placement` meaning nothing while it is on (api-design.md U1, as NSH's `WindowMode`
     `"normal" | "maximized" | "fullScreen"` replaced a window's full screen toggle). `AlertDialog` has no
     `placement`: a question the user must answer stays in the middle.
-    The names are NSH's: where a thing goes is a `placement` (`Popover`'s, the `Toaster`'s), never a `position`,
+    The names are NSH's: where a thing goes is a `placement` (`Popover`'s, `HoverCard`'s), never a `position`,
     which is a point; `fullScreen` is the word NSH's dialogs and windows use for covering it all
     (`presentation="fullScreen"`, a window's `"fullScreen"` mode), as a camelCase value (N5).
 11. **`toasts` on `Dialog`, `true` by default**: a toast must not be missed, so the topmost dialog draws the stack
@@ -725,8 +725,9 @@ Settled in review.
       guidelines name no rule), start-aligned, as Material 3's and Windows' dialogs are, or the window-width rule,
       shadcn/ui's `text-center sm:text-left`, the default.
     - The "×", `dialog-close-button-visible`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
-      dialogs and Apple's alerts close with their buttons. `showCloseButton` is optional so that, left out, the token
-      decides and, given, the prop wins (api-design.md "Exceptions").
+      dialogs and Apple's alerts close with their buttons. `showCloseButton={false}` takes the "×" away on a screen
+      that has its own way out; `true`, the default, leaves it to the token: an app can leave out a part of a host's
+      convention, never force it in (api-design.md D6).
 
     Closing on an overlay press is not one of them: the kind of dialog decides it (an `AlertDialog` never closes so,
     a form may choose not to), so it stays `closeOnBackdropPress`. Each child of a `DialogFooter` is placed in a box

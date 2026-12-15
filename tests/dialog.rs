@@ -1642,3 +1642,54 @@ fn a_hosts_tokens_center_the_title_and_drop_the_close_button() {
         "centered: {title:?}"
     );
 }
+
+/// A dialog under `dialog-close-button-visible` `token`, its content's
+/// `showCloseButton` `prop` (left out for `None`).
+fn close_case(token: &'static str, prop: Option<bool>) -> impl IntoElement {
+    let content = dialog_content().child(dialog_title().child("Edit profile"));
+    let content = match prop {
+        Some(p) => content.show_close_button(p),
+        None => content,
+    };
+    theme_scope()
+        .tokens(ScopeTokens::new().set("dialog-close-button-visible", token))
+        .child(dialog().default_open(true).child(content))
+}
+
+#[component]
+fn HostShowsPropLeftOut() -> impl IntoElement {
+    close_case("1", None)
+}
+
+#[component]
+fn HostShowsPropFalse() -> impl IntoElement {
+    close_case("1", Some(false))
+}
+
+#[component]
+fn HostHidesPropTrue() -> impl IntoElement {
+    close_case("0", Some(true))
+}
+
+fn shows_close<C: Component<Props = ()>>() -> bool {
+    let mut app = start_at::<C>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Edit profile"));
+    app.screen().matches("role:button[Close]").unwrap()
+}
+
+/// The "×" is the host's convention: `showCloseButton` left out follows
+/// `dialog-close-button-visible`, `false` takes the "×" away, and `true`
+/// cannot add one the host leaves out.
+#[test]
+fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
+    assert!(
+        shows_close::<HostShowsPropLeftOut>(),
+        "left out: as the token"
+    );
+    assert!(!shows_close::<HostShowsPropFalse>(), "false wins over 1");
+    assert!(
+        !shows_close::<HostHidesPropTrue>(),
+        "true does not force it"
+    );
+}

@@ -324,17 +324,17 @@ host_conventions! {
             read by ["AccordionTrigger"],
             off "No underline on an accordion's title under the pointer",
             on "An accordion's title underlines under the pointer";
-        /// `dialog-close-button-visible`: whether a dialog whose
-        /// `showCloseButton` is left out shows its "×" (default `true`).
+        /// `dialog-close-button-visible`: whether a dialog shows its "×"
+        /// (default `true`); `showCloseButton={false}` takes it away.
         dialog_close_button_visible = true => DIALOG_CLOSE_BUTTON_VISIBLE,
             read by ["DialogContent"],
-            off "No \"×\" (when `showCloseButton` is left out)",
+            off "No \"×\", whatever `showCloseButton` says",
             on "The \"×\" at the top right";
-        /// `sheet-close-button-visible`: whether a sheet whose
-        /// `showCloseButton` is left out shows its "×" (default `true`).
+        /// `sheet-close-button-visible`: whether a sheet shows its "×"
+        /// (default `true`); `showCloseButton={false}` takes it away.
         sheet_close_button_visible = true => SHEET_CLOSE_BUTTON_VISIBLE,
             read by ["SheetContent"],
-            off "No \"×\" (when `showCloseButton` is left out)",
+            off "No \"×\", whatever `showCloseButton` says",
             on "The \"×\" at the top right";
     }
     choices {
@@ -348,12 +348,11 @@ host_conventions! {
         /// `dialog-footer-order`: the order of a dialog's buttons.
         dialog_footer_order: DialogFooterOrder,
             read by ["DialogFooter", "AlertDialogFooter"];
-        /// `toast-placement`: where a `Toaster` whose `placement` is left
-        /// out puts its stack.
+        /// `toast-placement`: where a `Toaster` puts its stack.
         toast_placement: ToastPlacement,
             read by ["Toaster"];
-        /// `toast-close-button-visible`: whether a toast shows its "×" when
-        /// neither it nor its `Toaster` says.
+        /// `toast-close-button-visible`: whether a toast shows its "×";
+        /// its or its `Toaster`'s `closeButton={false}` takes it away.
         toast_close_button_visible: ToastCloseButton,
             read by ["Toaster"];
     }

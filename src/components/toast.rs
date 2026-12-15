@@ -97,14 +97,15 @@ tokens! {
     TOAST_DURATION: Number = "toast-duration" => |t| t.value(4000.0),
     /// Whether toasts slide in and out (1) or show and go in one frame (0).
     TOAST_ANIMATE: Number = "toast-animate" => |t| t.value(1.0),
-    /// Where a `Toaster` whose `placement` is left out puts its stack, in
-    /// `ToastPlacement`'s order: 0 top left, 1 top center, 2 top right, 3
-    /// bottom left, 4 bottom center, 5 bottom right (the default).
+    /// Where a `Toaster` puts its stack, in `ToastPlacement`'s order: 0 top
+    /// left, 1 top center, 2 top right, 3 bottom left, 4 bottom center, 5
+    /// bottom right (the default). The host's alone: a toaster has no prop
+    /// for it.
     TOAST_PLACEMENT: Number = "toast-placement" => |t| t.value(5.0),
-    /// Whether a toast shows the "×" when neither it nor its `Toaster`
-    /// says: 0 not shown (the default), 1 shown, 2 shown while the pointer
-    /// is on the toast or the keyboard focus on the "×" (shown on touch
-    /// screens, which have no pointer).
+    /// Whether a toast shows the "×": 0 not shown (the default), 1 shown, 2
+    /// shown while the pointer is on the toast or the keyboard focus on the
+    /// "×" (shown on touch screens, which have no pointer). A toast's or its
+    /// `Toaster`'s `closeButton`, `false`, takes it away.
     TOAST_CLOSE_BUTTON_VISIBLE: Number = "toast-close-button-visible" => |t| t.value(0.0),
     /// The remaining-time bar's fill (`primary`, the action's).
     TOAST_TIMER: Color = "toast-timer" => |t| t.color(PRIMARY),
@@ -192,7 +193,9 @@ pub struct ToastOptions {
     /// A secondary button before the action; a press closes the toast and
     /// answers its `id`.
     pub cancel: Option<ToastButton>,
-    /// The "×" at its corner; left out, the `Toaster`'s `closeButton`.
+    /// `false`: no "×" at its corner; left out or `true`, as its `Toaster`
+    /// and `toast-close-button-visible` say. A toast can take the "×" away,
+    /// never add one the host's convention leaves out.
     pub close_button: Option<bool>,
     /// The remaining-time bar along its edge; left out, the `Toaster`'s
     /// `timer`, and left out there too, shown when it has an `action` or a
@@ -606,7 +609,8 @@ impl ToastBuilder {
         self
     }
 
-    /// The "×" at its corner; left out, the `Toaster`'s `closeButton`.
+    /// `false`: no "×" at its corner; `true` leaves it to its `Toaster` and
+    /// `toast-close-button-visible`.
     pub fn close_button(mut self, close_button: bool) -> Self {
         self.options.close_button = Some(close_button);
         self
@@ -779,7 +783,7 @@ pub fn ToasterOutlet(_props: ToasterOutletProps, _cx: Scope<NoEvent>) -> impl In
 
 // The `Toaster`.
 
-/// Where the stack is.
+/// Where a `Toaster`'s stack is: `toast-placement`'s values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, PropEnum)]
 pub enum ToastPlacement {
     /// The top left corner.
@@ -808,8 +812,8 @@ host_choice!(ToastPlacement => TOAST_PLACEMENT {
     BottomRight = 5: "The bottom right corner",
 });
 
-/// Whether a toast shows its "×" when neither it nor its `Toaster` says:
-/// `toast-close-button-visible`'s values, in their numbers' order (public
+/// Whether a toast shows its "×", unless it or its `Toaster` takes it
+/// away: `toast-close-button-visible`'s values, in their numbers' order (public
 /// API: never renumbered).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ToastCloseButton {
@@ -883,10 +887,6 @@ pub struct ToastOffset {
 /// The props of [`Toaster`].
 #[derive(Debug, Clone, Copy, PartialEq, Props)]
 pub struct ToasterProps {
-    /// Where the stack is; left out, as `toast-placement` says
-    /// (`"bottomRight"`, by default). On touch screens and windows narrower
-    /// than 600 it spans the window at that edge.
-    pub placement: Prop<Option<ToastPlacement>>,
     /// The stack's distance from each edge of the window, in points,
     /// inside the safe area; a side left out keeps `toast-offset` (default:
     /// every side). Reactive: a change moves the stack.
@@ -898,10 +898,12 @@ pub struct ToasterProps {
     /// The time a toast stays by default, in milliseconds; left out,
     /// `toast-duration` (4000).
     pub duration: Prop<Option<f64>>,
-    /// `true`: every toast shows the "×"; `false`: none does; left out, as
-    /// `toast-close-button-visible` says (none, by default). A toast's own
-    /// `closeButton` wins.
-    pub close_button: Prop<Option<bool>>,
+    /// `false`: no toast shows the "×"; `true` (the default): as
+    /// `toast-close-button-visible` says (none, by default). The host's
+    /// convention decides whether toasts have one; a toaster can take it
+    /// away, never add it.
+    #[prop(default = true)]
+    pub close_button: Prop<bool>,
     /// `true`: every toast that times out shows the remaining-time bar;
     /// `false`: none does; left out, toasts with an action or a cancel do.
     /// A toast's own `timer` wins.
@@ -1119,7 +1121,7 @@ fn stack(
                 .map(|(id, _, _)| id.clone())
         })
     });
-    let placement = move || placement_of(t, props);
+    let placement = move || ToastPlacement::of(t);
     let spans = move || !pointer() || window().width < px(NARROW);
     // Each side: the app's `offset` for it, else `toast-offset`; inside the
     // safe area.
@@ -1244,7 +1246,7 @@ fn one(
         computed(move || !state.is_expanded() && front.with(|f| f.as_ref() != Some(&behind_id)));
     let toast = move || item().1;
     let animate = move || t.number(TOAST_ANIMATE) != 0.0 && !reduce_motion();
-    let top = move || placement_of(t, props).top();
+    let top = move || ToastPlacement::of(t).top();
     let away = move || {
         if top() {
             "opacity-0 -translate-y-full"
@@ -1267,7 +1269,7 @@ fn one(
     let el = base_toast()
         .transition_status(move || item().2)
         .accessibility_label(move || Some(announcement(&toast())))
-        .swipe_direction(move || Some(placement_of(t, props).swipe(!pointer())))
+        .swipe_direction(move || Some(ToastPlacement::of(t).swipe(!pointer())))
         .on_dismiss_request(move || dismiss_with(&dismiss_id, None))
         .starting_class(move || animate().then(|| SharedString::from(away())))
         .ending_class(move || {
@@ -1586,7 +1588,7 @@ fn timer(
     behind: Memo<bool>,
     countdown: Memo<Option<Countdown>>,
 ) -> impl IntoElement {
-    let top = move || placement_of(t, props).top();
+    let top = move || ToastPlacement::of(t).top();
     let inner_radius = move || px((t.length(TOAST_RADIUS).0 - t.length(BORDER_WIDTH).0).max(0.0));
     // A view's first style does not transition: mounted while the time
     // runs (the stack moved into a dialog), the bar first stands at what
@@ -1651,14 +1653,6 @@ const TOAST_GROUP: &str = "group/nlb-toast";
 /// The classes of a "×" shown on hover.
 const ON_HOVER: &str = "opacity-0 group-hover/nlb-toast:opacity-100 focus-visible:opacity-100";
 
-/// Where a toaster's stack is: its `placement`, else `toast-placement`.
-fn placement_of(t: Theme, props: ToasterProps) -> ToastPlacement {
-    props
-        .placement
-        .get()
-        .unwrap_or_else(|| ToastPlacement::of(t))
-}
-
 /// Whether a toast shows its "×", and when.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CloseShown {
@@ -1667,18 +1661,19 @@ enum CloseShown {
     OnHover,
 }
 
-/// A toast's "×": its own `closeButton`, else its toaster's, else
-/// `toast-close-button-visible` (shown on hover only where there is a pointer).
+/// A toast's "×": `toast-close-button-visible` says whether and when (on
+/// hover only where there is a pointer); the toast's own `closeButton` or
+/// its toaster's, `false`, takes it away. The host's convention is the
+/// host's: an app can leave a part out, never force one in.
 fn close_of(t: Theme, props: ToasterProps, own: Option<bool>) -> CloseShown {
-    match own.or_else(|| props.close_button.get()) {
-        Some(true) => CloseShown::Always,
-        Some(false) => CloseShown::None,
-        None => match ToastCloseButton::of(t) {
-            ToastCloseButton::Shown => CloseShown::Always,
-            ToastCloseButton::OnHover if pointer() => CloseShown::OnHover,
-            ToastCloseButton::OnHover => CloseShown::Always,
-            ToastCloseButton::Hidden => CloseShown::None,
-        },
+    if own == Some(false) || !props.close_button.get() {
+        return CloseShown::None;
+    }
+    match ToastCloseButton::of(t) {
+        ToastCloseButton::Shown => CloseShown::Always,
+        ToastCloseButton::OnHover if pointer() => CloseShown::OnHover,
+        ToastCloseButton::OnHover => CloseShown::Always,
+        ToastCloseButton::Hidden => CloseShown::None,
     }
 }
 

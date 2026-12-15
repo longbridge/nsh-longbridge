@@ -176,8 +176,8 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
 | `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
-| `dialog-close-button-visible` | 1 | No "×" (when `showCloseButton` is left out) | The "×" at the top right | `DialogContent` |
-| `sheet-close-button-visible` | 1 | No "×" (when `showCloseButton` is left out) | The "×" at the top right | `SheetContent` |
+| `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
+| `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
 
 #### `dialog-header-align`
 
@@ -233,9 +233,10 @@ Rust `ToastCloseButton`; read by `Toaster`.
 | 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
 <!-- /host-conventions -->
 
-- Where a component has a prop for the same thing (`showCloseButton`, `Toaster`'s `placement` and `closeButton`),
-  the prop is optional: left out, the token decides; given, the prop wins. A screen that must look one way says so
-  with the prop; a host's convention is the token.
+- A host's convention is the host's (api-design.md D6). Where a component has a prop for the same part
+  (`showCloseButton`, `Toaster`'s `closeButton`), the prop can only take the part away: `false` leaves it out, and
+  `true`, its default, leaves it to the token. Where toasts stack (`toast-placement`) has no prop; a screen that needs
+  another value sets the token in a `ThemeScope`.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a

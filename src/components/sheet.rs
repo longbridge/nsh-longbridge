@@ -75,9 +75,9 @@ tokens! {
     SHEET_DURATION: Number = "sheet-duration" => |t| t.number(DURATION) * 2.0,
     /// Whether sheets slide in and out (1) or show and go in one frame (0).
     SHEET_ANIMATE: Number = "sheet-animate" => |t| t.value(1.0),
-    /// Whether a `SheetContent` whose `showCloseButton` is left out shows
-    /// the "×" at its top right (1) or not (0), for a host whose sheets
-    /// close with their own buttons, a swipe or the back gesture.
+    /// Whether a `SheetContent` shows the "×" at its top right (1) or not (0),
+    /// for a host whose sheets close with their own buttons, a swipe or the
+    /// back gesture. A content's `showCloseButton`, `false`, takes it away.
     SHEET_CLOSE_BUTTON_VISIBLE: Number = "sheet-close-button-visible" => |t| t.value(1.0),
 }
 
@@ -190,9 +190,12 @@ pub struct SheetContentProps {
     /// name and type).
     #[prop(default = Placement::Right)]
     pub side: Prop<Placement>,
-    /// The "×" button at the panel's top right; left out, as
-    /// `sheet-close-button-visible` says (shown, by default).
-    pub show_close_button: Prop<Option<bool>>,
+    /// `false`: no "×" button at the panel's top right; `true` (the
+    /// default): as `sheet-close-button-visible` says (shown, by default).
+    /// The host's convention decides whether panels have one; a content can
+    /// take it away, never add it.
+    #[prop(default = true)]
+    pub show_close_button: Prop<bool>,
     /// Tailwind classes of the panel, after its own look
     /// (`sm:max-w-[540px]`).
     pub class: Prop<Option<SharedString>>,
@@ -221,11 +224,7 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     let t = theme();
     // A `SheetHeader` inside leaves the "×" its room.
     let asked = props.show_close_button;
-    let shown = computed(move || {
-        asked
-            .get()
-            .unwrap_or_else(|| t.number(SHEET_CLOSE_BUTTON_VISIBLE) != 0.0)
-    });
+    let shown = computed(move || asked.get() && t.number(SHEET_CLOSE_BUTTON_VISIBLE) != 0.0);
     provide_context(CloseShown(shown));
     let side = props.side;
     let close_parts = props_close(&props);

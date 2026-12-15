@@ -177,6 +177,11 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
   a default. *(review; test `shared_props_have_one_type` for `size`)*
 - **D5. One type per value**: never `string | number` or `boolean | string`. *(naming, "Shapes that can grow";
   review)*
+- **D6. A host's convention is the host's** ([tokens.md](tokens.md), "Host conventions"). A prop for a part that a
+  host-convention token shows (`showCloseButton`, `Toaster`'s `closeButton`) is a `boolean`, default `true`, that
+  can only take the part away: the part is drawn while the prop and the token both say so, and `true` never forces
+  in what a host leaves out. What the host alone decides (where toasts stack, `toast-placement`) has no prop; a
+  screen that needs another value sets the token in a `ThemeScope`. *(a maintainer's decision)*
 
 ## Parts, classes and styles
 
@@ -344,19 +349,22 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   - TSX: a `ThemeScope`'s `tokens` and a `setTheme` theme name the new tokens (`tokens={{ "text-control": "13px" }}`).
   - Rust: `theme::seeds::FONT_SIZE` becomes `TEXT_CONTROL`, `theme::semantic::FONT_SIZE_XS` … `FONT_SIZE_LG` become
     `TEXT_CONTROL_XS` … `TEXT_CONTROL_LG`; rename the names passed to `set_tokens` and `provide_theme_scope` too.
-- **Four props that follow a host's token when left out are optional (V1: a Rust field's type).** `DialogContent`'s
-  and `SheetContent`'s `showCloseButton` and `Toaster`'s `closeButton` and `placement` had a default of their own;
-  left out, they now take the host's convention from a token (`dialog-close-button-visible`, `sheet-close-button-visible`,
-  `toast-close-button-visible`, `toast-placement`; [tokens.md](tokens.md), "Host conventions"), and given, they win. The
-  tokens' defaults are the old defaults, so an app that sets neither sees no change.
+- **`Toaster`'s `placement` is removed (V1: removing a prop).** Where the stack of toasts is is a host's convention,
+  `toast-placement` ([tokens.md](tokens.md), "Host conventions"; D6), so an app no longer chooses it per `Toaster`.
+  The token's default is the old default, `bottomRight`, so an app that did not set `placement` sees no change.
   Migration:
-  - TSX: nothing. The props were optional and keep their types.
-  - Rust builders: nothing. `.show_close_button(false)`, `.close_button(true)` and
-    `.placement(ToastPlacement::TopRight)` still compile.
-  - Rust code that names the props' fields: `DialogContentProps::show_close_button` and
-    `SheetContentProps::show_close_button` are `Prop<Option<bool>>`, `ToasterProps::close_button` is
-    `Prop<Option<bool>>`, `ToasterProps::placement` is `Prop<Option<ToastPlacement>>`. Wrap a value in `Some`, and
-    read one with `.unwrap_or(…)`: `None` is "as the token says".
+  - TSX: drop `placement`. A screen that needs another place wraps its `Toaster` in a `ThemeScope` that sets the
+    token, numbered in `ToastPlacement`'s order (0 `topLeft` … 5 `bottomRight`):
+    `<ThemeScope tokens={{ "toast-placement": 1 }}><Toaster /></ThemeScope>`.
+  - Rust: drop `.placement(…)`; `theme_scope().tokens(ScopeTokens::new().set("toast-placement",
+    ToastPlacement::TopCenter as u8)).child(toaster())`.
+- **`Toaster`'s and a toast's `closeButton` can only take the "×" away (V1: a default, and what a value means).**
+  `true` used to show the "×" on every toast; it now leaves it to `toast-close-button-visible` (D6), whose default,
+  0, shows none. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or a toast, still
+  shows none, so an app that set neither sees no change. Migration: an app that showed the "×" with `closeButton`
+  asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its `Toaster`
+  (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of its
+  own (an action, a cancel).
 
 ## What review checks
 

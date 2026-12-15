@@ -135,7 +135,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
-| `showCloseButton` | `show_close_button` | `boolean` | (`sheet-close-button-visible`) | The "×" button at the panel's top right (`DialogContent`'s name); left out, as the token says (shown, by default; Decisions 12) |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -413,8 +413,8 @@ sheet from a library text field too, dialog.md Decisions 14). None of its own.
     conventions"). shadcn/ui's sheets and Material 3's modal side sheets show a close button; Apple's sheets close
     with Cancel and Done buttons in their toolbar and, on iOS, a vertical swipe
     ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), "Anatomy", "iOS, iPadOS"), and
-    Material 3's bottom sheets with a swipe or the back gesture. `showCloseButton` is optional so that, left out, the
-    token decides and, given, the prop wins (api-design.md "Exceptions"), as `DialogContent`'s.
+    Material 3's bottom sheets with a swipe or the back gesture. `showCloseButton={false}` takes the "×" away;
+    `true`, the default, leaves it to the token (api-design.md D6), as `DialogContent`'s.
 
 ## Open questions
 

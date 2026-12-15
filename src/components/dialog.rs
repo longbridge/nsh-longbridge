@@ -96,9 +96,9 @@ tokens! {
     /// The panel's scale at the point pressed, as it starts to grow from
     /// there (`dialog-from-press`).
     DIALOG_FROM_PRESS_SCALE: Number = "dialog-from-press-scale" => |t| t.value(0.2),
-    /// Whether a `DialogContent` whose `showCloseButton` is left out shows
-    /// the "×" at its top right (1) or not (0), for a host whose dialogs
-    /// close with their buttons alone.
+    /// Whether a `DialogContent` shows the "×" at its top right (1) or not (0),
+    /// for a host whose dialogs close with their buttons alone. A content's
+    /// `showCloseButton`, `false`, takes it away.
     DIALOG_CLOSE_BUTTON_VISIBLE: Number = "dialog-close-button-visible" => |t| t.value(1.0),
     /// How a dialog's title and description align: 0 centered on a window
     /// narrower than 640 and start-aligned from 640, 1 start-aligned, 2
@@ -1082,9 +1082,12 @@ pub struct DialogContentProps {
     /// `fullScreen`, the whole window (no margin, corners, edge or shadow).
     #[prop(default)]
     pub placement: Prop<DialogPlacement>,
-    /// The "×" button at the panel's top right; left out, as
-    /// `dialog-close-button-visible` says (shown, by default).
-    pub show_close_button: Prop<Option<bool>>,
+    /// `false`: no "×" button at the panel's top right; `true` (the
+    /// default): as `dialog-close-button-visible` says (shown, by default).
+    /// The host's convention decides whether panels have one; a content can
+    /// take it away, never add it.
+    #[prop(default = true)]
+    pub show_close_button: Prop<bool>,
     /// Tailwind classes of the panel, after its own look
     /// (`max-w-[425px]`).
     pub class: Prop<Option<SharedString>>,
@@ -1122,11 +1125,7 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
     };
     // A `DialogHeader` inside leaves the "×" its room.
     let asked = props.show_close_button;
-    let shown = computed(move || {
-        asked
-            .get()
-            .unwrap_or_else(|| t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0)
-    });
+    let shown = computed(move || asked.get() && t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0);
     provide_context(CloseShown(shown));
     let placed = Placed {
         placement: props.placement,
