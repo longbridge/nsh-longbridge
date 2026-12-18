@@ -186,6 +186,7 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `menu-sheet-header-visible` | 0 | No header row in a list's sheet | A header row at the top of a list's sheet: its title, and the "×" if shown | `DatePicker` |
 | `menu-sheet-close-button-visible` | 0 | No "×" in a list's sheet's header | A "×" at the end of a list's sheet's header, closing it without a choice | `DatePicker` |
 | `menu-sheet-grabber-visible` | 0 | No grabber on a list's sheet | A grabber at the top of a list's sheet | `DatePicker` |
+| `tabs-list-fill` | 0 | A segmented list is as wide as its tabs | A segmented list is as wide as its parent, its tabs sharing the width equally | `TabsList` |
 
 #### `dialog-header-align`
 

@@ -212,6 +212,7 @@ export const hostTokens: HostToken[] = [
   { name: "menu-sheet-header-visible", values: ["Off", "On"] },
   { name: "menu-sheet-close-button-visible", values: ["Off", "On"] },
   { name: "menu-sheet-grabber-visible", values: ["Off", "On"] },
+  { name: "tabs-list-fill", values: ["Off", "On"] },
   { name: "tabs-list-overflow", values: ["Visible", "Menu"] },
 ];
 

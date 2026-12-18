@@ -193,6 +193,12 @@ tokens! {
     /// every tab, its columns sharing the width). Read when the list is
     /// made.
     TABS_LIST_OVERFLOW: Number = "tabs-list-overflow" => |t| t.value(0.0),
+    /// Whether a horizontal `default` list fills its parent, its tabs
+    /// sharing the width equally: 0 keeps the list as wide as its tabs (the
+    /// default); anything else makes it as wide as its parent (the segmented
+    /// controls of mobile apps). The other variants and a list with a "More"
+    /// menu keep their widths (`metric` always fills).
+    TABS_LIST_FILL: Number = "tabs-list-fill" => |t| t.value(0.0),
 }
 
 /// What a horizontal [`TabsList`] does with the tabs its parent has no
@@ -284,6 +290,9 @@ struct ListContext {
     active: Signal<Option<ActiveTab>>,
     /// The list moves the tabs that do not fit to a "More" menu.
     overflow: Option<Overflow>,
+    /// The list fills its parent and its tabs share the width equally
+    /// (`tabs-list-fill`).
+    fill: Memo<bool>,
 }
 
 /// A list's "More" menu: its triggers, measured, and those that do not fit.
@@ -506,12 +515,22 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             order: stored(order),
         }
     });
+    // A segmented list only: folder tabs, underlined tabs and pills keep
+    // their own widths, and with a "More" menu the list's width is that
+    // menu's room.
+    let fill = computed(move || {
+        horizontal
+            && !menu
+            && props.variant.get() == TabsVariant::Default
+            && t.number(TABS_LIST_FILL) != 0.0
+    });
     provide_context(ListContext {
         variant: props.variant,
         size: props.size,
         radio,
         active,
         overflow,
+        fill,
     });
     let overflowed = move || overflow.is_some_and(|o| !o.hidden.with(Vec::is_empty));
     let line = move || props.variant.get() == TabsVariant::Line;
@@ -546,7 +565,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                         // With tabs in a "More" menu: as wide as its
                         // parent (were it as wide as what it shows, its
                         // room would shrink with each tab it moves there).
-                        (false, true) if overflowed() => "w-full",
+                        (false, true) if overflowed() || fill.get() => "w-full",
                         (true, false) => "h-fit",
                         (false, true) => "w-fit",
                         (false, false) => "w-fit h-fit",
@@ -1335,7 +1354,8 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .items_center()
                 .when(horizontal, |v| v.justify_center())
                 .when(!horizontal, |v| v.justify_start())
-                // Only metric columns divide the row from a zero basis.
+                // Only metric columns, and the tabs of a list that fills its
+                // parent, divide the row from a zero basis.
                 // Folder tabs and pills keep their width. Other rows grow
                 // from content because NSH has no automatic content minimum.
                 .style_when(
@@ -1347,7 +1367,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                     |s| s.flex_none(),
                 )
                 .style_when(
-                    move || horizontal && metric(),
+                    move || horizontal && (metric() || list.is_some_and(|l| l.fill.get())),
                     |s| s.flex_1().min_w(px(0.0)),
                 )
                 .gap(move || {

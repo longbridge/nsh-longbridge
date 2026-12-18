@@ -24,7 +24,7 @@ use crate::{
         select::{SelectCover, SelectTriggerIcon},
         sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SheetFooterLayout},
         table::TABLE_ROW_STRIPE_VISIBLE,
-        tabs::TabsListOverflow,
+        tabs::{TABS_LIST_FILL, TabsListOverflow},
         toast::{ToastCloseButton, ToastEntrance, ToastPlacement},
     },
     foundation::{
@@ -408,6 +408,12 @@ host_conventions! {
             read by ["DatePicker"],
             off "No grabber on a list's sheet",
             on "A grabber at the top of a list's sheet";
+        /// `tabs-list-fill`: whether a segmented tab list fills its parent,
+        /// its tabs sharing the width equally (default `false`).
+        tabs_list_fill = false => TABS_LIST_FILL,
+            read by ["TabsList"],
+            off "A segmented list is as wide as its tabs",
+            on "A segmented list is as wide as its parent, its tabs sharing the width equally";
     }
     choices {
         /// `dialog-header-align`: how a dialog's title and description

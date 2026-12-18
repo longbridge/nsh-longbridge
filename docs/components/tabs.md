@@ -434,6 +434,7 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-close-radius` | length | `radius-sm` | 6 |
 | `tabs-close-hover` | color | `button-ghost-hover` |  |
 | `tabs-list-overflow` | number | `0` | 0 |
+| `tabs-list-fill` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `selected` is the trigger's form, so it goes where a variant goes (`tabs-trigger-selected-border`), as Checkbox's
@@ -441,6 +442,10 @@ Values are those of `nsh/base`'s default theme.
 - The `line` variant uses the same trigger tokens and ignores the selected fill, edge and shadow; a theme that wants a
   filled line tab writes `class` on its triggers.
 - `tabs-trigger-radius` is drawn between 0 and half the trigger's height.
+- `tabs-list-fill` is a host convention, read when the list is drawn: 1 makes a horizontal `default` list as wide as
+  its parent, its tabs sharing that width equally whatever their labels (the segmented controls of mobile apps, which
+  run the width of the screen). The `line`, `enclosed` and `outline` variants, a list with a "More" menu and a vertical
+  list keep their widths; a `metric` list always fills.
 - `tabs-enclosed-selected` is the selected folder tab's fill, as `tabs-line-selected` is a `line` column's; the edge
   shares `tabs-enclosed-border` with the list's line, so the two meet as one line.
 - `tabs-close-hover` follows `button-ghost-hover`: the "×" lights as a ghost icon button does.

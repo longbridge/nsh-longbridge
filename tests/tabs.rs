@@ -2262,3 +2262,59 @@ fn an_outline_radio_group_frames_the_checked_pill_and_lists_the_rest_by_text_val
         .expect("the checked frame");
     assert_eq!(frame, bounds(&app, "role:radio[Integrations]"));
 }
+
+/// Three lists in a 400 wide column: a segmented one in a scope that sets
+/// `tabs-list-fill`, a `line` one in the same scope, and a segmented one
+/// outside it. The tabs' labels differ in length.
+#[component]
+fn Filling() -> impl IntoElement {
+    let strip = |id: &'static str, variant: TabsVariant| {
+        tabs()
+            .default_value(Some(SharedString::from("content")))
+            .child(
+                tabs_list()
+                    .test_id(id)
+                    .variant(variant)
+                    .child(
+                        tabs_trigger()
+                            .test_id(format!("{id}-content").as_str())
+                            .value("content")
+                            .child("Content"),
+                    )
+                    .child(
+                        tabs_trigger()
+                            .test_id(format!("{id}-mine").as_str())
+                            .value("mine")
+                            .child("Mine"),
+                    ),
+            )
+    };
+    view()
+        .w(px(400.0))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("tabs-list-fill", 1))
+                .child(strip("filled", TabsVariant::Default))
+                .child(strip("filled-line", TabsVariant::Line)),
+        )
+        .child(strip("fitted", TabsVariant::Default))
+}
+
+/// With `tabs-list-fill` set, a segmented list is as wide as its parent
+/// and its tabs share the width equally whatever their labels; without it
+/// the list is as wide as its tabs, and a `line` list keeps its width
+/// either way.
+#[test]
+fn tabs_list_fill_makes_a_segmented_list_span_its_parent_in_equal_tabs() {
+    let mut app = start::<Filling>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert_eq!(size(&app, "id:filled").0, 400.0);
+    let (content, mine) = (
+        size(&app, "id:filled-content").0,
+        size(&app, "id:filled-mine").0,
+    );
+    assert!((content - mine).abs() <= 1.0, "{content} and {mine}");
+    assert!(size(&app, "id:fitted").0 < 400.0);
+    assert!(size(&app, "id:fitted-content").0 > size(&app, "id:fitted-mine").0);
+    assert!(size(&app, "id:filled-line").0 < 400.0);
+}

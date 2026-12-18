@@ -22,6 +22,7 @@ import {
   TabsList,
   TabsTrigger,
   type TabsVariant,
+  ThemeScope,
 } from "nsh-longbridge";
 import { numberOf } from "../theme";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
@@ -79,6 +80,26 @@ export function TabsPage() {
             </Demo>
           ))}
         </Demos>
+      </Section>
+
+      <Section
+        title="Filling the row"
+        description="A theme that sets tabs-list-fill makes a segmented list as wide as its parent, its tabs sharing the width equally. The other variants keep their widths."
+      >
+        <Demo class="items-stretch">
+          <ThemeScope tokens={{ "tabs-list-fill": 1 }}>
+            <Tabs defaultValue="following">
+              <TabsList accessibilityLabel="Feed, filled">
+                <TabsTrigger value="following">
+                  <Text>Following</Text>
+                </TabsTrigger>
+                <TabsTrigger value="mine">
+                  <Text>Mine</Text>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </ThemeScope>
+        </Demo>
       </Section>
 
       <Section title="Sizes" description="The size is set on the list: its height, the triggers' text and padding, as a Button of that size.">

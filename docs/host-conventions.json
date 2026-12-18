@@ -145,6 +145,17 @@
       "read_by": ["DatePicker"]
     },
     {
+      "name": "tabs-list-fill",
+      "kind": "switch",
+      "doc": "Whether a horizontal `default` list fills its parent, its tabs sharing the width equally: 0 keeps the list as wide as its tabs (the default); anything else makes it as wide as its parent (the segmented controls of mobile apps). The other variants and a list with a \"More\" menu keep their widths (`metric` always fills).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "A segmented list is as wide as its tabs" },
+        { "value": 1, "name": "On", "doc": "A segmented list is as wide as its parent, its tabs sharing the width equally" }
+      ],
+      "default": 0,
+      "read_by": ["TabsList"]
+    },
+    {
       "name": "dialog-header-align",
       "kind": "choice",
       "enum": "DialogHeaderAlign",
