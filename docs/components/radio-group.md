@@ -238,7 +238,9 @@ Values are those of `nsh/base`'s default theme.
 - `radio-group-item-indicator` is a host convention, not a style of one item: 0 (`Circle`) draws the circle with a dot
   in it; 1 (`Check`) draws no circle (no edge, fill or shadow) and, on the checked item, a check as wide as the circle
   in the color of `radio-group-item-dot`. The mobile platforms' option lists mark the choice that way. The circle part still
-  takes the focus ring, `indicatorClass` and `indicatorStyle`; `dotClass` and `dotStyle` reach the check.
+  takes the focus ring, `indicatorClass` and `indicatorStyle`; `dotClass` and `dotStyle` reach the check. With no circle
+  there is no edge to turn red: `invalid` shows only as the focus ring's color, so a screen that needs a standing mark
+  for an invalid group says so beside the list (a `FieldError`).
 - The label uses Label's `label-*` tokens. The ring's geometry is foundation's.
 
 ## Examples
