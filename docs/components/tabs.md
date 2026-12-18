@@ -445,7 +445,9 @@ Values are those of `nsh/base`'s default theme.
 - `tabs-list-fill` is a host convention, read when the list is drawn: 1 makes a horizontal `default` list as wide as
   its parent, its tabs sharing that width equally whatever their labels (the segmented controls of mobile apps, which
   run the width of the screen). The `line`, `enclosed` and `outline` variants, a list with a "More" menu and a vertical
-  list keep their widths; a `metric` list always fills.
+  list keep their widths; a `metric` list always fills. A theme that sets both `tabs-list-fill` and
+  `tabs-list-overflow` to 1 gets the menu: a list that measures its tabs for a menu is as wide as its parent already,
+  and `tabs-list-fill` has no effect on it.
 - `tabs-enclosed-selected` is the selected folder tab's fill, as `tabs-line-selected` is a `line` column's; the edge
   shares `tabs-enclosed-border` with the list's line, so the two meet as one line.
 - `tabs-close-hover` follows `button-ghost-hover`: the "×" lights as a ghost icon button does.

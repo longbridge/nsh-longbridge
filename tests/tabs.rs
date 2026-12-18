@@ -2318,3 +2318,52 @@ fn tabs_list_fill_makes_a_segmented_list_span_its_parent_in_equal_tabs() {
     assert!(size(&app, "id:fitted-content").0 > size(&app, "id:fitted-mine").0);
     assert!(size(&app, "id:filled-line").0 < 400.0);
 }
+
+/// In a 400 wide column and a scope that sets `tabs-list-fill`: an
+/// `enclosed` list, an `outline` one, a segmented one with a "More" menu,
+/// and a vertical segmented one.
+#[component]
+fn FillIgnored() -> impl IntoElement {
+    let strip = |id: &'static str, variant: TabsVariant, overflow: Option<TabsListOverflow>| {
+        tabs().default_value(Some(SharedString::from("a"))).child(
+            tabs_list()
+                .test_id(id)
+                .variant(variant)
+                .overflow(overflow)
+                .child(tabs_trigger().value("a").child("One"))
+                .child(tabs_trigger().value("b").child("Two")),
+        )
+    };
+    view().w(px(400.0)).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("tabs-list-fill", 1))
+            .child(strip("enclosed", TabsVariant::Enclosed, None))
+            .child(strip("outline", TabsVariant::Outline, None))
+            .child(strip(
+                "menu",
+                TabsVariant::Default,
+                Some(TabsListOverflow::Menu),
+            ))
+            .child(
+                tabs().orientation(Axis::Vertical).child(
+                    tabs_list()
+                        .test_id("vertical")
+                        .child(tabs_trigger().value("a").child("One"))
+                        .child(tabs_trigger().value("b").child("Two")),
+                ),
+            ),
+    )
+}
+
+/// The variants and lists `tabs-list-fill` leaves alone keep the width of
+/// their tabs, a list with a "More" menu (as wide as its parent while tabs
+/// are in the menu) included when everything fits.
+#[test]
+fn tabs_list_fill_leaves_other_variants_and_lists_alone() {
+    let mut app = start::<FillIgnored>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    for id in ["enclosed", "outline", "menu", "vertical"] {
+        let width = size(&app, &format!("id:{id}")).0;
+        assert!(width < 300.0, "{id} is {width} wide");
+    }
+}
