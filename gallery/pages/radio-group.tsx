@@ -11,6 +11,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   type Size,
+  ThemeScope,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -41,6 +42,12 @@ const sorts = [
   { value: "name", label: "Name" },
   { value: "date", label: "Date" },
   { value: "size", label: "Size" },
+];
+
+const languages = [
+  { value: "en", label: "English" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
 ];
 
 const tiers = [
@@ -116,6 +123,23 @@ export function RadioGroupPage() {
             </RadioGroup>
           </Demo>
         </Demos>
+      </Section>
+
+      <Section
+        title="A check instead of the circle"
+        description="A theme that sets radio-group-item-indicator draws no circle: the checked item shows a check in the dot's color. The option lists of mobile apps mark the choice this way."
+      >
+        <Demo>
+          <ThemeScope tokens={{ "radio-group-item-indicator": 1 }}>
+            <RadioGroup accessibilityLabel="Language" value="en" class="w-64 gap-0">
+              {languages.map((l) => (
+                <RadioGroupItem value={l.value} class="w-full flex-row-reverse justify-between py-3" labelClass="flex-1 font-normal">
+                  <Text>{l.label}</Text>
+                </RadioGroupItem>
+              ))}
+            </RadioGroup>
+          </ThemeScope>
+        </Demo>
       </Section>
 
       <TokensSection prefix="radio-group" component="Radio Group" />

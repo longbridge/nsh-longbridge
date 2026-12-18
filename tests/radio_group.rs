@@ -318,3 +318,42 @@ fn a_scope_token_reaches_the_dot() {
     assert_eq!(fill(&app, dot("Inside")), blue);
     assert_ne!(fill(&app, dot("Outside")), blue);
 }
+
+fn edge(app: &Headless, id: NodeId) -> f32 {
+    app.screen()
+        .view_style(&format!("view:{id}"))
+        .unwrap()
+        .unwrap()
+        .border_widths[0]
+        .0
+}
+
+/// The same checked item outside and inside a scope that sets
+/// `radio-group-item-indicator`.
+#[component]
+fn Checks() -> impl IntoElement {
+    let group = |name: &'static str| {
+        radio_group()
+            .value(Some(SharedString::from(name)))
+            .child(radio_group_item().value(name).child(name))
+    };
+    view().child(group("Circle")).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("radio-group-item-indicator", 1))
+            .child(group("Check")),
+    )
+}
+
+/// With `radio-group-item-indicator` set, the checked item shows a check as
+/// wide as the circle and the circle has no edge; by default it is the
+/// circle with a dot.
+#[test]
+fn the_indicator_token_draws_a_check_without_the_circle() {
+    let app = start::<Checks>(true);
+    let part = |name: &str| circle(&app, &format!("role:radio[{name}]"));
+    let mark = |name: &str| children(&app, part(name))[0];
+    assert!(edge(&app, part("Circle")) > 0.0);
+    assert_eq!(bounds(&app, mark("Circle")), (8.0, 8.0));
+    assert_eq!(edge(&app, part("Check")), 0.0);
+    assert_eq!(bounds(&app, mark("Check")), (16.0, 16.0));
+}
