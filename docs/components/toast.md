@@ -287,7 +287,7 @@ A toast is a popup surface (`popover`, `popover-foreground`, `border`) with `rad
 | Part | Look |
 |---|---|
 | toast | A row centered vertically (at its top while `toast-align` is 1), gap `toast-gap` (12) between the icon, the content and the buttons, padding `toast-padding-x` at the start and end and `toast-padding-y` above and below (both `toast-padding`, 16), as wide as the stack (`toast-width`, 356; as wide as its content between `toast-min-width` and `toast-max-width` while `toast-fit` is 1); fill `toast` (`popover`), text `toast-foreground` (`popover-foreground`), 13 (`toast-font-size`); border `border-width` × `toast-border`; corners `toast-radius` (`radius-lg`, 10); shadow tier `toast-shadow` (3, `md`) |
-| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; with `renderIcon`, the app's content centered in that box (its own size and color); `"loading"` draws `Spinner`'s arc instead, stretching and shrinking as it turns (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
+| icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own, except a top offset while `toast-align` is 1 that centers it on the first line of the text, as the close is), the text color; with `renderIcon`, the app's content centered in that box (its own size and color); `"loading"` draws `Spinner`'s arc instead, stretching and shrinking as it turns (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
 | content | A column, gap `spacing` (4) between the title and the description, `flex: 1`, shrinkable (`min-w-0`) |
 | title | `toast-title-font-weight` (`font-weight-medium`, 500), line height from foundation (13 → 18) |
 | description | Regular, line height 18, color `toast-description-foreground` (`muted-foreground`: see Decisions 3) |
@@ -450,7 +450,8 @@ Values are those of `nsh/base`'s default theme.
   with a fade; 1 `drop`, down from above and growing from 80 % on a spring, as a phone's alerts come in. Another value
   is 0. `toast-animate: 0` and reduced motion turn either off.
 - `toast-align` (0, the default; 1, as is any other value) puts a toast's icon, text and buttons at its top rather than centered across it,
-  for a toast whose description runs to several lines.
+  for a toast whose description runs to several lines. The icon is then centered on the text's first line, as the close is,
+  so it does not sit above the title when the title's line is taller than the icon.
 
 ## Examples
 

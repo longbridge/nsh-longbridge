@@ -1990,6 +1990,45 @@ fn a_hosts_tokens_set_a_toasts_padding_weight_width_and_alignment() {
     assert_eq!(undo.origin.y.0, title.origin.y.0);
 }
 
+/// A host's error toasts at their top, in 14-point text: its line (20)
+/// taller than the icon (16).
+#[component]
+fn FailedAtTop() -> impl IntoElement {
+    app(
+        make_failed,
+        hosted(
+            ScopeTokens::new()
+                .set("toast-font-size", 14)
+                .set("toast-align", 1),
+            toaster(),
+        ),
+    )
+}
+
+/// `toast-align` 1: the icon is centered on the title's first line, as the
+/// "×" is, not on the line's top, where it would sit above the text by half
+/// the difference of their heights.
+#[test]
+fn at_the_top_the_icon_is_centered_on_the_first_line() {
+    let mut app = start::<FailedAtTop>(true);
+    show(&mut app);
+    let screen = app.screen();
+    let nodes = screen.layout_nodes();
+    let parent = |id: NodeId| nodes.iter().find(|n| n.id == id).unwrap().parent;
+    let title = screen.id("text:Upload failed").unwrap();
+    let message = parent(title);
+    let parts: Vec<NodeId> = nodes
+        .iter()
+        .filter(|n| n.parent == parent(message))
+        .map(|n| n.id)
+        .collect();
+    let icon = parts[parts.iter().position(|&p| p == message).unwrap() - 1];
+    let (icon, title) = (spans(&app, icon).1, spans(&app, title).1);
+    assert_eq!(icon.1 - icon.0, 16.0, "the icon");
+    assert_eq!(title.1 - title.0, 20.0, "the title's one line");
+    assert_eq!((icon.0 + icon.1) / 2.0, (title.0 + title.1) / 2.0);
+}
+
 /// A host's toasts that drop in.
 #[component]
 fn Dropping() -> impl IntoElement {

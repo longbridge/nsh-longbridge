@@ -1489,6 +1489,29 @@ fn veiled<E: Styled>(el: E, behind: Memo<bool>) -> E {
         .duration(400.0)
 }
 
+/// A toast's icon centered on the first line of its text while
+/// `toast-align` puts the parts at the top, as the "×" is: at the row's top
+/// alone it would sit above the text by half the difference of their
+/// heights (a 16 icon on a 14-point title's 20 line, 2 points).
+fn on_first_line<E: Styled>(t: Theme, el: E) -> E {
+    el.style_with(move |s| {
+        if t.number(TOAST_ALIGN) != 0.0 {
+            s.mt(first_line_offset(
+                t.length(TOAST_FONT_SIZE),
+                t.length(TOAST_ICON_SIZE),
+            ))
+        } else {
+            s
+        }
+    })
+}
+
+/// How far below the text's top a part `side` high is centered on the
+/// first line of text in `font_size`: the icon at the top, and the "×".
+fn first_line_offset(font_size: Points, side: Points) -> Points {
+    (line_height(font_size) - side) / 2.0
+}
+
 /// A button of a toast, hidden and out of the Tab order while its toast is
 /// `behind` the front layer: a stop Tab would land on unseen, where Return
 /// would press what the user cannot see. The stack expands for the
@@ -1511,7 +1534,7 @@ fn toast_icon(
 ) -> AnyElement {
     let side = move || t.length(TOAST_ICON_SIZE);
     if spins {
-        return veiled(spinner::arc_view(t, side), behind)
+        return on_first_line(t, veiled(spinner::arc_view(t, side), behind))
             .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
             .into_element();
@@ -1531,7 +1554,7 @@ fn toast_icon(
                 icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side).into_element()
             }
         });
-        return veiled(view(), behind)
+        return on_first_line(t, veiled(view(), behind))
             .flex_shrink_0()
             .size(side)
             .items_center()
@@ -1542,7 +1565,7 @@ fn toast_icon(
             .into_element();
     }
     let icon = icon_view(t, move || kind().icon().unwrap_or(IconName::Info), side);
-    veiled(icon, behind)
+    on_first_line(t, veiled(icon, behind))
         .flex_shrink_0()
         .app_class(props.icon_class)
         .inline_style(move || props.icon_style.get())
@@ -1925,7 +1948,7 @@ fn close(
         .accessibility_label(move || Some(labels::text(Label::Close)))
         .flex_shrink_0()
         .self_start()
-        .mt(move || (line_height(font_size()) - side()) / 2.0)
+        .mt(move || first_line_offset(font_size(), side()))
         .me(move || -t.length(SPACING))
         .w(side)
         .h(side)
