@@ -3,8 +3,10 @@
 // README's "Install" says: `nsh.json` `"dependencies"` for a TSX app, the
 // crate in `Cargo.toml` for a Rust one. At a release (the served commit is a
 // tag `v<version>`, as `npx -y github:longbridge/nsh-longbridge#v0.1.0`
-// installs it) the dependency takes that tag, as `nsh add --tag` writes it;
-// at any other commit, that commit.
+// installs it) the dependency takes that release from crates.io, as
+// `nsh add nsh-longbridge` writes it (`"^0.1.0"`); at any other commit, that
+// commit from GitHub. A dependency that already follows the library's
+// releases (crates.io, or a GitHub tag) never becomes a commit.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -132,12 +134,40 @@ export function versionNote(dir) {
 
 // ---- Edits ----
 
-/** `Cargo.toml` with the library in `[dependencies]` at `at`: a release
- * (`{ tag }`) or a commit (`{ rev }`). Without a release, an entry that
- * takes a tag stays. */
+/** Whether the crates.io requirement `req` (a caret requirement, or a bare
+ * version, which Cargo and nsh read as one: `0.1`, `^0.1.0`) takes
+ * `version`. Any other requirement takes nothing here, and is replaced. */
+export function accepts(req, version) {
+  const r = String(req).trim().match(/^\^?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+  const v = String(version).match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!r || !v) return false;
+  const [a, b, c] = r.slice(1).map((n) => (n === undefined ? undefined : Number(n)));
+  const [x, y, z] = v.slice(1).map(Number);
+  const atLeast = x > a || (x === a && (y > (b ?? 0) || (y === (b ?? 0) && z >= (c ?? 0))));
+  if (!atLeast) return false;
+  // The leftmost nonzero part stays.
+  if (a > 0 || b === undefined) return x === a;
+  if (b > 0 || c === undefined) return x === a && y === b;
+  return x === a && y === b && z === c;
+}
+
+/** The crates.io requirement a `Cargo.toml` entry's value states (`"0.1"`,
+ * `{ version = "0.1" }`), or `null`: a Git or path dependency, or a table
+ * this tool does not read. */
+function cargoRequirement(value) {
+  const plain = value.match(/^"([^"]*)"\s*(#.*)?$/);
+  if (plain) return plain[1];
+  if (!/^\{.*\}\s*(#.*)?$/.test(value) || /\b(git|path)\s*=/.test(value)) return null;
+  return value.match(/\bversion\s*=\s*"([^"]*)"/)?.[1] ?? null;
+}
+
+/** `Cargo.toml` with the library in `[dependencies]` at `pin`: a release
+ * from crates.io (`{ version }`, as `"^x.y.z"`) or a commit from GitHub
+ * (`{ rev }`). At a release, a requirement that takes it stays; at a
+ * commit, an entry that follows releases (crates.io, or a Git `tag`). */
 function cargoEdit(text, pin) {
-  const line = pin.tag
-    ? `${PACKAGE} = { git = "${REPOSITORY}", tag = "${pin.tag}" }`
+  const line = pin.version
+    ? `${PACKAGE} = "^${pin.version}"`
     : `${PACKAGE} = { git = "${REPOSITORY}", rev = "${pin.rev}" }`;
   const lines = text.split("\n");
   const header = (l) => /^\s*\[/.test(l);
@@ -157,16 +187,18 @@ function cargoEdit(text, pin) {
     }
   }
   for (let i = start + 1; i < end; i++) {
-    if (new RegExp(`^\\s*${PACKAGE}\\s*=`).test(lines[i])) {
-      if (lines[i].trim() === line) return { text, before: lines[i], line };
-      if (!pin.tag && /\btag\s*=/.test(lines[i])) return { text, before: lines[i], line: lines[i].trim(), kept: true };
-      if (!lines[i].includes("}") && lines[i].includes("{")) {
-        return { error: `${PACKAGE}'s entry spans several lines: write \`${line}\` in its place by hand` };
-      }
-      const before = lines[i];
-      lines[i] = line;
-      return { text: lines.join("\n"), before, line };
+    const entry = lines[i].match(new RegExp(`^\\s*${PACKAGE}\\s*=\\s*(.*)$`));
+    if (!entry) continue;
+    if (lines[i].trim() === line) return { text, before: lines[i], line };
+    const req = cargoRequirement(entry[1]);
+    if (pin.version && req !== null && accepts(req, pin.version)) return { text, before: lines[i], line: lines[i].trim(), takes: true };
+    if (!pin.version && (req !== null || /\btag\s*=/.test(entry[1]))) return { text, before: lines[i], line: lines[i].trim(), kept: true };
+    if (!lines[i].includes("}") && lines[i].includes("{")) {
+      return { error: `${PACKAGE}'s entry spans several lines: write \`${line}\` in its place by hand` };
     }
+    const before = lines[i];
+    lines[i] = line;
+    return { text: lines.join("\n"), before, line };
   }
   // After the section's last entry.
   let at = end;
@@ -175,11 +207,12 @@ function cargoEdit(text, pin) {
   return { text: lines.join("\n"), before: null, line };
 }
 
-/** `nsh.json` with the library in `"dependencies"` at `at`, keeping its
- * indentation: a release as `nsh add --tag` lists it (`{ github, tag,
- * version: "^x.y.z" }`), or a commit (`{ github, rev }`). Without a
- * release, an entry that follows releases (a `tag`, or `nsh add`'s
- * `version` alone) stays. */
+/** `nsh.json` with the library in `"dependencies"` at `pin`, keeping its
+ * indentation: a release as `nsh add nsh-longbridge` lists it, from
+ * crates.io (`"^x.y.z"`), or a commit as `nsh add --rev` does (`{ github,
+ * rev }`). At a release, a crates.io requirement that takes it stays; at a
+ * commit, an entry that follows releases (a crates.io requirement, a
+ * GitHub `tag`, or a GitHub `version` alone). */
 function nshJsonEdit(text, pin) {
   let config;
   try {
@@ -190,11 +223,14 @@ function nshJsonEdit(text, pin) {
   if (config.dependencies !== undefined && !isObject(config.dependencies)) {
     return { error: "nsh.json requires an object for dependencies." };
   }
-  const entry = pin.tag ? { github: GITHUB, tag: pin.tag, version: `^${pin.version}` } : { github: GITHUB, rev: pin.rev };
+  const entry = pin.version ? `^${pin.version}` : { github: GITHUB, rev: pin.rev };
   const before = config.dependencies?.[PACKAGE];
   if (JSON.stringify(before) === JSON.stringify(entry)) return { text, before, line: entry };
-  const followsReleases = isObject(before) && before.rev === undefined && before.path === undefined && (before.tag !== undefined || before.version !== undefined);
-  if (!pin.tag && followsReleases) return { text, before, line: before, kept: true };
+  if (pin.version && typeof before === "string" && accepts(before, pin.version)) return { text, before, line: before, takes: true };
+  const followsReleases =
+    typeof before === "string" ||
+    (isObject(before) && before.rev === undefined && before.path === undefined && (before.tag !== undefined || before.version !== undefined));
+  if (!pin.version && followsReleases) return { text, before, line: before, kept: true };
   config.dependencies = { ...(config.dependencies ?? {}), [PACKAGE]: entry };
   const indent = text.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
   return { text: `${JSON.stringify(config, null, indent)}${text.endsWith("\n") ? "\n" : ""}`, before: before ?? null, line: entry };
@@ -240,12 +276,15 @@ export function addToProject({ dir, rev, apply }) {
   if (!SHA.test(target)) throw new ToolError(`rev is a commit (hex): ${target}`);
   // The served release, unless another commit was asked for.
   const tagged = rev === undefined || rev === servedRevision() ? servedRelease() : null;
-  const pin = tagged ? { tag: tagged.tag, version: tagged.version } : { rev: target };
+  const pin = tagged ? { version: tagged.version } : { rev: target };
   const { mode, files } = shape(app);
   if (!mode) {
     throw new ToolError(`${app} has no nsh.json or Cargo.toml: create the app first (\`nsh new\`), then add the library`);
   }
-  const out = [`App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge ${tagged ? `${tagged.tag} (${target})` : `at ${target}`}.`, ""];
+  const out = [
+    `App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge ${tagged ? `${tagged.version} from crates.io (tag ${tagged.tag}, ${target})` : `at ${target}`}.`,
+    "",
+  ];
   if (existsSync(join(app, "package.json"))) {
     out.push("package.json: left as it is (nsh resolves the library from nsh.json or Cargo.toml, not npm).", "");
   }
@@ -266,6 +305,10 @@ export function addToProject({ dir, rev, apply }) {
       continue;
     }
     const wanted = f.kind === "cargo" ? edit.line : `"${PACKAGE}": ${JSON.stringify(edit.line)}`;
+    if (edit.takes) {
+      out.push(`${shown}: already depends on nsh-longbridge at a requirement that takes this release (${wanted})`);
+      continue;
+    }
     if (edit.kept) {
       out.push(`${shown}: left as it is: it follows the library's releases (${wanted}), not a commit`);
       continue;
@@ -286,10 +329,12 @@ export function addToProject({ dir, rev, apply }) {
   out.push("");
   if (mode === "tsx") {
     out.push(
-      `Then: nsh.lock pins what nsh resolves; \`nsh add github:${GITHUB} ${tagged ? `--tag ${tagged.tag}` : `--rev ${target}`}\` makes the same edit and writes the lock. Import components from "nsh-longbridge": import { Button } from "nsh-longbridge";`,
+      `Then: nsh.lock pins what nsh resolves; \`${tagged ? `nsh add ${PACKAGE}@^${tagged.version}` : `nsh add github:${GITHUB} --rev ${target}`}\` makes the same edit and writes the lock. Import components from "nsh-longbridge": import { Button } from "nsh-longbridge";`,
     );
   } else {
-    out.push("Then: `use nsh_longbridge::*;` in the Rust code (Cargo.lock pins the commit on the next build); TSX in the app imports from \"nsh-longbridge\" as well.");
+    out.push(
+      `Then: \`use nsh_longbridge::*;\` in the Rust code (Cargo.lock pins the ${tagged ? "release" : "commit"} on the next build); TSX in the app imports from "nsh-longbridge" as well.${tagged ? ` In an app with nsh.json, \`nsh add ${PACKAGE}@^${tagged.version}\` also lists it in nsh.json "dependencies" and nsh.lock.` : ""}`,
+    );
   }
   out.push(
     tagged

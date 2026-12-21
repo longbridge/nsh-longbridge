@@ -753,12 +753,13 @@ fn add_to_project_edits_a_rust_app_and_a_crate() {
     }
 }
 
-/// At a release, the app takes its tag, as `nsh add --tag` lists it, and
-/// the hints name the tag; a tag that is not the package's version, or
-/// another commit asked for, is no release.
+/// At a release, the app takes it from crates.io, as `nsh add nsh-longbridge`
+/// lists it, and the hints name it; a tag that is not the package's
+/// version, or another commit asked for, is no release.
 #[test]
 fn add_to_project_takes_the_release_the_docs_are_of() {
-    let tag = format!("v{}", env!("CARGO_PKG_VERSION"));
+    let version = env!("CARGO_PKG_VERSION");
+    let tag = format!("v{version}");
     let app = temp("release-tsx");
     std::fs::write(
         app.join("nsh.json"),
@@ -784,7 +785,10 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
     };
     let (applied, error) = text(&answers[0]);
     assert!(!error, "{applied}");
-    assert!(applied.contains(&format!("--tag {tag}")), "{applied}");
+    assert!(
+        applied.contains(&format!("nsh add nsh-longbridge@^{version}")),
+        "{applied}"
+    );
     assert!(
         applied.contains(&format!("github:longbridge/nsh-longbridge#{tag}")),
         "{applied}"
@@ -793,14 +797,11 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
         serde_json::from_str(&std::fs::read_to_string(app.join("nsh.json")).unwrap()).unwrap();
     assert_eq!(
         written["dependencies"]["nsh-longbridge"],
-        json!({"github": "longbridge/nsh-longbridge", "tag": tag,
-               "version": format!("^{}", env!("CARGO_PKG_VERSION"))})
+        json!(format!("^{version}"))
     );
     assert_eq!(
         std::fs::read_to_string(rust.join("Cargo.toml")).unwrap(),
-        format!(
-            "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"{tag}\" }}\n"
-        )
+        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"^{version}\"\n")
     );
     assert!(
         text(&answers[2])
@@ -824,13 +825,122 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
     }
 }
 
+/// At a release, a crates.io requirement that takes it stays as the app
+/// wrote it (`nsh add nsh-longbridge@0.1`, or the `"0.1.0"` `nsh add` puts
+/// in a Rust app's crate); one that does not, and a GitHub tag, take the
+/// release from crates.io.
+#[test]
+fn add_to_project_keeps_a_requirement_that_takes_the_release() {
+    let version = env!("CARGO_PKG_VERSION");
+    let tag = format!("v{version}");
+    let line = version.rsplit_once('.').unwrap().0;
+    let [major, minor, _] = version.split('.').collect::<Vec<_>>()[..] else {
+        unreachable!()
+    };
+    let newer = format!("{major}.{}", minor.parse::<u32>().unwrap() + 1);
+    let mut kept = vec![];
+    for (name, config) in [
+        (
+            "takes-line",
+            json!({"dependencies": {"nsh-longbridge": line}}),
+        ),
+        (
+            "takes-caret",
+            json!({"dependencies": {"nsh-longbridge": format!("^{version}")}}),
+        ),
+    ] {
+        let app = temp(name);
+        let config = config.to_string();
+        std::fs::write(app.join("nsh.json"), &config).unwrap();
+        kept.push((app, "nsh.json", config));
+    }
+    for (name, cargo) in [
+        (
+            "takes-cargo",
+            format!(
+                "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"{version}\"\n"
+            ),
+        ),
+        (
+            "takes-table",
+            format!(
+                "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ version = \"{line}\", default-features = false }}\n"
+            ),
+        ),
+    ] {
+        let app = temp(name);
+        std::fs::write(app.join("Cargo.toml"), &cargo).unwrap();
+        kept.push((app, "Cargo.toml", cargo));
+    }
+    let tsx = temp("takes-newer");
+    std::fs::write(
+        tsx.join("nsh.json"),
+        json!({"dependencies": {"nsh-longbridge": {"github": "longbridge/nsh-longbridge", "tag": tag, "version": format!("^{version}")}}}).to_string(),
+    )
+    .unwrap();
+    let krate = temp("takes-git");
+    std::fs::write(
+        krate.join("Cargo.toml"),
+        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ version = \"{newer}\" }}\nlog = \"0.4\"\n"),
+    )
+    .unwrap();
+    let mut requests: Vec<Value> = kept
+        .iter()
+        .enumerate()
+        .map(|(i, (app, ..))| {
+            call(
+                i as u64,
+                "add_to_project",
+                json!({"dir": app, "apply": true}),
+            )
+        })
+        .collect();
+    requests.push(call(
+        10,
+        "add_to_project",
+        json!({"dir": tsx, "apply": true}),
+    ));
+    requests.push(call(
+        11,
+        "add_to_project",
+        json!({"dir": krate, "apply": true}),
+    ));
+    let Some(answers) = session_with(root(), Some(&tag), &requests) else {
+        return;
+    };
+    for ((app, file, original), answer) in kept.iter().zip(&answers) {
+        let (said, error) = text(answer);
+        assert!(
+            !error && said.contains("already depends on nsh-longbridge"),
+            "{said}"
+        );
+        assert_eq!(&std::fs::read_to_string(app.join(file)).unwrap(), original);
+    }
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(tsx.join("nsh.json")).unwrap()).unwrap();
+    assert_eq!(
+        written["dependencies"]["nsh-longbridge"],
+        json!(format!("^{version}"))
+    );
+    assert_eq!(
+        std::fs::read_to_string(krate.join("Cargo.toml")).unwrap(),
+        format!(
+            "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"^{version}\"\nlog = \"0.4\"\n"
+        )
+    );
+    for dir in kept.into_iter().map(|(app, ..)| app).chain([tsx, krate]) {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
 /// At a commit that is no release, an app that follows the library's
-/// releases (a tag, or the version `nsh add` lists alone) keeps them: its
-/// dependency does not become a commit.
+/// releases (crates.io, a GitHub tag, or the version `nsh add` lists alone)
+/// keeps them: its dependency does not become a commit.
 #[test]
 fn add_to_project_keeps_an_app_that_follows_releases() {
     let version = format!("^{}", env!("CARGO_PKG_VERSION"));
     let entries = [
+        json!(version),
         json!({"github": "longbridge/nsh-longbridge", "tag": "v0.1.0", "version": version}),
         json!({"github": "longbridge/nsh-longbridge", "version": version}),
     ];
@@ -848,18 +958,26 @@ fn add_to_project_keeps_an_app_that_follows_releases() {
         );
         let _ = std::fs::remove_dir_all(app);
     }
-    let krate = temp("follows-rust");
-    let cargo = "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = { git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"v0.1.0\" }\n";
-    std::fs::write(krate.join("Cargo.toml"), cargo).unwrap();
-    let Some((kept, error)) = one("add_to_project", json!({"dir": krate, "apply": true})) else {
-        return;
-    };
-    assert!(!error && kept.contains("left as it is"), "{kept}");
-    assert_eq!(
-        std::fs::read_to_string(krate.join("Cargo.toml")).unwrap(),
-        cargo
-    );
-    let _ = std::fs::remove_dir_all(krate);
+    for entry in [
+        "{ git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"v0.1.0\" }",
+        "\"0.1\"",
+        "{ version = \"0.1\", default-features = false }",
+    ] {
+        let krate = temp("follows-rust");
+        let cargo =
+            format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {entry}\n");
+        std::fs::write(krate.join("Cargo.toml"), &cargo).unwrap();
+        let Some((kept, error)) = one("add_to_project", json!({"dir": krate, "apply": true}))
+        else {
+            return;
+        };
+        assert!(!error && kept.contains("left as it is"), "{kept}");
+        assert_eq!(
+            std::fs::read_to_string(krate.join("Cargo.toml")).unwrap(),
+            cargo
+        );
+        let _ = std::fs::remove_dir_all(krate);
+    }
 }
 
 /// An app whose lock pins another revision than the docs served hears it
