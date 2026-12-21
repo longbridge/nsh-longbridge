@@ -21,6 +21,6 @@ public enum NshLongbridge {
     private static let fields: [String: Any] =
         (try? JSONSerialization.jsonObject(with: Data(hostProfile.utf8))) as? [String: Any] ?? [:]
 
-    /// The runtime's version, such as `0.10.0`.
+    /// The runtime's version, such as `0.10.1`.
     public static var runtimeVersion: String { fields["runtime"] as? String ?? "" }
 }

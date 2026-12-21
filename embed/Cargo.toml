@@ -33,12 +33,13 @@ nsh-longbridge = { path = ".." }
 # The icon modules the library's examples and gallery import.
 nsh-icon = "0.2.5"
 nsh-icon-lucide = "0.2.5"
-# nsh's crates, at the commit tagged with the release the library's
-# `Cargo.lock` resolves, or at the commit its `[patch.crates-io]` names while
-# it has one (the library's `tests/embed.rs` fails when the two differ). They
-# come from nsh's repository, not crates.io, because the platform crates carry
-# the Swift and Java sources the scripts compile, which must be the runtime's
-# commit.
+# nsh's crates, at the commit the library's `nsh-core` is from: the one its
+# crates.io release was published from (the commit tagged with it), or while
+# the library's `[patch.crates-io]` takes nsh from a commit, that commit. The
+# library's `tests/embed.rs` fails when `embed/Cargo.lock`'s one `nsh-core` is
+# from another commit. They come from nsh's repository, not crates.io,
+# because the platform crates carry the Swift and Java sources the scripts
+# compile, which must be the runtime's commit.
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
 # `host_profile()`: what this runtime offers packages.

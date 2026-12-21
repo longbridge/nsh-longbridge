@@ -24,7 +24,7 @@ public final class NshLongbridge {
      */
     public static native String hostProfile();
 
-    /** The runtime's version, such as {@code 0.10.0}. */
+    /** The runtime's version, such as {@code 0.10.1}. */
     public static String runtimeVersion() {
         try {
             return new JSONObject(hostProfile()).optString("runtime");

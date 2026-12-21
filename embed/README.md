@@ -48,7 +48,7 @@ not changed.
 | `scripts/nsh-crate-dir.py` | Finds NSH's Swift, C and Java sources in Cargo's checkout |
 
 It is a Cargo workspace of its own: the library's `cargo test` and Clippy do not build it, and CI only formats it and
-checks its NSH release (`tests/embed.rs`). Nothing builds it or runs `scripts/sync-profile.py --check` automatically:
+checks its NSH commit (`tests/embed.rs`). Nothing builds it or runs `scripts/sync-profile.py --check` automatically:
 whoever moves the library to another NSH does both, by the steps of
 "[Moving to another NSH](#moving-to-another-nsh)", and whoever changes this crate builds it and runs it in a simulator.
 
@@ -178,10 +178,11 @@ makes the menu a popup at its trigger and puts the toast at the top center.
 
 ## Moving to another NSH
 
-The crate builds against the nsh the library is tested with: the commit tagged with the release the library's
-`Cargo.lock` resolves (`v0.10.1` for `nsh-core` 0.10.1), or, while the library's `Cargo.toml` has a
-`[patch.crates-io]` for nsh, the commit it names. `tests/embed.rs` fails when `nsh-core`'s versions in the two lock
-files differ, and while the library is patched, when the commits do. With the library's move:
+The crate builds against the nsh commit the library is tested with: the one the crates.io release its `Cargo.lock`
+resolves was published from (the commit tagged with it: `v0.10.1` for `nsh-core` 0.10.1), or, while the library's
+`Cargo.toml` has a `[patch.crates-io]` for nsh, the commit it names. `tests/embed.rs` requires one `nsh-core` in each
+lock file and fails when `embed/Cargo.lock`'s is from another commit than the library's: the one its Git source names
+when patched, else `git.sha1` of the published crate's `.cargo_vcs_info.json`. With the library's move:
 
 1. Change every `rev` of nsh in `embed/Cargo.toml` (the dependencies, the two platform crates, `[patch.crates-io]`)
    to that commit: they are one commit.

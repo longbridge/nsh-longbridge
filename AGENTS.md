@@ -64,8 +64,8 @@ screenshots, index row.
   as its parent on `main`, checked just before merging), moves the newest row to the new line, and updates the skill's
   Install rule to match.
 - A change of the nsh release in `Cargo.lock`, or of the commit `[patch.crates-io]` names, moves `embed/Cargo.toml` to
-  the same nsh (`cargo test --test embed` fails until it does), by the steps of [embed/README.md](embed/README.md)
-  "Moving to another NSH".
+  the commit the library's `nsh-core` is from (`cargo test --test embed` fails until it does), by the steps of
+  [embed/README.md](embed/README.md) "Moving to another NSH".
 - What `nsh/base` lacks is written down in the component spec's "NSH gaps" and fixed in nsh, not worked around here;
   the library then takes the release with the fix, or until it is out, a `[patch.crates-io]` at the commit with it.
 
