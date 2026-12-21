@@ -8,7 +8,7 @@ See every component, and make a theme, in the [gallery](https://longbridge.githu
 ## Install
 
 ```sh
-nsh add github:longbridge/nsh-longbridge
+nsh add nsh-longbridge
 ```
 
 ```tsx
@@ -17,12 +17,14 @@ import { Button } from "nsh-longbridge";
 <Button variant="outline">Save</Button>;
 ```
 
-Rust apps depend on the crate at a release
-(`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", tag = "v0.1.0" }`) and
-`use nsh_longbridge::*`. An app's own crate requires nsh's crates by release (`nsh-core = "0.10"`), not by Git
-revision: the workspace `nsh` generates for the app takes the library's from crates.io, and a Git `nsh-core` beside
-them links two copies. A TSX app whose own Rust does not use the library needs no `nsh-longbridge` line in its
-`Cargo.toml`.
+`nsh add` takes the newest release from [crates.io](https://crates.io/crates/nsh-longbridge), lists it in `nsh.json`
+`"dependencies"` with that version as its requirement (`"nsh-longbridge": "^0.1.0"`) and pins it, with its checksum,
+in `nsh.lock`; `nsh update` moves it to the newest release the requirement accepts. In a Rust app (`nsh.json`
+`"rust"`), it also adds the crate to the app's `Cargo.toml` (`nsh-longbridge = "0.1.0"`); a Rust crate on its own
+depends on it as any crate (`nsh-longbridge = "0.1"`), and either `use nsh_longbridge::*`. An app's own crate requires
+nsh's crates by release (`nsh-core = "0.10"`), not by Git revision: the workspace `nsh` generates for the app takes the
+library's from crates.io, and a Git `nsh-core` beside them links two copies. A TSX app whose own Rust does not use the
+library needs no `nsh-longbridge` line in its `Cargo.toml`.
 
 It requires NSH 0.10.1 or a later 0.10.x; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x`
 the public API only grows, but for a few recorded changes, each with its migration
@@ -36,28 +38,31 @@ cannot run such an app on the web.
 ## NSH versions
 
 Each NSH release line has a minor line of this library's releases of its own: NSH 0.10 has `0.1.x`, and the next NSH
-line starts `0.2.0`. A release is tagged `v<version>` (`v0.1.0`) where the crate has that version. `nsh add github:longbridge/nsh-longbridge` takes the newest of them (NSH counts a tag whose name
-is a version, with or without the `v`), lists it in `nsh.json` with that version as its requirement (`"^0.1.0"`) and
-pins the tag's commit in `nsh.lock`; `nsh update` moves it to the newest release the requirement accepts. To take
-another:
+line starts `0.2.0`. Each release is on crates.io and tagged `v<version>` (`v0.1.0`) in this repository. To take
+another than the newest:
 
-- a release: `--tag v0.1.0`; the newest of a release line: a requirement (`github:longbridge/nsh-longbridge@0.1`);
-- the default branch, ahead of the newest release: `--rev main`, which `nsh.json` keeps as the rev; `nsh.lock` pins the
-  commit it resolved to;
+- the newest of a release line: a requirement, `nsh add nsh-longbridge@0.1` (`nsh.json` keeps `"0.1"`); a given
+  release: `nsh add nsh-longbridge@0.1.0`;
+- from this repository instead of crates.io: `nsh add github:longbridge/nsh-longbridge`, which takes the newest release
+  tag (NSH counts a tag whose name is a version, with or without the `v`), lists it with its tag and requirement
+  (`{ "github": "longbridge/nsh-longbridge", "tag": "v0.1.0", "version": "^0.1.0" }`) and pins the tag's commit in
+  `nsh.lock`; `--tag v0.1.0` takes a given release;
+- the default branch, ahead of the newest release: `nsh add github:longbridge/nsh-longbridge --rev main`, which
+  `nsh.json` keeps as the rev; `nsh.lock` pins the commit it resolved to;
 - a commit: `--rev <commit>`.
 
 The default branch follows NSH's latest release. Under an older NSH, a release made for a newer one is refused
 (`nsh-core requires nsh 0.10; this is nsh 0.9.0`): add its row below instead. When the next NSH line starts, the 0.10
-row adds the library's line with its requirement (`github:longbridge/nsh-longbridge@0.1`), so that `nsh update` still
-takes its patch releases.
+row adds the library's line with its requirement (`nsh add nsh-longbridge@0.1`), so that `nsh update` still takes its
+patch releases.
 
 | NSH | This library | Add it with |
 |---|---|---|
-| 0.10 | `v0.1.0` and its later `0.1.x` releases | `nsh add github:longbridge/nsh-longbridge` |
+| 0.10 | `0.1.0` and its later `0.1.x` releases | `nsh add nsh-longbridge` |
 | 0.9.0 | `3111807`, the last commit for 0.9 (no release) | `nsh add github:longbridge/nsh-longbridge --rev 311180756a0d971617620b5c64c86b2e53e7554e` |
 
-A Rust app pins the same release (`tag = "v0.1.0"`) or commit
-(`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", rev = "…" }`) and requires nsh's crates of
+A Rust app requires the same release (`nsh-longbridge = "0.1"`), or for a commit, takes it from this repository
+(`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", rev = "…" }`), and requires nsh's crates of
 that release line (`nsh-core = "0.10"`, or `"0.9"` for 0.9.0).
 
 On NSH 0.9.0, a theme file that copies this library's entries loses those written with `min()`, `max()` or `clamp()`
@@ -96,7 +101,7 @@ to the release the app uses (`#v0.1.0`), or the commit:
 | `get_component` | A component's reference (props, events, parts, examples); with `full`, its whole spec |
 | `get_tokens`, `get_rules` | A component's tokens, a preset theme file or how theming works; the skill's rules |
 | `check_usage` | Reads TSX, Rust or a theme file and reports, by line, every component, prop, event, value and token name the specs do not define, with the closest one they do |
-| `add_to_project` | The edits that make an app depend on the library at the served commit (`nsh.json` for TSX, `Cargo.toml` for Rust); `apply` writes them |
+| `add_to_project` | The edits that make an app depend on the library at the served release, from crates.io, or else at the served commit (`nsh.json` for TSX, `Cargo.toml` for Rust); `apply` writes them |
 | `create_theme` | A theme file from a few tokens (seeds, colors, type, component tokens), checked against their names and kinds |
 
 When the app's `Cargo.lock` or `nsh.lock` pins another commit than the docs served, every result says so, with the

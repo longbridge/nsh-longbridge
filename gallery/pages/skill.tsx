@@ -33,7 +33,7 @@ const managers: Setup[] = [
   { id: "bun", text: "bunx skills add longbridge/nsh-longbridge" },
 ];
 
-// At the release, as `nsh add` installs the library.
+// At the release, as `nsh add` installs the library (npm takes it by its tag on GitHub).
 const mcpArgs = ["-y", `github:longbridge/nsh-longbridge#${RELEASE}`];
 const server = `npx ${mcpArgs.join(" ")}`;
 
@@ -82,7 +82,7 @@ const covers: { title: string; body: () => JSX.Element }[] = [
     body: () => (
       <>
         It recognizes an app that uses the library, in TSX, Rust or both, and adds it when you ask:{" "}
-        <Mono>nsh add github:longbridge/nsh-longbridge</Mono>.
+        <Mono>nsh add nsh-longbridge</Mono>.
       </>
     ),
   },

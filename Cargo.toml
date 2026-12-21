@@ -6,7 +6,11 @@ edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
 repository = "https://github.com/longbridge/nsh-longbridge"
-publish = false
+readme = "README.md"
+keywords = ["nsh", "nshm", "components", "ui"]
+categories = ["gui"]
+# What an app builds: the library's code and its icons (`src/`). The specs, themes, gallery, tests, website and embedding runtime stay in the repository.
+include = ["/Cargo.toml", "/README.md", "/LICENSE", "/src/**"]
 
 [lib]
 path = "src/lib.rs"

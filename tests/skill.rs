@@ -627,13 +627,13 @@ fn llms_txt() -> String {
             })
             .collect();
     assert!(!rows.is_empty(), "components.md has no rows");
-    // The MCP server at the release these files are of, as `nsh add` takes the library.
+    // The MCP server at the release these files are of, which npm takes by its tag.
     let mut short = format!(
         "# nsh-longbridge\n\n\
          > A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, one Rust \
          implementation for TSX and Rust apps.\n\n\
-         Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from \
-         https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` \
+         Install: `nsh add nsh-longbridge` (from crates.io, for TSX and Rust apps), or the `nsh-longbridge` crate \
+         from crates.io (a Rust crate on its own). Coding agents: `npx skills add longbridge/nsh-longbridge` \
          installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge#v{}`) serves the same references \
          on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: \
          look each name up in its reference.\n\n\

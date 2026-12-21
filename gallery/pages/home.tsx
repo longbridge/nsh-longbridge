@@ -21,7 +21,7 @@ import { TokenDemo } from "../ui/token-demo";
 import { about, kindColors, kinds, pageKind } from "../ui/kinds";
 import { cssColor } from "../theme";
 
-const INSTALL = "nsh add github:longbridge/nsh-longbridge";
+const INSTALL = "nsh add nsh-longbridge";
 
 const phone = () => siteWidth() < 600;
 

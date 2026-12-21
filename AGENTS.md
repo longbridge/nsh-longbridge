@@ -61,15 +61,27 @@ screenshots, index row.
   ones.
 - Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
   NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
-  table, with its library line and the requirement that adds it (`github:longbridge/nsh-longbridge@0.1`, so that
-  `nsh update` still takes its patch releases; for a line without a release, the commit the pull request's merge has
-  as its parent on `main`, checked just before merging, as `--rev`), moves the newest row to the new line, and updates
+  table, with its library line and the requirement that adds it (`nsh add nsh-longbridge@0.1`, so that `nsh update`
+  still takes its patch releases; for a line without a release, the commit the pull request's merge has as its parent
+  on `main`, checked just before merging, as `--rev` from GitHub), moves the newest row to the new line, and updates
   the skill's Install rule to match.
 - A change of the nsh release in `Cargo.lock`, or of the commit `[patch.crates-io]` names, moves `embed/Cargo.toml` to
   the commit the library's `nsh-core` is from (`cargo test --test embed` fails until it does), by the steps of
   [embed/README.md](embed/README.md) "Moving to another NSH".
 - What `nsh/base` lacks is written down in the component spec's "NSH gaps" and fixed in nsh, not worked around here;
   the library then takes the release with the fix, or until it is out, a `[patch.crates-io]` at the commit with it.
+
+## Releasing
+
+A release is published to crates.io from a commit on `main`, which `nsh add nsh-longbridge` takes:
+
+1. A pull request sets the version in `Cargo.toml`, `package.json` (the MCP server's; `cargo test --test mcp` checks
+   they match) and `embed/Cargo.toml`, and the lock files with them.
+2. Once it is merged, tag its commit `v<version>` (`v0.1.1`) on `main` and push the tag: the MCP server and the
+   GitHub forms of `nsh add` take the release by it.
+3. `cargo publish` from a clean checkout of the tag. `include` in `Cargo.toml` keeps the package to what an app builds
+   (`src/`, the manifest, README and license); check it with `cargo package --list`.
+4. A GitHub Release for the tag, with the changes since the previous one.
 
 ## Fixing
 
