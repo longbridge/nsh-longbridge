@@ -719,7 +719,7 @@ dropdown_menu()
     Slot content a Rust app passed was made under the app's component, so the menu's `MenuLook` (its `size`) never
     reached it, while the items (children) and a TSX app's trigger got it: in a `sm` menu its row, text, icon and
     chevron stayed `md`. From 0.8.0 nsh makes Rust slot content read the context where the component places it, as
-    children and TSX slot content do, and the library requires a release after it. Tests check the trigger's size
+    children and TSX slot content do, and the library requires a release that has it. Tests check the trigger's size
     from Rust.
 
 13. **The `indicator` slot's place in the row is `nsh/base`'s.** `MenuItem` lays its `indicator` slot's content out

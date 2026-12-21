@@ -35,8 +35,8 @@ cannot run such an app on the web.
 
 ## NSH versions
 
-Each NSH release line builds with this library's releases made for it, tagged `v<version>` (`v0.1.0`) where the
-crate has that version. `nsh add github:longbridge/nsh-longbridge` takes the newest of them (NSH counts a tag whose name
+Each NSH release line has a minor line of this library's releases of its own: NSH 0.10 has `0.1.x`, and the next NSH
+line starts `0.2.0`. A release is tagged `v<version>` (`v0.1.0`) where the crate has that version. `nsh add github:longbridge/nsh-longbridge` takes the newest of them (NSH counts a tag whose name
 is a version, with or without the `v`), lists it in `nsh.json` with that version as its requirement (`"^0.1.0"`) and
 pins the tag's commit in `nsh.lock`; `nsh update` moves it to the newest release the requirement accepts. To take
 another:
@@ -47,7 +47,9 @@ another:
 - a commit: `--rev <commit>`.
 
 The default branch follows NSH's latest release. Under an older NSH, a release made for a newer one is refused
-(`nsh-core requires nsh 0.10; this is nsh 0.9.0`): add its row below instead.
+(`nsh-core requires nsh 0.10; this is nsh 0.9.0`): add its row below instead. When the next NSH line starts, the 0.10
+row adds the library's line with its requirement (`github:longbridge/nsh-longbridge@0.1`), so that `nsh update` still
+takes its patch releases.
 
 | NSH | This library | Add it with |
 |---|---|---|

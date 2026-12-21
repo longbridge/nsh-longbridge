@@ -59,10 +59,12 @@ screenshots, index row.
 - Run the gallery with the `nsh` CLI of that release, or while patched, built from the patch's commit, as
   `.github/workflows/gallery-pages.yml` does: a release CLI builds the app with its own nsh crates, not the patched
   ones.
-- A pull request that moves to a new NSH release line adds a row for the previous one to the README's "NSH versions"
-  table, with the library's newest release tag for it (for a line without one, the commit the pull request's merge has
-  as its parent on `main`, checked just before merging), moves the newest row to the new line, and updates the skill's
-  Install rule to match.
+- Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
+  NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
+  table, with its library line and the requirement that adds it (`github:longbridge/nsh-longbridge@0.1`, so that
+  `nsh update` still takes its patch releases; for a line without a release, the commit the pull request's merge has
+  as its parent on `main`, checked just before merging, as `--rev`), moves the newest row to the new line, and updates
+  the skill's Install rule to match.
 - A change of the nsh release in `Cargo.lock`, or of the commit `[patch.crates-io]` names, moves `embed/Cargo.toml` to
   the commit the library's `nsh-core` is from (`cargo test --test embed` fails until it does), by the steps of
   [embed/README.md](embed/README.md) "Moving to another NSH".
