@@ -53,17 +53,21 @@ screenshots, index row.
 
 ## NSH
 
-- The library builds against nsh's crates at the commit `[patch.crates-io]` in `Cargo.toml` names, until the release
-  that carries it; the comments there say why and when the patch goes.
-- Run the gallery with the `nsh` CLI built from that commit, as `.github/workflows/gallery-pages.yml` does: a release
-  CLI builds the app with its own nsh crates, not the patched ones.
-- A pull request that moves to a new NSH release adds a row for the previous release to the README's "NSH versions"
-  table, with the commit the pull request's merge has as its parent on `main` (checked just before merging), moves the
-  newest row to the new release, and updates the commit the skill's Install rule gives.
-- A change of the commit `[patch.crates-io]` names moves `embed/Cargo.toml` to the same commit (`cargo test --test
-  embed` fails until it does), by the steps of [embed/README.md](embed/README.md) "Moving to another NSH".
+- The library builds against nsh's crates from crates.io, at the release `Cargo.lock` resolves. When it needs an nsh
+  fix before its release, `[patch.crates-io]` in `Cargo.toml` takes the crates from that commit of nsh's repository
+  until the release that carries it; the patch's comment says why and when it goes.
+- Run the gallery with the `nsh` CLI of that release, or while patched, built from the patch's commit, as
+  `.github/workflows/gallery-pages.yml` does: a release CLI builds the app with its own nsh crates, not the patched
+  ones.
+- A pull request that moves to a new NSH release line adds a row for the previous one to the README's "NSH versions"
+  table, with the library's newest release tag for it (for a line without one, the commit the pull request's merge has
+  as its parent on `main`, checked just before merging), moves the newest row to the new line, and updates the skill's
+  Install rule to match.
+- A change of the nsh release in `Cargo.lock`, or of the commit `[patch.crates-io]` names, moves `embed/Cargo.toml` to
+  the same nsh (`cargo test --test embed` fails until it does), by the steps of [embed/README.md](embed/README.md)
+  "Moving to another NSH".
 - What `nsh/base` lacks is written down in the component spec's "NSH gaps" and fixed in nsh, not worked around here;
-  the patch then moves to the commit with the fix.
+  the library then takes the release with the fix, or until it is out, a `[patch.crates-io]` at the commit with it.
 
 ## Fixing
 

@@ -46,26 +46,6 @@ nsh-core = { version = "0.10", features = ["declarations"] }
 nsh-engine = { version = "0.10", default-features = false }
 nsh-testing = { version = "0.10", default-features = false, features = ["bundle"] }
 
-# Until nsh 0.10.0 is on crates.io: this repository builds and tests against
-# the commit tagged v0.10.0, from nsh's repository. Once 0.10.0 is on
-# crates.io, drop the patch: the requirements above resolve to it. A patch
-# applies only where this is the workspace, never in an app that installs
-# this crate, which builds against its CLI's crates. The gallery's Pages
-# build takes its CLI from the commit given here
-# (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
-[patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

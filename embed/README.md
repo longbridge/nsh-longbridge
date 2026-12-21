@@ -11,13 +11,13 @@ This crate is a stopgap, experimental until NSH's SDK can do the same. Most of i
 closing:
 
 1. **A link-time hook for the UI sets on iOS**, as Android's `ui_sets!`, read when the first engine starts
-   ([longbridge/nsh#6554](https://github.com/longbridge/nsh/pull/6554), in review). The `__mod_init_func` initializer
+   ([longbridge/nsh#6554](https://github.com/longbridge/nsh/pull/6554), merged for 0.11). The `__mod_init_func` initializer
    and its cost at every launch go with it.
 2. **`cargo xtask ios-embed` / `android-embed --runtime <crate>`**, building the SDK from a crate outside NSH (the same
    pull request). `scripts/build-ios.sh`, `scripts/build-android.sh`, `scripts/sync-profile.py`, `build.rs` and the
    copied release profiles go with it.
 3. **The host profile from Swift and Java**, `NshTrust.hostProfile` and `NshTrust.getHostProfile()`
-   ([longbridge/nsh#6540](https://github.com/longbridge/nsh/pull/6540), merged after 0.10.0). `swift/`, `java/` and
+   ([longbridge/nsh#6540](https://github.com/longbridge/nsh/pull/6540), merged for 0.11). `swift/`, `java/` and
    `NshLongbridge` go with it.
 
 Once the library builds against an NSH that has them, what stays is `Cargo.toml`, a `src/lib.rs` that lists the UI
@@ -48,7 +48,7 @@ not changed.
 | `scripts/nsh-crate-dir.py` | Finds NSH's Swift, C and Java sources in Cargo's checkout |
 
 It is a Cargo workspace of its own: the library's `cargo test` and Clippy do not build it, and CI only formats it and
-checks its NSH commit (`tests/embed.rs`). Nothing builds it or runs `scripts/sync-profile.py --check` automatically:
+checks its NSH release (`tests/embed.rs`). Nothing builds it or runs `scripts/sync-profile.py --check` automatically:
 whoever moves the library to another NSH does both, by the steps of
 "[Moving to another NSH](#moving-to-another-nsh)", and whoever changes this crate builds it and runs it in a simulator.
 
@@ -104,11 +104,8 @@ The scripts do what NSH's xtask does, with this crate as the Rust part:
 2. Add no registration: the library is registered when the image loads, before `main`, for every `NshAppView`. That
    costs every launch some time, whether or not the run shows an NSH view
    ("[What to know before changing it](#what-to-know-before-changing-it)").
-3. Link `Network.framework` (Build Phases, Link Binary With Libraries). NSH 0.10.0's static framework does not name
-   it among the system frameworks it links, and this one, built from the same module map, does not either: without
-   it the link fails on `_nw_path_*` symbols. An app that already links Network sees nothing. NSH has fixed it
-   ([longbridge/nsh#6471](https://github.com/longbridge/nsh/pull/6471)), after 0.10.0: once this crate builds
-   against an NSH that carries the fix, the framework names Network itself and this step goes away.
+3. Link no system framework yourself: the framework names those it needs, `Network.framework` among them from NSH
+   0.10.1 ([longbridge/nsh#6471](https://github.com/longbridge/nsh/pull/6471)).
 4. `Info.plist` does not change.
 
 ### Android
@@ -127,19 +124,19 @@ Swift and Java API do not give an app its profile, so this runtime adds `NshLong
 import NativeShell
 
 NshLongbridge.hostProfile      // the profile, as JSON
-NshLongbridge.runtimeVersion   // "0.10.0"
+NshLongbridge.runtimeVersion   // "0.10.1"
 ```
 
 ```kotlin
 import com.longbridge.nsh.lb.NshLongbridge
 
 NshLongbridge.hostProfile()      // the profile, as JSON
-NshLongbridge.runtimeVersion()   // "0.10.0"
+NshLongbridge.runtimeVersion()   // "0.10.1"
 ```
 
 ```json
 {
-  "runtime": "0.10.0",
+  "runtime": "0.10.1",
   "nshm": [
     { "name": "nsh-longbridge", "version": "0.1.0" },
     { "name": "nsh-icon", "version": "0.2.5" },
@@ -181,11 +178,13 @@ makes the menu a popup at its trigger and puts the toast at the top center.
 
 ## Moving to another NSH
 
-The crate builds against the commit the library's `[patch.crates-io]` names, and `tests/embed.rs` fails when the two
-differ. With the library's move:
+The crate builds against the nsh the library is tested with: the commit tagged with the release the library's
+`Cargo.lock` resolves (`v0.10.1` for `nsh-core` 0.10.1), or, while the library's `Cargo.toml` has a
+`[patch.crates-io]` for nsh, the commit it names. `tests/embed.rs` fails when `nsh-core`'s versions in the two lock
+files differ, and while the library is patched, when the commits do. With the library's move:
 
-1. Change every `rev` of nsh in `embed/Cargo.toml` (the dependencies, the two platform crates, `[patch.crates-io]`):
-   they are one commit.
+1. Change every `rev` of nsh in `embed/Cargo.toml` (the dependencies, the two platform crates, `[patch.crates-io]`)
+   to that commit: they are one commit.
 2. `python3 scripts/sync-profile.py`.
 3. Update `Cargo.lock` (`cargo metadata`). To keep third-party crates at the versions NSH's SDK is built with, start
    from that commit's `Cargo.lock`: Cargo adds only what is missing.
@@ -226,7 +225,7 @@ the packages run on.
 
 ## What was verified
 
-On an Apple M4 Mac, with NSH 0.10.0 at the commit `Cargo.toml` names, Xcode 27.3 and NDK 29, in an iOS 18.3 simulator
+On an Apple M4 Mac, with NSH 0.10.0 (the commit tagged `v0.10.0`), Xcode 27.3 and NDK 29, in an iOS 18.3 simulator
 (iPhone 16 Pro) and an Android API 34 arm64 emulator, with a small embedding host on each (Swift with `swiftc`, Java
 with `aapt2` and `d8`; no Xcode project, no Gradle):
 
@@ -238,6 +237,18 @@ with `aapt2` and `d8`; no Xcode project, no Gradle):
 - A signed package that requires `nsh-longbridge` and `nsh-icon` is verified and opened; NSH's own SDK refuses it.
 - On Android, taps and typing through the emulator's input: a button, a checkbox, a switch, the keyboard.
 - The aar's manifest and R8 rules are byte for byte those of NSH's aar; `libnsh.so` passes the xtask's ELF checks.
+
+Moved to NSH 0.10.1 (its xtask's `ios.rs` and `android.rs` unchanged since 0.10.0), rebuilt with the scripts on an
+Apple M6 Mac, Xcode 27.3 and NDK 29, and run with the same kind of hosts in an iOS 27.2 simulator (iPhone 17) and an
+Android API 36 arm64 emulator:
+
+- A bundle built by the 0.10.1 CLI that imports the library loads and draws `Button`, `Checkbox`, `Switch`, `Input`,
+  `Tabs`, `Toaster` and `Dialog`; on Android, taps press a button and turn a switch on.
+- `NshLongbridge` returns the host profile, `runtime` 0.10.1, on both; `setThemeOverrides` (colors, `radius`) and the
+  UI scale apply.
+- The iOS host links, for the simulator and the device, without naming `Network.framework`.
+- Not repeated at 0.10.1: the signed package, NSH's own SDK on the same bundle, `menu-presentation` and
+  `toast-placement`, typing.
 
 Not verified:
 

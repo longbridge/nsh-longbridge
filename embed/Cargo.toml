@@ -33,33 +33,35 @@ nsh-longbridge = { path = ".." }
 # The icon modules the library's examples and gallery import.
 nsh-icon = "0.2.5"
 nsh-icon-lucide = "0.2.5"
-# nsh's crates, at the commit the library's `[patch.crates-io]` names
-# (the library's `tests/embed.rs` fails when the two differ). They come from nsh's
-# repository, not crates.io, because the platform crates carry the Swift and
-# Java sources the scripts compile, which must be the runtime's commit.
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+# nsh's crates, at the commit tagged with the release the library's
+# `Cargo.lock` resolves, or at the commit its `[patch.crates-io]` names while
+# it has one (the library's `tests/embed.rs` fails when the two differ). They
+# come from nsh's repository, not crates.io, because the platform crates carry
+# the Swift and Java sources the scripts compile, which must be the runtime's
+# commit.
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
 # `host_profile()`: what this runtime offers packages.
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["js-core"] }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["js-core"] }
 serde_json = "1"
 
 # The platform crates with their default features, so the runtime has the
 # parts NSH's own SDK has; `embed` is the C ABI under the Swift module.
 [target.'cfg(target_os = "ios")'.dependencies]
-nsh-platform-ios = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", features = ["embed"] }
+nsh-platform-ios = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", features = ["embed"] }
 
 # Renamed: its library is `nsh` too, as this crate's must be.
 [target.'cfg(target_os = "android")'.dependencies]
-nsh-android = { package = "nsh-platform-android", git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-android = { package = "nsh-platform-android", git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
 
 # The library and the icon modules require nsh's crates from crates.io; these
 # point them at the commit above, so the runtime links one `nsh-core`.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
 
 [lints.rust]
 missing_docs = "warn"
