@@ -21,11 +21,12 @@ below).
 - **Mode**: as the `nsh` skill decides it: TSX (`nsh.json` has no `"rust"` and no nshm in `ext/`), mixed (a TSX entry
   with Rust nshm crates in `ext/`), Rust (`"rust"` and `"root"`). The library is one Rust crate that TSX imports as an
   nshm; components and props are the same in every mode.
-- **Install** (only when the user asked for the library): `nsh add github:longbridge/nsh-longbridge`, which lists it in
-  `nsh.json` `"dependencies"` and pins it in `nsh.lock`. A Rust app depends on the crate
-  (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and `use nsh_longbridge::*`. It
-  requires NSH 0.10 (`nsh --version`); for an older NSH, add the commit its row in the README's
-  [NSH versions](https://github.com/longbridge/nsh-longbridge#nsh-versions) names, with `--rev`
+- **Install** (only when the user asked for the library): `nsh add github:longbridge/nsh-longbridge`, which takes its
+  newest release tag (`v0.1.0`), lists it in `nsh.json` `"dependencies"` (`"^0.1.0"`) and pins it in `nsh.lock`;
+  `--tag v0.1.0` takes a given release, `--rev main` the default branch. A Rust app depends on the crate at a release
+  (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", tag = "v0.1.0" }`) and
+  `use nsh_longbridge::*`. It requires NSH 0.10 (`nsh --version`); for an older NSH, add the commit its row in the
+  README's [NSH versions](https://github.com/longbridge/nsh-longbridge#nsh-versions) names, with `--rev`
   (0.9.0: `311180756a0d971617620b5c64c86b2e53e7554e`). Its components are Rust: the app's web build compiles them into
   its `nsh.wasm`, which needs Rust's `wasm32-unknown-unknown` target and LLVM's `clang` and `llvm-ar`, and a host
   whose web side loads only an app's JavaScript cannot run it on the web.

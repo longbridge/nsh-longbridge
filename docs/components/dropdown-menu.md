@@ -712,17 +712,15 @@ dropdown_menu()
     `DropdownMenuSub` provides its trigger a context (whether it is disabled, whether it is lit: the focus on it or in
     the submenu, or the submenu open); the row shows itself hovered while lit (a projected state) and its icons
     light on the row's `group-hover`. Disabled, the row is dimmed and takes no pointer, and its icons never light
-    (over a part of it the pointer still hovers the row's group). A Rust app's row reads that context with the nsh
-    release after 0.7.2 (12); before it, the row is the item and lights while focused or open, but a disabled
-    submenu's row is not dimmed. Headless tests guard it from Rust and from TSX. A typed `group_expanded` would
+    (over a part of it the pointer still hovers the row's group). A Rust app's row reads that context as a TSX
+    app's does (12). Headless tests guard it from Rust and from TSX. A typed `group_expanded` would
     remove the projected hover.
-12. **A `DropdownMenuSubTrigger` a Rust app makes takes `md` sizes, with nsh 0.7.2 and earlier.** Slot content a
-    Rust app passed was made under the app's component, so the menu's `MenuLook` (its `size`) never reached it, while
-    the items (children) and a TSX app's trigger got it: in a `sm` menu its row, text, icon and chevron stayed `md`.
-    nsh now makes Rust slot content read the context where the component places it, as children and TSX slot
-    content do; an app gets that with the release after 0.7.2. This repository's tests run against that nsh already
-    (`[patch.crates-io]` in `Cargo.toml`) and check the trigger's size from Rust. Once the release is out, the
-    minimum moves to it, and gap 11's note on the earlier releases can go.
+12. **A `DropdownMenuSubTrigger` a Rust app makes takes `md` sizes, with nsh 0.7.2 and earlier (fixed in 0.8.0).**
+    Slot content a Rust app passed was made under the app's component, so the menu's `MenuLook` (its `size`) never
+    reached it, while the items (children) and a TSX app's trigger got it: in a `sm` menu its row, text, icon and
+    chevron stayed `md`. From 0.8.0 nsh makes Rust slot content read the context where the component places it, as
+    children and TSX slot content do, and the library requires a release after it. Tests check the trigger's size
+    from Rust.
 
 13. **The `indicator` slot's place in the row is `nsh/base`'s.** `MenuItem` lays its `indicator` slot's content out
     in a view of its own beside the children; with the nsh this repository tests against that view came after the

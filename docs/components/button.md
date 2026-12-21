@@ -338,8 +338,7 @@ button()
   `Child` of `children_each` was a bare node handle, so every child got a `label` text, an element child too: an
   icon in a text was an attachment on its line, its width not counted in the text's (the label after it overlapped
   it), off the button's middle, and a `labelStyle` shorter than the words cut them on the platforms.
-  `Child::is_text` (longbridge/nsh#3769) tells them apart; this repository builds against it through the
-  `[patch.crates-io]` in `Cargo.toml`, and the minimum `nsh-core` goes up to the release that has it.
+  `Child::is_text` (longbridge/nsh#3769) tells them apart, and the library requires a release that has it.
 - **G2: font weight is not bindable.** `font_weight` takes a static value, so `button-font-weight` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
   binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
