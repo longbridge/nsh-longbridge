@@ -3,12 +3,12 @@
 // Besides looking up what the agent skill holds (the components, each one's
 // reference and full spec, the tokens, the themes and the rules), it acts on
 // the app: it checks code against the specs (`check_usage`), adds the
-// library to the app pinned to a commit (`add_to_project`), makes theme files
-// (`create_theme`), and says when the app pins another revision than the
-// docs served.
+// library to the app at the release or commit it serves (`add_to_project`),
+// makes theme files (`create_theme`), and says when the app pins another
+// revision than the docs served.
 //
-//   npx -y github:longbridge/nsh-longbridge#<commit>   (an app's .mcp.json)
-//   node mcp/server.mjs                                 (in this repository)
+//   npx -y github:longbridge/nsh-longbridge#v0.1.0   (an app's .mcp.json; or #<commit>)
+//   node mcp/server.mjs                               (in this repository)
 //
 // It reads only the files this repository already generates and checks
 // (`cargo test --test skill`, `--test tokens`, `--test api`): the skill's
@@ -163,7 +163,7 @@ const TOOLS = [
   {
     name: "add_to_project",
     description:
-      "Make an NSH app depend on nsh-longbridge, pinned to the commit of these docs: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). Returns the exact edits; apply: true writes them (only those files, idempotently).",
+      "Make an NSH app depend on nsh-longbridge at the release of these docs (its tag, as `nsh add --tag` lists it), or their commit when they are of no release: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). Without a release, an app that already follows the library's releases is left as it is. Returns the exact edits; apply: true writes them (only those files, idempotently).",
     inputSchema: {
       type: "object",
       properties: {

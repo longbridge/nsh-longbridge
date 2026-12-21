@@ -1,7 +1,10 @@
 // The app the server runs for: which revision of the library it pins, and
 // the edits that make it depend on the library (`add_to_project`), as
 // README's "Install" says: `nsh.json` `"dependencies"` for a TSX app, the
-// crate in `Cargo.toml` for a Rust one, pinned to a commit.
+// crate in `Cargo.toml` for a Rust one. At a release (the served commit is a
+// tag `v<version>`, as `npx -y github:longbridge/nsh-longbridge#v0.1.0`
+// installs it) the dependency takes that tag, as `nsh add --tag` writes it;
+// at any other commit, that commit.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,6 +44,51 @@ export function servedRevision() {
 }
 
 const readText = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+
+const RELEASE_TAG = /^v?(\d+\.\d+\.\d+)$/;
+
+let release;
+/** The release the served commit is, `{ tag, version }`, or `null`: a tag
+ * that names the package's own version (`v0.1.0` for 0.1.0, as `nsh add`
+ * requires of a version tag), given by `NSH_LONGBRIDGE_TAG`; the tag npm
+ * installed from (`npx -y github:…#v0.1.0` keeps it in the installing
+ * `package.json`); or a tag at the checkout's commit. Only for a known
+ * served commit. */
+export function servedRelease() {
+  if (release !== undefined) return release;
+  release = null;
+  if (!servedRevision()) return release;
+  let version;
+  try {
+    version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
+  } catch {
+    return release;
+  }
+  const take = (tag) => {
+    const m = String(tag ?? "").trim().match(RELEASE_TAG);
+    if (m && m[1] === version) release = { tag: String(tag).trim(), version };
+    return release;
+  };
+  const env = process.env.NSH_LONGBRIDGE_TAG;
+  if (env !== undefined) return take(env);
+  // Installed by npm: the spec it was installed by, `…#<tag>`.
+  if (existsSync(join(ROOT, "..", ".package-lock.json"))) {
+    try {
+      const { name } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+      const spec = JSON.parse(readFileSync(join(ROOT, "..", "..", "package.json"), "utf8")).dependencies?.[name];
+      return take(String(spec ?? "").split("#")[1]);
+    } catch {
+      return release;
+    }
+  }
+  try {
+    const tags = execFileSync("git", ["tag", "--points-at", servedRevision()], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    for (const tag of tags.split("\n")) if (take(tag)) break;
+  } catch {
+    // Not a checkout, or no git.
+  }
+  return release;
+}
 
 /** The library's revision `dir`'s lock files pin: `Cargo.lock` (a Rust
  * app's Git dependency) or `nsh.lock` (a TSX app's), looked for in `dir`
@@ -84,9 +132,13 @@ export function versionNote(dir) {
 
 // ---- Edits ----
 
-/** `Cargo.toml` with the library in `[dependencies]` at `rev`. */
-function cargoEdit(text, rev) {
-  const line = `${PACKAGE} = { git = "${REPOSITORY}", rev = "${rev}" }`;
+/** `Cargo.toml` with the library in `[dependencies]` at `at`: a release
+ * (`{ tag }`) or a commit (`{ rev }`). Without a release, an entry that
+ * takes a tag stays. */
+function cargoEdit(text, pin) {
+  const line = pin.tag
+    ? `${PACKAGE} = { git = "${REPOSITORY}", tag = "${pin.tag}" }`
+    : `${PACKAGE} = { git = "${REPOSITORY}", rev = "${pin.rev}" }`;
   const lines = text.split("\n");
   const header = (l) => /^\s*\[/.test(l);
   const start = lines.findIndex((l) => /^\s*\[dependencies\]\s*(#.*)?$/.test(l));
@@ -107,6 +159,7 @@ function cargoEdit(text, rev) {
   for (let i = start + 1; i < end; i++) {
     if (new RegExp(`^\\s*${PACKAGE}\\s*=`).test(lines[i])) {
       if (lines[i].trim() === line) return { text, before: lines[i], line };
+      if (!pin.tag && /\btag\s*=/.test(lines[i])) return { text, before: lines[i], line: lines[i].trim(), kept: true };
       if (!lines[i].includes("}") && lines[i].includes("{")) {
         return { error: `${PACKAGE}'s entry spans several lines: write \`${line}\` in its place by hand` };
       }
@@ -122,9 +175,12 @@ function cargoEdit(text, rev) {
   return { text: lines.join("\n"), before: null, line };
 }
 
-/** `nsh.json` with the library in `"dependencies"` at `rev`, keeping its
- * indentation. */
-function nshJsonEdit(text, rev) {
+/** `nsh.json` with the library in `"dependencies"` at `at`, keeping its
+ * indentation: a release as `nsh add --tag` lists it (`{ github, tag,
+ * version: "^x.y.z" }`), or a commit (`{ github, rev }`). Without a
+ * release, an entry that follows releases (a `tag`, or `nsh add`'s
+ * `version` alone) stays. */
+function nshJsonEdit(text, pin) {
   let config;
   try {
     config = JSON.parse(text);
@@ -134,9 +190,11 @@ function nshJsonEdit(text, rev) {
   if (config.dependencies !== undefined && !isObject(config.dependencies)) {
     return { error: "nsh.json requires an object for dependencies." };
   }
-  const entry = { github: GITHUB, rev };
+  const entry = pin.tag ? { github: GITHUB, tag: pin.tag, version: `^${pin.version}` } : { github: GITHUB, rev: pin.rev };
   const before = config.dependencies?.[PACKAGE];
   if (JSON.stringify(before) === JSON.stringify(entry)) return { text, before, line: entry };
+  const followsReleases = isObject(before) && before.rev === undefined && before.path === undefined && (before.tag !== undefined || before.version !== undefined);
+  if (!pin.tag && followsReleases) return { text, before, line: before, kept: true };
   config.dependencies = { ...(config.dependencies ?? {}), [PACKAGE]: entry };
   const indent = text.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
   return { text: `${JSON.stringify(config, null, indent)}${text.endsWith("\n") ? "\n" : ""}`, before: before ?? null, line: entry };
@@ -180,11 +238,14 @@ export function addToProject({ dir, rev, apply }) {
     throw new ToolError("The revision of these docs is not known (not installed from GitHub by npm, nor a checkout): pass rev, a commit of longbridge/nsh-longbridge");
   }
   if (!SHA.test(target)) throw new ToolError(`rev is a commit (hex): ${target}`);
+  // The served release, unless another commit was asked for.
+  const tagged = rev === undefined || rev === servedRevision() ? servedRelease() : null;
+  const pin = tagged ? { tag: tagged.tag, version: tagged.version } : { rev: target };
   const { mode, files } = shape(app);
   if (!mode) {
     throw new ToolError(`${app} has no nsh.json or Cargo.toml: create the app first (\`nsh new\`), then add the library`);
   }
-  const out = [`App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge at ${target}.`, ""];
+  const out = [`App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge ${tagged ? `${tagged.tag} (${target})` : `at ${target}`}.`, ""];
   if (existsSync(join(app, "package.json"))) {
     out.push("package.json: left as it is (nsh resolves the library from nsh.json or Cargo.toml, not npm).", "");
   }
@@ -198,15 +259,19 @@ export function addToProject({ dir, rev, apply }) {
       failed++;
       continue;
     }
-    const edit = f.kind === "cargo" ? cargoEdit(text, target) : nshJsonEdit(text, target);
+    const edit = f.kind === "cargo" ? cargoEdit(text, pin) : nshJsonEdit(text, pin);
     if (edit.error) {
       out.push(`${shown}: ${edit.error}`);
       failed++;
       continue;
     }
     const wanted = f.kind === "cargo" ? edit.line : `"${PACKAGE}": ${JSON.stringify(edit.line)}`;
+    if (edit.kept) {
+      out.push(`${shown}: left as it is: it follows the library's releases (${wanted}), not a commit`);
+      continue;
+    }
     if (edit.text === text) {
-      out.push(`${shown}: already depends on nsh-longbridge at this commit (${wanted})`);
+      out.push(`${shown}: already depends on nsh-longbridge ${tagged ? "at this release" : "at this commit"} (${wanted})`);
       continue;
     }
     edits.push({ path: f.path, text: edit.text });
@@ -221,12 +286,16 @@ export function addToProject({ dir, rev, apply }) {
   out.push("");
   if (mode === "tsx") {
     out.push(
-      `Then: nsh.lock pins what nsh resolves; \`nsh add github:${GITHUB} --rev ${target}\` makes the same edit and writes the lock. Import components from "nsh-longbridge": import { Button } from "nsh-longbridge";`,
+      `Then: nsh.lock pins what nsh resolves; \`nsh add github:${GITHUB} ${tagged ? `--tag ${tagged.tag}` : `--rev ${target}`}\` makes the same edit and writes the lock. Import components from "nsh-longbridge": import { Button } from "nsh-longbridge";`,
     );
   } else {
     out.push("Then: `use nsh_longbridge::*;` in the Rust code (Cargo.lock pins the commit on the next build); TSX in the app imports from \"nsh-longbridge\" as well.");
   }
-  out.push(`The MCP server at the same commit: { "command": "npx", "args": ["-y", "github:${GITHUB}#${target}"] }`);
+  out.push(
+    tagged
+      ? `The MCP server at the same release: { "command": "npx", "args": ["-y", "github:${GITHUB}#${tagged.tag}"] }`
+      : `The MCP server at the same commit: { "command": "npx", "args": ["-y", "github:${GITHUB}#${target}"] }`,
+  );
   if (!apply && changed) out.unshift("Dry run: nothing written; apply: true writes these edits.", "");
   if (apply && changed) out.unshift(`Written: ${changed} file${changed === 1 ? "" : "s"}.`, "");
   return { text: out.join("\n"), failed };

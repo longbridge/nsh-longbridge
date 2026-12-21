@@ -49,13 +49,25 @@ fn node() -> bool {
 /// The server's answers to `requests`, in order, run in `dir`; `None` when
 /// skipped.
 fn session_in(dir: &Path, requests: &[Value]) -> Option<Vec<Value>> {
+    session_with(dir, None, requests)
+}
+
+/// As [`session_in`], the server told that the commit it serves is the
+/// release `tag` (`NSH_LONGBRIDGE_TAG`), or no release.
+fn session_with(dir: &Path, tag: Option<&str>, requests: &[Value]) -> Option<Vec<Value>> {
     if !node() {
         return None;
     }
-    let mut child = Command::new("node")
+    let mut command = Command::new("node");
+    command
         .arg(root().join("mcp/server.mjs"))
         .current_dir(dir)
-        .env("NSH_LONGBRIDGE_REV", REV)
+        .env("NSH_LONGBRIDGE_REV", REV);
+    match tag {
+        Some(tag) => command.env("NSH_LONGBRIDGE_TAG", tag),
+        None => command.env_remove("NSH_LONGBRIDGE_TAG"),
+    };
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -739,6 +751,115 @@ fn add_to_project_edits_a_rust_app_and_a_crate() {
     for dir in [app, krate, empty] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// At a release, the app takes its tag, as `nsh add --tag` lists it, and
+/// the hints name the tag; a tag that is not the package's version, or
+/// another commit asked for, is no release.
+#[test]
+fn add_to_project_takes_the_release_the_docs_are_of() {
+    let tag = format!("v{}", env!("CARGO_PKG_VERSION"));
+    let app = temp("release-tsx");
+    std::fs::write(
+        app.join("nsh.json"),
+        json!({"name": "Demo", "dependencies": {"nsh-longbridge": {"github": "longbridge/nsh-longbridge", "rev": OTHER}}})
+            .to_string(),
+    )
+    .unwrap();
+    let rust = temp("release-rust");
+    std::fs::write(rust.join("Cargo.toml"), "[package]\nname = \"app\"\n").unwrap();
+    let fresh = temp("release-fresh");
+    std::fs::write(fresh.join("Cargo.toml"), "[package]\nname = \"app\"\n").unwrap();
+    let Some(answers) = session_with(
+        root(),
+        Some(&tag),
+        &[
+            call(1, "add_to_project", json!({"dir": app, "apply": true})),
+            call(2, "add_to_project", json!({"dir": rust, "apply": true})),
+            call(3, "add_to_project", json!({"dir": app, "apply": true})),
+            call(4, "add_to_project", json!({"dir": fresh, "rev": OTHER})),
+        ],
+    ) else {
+        return;
+    };
+    let (applied, error) = text(&answers[0]);
+    assert!(!error, "{applied}");
+    assert!(applied.contains(&format!("--tag {tag}")), "{applied}");
+    assert!(
+        applied.contains(&format!("github:longbridge/nsh-longbridge#{tag}")),
+        "{applied}"
+    );
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(app.join("nsh.json")).unwrap()).unwrap();
+    assert_eq!(
+        written["dependencies"]["nsh-longbridge"],
+        json!({"github": "longbridge/nsh-longbridge", "tag": tag,
+               "version": format!("^{}", env!("CARGO_PKG_VERSION"))})
+    );
+    assert_eq!(
+        std::fs::read_to_string(rust.join("Cargo.toml")).unwrap(),
+        format!(
+            "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"{tag}\" }}\n"
+        )
+    );
+    assert!(
+        text(&answers[2])
+            .0
+            .contains("already depends on nsh-longbridge at this release")
+    );
+    let (other, _) = text(&answers[3]);
+    assert!(other.contains(&format!("rev = \"{OTHER}\"")), "{other}");
+    // Not the package's version: no release.
+    let Some(answers) = session_with(
+        root(),
+        Some("v9.9.9"),
+        &[call(1, "add_to_project", json!({"dir": fresh}))],
+    ) else {
+        return;
+    };
+    let (dry, _) = text(&answers[0]);
+    assert!(dry.contains(&format!("rev = \"{REV}\"")), "{dry}");
+    for dir in [app, rust, fresh] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// At a commit that is no release, an app that follows the library's
+/// releases (a tag, or the version `nsh add` lists alone) keeps them: its
+/// dependency does not become a commit.
+#[test]
+fn add_to_project_keeps_an_app_that_follows_releases() {
+    let version = format!("^{}", env!("CARGO_PKG_VERSION"));
+    let entries = [
+        json!({"github": "longbridge/nsh-longbridge", "tag": "v0.1.0", "version": version}),
+        json!({"github": "longbridge/nsh-longbridge", "version": version}),
+    ];
+    for entry in entries {
+        let app = temp("follows");
+        let config = json!({"dependencies": {"nsh-longbridge": entry}}).to_string();
+        std::fs::write(app.join("nsh.json"), &config).unwrap();
+        let Some((kept, error)) = one("add_to_project", json!({"dir": app, "apply": true})) else {
+            return;
+        };
+        assert!(!error && kept.contains("left as it is"), "{kept}");
+        assert_eq!(
+            std::fs::read_to_string(app.join("nsh.json")).unwrap(),
+            config
+        );
+        let _ = std::fs::remove_dir_all(app);
+    }
+    let krate = temp("follows-rust");
+    let cargo = "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = { git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"v0.1.0\" }\n";
+    std::fs::write(krate.join("Cargo.toml"), cargo).unwrap();
+    let Some((kept, error)) = one("add_to_project", json!({"dir": krate, "apply": true})) else {
+        return;
+    };
+    assert!(!error && kept.contains("left as it is"), "{kept}");
+    assert_eq!(
+        std::fs::read_to_string(krate.join("Cargo.toml")).unwrap(),
+        cargo
+    );
+    let _ = std::fs::remove_dir_all(krate);
 }
 
 /// An app whose lock pins another revision than the docs served hears it
