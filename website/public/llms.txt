@@ -2,7 +2,7 @@
 
 > A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, one Rust implementation for TSX and Rust apps.
 
-Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge`) serves the same references on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look each name up in its reference.
+Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge#v0.1.0`) serves the same references on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look each name up in its reference.
 
 ## Docs
 

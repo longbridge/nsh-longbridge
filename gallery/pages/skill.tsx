@@ -13,7 +13,7 @@ import { Code } from "../ui/code";
 import { Glyph } from "../ui/icons";
 import { Page, Section } from "../ui/layout";
 import { columnWidth, contentWidth, narrow, tiny } from "../ui/screen";
-import { REPOSITORY, site } from "../ui/site";
+import { RELEASE, REPOSITORY, site } from "../ui/site";
 import { cardStyle, focusRing, ink } from "../ui/site-ui";
 
 const SKILL_SOURCE = `${REPOSITORY}/tree/main/skills/nsh-longbridge`;
@@ -33,7 +33,8 @@ const managers: Setup[] = [
   { id: "bun", text: "bunx skills add longbridge/nsh-longbridge" },
 ];
 
-const mcpArgs = ["-y", "github:longbridge/nsh-longbridge"];
+// At the release, as `nsh add` installs the library.
+const mcpArgs = ["-y", `github:longbridge/nsh-longbridge#${RELEASE}`];
 const server = `npx ${mcpArgs.join(" ")}`;
 
 const clients: Setup[] = [
@@ -263,8 +264,8 @@ function Mcp() {
     <View class="gap-5">
       <SetupCard options={clients} label="MCP setup" copyLabel="Copy the MCP setup" />
       <Text style={{ color: site().muted, fontSize: 14.5, lineHeight: 23 }}>
-        To use the docs for your app's version, append <Mono>#&lt;commit&gt;</Mono> to <Mono>github:longbridge/nsh-longbridge</Mono>.
-        Replace <Mono>&lt;commit&gt;</Mono> with the library revision in <Mono>nsh.lock</Mono> or <Mono>Cargo.lock</Mono>.
+        These serve the docs of the release <Mono>{RELEASE}</Mono>. For another version of the library, replace{" "}
+        <Mono>{`#${RELEASE}`}</Mono> with its tag, or with the commit in your app's <Mono>nsh.lock</Mono> or <Mono>Cargo.lock</Mono>.
       </Text>
       <View class="gap-3">
         {tools.map((tool) => (

@@ -1,4 +1,6 @@
 {
   "extends": "./.nsh/tsconfig.json",
+  // `ui/site.ts` reads the library's version from its `package.json`.
+  "compilerOptions": { "resolveJsonModule": true },
   "include": ["**/*.ts", "**/*.tsx"]
 }

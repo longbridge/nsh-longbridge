@@ -7,6 +7,7 @@
 // never the site around them.
 
 import { windowSize } from "nsh";
+import library from "../../package.json";
 import Figtree from "../fonts/Figtree-Variable.woff2";
 import { colorOf, scheme } from "../theme";
 import { sites } from "./site-colors";
@@ -34,3 +35,7 @@ export const stageColors = () => stagePalette(colorOf("primary", scheme()), sche
 
 export const REPOSITORY = "https://github.com/longbridge/nsh-longbridge";
 export const NSH_SITE = "https://nsh.dev";
+/** The library's release tag at the version this build is of (`v0.1.0`),
+ * which `nsh add` and npm take it by: the version is the crate's
+ * (`tests/mcp.rs` keeps `package.json`'s the same). */
+export const RELEASE = `v${library.version}`;
