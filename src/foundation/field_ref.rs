@@ -1,6 +1,6 @@
 //! What a label names: a form control its press reaches (`Label`'s and
 //! `FieldLabel`'s `htmlFor`). A press focuses a text control (an `Input`,
-//! a `Select`'s trigger) and presses a checkbox-like one (a `Checkbox`
+//! a `Select`'s trigger, a `Combobox`'s input) and presses a checkbox-like one (a `Checkbox`
 //! toggles, as a browser's `<label>` does). TSX passes the control's ref
 //! (an `InputRef`, a `CheckboxRef`, ...), Rust a `ComponentRef` of one.
 //! Each control registers itself under its host while it is mounted
@@ -21,6 +21,7 @@ const TS_TYPES: &[&str] = &[
     "InputRef",
     "TextareaRef",
     "SelectRef",
+    "ComboboxRef",
     "CheckboxRef",
     "SwitchRef",
     "DatePickerRef",
@@ -28,9 +29,9 @@ const TS_TYPES: &[&str] = &[
 ];
 
 /// A control a label's press reaches: none, or a control component's ref.
-/// Controls are this library's `Input`, `Textarea`, `Select`, `Checkbox`,
-/// `Switch`, `DatePicker` and `NumberInput`, and later ones that register (Rust converts their
-/// `ComponentRef`s into it).
+/// Controls are this library's `Input`, `Textarea`, `Select`, `Combobox`,
+/// `Checkbox`, `Switch`, `DatePicker` and `NumberInput`, and later ones
+/// that register (Rust converts their `ComponentRef`s into it).
 #[derive(Clone, Default)]
 pub struct FieldRef(Target);
 

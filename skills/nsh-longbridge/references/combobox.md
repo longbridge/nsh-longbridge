@@ -76,8 +76,13 @@ silently).
 
 ### Ref
 
-None yet: the library cannot reach `nsh/base`'s `focus()` (NSH gaps 8), so no `ComboboxRef` with `focus()` is
-offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing.
+TSX: `ref={stack}` gives a `ComboboxRef`, into a variable or a signal (`const stack = signal<ComboboxRef>()`); Rust: a
+`ComponentRef<Combobox>`, whose `api::<ComboboxApi>()` has the method. A [Label](label.md)'s `htmlFor` takes it (a
+signal, when the label comes first: Label's API), and the field's `FieldLabel` reaches it without one.
+
+| Method | Notes |
+|---|---|
+| `focus()` | Moves the keyboard focus into the input (showing the software keyboard): a form moving to a field it found invalid. The list stays closed, on touch screens too, where the tap that focuses the input opens it. Nothing while disabled |
 
 ### Parts
 

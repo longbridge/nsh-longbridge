@@ -24,13 +24,14 @@ use nsh_core::{
 };
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    SelectItem, combobox,
+    Combobox, ComboboxApi, SelectItem, combobox,
     components::{
         button::BUTTON_GHOST_HOVER,
         combobox::{COMBOBOX_CHIP, COMBOBOX_EMPTY_FOREGROUND},
     },
-    dialog, dialog_content, dialog_title,
+    dialog, dialog_content, dialog_title, field, field_label,
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
+    label,
 };
 use nsh_testing::Headless;
 
@@ -190,7 +191,9 @@ fn a_chips_remove_button_gives_the_focus_to_the_input() {
     app.wait_for("text:one: many:astro").unwrap();
     app.settle();
     assert_eq!(focus_sent(&app), [input]);
-    // The last one too: the input is still found after the chips.
+    // The last one too, with the focus moved on: the input takes it back.
+    app.press_key("Tab").unwrap();
+    app.settle();
     app.clear_commands();
     app.press("role:button[Remove Astro]").unwrap();
     app.settle();
@@ -271,6 +274,109 @@ fn a_disabled_comboboxs_chip_removes_nothing_and_takes_no_focus() {
     assert!(app.press("role:button[Remove Remix]").is_err());
     app.settle();
     assert!(app.shows("many:next+nuxt+astro locked:remix"));
+    assert!(focus_sent(&app).is_empty());
+}
+
+/// A combobox a label before it names, one a field's label names, a
+/// disabled one a label names, and a button that focuses the first
+/// through its ref.
+#[component]
+fn Labelled() -> impl IntoElement {
+    let stack = component_ref::<Combobox>();
+    let locked = component_ref::<Combobox>();
+    view()
+        .flex_col()
+        .gap(px(12.0))
+        .p(px(20.0))
+        .w(px(320.0))
+        .child(label().html_for(stack).child("Your stack"))
+        .child(
+            combobox()
+                .component_ref(&stack)
+                .items(frameworks())
+                .accessibility_label("Stack"),
+        )
+        .child(
+            field()
+                .child(field_label().child("Your host"))
+                .child(combobox().items(frameworks()).accessibility_label("Host")),
+        )
+        .child(label().html_for(locked).child("Locked label"))
+        .child(
+            combobox()
+                .component_ref(&locked)
+                .items(frameworks())
+                .disabled(true)
+                .accessibility_label("Locked"),
+        )
+        .child(
+            view()
+                .on_press(move || {
+                    if let Some(api) = stack.api::<ComboboxApi>() {
+                        api.focus();
+                    }
+                })
+                .child(text("Focus stack")),
+        )
+        .child(
+            view()
+                .on_press(move || {
+                    if let Some(api) = locked.api::<ComboboxApi>() {
+                        api.focus();
+                    }
+                })
+                .child(text("Focus locked")),
+        )
+}
+
+/// A label's press, a field's label's and the ref's `focus()` give the
+/// input the focus and leave the list closed, on a desktop and on a touch
+/// screen (where focusing the input by a tap opens it).
+#[test]
+fn a_label_or_the_ref_focuses_the_input_and_leaves_the_list_closed() {
+    for desktop in [true, false] {
+        for (press, name) in [
+            ("text:Your stack", "Stack"),
+            ("text:Your host", "Host"),
+            ("text:Focus stack", "Stack"),
+        ] {
+            let mut app = start::<Labelled>(desktop);
+            let input = app.screen().id(&format!("role:combobox[{name}]")).unwrap();
+            app.clear_commands();
+            app.press(press).unwrap();
+            app.run_for(Duration::from_millis(300)).unwrap();
+            assert_eq!(focus_sent(&app), [input], "{press}, desktop {desktop}");
+            assert!(
+                !app.screen().matches("role:listbox").unwrap(),
+                "{press}, desktop {desktop}: the list stays closed"
+            );
+        }
+    }
+}
+
+/// From TSX: a `Label` names the combobox through its `ComboboxRef`, and
+/// the ref's `focus()` focuses it.
+#[test]
+fn a_tsx_label_and_ref_focus_the_input() {
+    for press in ["text:Your stack", "text:Focus stack"] {
+        let mut app = common::start_tsx("tests/tsx/combobox_ref.tsx", true);
+        let input = app.screen().id("role:combobox[Stack]").unwrap();
+        app.clear_commands();
+        app.press(press).unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        assert_eq!(focus_sent(&app), [input], "{press}");
+        assert!(!app.screen().matches("role:listbox").unwrap());
+    }
+}
+
+#[test]
+fn a_disabled_combobox_takes_no_focus_from_a_label_or_its_ref() {
+    let mut app = start::<Labelled>(true);
+    app.clear_commands();
+    // Its label is disabled with it: no press reaches it.
+    assert!(app.press("text:Locked label").is_err());
+    app.press("text:Focus locked").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
     assert!(focus_sent(&app).is_empty());
 }
 

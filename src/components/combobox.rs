@@ -11,11 +11,13 @@
 use std::rc::Rc;
 
 use nsh_base::{
-    ComboboxEvent as BaseComboboxEvent, OpenChangeReason, combobox as base_combobox,
-    terminal::is_terminal,
+    Combobox as BaseCombobox, ComboboxApi as BaseComboboxApi, ComboboxEvent as BaseComboboxEvent,
+    OpenChangeReason, combobox as base_combobox, terminal::is_terminal,
 };
 use nsh_core::{
-    element::{InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, layout_rtl},
+    element::{
+        InputPartStyle, Renderer, Style, StyleRefinement, TextPartStyle, component_ref, layout_rtl,
+    },
     geometry::Bounds,
     keymap::When,
     prelude::*,
@@ -32,9 +34,10 @@ use crate::{
         class::Classes,
         field::{
             self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING,
-            Kind, field_button_frame, field_button_hover, field_button_press, field_button_radius,
-            field_button_side, field_focus, field_rest,
+            Joined, Kind, field_button_frame, field_button_hover, field_button_press,
+            field_button_radius, field_button_side, field_focus, field_rest,
         },
+        field_ref::FieldRef,
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
         menu::{
@@ -230,12 +233,39 @@ pub enum ComboboxEvent {
     Cancel,
 }
 
+/// The methods of a [`Combobox`]'s ref.
+pub struct ComboboxApi {
+    inner: ComponentRef<BaseCombobox>,
+    disabled: Prop<bool>,
+    joined: Joined,
+}
+
+#[methods]
+impl ComboboxApi {
+    /// Moves the keyboard focus into the input (showing the software
+    /// keyboard); the list stays closed, on touch screens too. Nothing
+    /// while disabled.
+    pub fn focus(&self) {
+        if !self.disabled.get_untracked() && !untracked(|| self.joined.disabled()) {
+            focus_input(self.inner);
+        }
+    }
+}
+
+/// Moves the keyboard focus into `nsh/base`'s input, which leaves a
+/// disabled or focused one as it is and keeps the list closed.
+fn focus_input(inner: ComponentRef<BaseCombobox>) {
+    if let Some(api) = inner.api::<BaseComboboxApi>() {
+        api.focus();
+    }
+}
+
 /// A combobox: a text field that filters a list as the user types and
 /// chooses one value, or several shown as chips (`multiple`). The list
 /// opens as a popup under the field on desktops and as a sheet at the
 /// bottom on touch screens; its options are data (`items`), so a list of
 /// thousands makes only the rows in view.
-#[component]
+#[component(methods = ComboboxApi)]
 pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElement {
     // Not an item of a button group: its trigger and content do not join
     // one it is in (`button_group::clear`).
@@ -243,9 +273,19 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     provide_text_color();
     let t = theme();
     let size = move || props.size.get();
-    // `nsh/base`'s `focus()` is out of reach (the docs' NSH gaps 8): a
-    // label's press reaches nothing.
-    let joined = field::join(cx.__host(), Kind::Inert, move || props.disabled.get());
+    // A label's press focuses the input through `nsh/base`'s ref, which
+    // gives no handle on the input itself.
+    let inner = component_ref::<BaseCombobox>();
+    let joined = field::join(
+        cx.__host(),
+        Kind::activate(move || focus_input(inner), || false),
+        move || props.disabled.get(),
+    );
+    cx.methods(ComboboxApi {
+        inner,
+        disabled: props.disabled,
+        joined,
+    });
     let disabled = computed(move || props.disabled.get() || joined.disabled());
     let invalid = move || props.invalid.get() || joined.invalid();
     // One line of text in the middle of a one-row field; chips wrap below
@@ -486,10 +526,9 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     root = field_rest(root, t, invalid).focus_within(move |s| field_focus(s, t, invalid));
     root = crate::foundation::motion::transition_all(root, t);
     // The field's focus is watched on the combobox's node, which holds
-    // the input. This ref takes the element's one ref, so `nsh/base`'s
-    // `ComponentRef` (its `focus()`) cannot go there too (NSH gaps 8).
+    // the input.
     let field = element_ref();
-    root = root.element_ref(&field);
+    root = root.element_ref(&field).component_ref(&inner);
     let focused = signal(false);
     field.on_focus_in(move || focused.set(true));
     field.on_focus_out(move || focused.set(false));
@@ -555,6 +594,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             chips,
             report,
             disabled,
+            inner,
             active,
             ChipRoom {
                 row_frame,
@@ -877,6 +917,7 @@ fn chip_row(
     shown: Memo<bool>,
     report: impl Fn(Vec<SharedString>) + Copy + 'static,
     disabled: Memo<bool>,
+    inner: ComponentRef<BaseCombobox>,
     active: Signal<Option<usize>>,
     room: ChipRoom,
 ) -> impl IntoElement {
@@ -898,14 +939,7 @@ fn chip_row(
             }
         }
     };
-    // Where a chip's remove button sends the keyboard focus: the stop
-    // after this view, the input (the chips' buttons are no stops). It
-    // stays shown, empty and without room, after the last chip goes, so
-    // the input is still found after it. `nsh/base`'s `focus()` would do
-    // this, but the element's one ref is taken (NSH gaps 8); once an
-    // element holds both, it replaces this.
-    let anchor = element_ref();
-    let row = view()
+    view()
         .flex_row()
         .flex_wrap()
         .flex_1()
@@ -943,7 +977,7 @@ fn chip_row(
                         // would raise the software keyboard and open the
                         // list.
                         if pointer() {
-                            anchor.focus_past(None, true);
+                            focus_input(inner);
                         }
                     }
                 };
@@ -1015,11 +1049,14 @@ fn chip_row(
                 .pointer_events(PointerEvents::None)
                 .accessibility_elements_hidden(true)
                 .on_layout(set(room.slot)),
-        );
-    view()
-        .element_ref(&anchor)
-        .flex_row()
-        .min_w(px(0.0))
-        .style_when(move || shown.get(), |s| s.flex_1())
-        .child(row)
+        )
 }
+
+/// Rust: `label().html_for(fruit)` with `fruit` this combobox's ref.
+impl From<ComponentRef<Combobox>> for FieldRef {
+    fn from(r: ComponentRef<Combobox>) -> Self {
+        FieldRef::lazy(move || r.node())
+    }
+}
+
+nsh_core::static_reactive!(FieldRef: ComponentRef<Combobox>);

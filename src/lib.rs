@@ -89,7 +89,9 @@ pub use crate::{
         checkbox::{
             Checkbox, CheckboxApi, CheckboxElement, CheckboxEvent, CheckboxProps, checkbox,
         },
-        combobox::{Combobox, ComboboxElement, ComboboxEvent, ComboboxProps, combobox},
+        combobox::{
+            Combobox, ComboboxApi, ComboboxElement, ComboboxEvent, ComboboxProps, combobox,
+        },
         command::{
             Command, CommandApi, CommandDialog, CommandDialogElement, CommandDialogProps,
             CommandElement, CommandEntry, CommandEvent, CommandItem, CommandProps, command,

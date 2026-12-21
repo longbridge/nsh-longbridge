@@ -103,18 +103,18 @@ components (DatePicker) take it before the Field parts exist.
     Switch's root, Slider's thumbs, Combobox's input and NumberInput's field (NSH gaps 5); a control's own `accessibilityDescribedBy`,
     where it has one, wins.
   - `kind` says what a label's press does: `Focus` (Input, Textarea, Select's trigger, DatePicker's trigger),
-    `Activate` (Checkbox, Switch, a RadioGroupItem: the control's own press, reporting its `onChange`; NumberInput, whose
-    field `nsh/base` gives no element of: its press is `nsh/base`'s ref's `focus()`, so the field takes the focus) or
-    `Inert` (a
-    RadioGroup, ToggleGroup, Slider, and Combobox, whose input `nsh/base` gives no handle on: NSH gaps 7; a label's
-    press does not reach them; they join for `invalid` where they have it and `disabled`).
+    `Activate` (Checkbox, Switch, a RadioGroupItem: the control's own press, reporting its `onChange`; NumberInput and
+    Combobox, whose field `nsh/base` gives no element of: its press is `nsh/base`'s ref's `focus()`, so the field takes
+    the focus) or `Inert` (a RadioGroup, ToggleGroup and Slider: a label's press does not reach them; they join for
+    `invalid` where they have it and `disabled`).
   The controls that join: Input, Textarea, Select, Checkbox, Switch, RadioGroup (and its items in choice cards),
   Combobox, Slider, ToggleGroup, DatePicker, NumberInput. Joining changes nothing outside a `Field`: the P1 and P2 controls behave
   as today.
 - **`foundation::field_ref`** grows from "a field to focus" to "a field's control": each entry keeps the element to
   focus and, for a choice control, its activation and its checked state. `FieldRef`'s TSX type widens to the refs of
-  every control a label can focus or press (`InputRef | TextareaRef | SelectRef | CheckboxRef | SwitchRef |
-  DatePickerRef | NumberInputRef`; `SelectRef` and `DatePickerRef` are new, each with `focus()`; no `ComboboxRef`: NSH gaps 7). Label's
+  every control a label can focus or press (`InputRef | TextareaRef | SelectRef | ComboboxRef | CheckboxRef |
+  SwitchRef | DatePickerRef | NumberInputRef`; `SelectRef`, `ComboboxRef` and `DatePickerRef` are new, each with
+  `focus()`; `ComboboxRef` since NSH 0.10.1: NSH gaps 7). Label's
   `htmlFor` keeps working and takes the new refs (Decisions 3).
 - **Parts are views of this library's**, styled with bindings on the tokens, the app's `class` / `style` merged last.
   String children are wrapped in a text that takes the part's text style (Button's G1).
@@ -467,9 +467,10 @@ field_group()
    is described by its field's description, and by its error while the field is invalid. A control of `nsh/base`'s
    without that prop could not be described from a field.
 6. **String children** (Button's G0, fixed in NSH 0.7.2).
-7. **No handle on `nsh/base`'s `Combobox` input** (Combobox's NSH gaps): no ref, no focus method. So there is no
-   `ComboboxRef`, a `FieldLabel`'s press does not reach a combobox (it joins as `Inert`), and a `Label`'s `htmlFor`
-   cannot name one. A ref on the input with `focus()` would let it join as `Focus`.
+7. **A handle on `nsh/base`'s `Combobox` input (resolved by NSH).** Before NSH 0.10.1 the combobox's element held one
+   ref, which the library's own took, so `nsh/base`'s `focus()` was out of reach (Combobox's NSH gaps 8): there was
+   no `ComboboxRef`, and a combobox joined as `Inert`. Now it has a `ComboboxRef` and joins as `Activate`, its press
+   `nsh/base`'s `focus()`, as NumberInput's.
 
 ## Decisions
 
@@ -482,7 +483,7 @@ Settled in the P3 review:
 3. **`FieldRef` grows to every control** (`foundation::field_ref`, `kind` focus or activate): a press on a label
    focuses a text control and presses a checkbox-like one, as a browser's `<label>`; Label's `htmlFor` takes the new
    refs too. Additive: Label's TSX type widens, each control's body gains one `field::join` call. It lands first.
-   Combobox cannot take part yet (NSH gaps 7).
+   Combobox took part once NSH 0.10.1 let it (NSH gaps 7).
 4. **The spacing follows the spatial grammar of gpui-kit's Design Guides**, as tokens derived from `spacing`: 4 between
    the parts of one text (a label and its description, a control and its description or error), 8 between a label and
    its control and between a set's legend and its description (`field-set-header-gap`, a heading spaced as

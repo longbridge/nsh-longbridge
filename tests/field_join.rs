@@ -499,12 +499,13 @@ fn tsx_labels_take_every_controls_ref() {
     let ts = nsh_core::element::declarations(&nsh_longbridge::registry(), &[]);
     assert!(
         ts.contains(
-            "htmlFor?: InputRef | TextareaRef | SelectRef | CheckboxRef | SwitchRef | DatePickerRef | NumberInputRef;"
+            "htmlFor?: InputRef | TextareaRef | SelectRef | ComboboxRef | CheckboxRef | SwitchRef | DatePickerRef | NumberInputRef;"
         ),
         "{ts}"
     );
     for name in [
         "SelectRef",
+        "ComboboxRef",
         "CheckboxRef",
         "SwitchRef",
         "DatePickerRef",
