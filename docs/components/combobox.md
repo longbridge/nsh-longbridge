@@ -539,8 +539,7 @@ combobox()
    field to place the input beside the chips, and watches the field's focus) took the place of the `ComponentRef`
    that reaches `nsh/base`'s `focus()` (`ComboboxApi`). So there was no `ComboboxRef`, a label's press reached
    nothing, and a chip's remove button moved the focus to the Tab stop after the chips. Now the element holds both: the
-   library's ref, a label's press and a chip's remove button call `focus()`. In an app built by a 0.10.0 CLI they do
-   nothing, as before.
+   library's ref, a label's press and a chip's remove button call `focus()`. The library requires NSH 0.10.1 for it.
 9. **No hit slop on `nsh/base`'s input part and clear button's wrapper**: their Rust props take styles, and a hit slop
    is no style. On touch screens the field and the clear button take presses in their own bounds (the field is 40
    tall at `md`); the chevron, the library's own view, has its slop. A `hitSlop` on those parts would close it.

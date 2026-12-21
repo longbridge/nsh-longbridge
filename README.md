@@ -24,7 +24,7 @@ revision: the workspace `nsh` generates for the app takes the library's from cra
 them links two copies. A TSX app whose own Rust does not use the library needs no `nsh-longbridge` line in its
 `Cargo.toml`.
 
-It requires NSH 0.10; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x`
+It requires NSH 0.10.1 or a later 0.10.x; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x`
 the public API only grows, but for a few recorded changes, each with its migration
 ([docs/api-design.md](docs/api-design.md), "Exceptions").
 

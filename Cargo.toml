@@ -22,14 +22,16 @@ path = "src/lib.rs"
 # not patch nshm's Git dependencies to crates.io, so the app would link two
 # `nsh-core`s. `Cargo.lock` keeps the version of the CLI this repository is
 # developed with. Raise the minimum when this crate needs a newer 0.10.x;
-# move to the next line (`0.11`) together with the CLI.
+# move to the next line (`0.11`) together with the CLI. 0.10.1: an element
+# holds a component ref beside an element ref (longbridge/nsh#6368), which
+# `Combobox`'s ref needs.
 [dependencies]
-nsh-core = { version = "0.10" }
+nsh-core = { version = "0.10.1" }
 # Without its default features (`Editor`, `Terminal`, the charts, syntax
 # highlighting), which no component here uses: Cargo turns on every feature
 # any crate asks for, so with them an app or host that installs this crate
 # links those parts though it switched them off.
-nsh-base = { version = "0.10", default-features = false }
+nsh-base = { version = "0.10.1", default-features = false }
 # The dates of `Calendar` and `DatePicker` (`nsh/base`'s), re-exported as
 # `nsh_longbridge::chrono` so apps build them with the same crate.
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
@@ -42,9 +44,9 @@ serde_json = "1"
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 
 [dev-dependencies]
-nsh-core = { version = "0.10", features = ["declarations"] }
-nsh-engine = { version = "0.10", default-features = false }
-nsh-testing = { version = "0.10", default-features = false, features = ["bundle"] }
+nsh-core = { version = "0.10.1", features = ["declarations"] }
+nsh-engine = { version = "0.10.1", default-features = false }
+nsh-testing = { version = "0.10.1", default-features = false, features = ["bundle"] }
 
 [lints.rust]
 unsafe_code = "forbid"

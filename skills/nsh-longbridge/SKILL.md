@@ -25,7 +25,7 @@ below).
   newest release tag (`v0.1.0`), lists it in `nsh.json` `"dependencies"` (`"^0.1.0"`) and pins it in `nsh.lock`;
   `--tag v0.1.0` takes a given release, `--rev main` the default branch. A Rust app depends on the crate at a release
   (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", tag = "v0.1.0" }`) and
-  `use nsh_longbridge::*`. It requires NSH 0.10 (`nsh --version`); for an older NSH, add the commit its row in the
+  `use nsh_longbridge::*`. It requires NSH 0.10.1 or a later 0.10.x (`nsh --version`); for an older NSH, add the commit its row in the
   README's [NSH versions](https://github.com/longbridge/nsh-longbridge#nsh-versions) names, with `--rev`
   (0.9.0: `311180756a0d971617620b5c64c86b2e53e7554e`). Its components are Rust: the app's web build compiles them into
   its `nsh.wasm`, which needs Rust's `wasm32-unknown-unknown` target and LLVM's `clang` and `llvm-ar`, and a host
