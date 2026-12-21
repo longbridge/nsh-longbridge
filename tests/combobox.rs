@@ -1247,7 +1247,9 @@ fn Restyled() -> impl IntoElement {
         .p(px(20.0))
         .w(px(320.0))
         .child(field("Tall", "h-12", ["next", "astro"]))
-        .child(field("Padded", "px-4 py-2", ["sveltekit", "remix"]))
+        // Short titles: with the app's padding, room for the input's
+        // least width after them.
+        .child(field("Padded", "px-4 py-2", ["nuxt", "remix"]))
 }
 
 /// The input follows the last chip however the app sized or padded the
@@ -1274,6 +1276,18 @@ fn the_input_follows_the_last_chip_in_a_field_the_app_restyled() {
                 assert!(
                     chip.origin.y > field.origin.y + px(6.0),
                     "the chips padded in"
+                );
+                // The app's `px-4` (inside the edge of 1), over the
+                // library's start padding, on the start side.
+                let (first, _) = chip_in_field(&app, name, "Nuxt.js");
+                let inset = if rtl {
+                    field.origin.x + field.size.width - first.origin.x - first.size.width
+                } else {
+                    first.origin.x - field.origin.x
+                };
+                assert_eq!(
+                    inset.0, 17.0,
+                    "{name}, rtl {rtl}: the chips padded in at the start"
                 );
             }
             assert_eq!(
