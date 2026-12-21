@@ -1307,6 +1307,61 @@ fn the_input_follows_the_last_chip_in_a_field_the_app_restyled() {
     }
 }
 
+/// A field the app padded, empty until values are picked after it mounts.
+#[component]
+fn PaddedLater() -> impl IntoElement {
+    let picked = signal(Vec::<SharedString>::new());
+    view().p(px(20.0)).w(px(320.0)).child(
+        combobox()
+            .multiple(true)
+            .items(frameworks())
+            .value(move || Some(picked.get()))
+            .on_change(move |v: &Vec<SharedString>| picked.set(v.clone()))
+            .app_class(Some(SharedString::from("px-4 py-2")))
+            .accessibility_label("Padded"),
+    )
+}
+
+/// The app's padding moves in the chips that come after the field mounted
+/// empty, as it does those it starts with.
+#[test]
+fn chips_picked_after_mount_are_padded_in_like_the_first() {
+    for rtl in [false, true] {
+        let mut app = if rtl {
+            common::start_rtl::<PaddedLater>()
+        } else {
+            start::<PaddedLater>(true)
+        };
+        app.run_for(Duration::from_millis(100)).unwrap();
+        open(&mut app, "Padded");
+        for title in ["Nuxt.js", "Remix"] {
+            app.press(&format!("role:option[{title}]")).unwrap();
+            app.run_for(Duration::from_millis(300)).unwrap();
+        }
+        app.press_key("Escape").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        let (first, field) = chip_in_field(&app, "Padded", "Nuxt.js");
+        let inset = if rtl {
+            field.origin.x + field.size.width - first.origin.x - first.size.width
+        } else {
+            first.origin.x - field.origin.x
+        };
+        assert_eq!(inset.0, 17.0, "rtl {rtl}: the chips padded in at the start");
+        let (last, _) = chip_in_field(&app, "Padded", "Remix");
+        let input = bounds(&app, "role:combobox[Padded]");
+        assert_eq!(
+            input.origin.y, last.origin.y,
+            "rtl {rtl}: on the chips' line"
+        );
+        let gap = if rtl {
+            last.origin.x - input.origin.x - input.size.width
+        } else {
+            input.origin.x - last.origin.x - last.size.width
+        };
+        assert_eq!(gap.0, 6.0, "rtl {rtl}: a chip's gap after the last chip");
+    }
+}
+
 /// A combobox open from the start, its list presented as `presentation`
 /// (`menu-list-presentation`) says.
 fn presented(presentation: u8) -> impl IntoElement {
