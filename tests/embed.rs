@@ -51,14 +51,33 @@ fn git_commit(source: &str) -> Option<&str> {
     Some(commit)
 }
 
+/// The platform `cargo` runs on, as `cargo -vV` names it.
+fn host_platform(cargo: &str) -> String {
+    let output = Command::new(cargo)
+        .arg("-vV")
+        .output()
+        .unwrap_or_else(|e| panic!("running `{cargo} -vV`: {e}"));
+    let text = String::from_utf8_lossy(&output.stdout);
+    text.lines()
+        .find_map(|line| line.strip_prefix("host: "))
+        .unwrap_or_else(|| panic!("`{cargo} -vV` names no host: {text}"))
+        .to_owned()
+}
+
 /// The commit nsh's crates.io crate `nsh-core` `version` was published from:
 /// `git.sha1` of the `.cargo_vcs_info.json` Cargo unpacked beside its
 /// manifest, found through `cargo metadata`.
+///
+/// The metadata is for this host's platform alone: the build that compiled
+/// this test fetched no crate only another platform needs, and without them
+/// `--offline` fails for every platform at once.
 fn published_commit(version: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let host = host_platform(&cargo);
     let output = Command::new(&cargo)
         .args(["metadata", "--format-version", "1", "--locked", "--offline"])
+        .args(["--filter-platform", &host])
         .current_dir(root)
         .output()
         .unwrap_or_else(|e| panic!("running `{cargo} metadata`: {e}"));
