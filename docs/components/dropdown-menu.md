@@ -510,16 +510,17 @@ a test keeps it current.
   before) and `menu-item-check-focus-foreground` while its row is highlighted (`menu-item-focus-foreground`, as
   before); `menu-item-check-size-<size>` is its side (`icon-size-<size>`, as before), which the check's room and the
   list's width follow. A phone app's check is `primary` at 20 in both states.
-- `menu-item-separator` is a line between a list's rows: `border-width` high, from the start of the row's title (past
-  a check at the start) to the row's end, on its bottom edge, under every row but the last (the last of the items,
-  not of the rows a search leaves). By default it is transparent and is not laid out, as before; a
-  phone app sets it to `border`.
+- `menu-item-separator` is a line between a list's rows: `separator-thickness` high (a `Separator`'s, `border-width`
+  until a theme sets it, so a host can thin the lines of its lists and separators without its edges), from the start
+  of the row's title (past a check at the start) to the row's end, on its bottom edge, under every row but the last
+  (the last of the items, not of the rows a search leaves). By default it is transparent and is not laid out, as
+  before; a phone app sets it to `border`.
 - `menu-item-active-opacity` is a pressed row's opacity: 1 by default, the highlight alone showing the press; a phone
   app's 0.7 dims the row under the finger.
 
 Other tokens it reads: `popover`, `popover-foreground`, `popover-border`, `popover-radius`, `popover-shadow`,
 `popover-offset`, `popover-animate`, `overlay`, `icon-size-*`, `font-weight-medium`, `font-weight-semibold`,
-`border-width`, `opacity-disabled`, `touch-target`, `shadow`, `duration`.
+`border-width`, `separator-thickness`, `opacity-disabled`, `touch-target`, `shadow`, `duration`.
 
 ## Examples
 

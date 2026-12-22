@@ -35,7 +35,7 @@ use super::{
     typography::{font_weight, line_height},
 };
 use crate::{
-    components::input,
+    components::{input, separator::SEPARATOR_THICKNESS},
     foundation::popup::POPOVER_RADIUS,
     theme::host::host_choice,
     theme::{
@@ -415,7 +415,8 @@ pub fn item_separator_drawn(t: Theme) -> bool {
 }
 
 /// The line between rows, in a row's content box whose start is the row's
-/// title: `border-width` high in `menu-item-separator`, from `start` (the
+/// title: `separator-thickness` high (a `Separator`'s, `border-width` until
+/// a theme sets it) in `menu-item-separator`, from `start` (the
 /// title's start within the box) to the row's end (`end`: the row's end
 /// padding past the box), on the row's bottom edge (`below`: the row's
 /// bottom padding past the box). Placed absolutely: it takes no room.
@@ -427,7 +428,7 @@ pub fn item_separator(
 ) -> View {
     view()
         .absolute()
-        .h(move || t.length(BORDER_WIDTH))
+        .h(move || t.length(SEPARATOR_THICKNESS))
         .left(start)
         .right(move || -end())
         .bottom(move || -below())

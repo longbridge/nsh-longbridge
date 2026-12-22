@@ -2827,6 +2827,28 @@ fn the_row_tokens_set_the_menus_check_and_lines() {
     );
 }
 
+/// A menu with a red line between its rows, 2 thick.
+#[component]
+fn LinedThick() -> impl IntoElement {
+    lined(
+        ScopeTokens::new()
+            .set("menu-item-separator", "#ff0000")
+            .set("separator-thickness", "2px"),
+    )
+}
+
+/// The line between rows is `separator-thickness` high, as a `Separator`
+/// is, and still starts at its row's bottom edge.
+#[test]
+fn the_line_between_rows_is_separator_thickness_high() {
+    let (app, _) = opened::<LinedThick>();
+    let row = common::bounds(&app, "role:menuitem[Profile]");
+    let lines = lines_in(&app, "role:menuitem[Profile]", 0xff0000ff);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].size.height.0, 2.0);
+    assert_eq!(lines[0].origin.y, row.origin.y + row.size.height);
+}
+
 #[component]
 fn LitCheck() -> impl IntoElement {
     lined(

@@ -51,6 +51,7 @@ G4).
 | `variant` | `variant` | `"default"` \| `"secondary"` \| `"outline"` \| `"ghost"` \| `"destructive"` \| `"link"` (`ButtonVariant`) | `"default"` | The look; see Variants |
 | `size` | `size` | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` (`Size`) | `"md"` | Height, type, icon and padding together; see Sizes |
 | `iconOnly` | `icon_only` | `boolean` | `false` | A square showing only its icon (`icon`, or the spinner while loading); string children are not shown. Without `icon`, its element children are the icon (one of the app's own set), until a spinner takes their place while loading. Its side is the height of its `size`. Needs an `accessibilityLabel` |
+| `shape` | `shape` | `"square"` \| `"round"` (`ButtonShape`) | `"square"` | Its corners: `button-radius`, or for `round` `button-round-radius` (the same until a theme sets it); see Shape |
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
@@ -58,7 +59,7 @@ G4).
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks fail (a form's submit with errors): the outline variant's edge turns `destructive`; the focus ring uses `button-ring-invalid` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say when the content is not enough (always for icon-only). Icon-only and loading without one: "Loading" (`labels`) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does, for screen readers |
-| `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer, announced as selected. The app owns the value |
+| `selected` | `selected` | `boolean` | `false` | The chosen one of a set, or one that stays on (the current view's button in a toolbar): drawn as under the pointer (or as the selected tokens say: see "Selected look"), announced as selected. The app owns the value |
 | `expanded` | `expanded` | `boolean` | `false` | What it opens is open (a menu or a panel the app shows itself): drawn as under the pointer until it closes; with `hasPopup`, announced as expanded or collapsed. Not needed in a `trigger` slot, whose popup lights its button and announces it |
 | `hasPopup` | `has_popup` | `boolean` | `false` | It opens a popup the app shows itself (a menu, a popover): announced as opening one, with `expanded` as whether it is open (`nsh/base`'s `hasPopup`). Not needed in a `trigger` slot, whose popup says both |
 | `expandable` | `expandable` | `boolean` | `false` | It shows and hides content in place (a collapsible section's trigger, a "Show more"): announced as expanded or collapsed by `expanded`, without a popup (Radix's `CollapsibleTrigger`). Drawn as at rest either way: its content (a chevron, its words) shows the state |
@@ -153,6 +154,18 @@ States).
   outweigh the label.
 - The radius is `button-radius` (`radius-md`, 8) at every size.
 
+### Shape
+
+| `shape` | Corners |
+|---|---|
+| `square` | `button-radius` (`radius-md`, 8) |
+| `round` | `button-round-radius`: `button-radius` until a theme sets it, so the two are alike by default |
+
+A design system that tells two kinds of buttons apart by their corners (a phone's main action as a pill beside
+squared ones) sets `button-round-radius` (`9999px` for a pill), and its screens give `shape="round"` to the buttons of
+that kind. Where the theme does not set it (a desktop host with one radius for every button), the same screens draw
+them all alike. In a `ButtonGroup` the group's outer corners take the item's radius, as before.
+
 ## States
 
 | State | Look | Behavior |
@@ -164,7 +177,7 @@ States).
 | disabled | Its variant's colors at `button-opacity-disabled` (`opacity-disabled`, 0.5), no hover, no sink. With `button-presentation-disabled` 1, the `button-disabled` fill, `button-border-disabled` edge and `button-foreground-disabled` text in every variant (see "Disabled look" below). The same when a disabled `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus; a tooltip still shows under the pointer |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either: Return or Space on the focused button gives no feedback (no sink, no fill), the spinner and the busy state already saying it is at work; announced as busy; still focusable, so the focus is not lost while it works |
 | expanded | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
-| selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
+| selected | The same hover fill and text color, held while `selected`; a theme can give it a fill (`secondary`), an edge and a weight of its own (see "Selected look" below) | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
 
 ### Disabled look
 
@@ -187,6 +200,26 @@ their own, the same in every variant (a flat grey fill with muted text, as on ma
 ```
 
 A button a disabled `Toolbar` disables takes the same colors.
+
+### Selected look
+
+By default a selected button is drawn as under the pointer. A design system whose selected buttons look like chosen
+option blocks (a card's fill inside a line, on a phone) sets:
+
+| Token | Set to | Draws |
+|---|---|---|
+| `button-secondary-selected` | a color (default `button-secondary-hover`) | The fill of a selected `secondary` button |
+| `button-selected-border-width` | a length (default `0`) | An edge on every variant but `outline`, which keeps its own: `button-selected-border` while selected, transparent otherwise, so selecting a button does not resize it |
+| `button-selected-border` | a color (default `foreground`) | That edge's color while selected. It is the selected state's alone: `invalid` colors the `outline` variant's edge only, and with `button-presentation-disabled` 1 a disabled button has the disabled edge while selected and none otherwise. Keyboard focus colors it `button-border-focus`, as it does the `outline` edge |
+| `button-selected-font-weight` | a number (default `button-font-weight`) | The label's weight while selected |
+
+```json
+{ "button-secondary-selected": "var(--card)", "button-selected-border-width": "1px",
+  "button-selected-border": "var(--foreground)", "button-selected-font-weight": "500" }
+```
+
+The pointer and a press still show the variant's hover fill. While `disabled` with
+`button-presentation-disabled` 1 the disabled colors win, the edge's too.
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
 `transition-all`); with reduced motion they take no time. The spinner stops while the app is out of sight or
@@ -232,6 +265,7 @@ Values are those of `nsh/base`'s default theme.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `button-radius` | length | `radius-md` | 8 |
+| `button-round-radius` | length | `button-radius` | 8 |
 | `button-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
 | `button-height-sm` | length | `pointer_touch(control-height-sm, control-height-touch-sm)` | 28 (touch 36) |
 | `button-height-md` | length | `pointer_touch(control-height-md, control-height-touch-md)` | 32 (touch 40) |
@@ -265,6 +299,10 @@ Values are those of `nsh/base`'s default theme.
 | `button-ring` | color | `ring × ring-opacity` |  |
 | `button-ring-invalid` | color | `ring-invalid` |  |
 | `button-font-weight` | number | `font-weight-medium` | 500 |
+| `button-secondary-selected` | color | `button-secondary-hover` |  |
+| `button-selected-border` | color | `foreground` |  |
+| `button-selected-border-width` | length | `0` | 0 |
+| `button-selected-font-weight` | number | `button-font-weight` | 500 |
 | `button-opacity-disabled` | number | `opacity-disabled` | 0.5 |
 | `button-presentation-disabled` | number | `0` | 0 |
 | `button-disabled` | color | `muted` |  |
@@ -339,11 +377,12 @@ button()
   icon in a text was an attachment on its line, its width not counted in the text's (the label after it overlapped
   it), off the button's middle, and a `labelStyle` shorter than the words cut them on the platforms.
   `Child::is_text` (longbridge/nsh#3769) tells them apart, and the library requires a release that has it.
-- **G2: font weight is not bindable.** `font_weight` takes a static value, so `button-font-weight` is read when the
-  button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
-  binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
-  is a layer the `variant` and `link-cursor` / `link-hover-underline` switch (`style_when`), so a `variant` changed to
-  or from `link`, or a theme that changes either token, changes them at once.
+- **G2: font weight is not bindable.** `font_weight` takes a static value, so `button-font-weight` and
+  `button-selected-font-weight` are read when the button is built (the selected one in a layer `selected` switches, so
+  the weight follows the prop); a `setTheme` that changes it applies once the button is built again. Every other token
+  is a binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`):
+  each is a layer the `variant` and `link-cursor` / `link-hover-underline` switch (`style_when`), so a `variant`
+  changed to or from `link`, or a theme that changes either token, changes them at once.
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
   inline `Style`. The app's `style` still merges after it.
@@ -405,7 +444,20 @@ button()
 - **The disabled look, the label's weight and the dimming are plain tokens, not host conventions**, as a toast's
   padding and title weight are ([Toast](toast.md), Decisions 23): `button-presentation-disabled`, the disabled
   colors, `button-opacity-disabled` and `button-font-weight` neither draw nor leave out a part, nor change how a
-  button behaves.
+  button behaves. Nor do `button-round-radius` and the selected tokens.
+- **`shape` is a prop, and `round`'s radius a token of its own.** One screen shows both kinds (a pill for its main
+  action, squared buttons beside it), so one `button-radius` cannot draw it, and a `rounded-full` class on the button
+  would put a host's convention into every app. `shape` is a mode (api-design.md, U1): a union that can grow, not a
+  `round` boolean. `button-round-radius` defaults to `button-radius`, not to a pill: which buttons are round is the
+  screen's, whether round ones look different is the theme's, and a theme that says nothing keeps one look. A
+  `Checkbox`'s round box is its radius token alone ([Checkbox](checkbox.md), Decisions) because every box of a theme
+  is one shape.
+- **The selected look is tokens, not a variant.** A selected button is still its variant with a state held; a host
+  that draws the state as an option block changes how that state looks everywhere, which is what tokens are for.
+  `button-secondary-selected` is the one fill token: `secondary` is the variant such a set of choices is made of,
+  and the others keep their hover fill. The edge's width is kept, transparent, while not selected, so a row of
+  choices does not shift as the selection moves. Their names put the state before the property
+  (`button-selected-border`), as `tabs-trigger-selected-font-weight` and `tabs-outline-selected-border` do.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.

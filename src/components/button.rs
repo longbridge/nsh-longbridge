@@ -50,6 +50,10 @@ pub(crate) fn button_foreground() -> Option<Memo<AdaptiveColor>> {
 tokens! {
     /// The corner radius.
     BUTTON_RADIUS: Length = "button-radius" => |t| t.length(RADIUS_MD),
+    /// A `round` button's corner radius (`shape="round"`): `button-radius`
+    /// until a theme sets it, so the two shapes differ only where a design
+    /// system tells them apart.
+    BUTTON_ROUND_RADIUS: Length = "button-round-radius" => |t| t.length(BUTTON_RADIUS),
     /// An extra small button's height (and an icon-only one's side).
     BUTTON_HEIGHT_XS: Length = "button-height-xs" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_XS), t.length(CONTROL_HEIGHT_TOUCH_XS)),
     /// A small button's height.
@@ -111,9 +115,11 @@ tokens! {
     BUTTON_DESTRUCTIVE_RING: Color = "button-destructive-ring" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.2), t.color(DESTRUCTIVE).opacity(0.4)),
     /// The link variant's text.
     BUTTON_LINK_FOREGROUND: Color = "button-link-foreground" => |t| t.color(PRIMARY),
-    /// The edge while focused (the outline variant's, the only one with an edge).
+    /// The edge while focused, of a button with an edge: the outline
+    /// variant, and the others while `button-selected-border-width` is
+    /// above 0.
     BUTTON_BORDER_FOCUS: Color = "button-border-focus" => |t| t.color(RING),
-    /// The edge while `invalid` (the outline variant's).
+    /// The outline variant's edge while `invalid`.
     BUTTON_BORDER_INVALID: Color = "button-border-invalid" => |t| t.color(DESTRUCTIVE),
     /// The focus ring.
     BUTTON_RING: Color = "button-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
@@ -121,6 +127,18 @@ tokens! {
     BUTTON_RING_INVALID: Color = "button-ring-invalid" => |t| t.color(RING_INVALID),
     /// The label's weight. Read when the button is made.
     BUTTON_FONT_WEIGHT: Number = "button-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
+    /// The secondary variant's fill while `selected`: its hover fill until
+    /// a theme sets it.
+    BUTTON_SECONDARY_SELECTED: Color = "button-secondary-selected" => |t| t.color(BUTTON_SECONDARY_HOVER),
+    /// The edge while `selected`, of every variant but outline, drawn
+    /// while `button-selected-border-width` is above 0.
+    BUTTON_SELECTED_BORDER: Color = "button-selected-border" => |t| t.color(FOREGROUND),
+    /// The width of the edge `selected` draws on every variant but outline:
+    /// 0, no edge. Above 0, a button that is not selected keeps the width
+    /// in a transparent edge, so selecting it does not resize it.
+    BUTTON_SELECTED_BORDER_WIDTH: Length = "button-selected-border-width" => |t| t.px(0.0),
+    /// The label's weight while `selected`. Read when the button is made.
+    BUTTON_SELECTED_FONT_WEIGHT: Number = "button-selected-font-weight" => |t| t.number(BUTTON_FONT_WEIGHT),
     /// The opacity of the whole button while `disabled` (not while
     /// `loading`, which dims nothing).
     BUTTON_OPACITY_DISABLED: Number = "button-opacity-disabled" => |t| t.number(OPACITY_DISABLED),
@@ -133,8 +151,9 @@ tokens! {
     /// The fill while `disabled`, with `button-presentation-disabled` 1:
     /// `muted`.
     BUTTON_DISABLED: Color = "button-disabled" => |t| t.color(MUTED),
-    /// The edge while `disabled` (the outline variant's), with
-    /// `button-presentation-disabled` 1.
+    /// The edge while `disabled`, with `button-presentation-disabled` 1: the
+    /// outline variant's, and a selected button's while
+    /// `button-selected-border-width` is above 0.
     BUTTON_BORDER_DISABLED: Color = "button-border-disabled" => |t| t.color(BUTTON_DISABLED),
     /// The text and icons while `disabled`, with `button-presentation-disabled`
     /// 1.
@@ -163,6 +182,19 @@ pub enum ButtonVariant {
 
 nsh_core::static_reactive!(ButtonVariant: ButtonVariant);
 
+/// A button's corners.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
+pub enum ButtonShape {
+    /// `button-radius` corners.
+    #[default]
+    Square,
+    /// `button-round-radius` corners: a pill where a theme sets it so (a
+    /// screen's main action on a phone).
+    Round,
+}
+
+nsh_core::static_reactive!(ButtonShape: ButtonShape);
+
 /// The props of [`Button`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct ButtonProps {
@@ -180,6 +212,10 @@ pub struct ButtonProps {
     /// its `size`.
     #[prop(default)]
     pub icon_only: Prop<bool>,
+    /// Its corners: `square` (`button-radius`) or `round`
+    /// (`button-round-radius`, the same until a theme sets it).
+    #[prop(default)]
+    pub shape: Prop<ButtonShape>,
     /// An icon before the content.
     pub icon: Prop<Option<IconName>>,
     /// An icon after the content (a menu's chevron, a next step's arrow).
@@ -202,8 +238,9 @@ pub struct ButtonProps {
     /// What pressing it does, for screen readers.
     pub accessibility_hint: Prop<Option<SharedString>>,
     /// It is the chosen one of a set, or stays on (the current view's
-    /// button in a toolbar): drawn as under the pointer, and screen readers
-    /// say it is selected. The app owns the value.
+    /// button in a toolbar): drawn as under the pointer, or as the theme's
+    /// selected tokens say, and screen readers say it is selected. The app
+    /// owns the value.
     #[prop(default)]
     pub selected: Prop<bool>,
     /// What it opens is open (a menu or a panel the app shows itself):
@@ -421,9 +458,18 @@ pub(crate) fn draw_with(
             rest_foreground(t, variant())
         }
     };
+    // A selected secondary button has a fill of its own (the hover fill
+    // until a theme sets it); every other lit one takes its hover fill.
+    let lit_fill = move || {
+        if props.selected.get() && variant() == ButtonVariant::Secondary {
+            t.color(BUTTON_SECONDARY_SELECTED)
+        } else {
+            hover_fill(t, variant())
+        }
+    };
     let fill = move || {
         if lit.get() && !flat() {
-            hover_fill(t, variant())
+            lit_fill()
         } else {
             idle_fill()
         }
@@ -435,9 +481,17 @@ pub(crate) fn draw_with(
             idle_foreground()
         }
     };
+    let outlined = move || variant() == ButtonVariant::Outline;
+    // The other variants' edge is `button-selected-border-width` wide (0
+    // by default): drawn while selected, transparent otherwise.
     let edge = move || {
-        if flat() {
+        let drawn = outlined() || props.selected.get();
+        if !drawn {
+            AdaptiveColor::TRANSPARENT
+        } else if flat() {
             t.color(BUTTON_BORDER_DISABLED)
+        } else if !outlined() {
+            t.color(BUTTON_SELECTED_BORDER)
         } else if props.invalid.get() {
             t.color(BUTTON_BORDER_INVALID)
         } else {
@@ -483,6 +537,10 @@ pub(crate) fn draw_with(
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .font_weight(font_weight(t, BUTTON_FONT_WEIGHT))
+        // The weight takes no binding: a layer `selected` switches.
+        .style_when(props.selected, move |s| {
+            s.font_weight(font_weight(t, BUTTON_SELECTED_FONT_WEIGHT))
+        })
         .whitespace_nowrap()
         .inline_style(move || {
             let level = if variant() == ButtonVariant::Outline {
@@ -526,12 +584,17 @@ pub(crate) fn draw_with(
     // Its corners and edge: by its place in a group.
     let root = join.edged(
         root,
-        move || t.length(BUTTON_RADIUS),
         move || {
-            if variant() == ButtonVariant::Outline {
+            t.length(match props.shape.get() {
+                ButtonShape::Square => BUTTON_RADIUS,
+                ButtonShape::Round => BUTTON_ROUND_RADIUS,
+            })
+        },
+        move || {
+            if outlined() {
                 t.length(BORDER_WIDTH)
             } else {
-                px(0.0)
+                t.length(BUTTON_SELECTED_BORDER_WIDTH)
             }
         },
     );
@@ -587,7 +650,7 @@ pub(crate) fn draw_with(
                 }
             })
             .border_color(move || {
-                if flat_when_disabled() {
+                if flat_when_disabled() && (outlined() || props.selected.get()) {
                     t.color(BUTTON_BORDER_DISABLED)
                 } else {
                     edge()

@@ -1981,6 +1981,7 @@ impl DialogCloseProps {
             invalid: self.invalid,
             accessibility_label: self.accessibility_label,
             accessibility_hint: self.accessibility_hint,
+            shape: Default::default(),
             selected: Default::default(),
             expanded: Default::default(),
             has_popup: Default::default(),

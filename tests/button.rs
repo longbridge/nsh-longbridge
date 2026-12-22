@@ -11,8 +11,8 @@ use common::{assert_beside_words, assert_strut_fits_words};
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
-    ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table, table_body,
-    table_cell, table_row, theme_scope,
+    ButtonShape, ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table,
+    table_body, table_cell, table_row, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -1244,5 +1244,223 @@ fn the_disabled_tokens_give_every_variant_one_disabled_look() {
     assert_eq!(
         ink(&app, "Flat Enabled"),
         (common::light(BUTTON_DEFAULT_FOREGROUND), 600)
+    );
+}
+
+/// A square and a round button under a theme that tells the shapes apart,
+/// and a round one under a theme that sets `button-radius` alone.
+#[component]
+fn Shapes() -> impl IntoElement {
+    view()
+        .items_start()
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("button-radius", "6px")
+                        .set("button-round-radius", "20px"),
+                )
+                .child(button().test_id("Square").child("Square"))
+                .child(
+                    button()
+                        .shape(ButtonShape::Round)
+                        .test_id("Round")
+                        .child("Round"),
+                ),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("button-radius", "6px"))
+                .child(
+                    button()
+                        .shape(ButtonShape::Round)
+                        .test_id("Round Unset")
+                        .child("Round Unset"),
+                ),
+        )
+}
+
+/// `shape` picks the corner radius: `button-radius` by default,
+/// `button-round-radius` for `round`, which is `button-radius` until a
+/// theme sets it.
+#[test]
+fn shape_picks_the_radius_token() {
+    let (app, styles) = common::start_styled::<Shapes>(true);
+    assert_eq!(common::radius(&app, &styles, "id:Square"), 6.0);
+    assert_eq!(common::radius(&app, &styles, "id:Round"), 20.0);
+    assert_eq!(common::radius(&app, &styles, "id:Round Unset"), 6.0);
+}
+
+/// One button of each variant at rest and selected, by default and under
+/// a theme that gives the selected ones a fill, an edge and a weight.
+#[component]
+fn SelectedLooks() -> impl IntoElement {
+    let row = |prefix: &'static str| {
+        let mut v = view().flex_row().flex_wrap().gap(px(8.0));
+        for (variant, name) in [
+            (ButtonVariant::Default, "Default"),
+            (ButtonVariant::Secondary, "Secondary"),
+            (ButtonVariant::Outline, "Outline"),
+            (ButtonVariant::Ghost, "Ghost"),
+        ] {
+            for (selected, state) in [(false, "Rest"), (true, "On")] {
+                let id = format!("{prefix}{name} {state}");
+                v = v.child(
+                    button()
+                        .variant(variant)
+                        .selected(selected)
+                        .test_id(&id)
+                        .child(id.clone()),
+                );
+            }
+        }
+        v
+    };
+    view().gap(px(8.0)).child(row("")).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("button-secondary-selected", "#ffffff")
+                    .set("button-selected-border", "#ff0000")
+                    .set("button-selected-border-width", "2px")
+                    .set("button-selected-font-weight", "700"),
+            )
+            .child(row("Set ")),
+    )
+}
+
+/// By default a selected button is its variant's hover look, as before the
+/// tokens: no edge on the variants without one, the label at
+/// `button-font-weight`.
+#[test]
+fn a_selected_button_is_its_hover_look_by_default() {
+    use nsh_longbridge::components::button::{
+        BUTTON_DEFAULT_HOVER, BUTTON_GHOST_HOVER, BUTTON_OUTLINE_BORDER, BUTTON_SECONDARY_HOVER,
+    };
+    let app = start::<SelectedLooks>(true);
+    for (name, hover) in [
+        ("Default", BUTTON_DEFAULT_HOVER),
+        ("Secondary", BUTTON_SECONDARY_HOVER),
+        ("Ghost", BUTTON_GHOST_HOVER),
+    ] {
+        let on = view_style(&app, &format!("{name} On"));
+        assert_eq!(on.background_color, common::light(hover), "{name}");
+        assert_eq!(on.border_width, 0.0, "{name}");
+        assert_eq!(view_style(&app, &format!("{name} Rest")).border_width, 0.0);
+        assert_eq!(ink(&app, &format!("{name} On")).1, 500, "{name}");
+    }
+    let outline = view_style(&app, "Outline On");
+    assert_eq!(outline.border_width, 1.0);
+    assert_eq!(
+        Some(outline.border_color),
+        common::light(BUTTON_OUTLINE_BORDER)
+    );
+}
+
+/// The selected tokens: `button-secondary-selected` fills a selected
+/// secondary button alone; `button-selected-border-width` gives every
+/// variant but outline an edge, `button-selected-border` while selected and
+/// transparent at rest, so both are one size; the selected label takes
+/// `button-selected-font-weight`.
+#[test]
+fn the_selected_tokens_give_a_selected_button_a_fill_an_edge_and_a_weight() {
+    use nsh_longbridge::components::button::{
+        BUTTON_DEFAULT_HOVER, BUTTON_OUTLINE_BORDER, BUTTON_SECONDARY,
+    };
+    let app = start::<SelectedLooks>(true);
+    let red = common::css("#ff0000");
+    assert_eq!(
+        view_style(&app, "Set Secondary On").background_color,
+        common::css("#ffffff")
+    );
+    assert_eq!(
+        view_style(&app, "Set Secondary Rest").background_color,
+        common::light(BUTTON_SECONDARY)
+    );
+    assert_eq!(
+        view_style(&app, "Set Default On").background_color,
+        common::light(BUTTON_DEFAULT_HOVER)
+    );
+    for name in ["Default", "Secondary", "Ghost"] {
+        let on = view_style(&app, &format!("Set {name} On"));
+        let rest = view_style(&app, &format!("Set {name} Rest"));
+        assert_eq!(on.border_width, 2.0, "{name}");
+        assert_eq!(Some(on.border_color), red, "{name}");
+        assert_eq!(rest.border_width, 2.0, "{name}");
+        assert_eq!(rest.border_color & 0xff, 0, "{name}: a transparent edge");
+        assert_eq!(ink(&app, &format!("Set {name} On")).1, 700, "{name}");
+        assert_eq!(ink(&app, &format!("Set {name} Rest")).1, 500, "{name}");
+    }
+    let outline = view_style(&app, "Set Outline On");
+    assert_eq!(outline.border_width, 1.0);
+    assert_eq!(
+        Some(outline.border_color),
+        common::light(BUTTON_OUTLINE_BORDER)
+    );
+}
+
+/// Buttons under a theme with a selected edge: one the press selects, an
+/// invalid one, and disabled ghost ones (disabled colors on) at rest and
+/// selected.
+#[component]
+fn SelectedEdges() -> impl IntoElement {
+    let on = signal(false);
+    theme_scope()
+        .tokens(
+            ScopeTokens::new()
+                .set("button-selected-border", "#ff0000")
+                .set("button-selected-border-width", "2px")
+                .set("button-selected-font-weight", "700")
+                .set("button-presentation-disabled", "1")
+                .set("button-border-disabled", "#00ff00"),
+        )
+        .child(
+            button()
+                .variant(ButtonVariant::Secondary)
+                .selected(on)
+                .test_id("Pick")
+                .on_press(move |_: &_| on.update(|v| *v = !*v))
+                .child("Pick"),
+        )
+        .child(button().invalid(true).test_id("Wrong").child("Wrong"))
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .disabled(true)
+                .test_id("Off")
+                .child("Off"),
+        )
+        .child(
+            button()
+                .variant(ButtonVariant::Ghost)
+                .disabled(true)
+                .selected(true)
+                .test_id("Off On")
+                .child("Off On"),
+        )
+}
+
+/// The selected edge and weight follow `selected` as the app changes it.
+/// The edge is the selected one's alone: `invalid` colors the outline
+/// variant's edge and no other, and a disabled button that is not selected
+/// gets no edge from the disabled colors.
+#[test]
+fn the_selected_edge_follows_the_prop_and_is_no_other_states() {
+    let mut app = start::<SelectedEdges>(true);
+    let red = common::css("#ff0000");
+    assert_eq!(view_style(&app, "Pick").border_color & 0xff, 0);
+    assert_eq!(ink(&app, "Pick").1, 500);
+    app.press("id:Pick").unwrap();
+    assert_eq!(Some(view_style(&app, "Pick").border_color), red);
+    assert_eq!(ink(&app, "Pick").1, 700);
+    app.press("id:Pick").unwrap();
+    assert_eq!(view_style(&app, "Pick").border_color & 0xff, 0);
+    assert_eq!(ink(&app, "Pick").1, 500);
+
+    assert_eq!(view_style(&app, "Wrong").border_color & 0xff, 0);
+    assert_eq!(view_style(&app, "Off").border_color & 0xff, 0);
+    assert_eq!(
+        Some(view_style(&app, "Off On").border_color),
+        common::css("#00ff00")
     );
 }

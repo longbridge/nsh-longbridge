@@ -33,6 +33,30 @@ const tools = [
   { icon: "trash-2", label: "Delete" },
 ] as const;
 
+// A set of choices as option blocks: the selected tokens give the chosen
+// one a card's fill inside a line.
+function SelectedDemo() {
+  const chosen = signal("Day");
+  return (
+    <Demo row label="Selected as an option block (button-secondary-selected, button-selected-border-width 1px)">
+      <ThemeScope
+        class="flex-row flex-wrap gap-2"
+        tokens={{
+          "button-secondary-selected": "var(--card)",
+          "button-selected-border-width": "1px",
+          "button-selected-font-weight": "600",
+        }}
+      >
+        {["Day", "Week", "Month"].map((name) => (
+          <Button variant="secondary" selected={chosen() === name} onPress={() => chosen.set(name)}>
+            {name}
+          </Button>
+        ))}
+      </ThemeScope>
+    </Demo>
+  );
+}
+
 export function ButtonPage() {
   return (
     <Page
@@ -142,6 +166,13 @@ export function ButtonPage() {
               ))}
             </ThemeScope>
           </Demo>
+          <Demo row label="Round beside square, where the theme tells them apart (button-round-radius 9999px)">
+            <ThemeScope class="flex-row flex-wrap gap-2" tokens={{ "button-round-radius": "9999px" }}>
+              <Button variant="outline">Cancel</Button>
+              <Button shape="round">Continue</Button>
+            </ThemeScope>
+          </Demo>
+          <SelectedDemo />
           <SaveDemo />
           <Demo row label="Invalid, beside the field it belongs to">
             <Button variant="outline" invalid>

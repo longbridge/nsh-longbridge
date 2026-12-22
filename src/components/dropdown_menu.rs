@@ -19,6 +19,7 @@ use nsh_core::{
 
 use super::{button_group, dialog::OpenState};
 use crate::{
+    components::separator::SEPARATOR_THICKNESS,
     foundation::{
         field,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
@@ -754,7 +755,7 @@ fn row_separator(t: Theme, lead: impl Fn() -> Points + Copy + 'static) -> AnyEle
                 t,
                 move || t.length(MENU_ITEM_PADDING_X) + lead(),
                 || Points::ZERO,
-                move || t.length(BORDER_WIDTH),
+                move || t.length(SEPARATOR_THICKNESS),
             )
         },
     )

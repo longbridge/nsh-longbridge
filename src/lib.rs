@@ -67,7 +67,9 @@ pub use crate::{
             breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page,
             breadcrumb_separator,
         },
-        button::{Button, ButtonElement, ButtonEvent, ButtonProps, ButtonVariant, button},
+        button::{
+            Button, ButtonElement, ButtonEvent, ButtonProps, ButtonShape, ButtonVariant, button,
+        },
         button_group::{
             ButtonGroup, ButtonGroupElement, ButtonGroupProps, ButtonGroupSeparator,
             ButtonGroupSeparatorElement, ButtonGroupSeparatorProps, ButtonGroupText,

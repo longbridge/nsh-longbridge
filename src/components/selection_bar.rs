@@ -770,6 +770,7 @@ pub fn SelectionBarAction(
         invalid: Prop::from(IntoReactive::<bool>::into_reactive(false)),
         accessibility_label: Prop::from(IntoReactive::<Option<SharedString>>::into_reactive(name)),
         accessibility_hint: props.accessibility_hint,
+        shape: Default::default(),
         selected: Default::default(),
         expanded: Default::default(),
         has_popup: Default::default(),
