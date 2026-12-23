@@ -8,8 +8,9 @@
 //! them, a trigger's own presses and focus, the focus kept in the list as
 //! the focused tab closes, a refused value not kept, a held "×" and a held
 //! tab, the middle button closing, the indicator placed at once where it
-//! first shows, a tab the arrows reach scrolled into view, and a panel as
-//! a stop of Tab with its ring.
+//! first shows, a tab the arrows reach scrolled into view, a picked tab
+//! going to the middle of a scrolling row, and a panel as a stop of Tab
+//! with its ring.
 
 mod common;
 
@@ -1238,27 +1239,80 @@ fn the_indicator_shows_on_its_tab_at_once() {
     assert_eq!(count(), 1, "from one tab to another: travels");
 }
 
-/// Many tabs in a narrow horizontal scroll view.
+/// Many tabs in a list that scrolls its own row, in a narrow parent, whose
+/// app does not take `refused`, and after it (Tab reaches the list first)
+/// buttons selecting a tab out of its sight and the refused one.
+fn many_tabs(refused: &'static str) -> impl IntoElement {
+    let tab = signal(SharedString::from("t0"));
+    let button = |id: &'static str, value: &'static str| {
+        view()
+            .test_id(id)
+            .w(px(40.0))
+            .h(px(20.0))
+            .on_press(move || tab.set(value.into()))
+    };
+    view()
+        .items_start()
+        .child(
+            view().test_id("strip").w(px(240.0)).child(
+                tabs()
+                    .value(move || Some(tab.get()))
+                    .on_change(move |v: &SharedString| {
+                        if v != refused {
+                            tab.set(v.clone())
+                        }
+                    })
+                    .child(
+                        tabs_list()
+                            .overflow(TabsListOverflow::Scroll)
+                            .accessibility_label("Many")
+                            .child(dynamic(|| {
+                                (0..12)
+                                    .map(|i| {
+                                        tabs_trigger()
+                                            .value(format!("t{i}"))
+                                            .child(format!("Tab {i}"))
+                                            .into_element()
+                                    })
+                                    .collect::<Vec<_>>()
+                            })),
+                    ),
+            ),
+        )
+        .child(button("far", "t9"))
+        .child(button("three", "t3"))
+}
+
+/// [`many_tabs`], every tab taken.
 #[component]
 fn Scrolling() -> impl IntoElement {
-    let tab = signal(SharedString::from("t0"));
-    view().items_start().child(
-        scroll().horizontal().test_id("strip").w(px(200.0)).child(
-            tabs()
-                .value(move || Some(tab.get()))
-                .on_change(move |v: &SharedString| tab.set(v.clone()))
-                .child(tabs_list().accessibility_label("Many").child(dynamic(|| {
-                    (0..12)
-                        .map(|i| {
-                            tabs_trigger()
-                                .value(format!("t{i}"))
-                                .child(format!("Tab {i}"))
-                                .into_element()
-                        })
-                        .collect::<Vec<_>>()
-                }))),
-        ),
+    many_tabs("")
+}
+
+/// [`many_tabs`], "Tab 3" not taken from the user.
+#[component]
+fn Refusing() -> impl IntoElement {
+    many_tabs("t3")
+}
+
+/// [`many_tabs`] in a horizontal scroll view of the app's, after a spacer
+/// that view has no room for beside it: a carousel's page, part in sight.
+#[component]
+fn InAScrollingPage() -> impl IntoElement {
+    scroll().horizontal().w(px(240.0)).child(
+        view()
+            .flex_row()
+            .child(view().test_id("before").w(px(100.0)).h(px(20.0)))
+            .child(many_tabs("")),
     )
+}
+
+/// How far right of the strip's middle the middle of `selector` is, as
+/// scrolled.
+fn off_middle(app: &Headless, selector: &str) -> f32 {
+    let tab = bounds(app, selector);
+    let strip = bounds(app, "id:strip");
+    ((tab.origin.x + tab.size.width / 2.0) - (strip.origin.x + strip.size.width / 2.0)).0
 }
 
 /// The arrows moving the focus to a tab out of a scroll view's sight
@@ -1281,6 +1335,95 @@ fn an_arrow_to_a_tab_out_of_sight_scrolls_it_into_view() {
         tab.bounds,
         bounds(&app, "id:strip")
     );
+}
+
+/// A tab the user presses in a scrolling row goes to the middle of the
+/// scroll view. The first tab goes back to the start, as far as the view
+/// scrolls.
+#[test]
+fn a_pressed_tab_in_a_scrolling_row_goes_to_the_middle() {
+    let mut app = start::<Scrolling>(true);
+    let start = bounds(&app, "role:tab[Tab 0]").origin.x;
+    let before = off_middle(&app, "role:tab[Tab 2]");
+    assert!(before > 1.0, "in sight, off the middle: {before}");
+    app.press("role:tab[Tab 2]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    let after = off_middle(&app, "role:tab[Tab 2]");
+    assert!(after.abs() < 1.0, "{after}");
+    app.press("role:tab[Tab 0]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert_eq!(bounds(&app, "role:tab[Tab 0]").origin.x, start);
+}
+
+/// So does each tab the arrows reach, which selects it.
+#[test]
+fn a_tab_the_arrows_reach_in_a_scrolling_row_goes_to_the_middle() {
+    let mut app = start::<Scrolling>(true);
+    app.press_key("Tab").unwrap();
+    for _ in 0..6 {
+        app.press_key("ArrowRight").unwrap();
+    }
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    let after = off_middle(&app, "role:tab[Tab 6]");
+    assert!(after.abs() < 1.0, "{after}");
+}
+
+/// Only the list's own scroll view moves: a horizontal scroll view of the
+/// app's around the list (a carousel of pages) stays where it is.
+#[test]
+fn a_picked_tab_does_not_scroll_the_views_around_the_list() {
+    let mut app = start::<InAScrollingPage>(true);
+    let before = bounds(&app, "id:before").origin.x;
+    let first = bounds(&app, "role:tab[Tab 0]").origin.x;
+    app.press("role:tab[Tab 1]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert!(
+        app.screen()
+            .accessibility_state("role:tab[Tab 1]")
+            .unwrap()
+            .selected
+    );
+    assert_eq!(bounds(&app, "id:before").origin.x, before);
+    assert_eq!(bounds(&app, "role:tab[Tab 0]").origin.x, first);
+}
+
+/// A value the app sets does not scroll the row: the middle is for the tab
+/// the user acts on.
+#[test]
+fn a_value_the_app_sets_does_not_scroll_the_row() {
+    let mut app = start::<Scrolling>(true);
+    let start = bounds(&app, "role:tab[Tab 0]").origin.x;
+    app.press("id:far").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert!(
+        app.screen()
+            .accessibility_state("role:tab[Tab 9]")
+            .unwrap()
+            .selected
+    );
+    assert_eq!(bounds(&app, "role:tab[Tab 0]").origin.x, start);
+}
+
+/// A tab the app refuses does not move the row, when pressed or when the
+/// app selects it later itself: the press is forgotten once it has rendered.
+#[test]
+fn a_refused_tab_does_not_scroll_the_row() {
+    let mut app = start::<Refusing>(true);
+    let start = bounds(&app, "role:tab[Tab 0]").origin.x;
+    let selected = |app: &Headless| {
+        app.screen()
+            .accessibility_state("role:tab[Tab 3]")
+            .unwrap()
+            .selected
+    };
+    app.press("role:tab[Tab 3]").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert!(!selected(&app));
+    assert_eq!(bounds(&app, "role:tab[Tab 0]").origin.x, start);
+    app.press("id:three").unwrap();
+    app.run_for(Duration::from_millis(1000)).unwrap();
+    assert!(selected(&app));
+    assert_eq!(bounds(&app, "role:tab[Tab 0]").origin.x, start);
 }
 
 /// A held tab (the pressed state the platform reports) shows it before

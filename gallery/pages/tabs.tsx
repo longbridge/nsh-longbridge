@@ -1,6 +1,7 @@
 // The Tabs page: account settings in cards, the looks, sizes, icons and a
 // disabled tab, folder tabs that close, a segmented filter that is a radio
-// group, many tabs with a "More" menu, vertical, controlled.
+// group, many tabs in a scrolling row and with a "More" menu, vertical,
+// controlled.
 
 import { signal, Text, View } from "nsh";
 import {
@@ -146,8 +147,9 @@ export function TabsPage() {
 
       <Section
         title="Many tabs"
-        description={`With overflow="menu" the tabs that do not fit go to a "More" menu at the row's end, listed by their textValue; the selected one stays in the row. Left out, the host's convention decides (tabs-list-overflow, "visible" by default). Narrow the window to see the row give way.`}
+        description={`By default the row is as long as its tabs, for the app's horizontal scroll view. With overflow="scroll" the list scrolls the row itself, and the tab you pick goes to its middle. With overflow="menu" the tabs that do not fit go to a "More" menu at the row's end, listed by their textValue; the selected one stays in the row. Left out, the host's convention decides (tabs-list-overflow, "visible" by default). Narrow the window to see the row give way.`}
       >
+        <ScrollingDemo />
         <OverflowDemo />
         <OverflowDemo variant="outline" />
       </Section>
@@ -377,6 +379,25 @@ function FilterDemo() {
 }
 
 const sections = ["Overview", "Analytics", "Reports", "Notifications", "Settings", "Billing", "Members", "Integrations"];
+
+/** The list scrolls its own row: a picked tab goes to its middle. */
+function ScrollingDemo() {
+  const tab = signal("overview");
+  return (
+    <Demo label={`overflow="scroll"`} class="items-stretch justify-start">
+      <View class="w-full max-w-md">
+        <Tabs value={tab()} onChange={(e) => tab.set(e.value)}>
+          <TabsList overflow="scroll" variant="outline" accessibilityLabel="Sections, scrolling">
+            {sections.map((s) => (
+              <TabsTrigger value={s.toLowerCase()}>{s}</TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </View>
+      <Text class="text-sm text-muted-foreground">{`Selected: ${tab()}`}</Text>
+    </Demo>
+  );
+}
 
 /** Eight tabs in a column narrower than they are: the rest in "More". */
 function OverflowDemo(props: { variant?: TabsVariant }) {
