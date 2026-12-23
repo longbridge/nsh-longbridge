@@ -43,7 +43,8 @@ use crate::{
         select::SELECT_TRIGGER_HOVER,
         sheet::{
             self, SHEET_CLOSE_FOREGROUND, SHEET_CLOSE_ICON_SIZE, SHEET_CLOSE_OFFSET,
-            SHEET_CLOSE_OPACITY, SHEET_FOREGROUND, SHEET_PADDING, SHEET_TITLE_FONT_SIZE,
+            SHEET_CLOSE_OPACITY, SHEET_CLOSE_TOKENS, SHEET_FOREGROUND, SHEET_PADDING,
+            SHEET_TITLE_FONT_SIZE,
         },
         time_field::{self, TIME_FIELD_SEGMENT_FOCUS, TIME_FIELD_SEGMENT_FOCUS_FOREGROUND},
     },
@@ -1789,6 +1790,7 @@ pub(crate) fn sheet_header(
                         size: Rc::new(icon),
                         color: Rc::new(move || t.color(SHEET_CLOSE_FOREGROUND)),
                         opacity: Rc::new(move || t.number(SHEET_CLOSE_OPACITY)),
+                        tokens: SHEET_CLOSE_TOKENS,
                     },
                     Some(close.clone()),
                 )

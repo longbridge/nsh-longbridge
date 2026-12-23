@@ -288,8 +288,8 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | overlay | `fixed inset-0 z-50 bg-black/50` | `inset-0`, fill `dialog-overlay` (`overlay`, black at 50%) |
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
 | panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; no taller than the window's room (see "Long content"), what it holds past that cut at its edge (`overflow: hidden`); corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
-| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then: "States"); corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
-| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640 (`dialog-header-align` 1 or 2: always start-aligned or centered); beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
+| close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with the icon's end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then: "States"); corners `dialog-close-radius` (`radius-xs`, 2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`). A host may draw it as a small icon button (Decisions 18): `dialog-close-padding` (0) around the icon on each side, the icon staying where it is, and `dialog-close-hover` (transparent) filling it under the pointer and while held; `dialog-close-tooltip-visible` (0) names it in a tooltip |
+| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640 (`dialog-header-align` 1 or 2: always start-aligned or centered); beside the "×" (`showCloseButton`) it leaves the icon's 16 (`icon-size-md`) and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
 | `DialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end` | Narrower than 640: a column in reverse order (the first button at the bottom, each as wide as the panel), gap `dialog-footer-gap` (8); from 640: a row at the end. `dialog-footer-layout` 1, 2, 3: always a row at the end, a row of buttons sharing the width, a column; `dialog-footer-order` 1 reverses the order (Decisions 16) |
@@ -435,9 +435,9 @@ dialog's root view, which covers the window too.
 | State | Look |
 |---|---|
 | Entering / exiting | See "Motion" |
-| Close button hover | Opacity 1 (pointer only) |
+| Close button hover | Opacity 1 and the `dialog-close-hover` fill (transparent by default; pointer only); "Close" in a tooltip after `tooltip-delay` while `dialog-close-tooltip-visible` is 1 |
 | Close button focus-visible | Opacity 1 and the focus ring |
-| Close button pressed | Opacity 1, and it sinks to `scale-active-sm` (0.9, a small control's sink; none with reduced motion): a touch screen, with no hover to light it first, shows the press too |
+| Close button pressed | Opacity 1, the `dialog-close-hover` fill, and it sinks to `scale-active-sm` (0.9, a small control's sink; none with reduced motion): a touch screen, with no hover to light it first, shows the press too |
 
 The panel has no hover, focus or disabled state. The trigger is `expanded` while the dialog is open: a library
 `Button` keeps its hover fill then (button.md, "States"), and screen readers hear it expanded.
@@ -448,7 +448,7 @@ The panel has no hover, focus or disabled state. The trigger is `expanded` while
 |---|---|---|
 | Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide. With `dialog-presentation` 1, or 2 on a phone: a bottom sheet ("Presentation") |
 | Close | Escape (from a text field in it too), the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
-| "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square); the look unchanged |
+| "×" hit area | Its 16 square (plus `dialog-close-padding` on each side) | `max(0, (touch-target − side) / 2)` on each side, `side` the button's (44 square); the look unchanged |
 | Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`), no taller than that room less its margins ("Long content") |
 | Swipe | — | None on a centered panel (it is not swiped away on either platform; `nsh/base`'s `Sheet` is). Presented as a bottom sheet with `closeOnSwipe`: a swipe down closes it |
 
@@ -495,6 +495,10 @@ Values are those of `nsh/base`'s default theme.
 | `dialog-description-foreground` | color | `muted-foreground` |  |
 | `dialog-close-offset` | length | `dialog-padding` | 24 |
 | `dialog-close-opacity` | number | `0.7` | 0.7 |
+| `dialog-close-hover` | color | `transparent` |  |
+| `dialog-close-radius` | length | `radius-xs` | 2 |
+| `dialog-close-padding` | length | `0` | 0 |
+| `dialog-close-tooltip-visible` | number | `0` | 0 |
 | `dialog-duration` | number | `duration × 4 / 3` | 200 |
 | `dialog-animate` | number | `1` | 1 |
 | `dialog-from-press` | number | `1` | 1 |
@@ -828,3 +832,14 @@ Settled in review.
       buttons sharing the width), rather than `dialog-footer-layout`, which is the centered panel's; the order stays
       the dialog's (buttons written dismissing first: the confirming one on top of a column, at a row's end;
       `dialog-footer-order` 1 reverses it), not a `SheetFooter`'s first-on-top column.
+18. **The "×" as a small icon button is a theme's look.** shadcn/ui draws a bare icon that only brightens under the
+    pointer (`opacity-70 hover:opacity-100`), which is hard to see on a desktop; desktop apps draw it as a ghost icon
+    button, a filled square around the icon under the pointer, and name it in a tooltip. Both are tokens whose
+    defaults keep shadcn/ui's look: `dialog-close-padding` grows the button around the icon (`button-height-xs`
+    − `icon-size-md`, over 2, makes a ghost `xs` icon button's square), so the icon stays centered on the title's
+    first line and at the content's edge whatever the padding, and the header's room for it (measured from the icon)
+    is unchanged; `dialog-close-hover` fills it (`button-ghost-hover` matches a ghost button), on press as well, so
+    a touch screen shows the press too. The tooltip is a host convention, `dialog-close-tooltip-visible`
+    ([tokens.md](../tokens.md), "Host conventions"): desktop apps name their icon buttons so, shadcn/ui does not,
+    and a screen has no reason of its own to choose. A `SheetContent`'s "×" (and a list sheet's header's, as
+    `DatePicker` draws it) takes the same look from `sheet-close-*`.

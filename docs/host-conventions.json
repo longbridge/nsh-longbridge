@@ -90,6 +90,28 @@
       "read_by": ["SheetContent"]
     },
     {
+      "name": "dialog-close-tooltip-visible",
+      "kind": "switch",
+      "doc": "Whether the close button shows its name (\"Close\") in a tooltip under the pointer (1) or not (0).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No tooltip on the \"×\"" },
+        { "value": 1, "name": "On", "doc": "\"Close\" in a tooltip over the \"×\" under the pointer" }
+      ],
+      "default": 0,
+      "read_by": ["DialogContent"]
+    },
+    {
+      "name": "sheet-close-tooltip-visible",
+      "kind": "switch",
+      "doc": "Whether the close button shows its name (\"Close\") in a tooltip under the pointer (1) or not (0).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No tooltip on the \"×\"" },
+        { "value": 1, "name": "On", "doc": "\"Close\" in a tooltip over the \"×\" under the pointer" }
+      ],
+      "default": 0,
+      "read_by": ["SheetContent", "DatePicker"]
+    },
+    {
       "name": "table-row-stripe-visible",
       "kind": "switch",
       "doc": "Whether every other body row is filled (1) or none (0, the default): macOS's tables alternate their rows' fill, the web's and Material 3's divide them with lines. `Table`, and `DataTable` when its `stripe` is left out.",

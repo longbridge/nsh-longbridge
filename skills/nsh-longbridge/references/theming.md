@@ -269,6 +269,8 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
 | `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
 | `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
+| `dialog-close-tooltip-visible` | 0 | No tooltip on the "×" | "Close" in a tooltip over the "×" under the pointer | `DialogContent` |
+| `sheet-close-tooltip-visible` | 0 | No tooltip on the "×" | "Close" in a tooltip over the "×" under the pointer | `SheetContent`, `DatePicker` |
 | `table-row-stripe-visible` | 0 | No row filled; lines divide the rows | Every other body row filled with `table-row-stripe` | `TableRow`, `DataTable` |
 | `input-clear-button-visible` | 0 | No clear button (when `cleanable` is left out) | A button at the field's end that clears its text, while it holds some | `Input` |
 | `menu-sheet-header-visible` | 0 | No header row in a list's sheet | A header row at the top of a list's sheet: its title, and the "×" if shown | `DatePicker` |

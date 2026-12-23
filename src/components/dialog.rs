@@ -22,6 +22,7 @@ use super::{
         SheetFooterLayout, SheetSwipe, at_bottom, edge_and_corners, floats, grabber_band,
         sheet_footer_layout, sliding,
     },
+    tooltip::tooltip,
 };
 use crate::{
     foundation::{
@@ -38,7 +39,7 @@ use crate::{
     },
     theme::host::host_choice,
     theme::{
-        Theme, Token, kind,
+        TRANSPARENT, Theme, Token, kind,
         seeds::{DURATION, SPACING},
         semantic::{
             BACKGROUND, BORDER, BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, MUTED_FOREGROUND, OVERLAY,
@@ -89,6 +90,19 @@ tokens! {
     DIALOG_CLOSE_OFFSET: Length = "dialog-close-offset" => |t| t.length(DIALOG_PADDING),
     /// The close button's opacity at rest (1 under the pointer or focused).
     DIALOG_CLOSE_OPACITY: Number = "dialog-close-opacity" => |t| t.value(0.7),
+    /// The close button's fill under the pointer and while held: none by
+    /// default (shadcn/ui's bare icon); a ghost button's fill
+    /// (`button-ghost-hover`) with some `dialog-close-padding` draws it as
+    /// a small icon button.
+    DIALOG_CLOSE_HOVER: Color = "dialog-close-hover" => |_| TRANSPARENT,
+    /// The close button's corner radius: its fill's and its focus ring's.
+    DIALOG_CLOSE_RADIUS: Length = "dialog-close-radius" => |t| t.length(RADIUS_XS),
+    /// The room between the "×" and the close button's edge on each side:
+    /// the button grows around the icon, which stays where it is.
+    DIALOG_CLOSE_PADDING: Length = "dialog-close-padding" => |t| t.px(0.0),
+    /// Whether the close button shows its name ("Close") in a tooltip under
+    /// the pointer (1) or not (0).
+    DIALOG_CLOSE_TOOLTIP_VISIBLE: Number = "dialog-close-tooltip-visible" => |t| t.value(0.0),
     /// How long the overlay and the panel take to come and go, in
     /// milliseconds.
     DIALOG_DURATION: Number = "dialog-duration" => |t| t.number(DURATION) * 4.0 / 3.0,
@@ -1711,24 +1725,48 @@ fn close(
             size: Rc::new(move || t.length(ICON_SIZE_MD)),
             color: Rc::new(move || t.color(DIALOG_FOREGROUND)),
             opacity: Rc::new(move || t.number(DIALOG_CLOSE_OPACITY)),
+            tokens: DIALOG_CLOSE_TOKENS,
         },
         cancel,
     )
+}
+
+/// A `DialogContent`'s "×" tokens.
+const DIALOG_CLOSE_TOKENS: CloseTokens = CloseTokens {
+    hover: DIALOG_CLOSE_HOVER,
+    radius: DIALOG_CLOSE_RADIUS,
+    padding: DIALOG_CLOSE_PADDING,
+    tooltip_visible: DIALOG_CLOSE_TOOLTIP_VISIBLE,
+};
+
+/// The tokens of a modal's "×" that each family names for itself
+/// (`dialog-close-*`, `sheet-close-*`).
+#[derive(Clone, Copy)]
+pub(crate) struct CloseTokens {
+    /// The fill under the pointer and while held.
+    pub(crate) hover: Token<kind::Color>,
+    pub(crate) radius: Token<kind::Length>,
+    /// Around the icon, on each side.
+    pub(crate) padding: Token<kind::Length>,
+    /// Its name in a tooltip (not 0).
+    pub(crate) tooltip_visible: Token<kind::Number>,
 }
 
 /// Where a modal's "×" is and how it looks.
 pub(crate) struct CloseLook {
     pub(crate) class: Prop<Option<SharedString>>,
     pub(crate) style: Prop<Style>,
-    /// From the panel's top edge.
+    /// The icon's, from the panel's top edge.
     pub(crate) top: Rc<dyn Fn() -> Points>,
-    /// From the panel's right edge.
+    /// The icon's, from the panel's right edge.
     pub(crate) right: Rc<dyn Fn() -> Points>,
-    /// The icon's side, which is the button's.
+    /// The icon's side; the button is `padding` larger on each side, and
+    /// `top` and `right` place the icon.
     pub(crate) size: Rc<dyn Fn() -> Points>,
     pub(crate) color: Rc<dyn Fn() -> AdaptiveColor>,
     /// Its opacity at rest (1 under the pointer or focused).
     pub(crate) opacity: Rc<dyn Fn() -> f32>,
+    pub(crate) tokens: CloseTokens,
 }
 
 /// A modal's "×" button (a `Dialog`'s, a `Sheet`'s): an icon sized and
@@ -1746,28 +1784,39 @@ pub(crate) fn close_button(
         size,
         color,
         opacity,
+        tokens,
     } = look;
     let side = computed(move || size());
     let side = move || side.get();
+    // The button grows around the icon, so the icon stays on the title's
+    // line and at the content's edge whatever the padding.
+    let padding = move || t.length(tokens.padding);
+    let outer = move || side() + padding() * 2.0;
+    let fill = move || t.color(tokens.hover);
     let el = nsh_base::button()
         .accessibility_label(move || Some(labels::text(Label::Close)))
+        .tooltip(
+            tooltip()
+                .disabled(move || t.number(tokens.tooltip_visible) == 0.0)
+                .child(text(|| labels::text(Label::Close))),
+        )
         .absolute()
-        .top(move || top())
-        .right(move || right())
-        .w(side)
-        .h(side)
+        .top(move || top() - padding())
+        .right(move || right() - padding())
+        .w(outer)
+        .h(outer)
         .items_center()
         .justify_center()
-        .rounded(move || t.length(RADIUS_XS))
+        .rounded(move || t.length(tokens.radius))
         .text_color(move || color())
         .opacity(move || opacity())
-        .hit_slop(move || hit_slop(t, side()))
+        .hit_slop(move || hit_slop(t, outer()))
         .cursor(Cursor::Default)
-        .hover(|s| s.opacity(1.0))
-        // Held: opaque, and sunk as a small control is (none with reduced
-        // motion), so a press shows on a touch screen too, which has no
-        // hover to light it first.
-        .active(move |s| press_by(s.opacity(1.0), t, SCALE_ACTIVE_SM, || false))
+        .hover(move |s| s.opacity(1.0).bg(fill))
+        // Held: opaque, filled as under the pointer, and sunk as a small
+        // control is (none with reduced motion), so a press shows on a touch
+        // screen too, which has no hover to light it first.
+        .active(move |s| press_by(s.opacity(1.0).bg(fill), t, SCALE_ACTIVE_SM, || false))
         .focus_visible(move |s| {
             focus_ring(
                 s.opacity(1.0),
