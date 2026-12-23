@@ -203,8 +203,8 @@ function MenuRow(props: { label: string; shortcut?: string; focus?: boolean; des
 }
 
 function MenuSeparator() {
-  const pad = numberOf("menu-padding");
-  return <View style={{ height: 1, marginVertical: pad, marginHorizontal: -pad, backgroundColor: cssColor("menu-separator") }} />;
+  const pad = () => numberOf("menu-padding");
+  return <View style={{ height: 1, marginVertical: pad(), marginHorizontal: -pad(), backgroundColor: cssColor("menu-separator") }} />;
 }
 
 function Menu(props: { width: number; children?: JSX.Element }) {
@@ -233,7 +233,7 @@ function Bubble(props: { children: string }) {
 
 /** A toast, from the `toast-*` tokens: a success, its Undo and the time it has left. */
 function ToastPicture() {
-  const pad = numberOf("toast-padding");
+  const pad = () => numberOf("toast-padding");
   return (
     <View
       class="w-[272px] overflow-hidden"
@@ -245,7 +245,7 @@ function ToastPicture() {
         boxShadow: shadow(numberOf("toast-shadow")),
       }}
     >
-      <View class="flex-row items-center" style={{ padding: pad, gap: numberOf("toast-gap") }}>
+      <View class="flex-row items-center" style={{ padding: pad(), gap: numberOf("toast-gap") }}>
         <Icon name="circle-check" class="text-foreground" style={{ width: numberOf("toast-icon-size"), height: numberOf("toast-icon-size") }} />
         <View class="flex-1 gap-0.5">
           <Text style={{ color: cssColor("toast-foreground"), fontSize: numberOf("toast-font-size"), fontWeight: "500" }}>Event created</Text>
@@ -1016,6 +1016,8 @@ const still: Record<string, string> = {
 /** A preview's height: every card's the same. */
 const PREVIEW = 228;
 const RADIUS = 14;
+/** A card's own shadow. */
+const SHADOW = "0 1px 2px #0000000a, 0 4px 16px -8px #00000014";
 const GAP = 20;
 /** The accordion's box: its two titles and the one panel open. */
 const ACCORDION = 132;
@@ -1087,7 +1089,6 @@ function OpenButton(props: { id: string; label: string; shown: boolean; link: bo
         role: "link" as const,
         accessibilityLabel: `Open ${props.label}`,
         onPress: () => navigate(props.id),
-        focusVisibleStyle: { opacity: 1, boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80` },
       }
     : { accessibilityElementsHidden: true, pointerEvents: "none" as const };
   return (
@@ -1107,6 +1108,7 @@ function OpenButton(props: { id: string; label: string; shown: boolean; link: bo
           cursor: "pointer",
         }}
         hoverStyle={{ backgroundColor: s().hover, borderColor: s().input }}
+        focusVisibleStyle={{ opacity: 1, boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80` }}
         {...linkProps}
       >
         <Text style={{ color: s().ink, fontSize: 12.5, lineHeight: 16, fontWeight: "560" }}>Open</Text>
@@ -1140,22 +1142,23 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
       {preview ? preview() : null}
     </View>
   );
-  const frame = {
+  // Functions: read where they are used, so a card follows the appearance and the page's width.
+  const frame = () => ({
     width: props.width,
     borderRadius: RADIUS,
     borderWidth: 1,
     borderColor: s().border,
     backgroundColor: s().card,
-    boxShadow: "0 1px 2px #0000000a, 0 4px 16px -8px #00000014",
-  };
-  const lift = { borderColor: s().input, boxShadow: "0 1px 2px #0000000f, 0 12px 28px -12px #00000033" };
+    boxShadow: SHADOW,
+  });
+  const lift = () => ({ borderColor: s().input, boxShadow: "0 1px 2px #0000000f, 0 12px 28px -12px #00000033" });
   if (working) {
     // The preview takes its own presses; "Open" and the foot are the links.
     return (
       <View
         class="overflow-hidden"
-        style={frame}
-        hoverStyle={lift}
+        style={frame()}
+        hoverStyle={lift()}
         onMouseEnter={() => hover.set(true)}
         onMouseLeave={() => hover.set(false)}
       >
@@ -1174,10 +1177,10 @@ function ComponentCard(props: { id: string; label: string; width: number }) {
   return (
     <View
       class="overflow-hidden"
-      style={{ ...frame, cursor: "pointer" }}
-      hoverStyle={lift}
+      style={{ ...frame(), cursor: "pointer" }}
+      hoverStyle={lift()}
       // The ring as the site's (`focusRing`), but beside the card's own shadow, which an inline style would hide it under.
-      focusVisibleStyle={{ boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80, ${frame.boxShadow}` }}
+      focusVisibleStyle={{ boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80, ${SHADOW}` }}
       role="link"
       accessibilityLabel={props.label}
       accessibilityHint={line}
