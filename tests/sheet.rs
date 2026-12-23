@@ -1234,15 +1234,17 @@ fn opened<C: Component<Props = ()>>(desktop: bool) -> Headless {
 
 /// `grabber` draws a 36 × 4 bar in `sheet-grabber`, centered 6 below the
 /// panel's top in a band as tall as `sheet-padding` that takes the panel's
-/// gap's place: the header starts 16 lower, and the "×" moves down with
-/// its title. Only at the bottom of a sheet that `closeOnSwipe` lets the
-/// user swipe closed.
+/// gap's place: under it the header's top padding is 8 (`spacing × 2`),
+/// not `sheet-padding`, so the header starts 16 lower but its title only
+/// 8, and the "×" moves down with its title. Only at the bottom of a
+/// sheet that `closeOnSwipe` lets the user swipe closed.
 #[test]
 fn the_grabber_shows_only_on_a_bottom_sheet_that_swipes_closed() {
     let app = opened::<SwipeNoGrabber>(true);
     assert!(grabber_bar(&app).is_none(), "not asked for");
     let panel_top = panel(&app).origin.y.0;
     let header_without = bounds(&app, "id:header").origin.y.0 - panel_top;
+    let title_without = bounds(&app, "id:title").origin.y.0 - panel_top;
     let close_without = bounds(&app, "role:button[Close]").origin.y.0 - panel_top;
 
     let app = opened::<GrabberSwipe>(true);
@@ -1259,8 +1261,13 @@ fn the_grabber_shows_only_on_a_bottom_sheet_that_swipes_closed() {
         header_without + 16.0
     );
     assert_eq!(
+        bounds(&app, "id:title").origin.y.0 - panel.origin.y.0,
+        title_without + 8.0,
+        "the band's 16 more, the header's padding 8 less"
+    );
+    assert_eq!(
         bounds(&app, "role:button[Close]").origin.y.0 - panel.origin.y.0,
-        close_without + 16.0
+        close_without + 8.0
     );
 
     assert!(

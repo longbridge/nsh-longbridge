@@ -288,7 +288,7 @@ before, and a popup never shows them.
 | Part | Shown while | Look |
 |---|---|---|
 | Grabber | In a sheet, `menu-sheet-grabber-visible` 1 | A `SheetContent`'s grabber: `sheet-grabber` fill, `sheet-grabber-width` × `sheet-grabber-height`, round ends, centered in a band `sheet-padding` tall at the sheet's top; hidden from screen readers |
-| Header row | In a sheet, `menu-sheet-header-visible` 1, and a title or the "×" to show | `sheet-padding` above and at the sides (none below: the presets' row and the calendar keep their own padding) |
+| Header row | In a sheet, `menu-sheet-header-visible` 1, and a title or the "×" to show | `sheet-padding` above and at the sides (none below: the presets' row and the calendar keep their own padding); under the grabber `spacing × 2` (8) above, as a `SheetHeader`'s |
 | Title | In the header row, `sheetTitle`, else `accessibilityLabel`, else `placeholder` | Start-aligned, wrapping, `menu-sheet-title-font-size` (`sheet-title-font-size`, 16) with its line height, `menu-sheet-title-font-weight` (semibold), `menu-sheet-title-foreground` (`sheet-foreground`, a `SheetTitle`'s); a heading for screen readers |
 | "×" | In the header row, `menu-sheet-close-button-visible` 1 | A `SheetContent`'s: `sheet-close-icon-size`, `sheet-close-foreground` at `sheet-close-opacity`, its end `sheet-close-offset` from the sheet's, centered on the title's first line, named "Close"; the title's end leaves its room and a gap of 8. A press closes the sheet without a choice (`onCancel`, `"cancel"`; with `confirm` the pending value is dropped, as Cancel) |
 

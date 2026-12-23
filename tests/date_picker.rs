@@ -1756,6 +1756,9 @@ fn the_sheets_header_shows_the_title_and_the_close_button() {
     let sheet = popup_of(&app, &day("2026-10-14"));
     let panel = bounds(&app, &format!("view:{sheet}"));
     assert_eq!(heading.origin.x - panel.origin.x, px(16.0), "sheet-padding");
+    // Under the grabber's band (16) the row's top padding is 8, not 16.
+    let top = heading.origin.y - panel.origin.y;
+    assert!((top.0 - 24.0).abs() <= 1.0, "{top:?}");
     assert!(heading.origin.y + heading.size.height <= first_day.origin.y);
     // The "×" at the end, on the title's line.
     assert_eq!(
