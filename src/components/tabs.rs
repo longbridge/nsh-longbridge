@@ -190,8 +190,9 @@ tokens! {
     /// parent's end, for the app's scroll view (the default: shadcn/ui's);
     /// 1 moves those that do not fit to a "More" menu at the row's end
     /// (Material's and many desktop apps' tab strips; a `metric` list keeps
-    /// every tab, its columns sharing the width). Read when the list is
-    /// made.
+    /// every tab, its columns sharing the width); 2 scrolls the row in a
+    /// scroll view of the list's own, the tab the user picks going to its
+    /// middle. Read when the list is made.
     TABS_LIST_OVERFLOW: Number = "tabs-list-overflow" => |t| t.value(0.0),
     /// Whether a horizontal `default` list fills its parent, its tabs
     /// sharing the width equally: 0 keeps the list as wide as its tabs (the
@@ -213,6 +214,10 @@ pub enum TabsListOverflow {
     /// Those that do not fit leave the row for a "More" menu at its end,
     /// which lists them; the selected tab stays in the row.
     Menu = 1,
+    /// They stay in the row, which scrolls in a scroll view of the list's
+    /// own, no wider than its parent: the tab the user picks goes to its
+    /// middle.
+    Scroll = 2,
 }
 
 nsh_core::static_reactive!(TabsListOverflow: TabsListOverflow);
@@ -220,6 +225,7 @@ nsh_core::static_reactive!(TabsListOverflow: TabsListOverflow);
 host_choice!(TabsListOverflow => TABS_LIST_OVERFLOW {
     Visible = 0: "Every tab stays in the row, past its parent's end, for the app's scroll view",
     Menu = 1: "The tabs that do not fit go to a \"More\" menu at the row's end",
+    Scroll = 2: "The row scrolls in the list's own scroll view, a picked tab going to its middle",
 });
 
 /// A tab list's look.
@@ -290,9 +296,24 @@ struct ListContext {
     active: Signal<Option<ActiveTab>>,
     /// The list moves the tabs that do not fit to a "More" menu.
     overflow: Option<Overflow>,
+    /// The list scrolls its row in a scroll view of its own.
+    scroller: Option<Scroller>,
     /// The list fills its parent and its tabs share the width equally
     /// (`tabs-list-fill`).
     fill: Memo<bool>,
+}
+
+/// The scroll view of a list that scrolls its own row (`overflow="scroll"`).
+#[derive(Clone, Copy)]
+struct Scroller {
+    /// The scroll view: only it moves when a picked tab goes to the middle,
+    /// not the scroll views around the list (a `reveal` would move each of
+    /// them, a carousel of pages the list is in too).
+    view: ElementRef,
+    /// Its width.
+    viewport: Signal<f32>,
+    /// Its content's: the row's.
+    content: Signal<f32>,
 }
 
 /// A list's "More" menu: its triggers, measured, and those that do not fit.
@@ -425,6 +446,8 @@ pub struct TabsListProps {
     pub role: Prop<Option<AccessibilityRole>>,
     /// What a horizontal list does with the tabs its parent has no room
     /// for: `"visible"` keeps them in the row, for the app's scroll view;
+    /// `"scroll"` scrolls the row in a scroll view of the list's own, the
+    /// tab the user picks going to its middle;
     /// `"menu"` moves those that do not fit to a "More" menu at its end.
     /// Left out, as `tabs-list-overflow` says (`"visible"` by default).
     /// Read when made; a vertical list and a `metric` list keep every tab.
@@ -452,13 +475,22 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     // convention. The list is then no wider than its parent, and as wide
     // while tabs are in the menu, so its width less its insets is the room
     // the triggers have.
-    let menu = horizontal
-        && !is_terminal()
-        && props
+    let mode = if horizontal && !is_terminal() {
+        props
             .overflow
             .get_untracked()
             .unwrap_or_else(|| untracked(|| TabsListOverflow::of(t)))
-            == TabsListOverflow::Menu;
+    } else {
+        TabsListOverflow::Visible
+    };
+    let menu = mode == TabsListOverflow::Menu;
+    // Its own scroll view: the row keeps its width in it, and the tab the
+    // user picks is scrolled to its middle there, by its offset alone.
+    let scroller = (mode == TabsListOverflow::Scroll).then(|| Scroller {
+        view: element_ref(),
+        viewport: signal(0.0f32),
+        content: signal(0.0f32),
+    });
     let room = signal(0.0f32);
     let more_width = signal(0.0f32);
     let overflow = menu.then(|| {
@@ -521,6 +553,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let fill = computed(move || {
         horizontal
             && !menu
+            && scroller.is_none()
             && props.variant.get() == TabsVariant::Default
             && t.number(TABS_LIST_FILL) != 0.0
     });
@@ -530,6 +563,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         radio,
         active,
         overflow,
+        scroller,
         fill,
     });
     let overflowed = move || overflow.is_some_and(|o| !o.hidden.with(Vec::is_empty));
@@ -553,7 +587,8 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 // `nsh/base`'s terminal look.
                 return root.child(props.children).into_element();
             }
-            root.flex_shrink_0()
+            let root = root
+                .flex_shrink_0()
                 // `w-fit` (and `h-fit` beside vertical panels): as long as
                 // its triggers where the root stretches its children, while a row's
                 // `items-center` still centers it (an `align-self` would override
@@ -653,8 +688,22 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                         },
                     )
                     .on_layout(move |b: &Bounds<Points>| room.set(b.size.width.0))
-                })
-                .into_element()
+                });
+            match scroller {
+                // No wider than its parent, as wide as the row when that
+                // is less; the app's class stays on the list in it.
+                Some(s) => scroll()
+                    .horizontal()
+                    .scrollbar(false)
+                    .element_ref(&s.view)
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .max_w(Length::Definite(relative(1.0)))
+                    .on_layout(move |b: &Bounds<Points>| s.viewport.set(b.size.width.0))
+                    .child(root.on_layout(move |b: &Bounds<Points>| s.content.set(b.size.width.0)))
+                    .into_element(),
+                None => root.into_element(),
+            }
         }};
     }
     if radio {
@@ -1322,10 +1371,52 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         });
     }
 
+    // In a list that scrolls its own row, the tab the user picks (a press,
+    // or an arrow reaching it) goes to the middle of the list's scroll
+    // view, so the tabs on both sides of it show and the next is in reach
+    // without scrolling by hand. By that scroll view's offset, not a
+    // `reveal`, which scrolls every scroll view around the tab: a carousel
+    // of pages the list is in would stop between two pages. A `value` the
+    // app sets does not ask for it: the row stays where the user left it.
+    let scroller = list.and_then(|l| l.scroller);
+    let center = move || {
+        let Some(s) = scroller else { return };
+        let viewport = s.viewport.get_untracked();
+        if viewport <= 0.0 {
+            return;
+        }
+        let middle = start.get_untracked() + width.get_untracked() / 2.0;
+        let most = (s.content.get_untracked() - viewport).max(0.0);
+        s.view.scroll_to(
+            point(px((middle - viewport / 2.0).clamp(0.0, most)), px(0.0)),
+            !reduce_motion(),
+        );
+    };
+    let picked = signal(false);
+    effect(move || {
+        if selected() && picked.get_untracked() {
+            picked.set(false);
+            center();
+        }
+    });
     let select = move || {
         if let Some(c) = tabs
             && !props.disabled.get_untracked()
         {
+            if scroller.is_some() {
+                if untracked(selected) {
+                    center();
+                } else {
+                    // Once it is selected: a controlled root takes the
+                    // value in the app's `onChange`, or refuses it, and
+                    // then nothing moves, now or when the app selects it
+                    // later on its own.
+                    picked.set(true);
+                    after_render(move || {
+                        picked.try_set(false);
+                    });
+                }
+            }
             c.select(props.value.get_untracked());
         }
     };

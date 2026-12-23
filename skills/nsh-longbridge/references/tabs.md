@@ -57,7 +57,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
-| `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
+| `overflow` | `overflow` | `"visible"` \| `"menu"` \| `"scroll"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"scroll"` scrolls the row in a scroll view of the list's own, the tab the user picks going to its middle; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one); with a "More" menu, what goes with a trigger goes inside it ([Many tabs](#many-tabs)) |
 | `class` / `style` | `class` / `style` | | | The list, with the "More" menu too |
 
@@ -130,6 +130,12 @@ it in its own signals, or shows and hides its own views with the value.
 ### Many tabs
 
 By default a horizontal list is as long as its tabs, past its parent's end: the app puts it in a horizontal scroll view.
+With `overflow="scroll"` (or `tabs-list-overflow` set to 2) the list scrolls the row itself, in a scroll view of its
+own, no wider than its parent, without a scrollbar: the tab the user picks (a press, or an arrow reaching it) goes to
+the middle of that view, so the tabs on both sides of it show; one near an end of the row goes as far as the view
+scrolls. Only that view moves, not the scroll views around the list. A `value` the app sets does not scroll the row
+(Decisions 18). `class` / `style` stay on the list, the row inside the scroll view; a `default` list does not fill its
+parent there (`tabs-list-fill`).
 With `overflow="menu"` (or, left out, `tabs-list-overflow` set to 1 by the host, as Material's and many desktop apps'
 tab strips do), the tabs that do not fit leave the row for a "More" menu at its end:
 

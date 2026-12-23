@@ -451,6 +451,7 @@ Rust `TabsListOverflow`; read by `TabsList`.
 |---|---|---|---|
 | 0 | `Visible` | Every tab stays in the row, past its parent's end, for the app's scroll view | ✓ |
 | 1 | `Menu` | The tabs that do not fit go to a "More" menu at the row's end |  |
+| 2 | `Scroll` | The row scrolls in the list's own scroll view, a picked tab going to its middle |  |
 
 #### `radio-group-item-indicator`
 

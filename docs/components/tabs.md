@@ -92,7 +92,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
-| `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
+| `overflow` | `overflow` | `"visible"` \| `"menu"` \| `"scroll"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"scroll"` scrolls the row in a scroll view of the list's own, the tab the user picks going to its middle; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one); with a "More" menu, what goes with a trigger goes inside it ([Many tabs](#many-tabs)) |
 | `class` / `style` | `class` / `style` | | | The list, with the "More" menu too |
 
@@ -165,6 +165,12 @@ it in its own signals, or shows and hides its own views with the value.
 ### Many tabs
 
 By default a horizontal list is as long as its tabs, past its parent's end: the app puts it in a horizontal scroll view.
+With `overflow="scroll"` (or `tabs-list-overflow` set to 2) the list scrolls the row itself, in a scroll view of its
+own, no wider than its parent, without a scrollbar: the tab the user picks (a press, or an arrow reaching it) goes to
+the middle of that view, so the tabs on both sides of it show; one near an end of the row goes as far as the view
+scrolls. Only that view moves, not the scroll views around the list. A `value` the app sets does not scroll the row
+(Decisions 18). `class` / `style` stay on the list, the row inside the scroll view; a `default` list does not fill its
+parent there (`tabs-list-fill`).
 With `overflow="menu"` (or, left out, `tabs-list-overflow` set to 1 by the host, as Material's and many desktop apps'
 tab strips do), the tabs that do not fit leave the row for a "More" menu at its end:
 
@@ -342,7 +348,7 @@ while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab
 | Focus | Edge and ring | Edge only |
 | Hover | Yes | No |
 | Close | The "×", the middle button anywhere on the tab, Delete / Backspace | The "×" |
-| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 8). Or `overflow="menu"`: [Many tabs](#many-tabs) | The same |
+| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the focus reaches out of its sight scrolls into view (NSH gaps 8). Or `overflow="scroll"`, the list's own scroll view, where a tab the user picks goes to its middle (Decisions 18). Or `overflow="menu"`: [Many tabs](#many-tabs) | The same |
 
 The same look on every platform; a phone app that wants the system's segmented control uses `nsh/mobile`'s
 `SegmentedControl`.
@@ -598,6 +604,11 @@ tabs()
 10. **Font weight is read once** (Button's G2): `tabs-trigger-font-weight` and `tabs-trigger-selected-font-weight`
     are read when a trigger is made (the selected one switches between the two as the selection moves); a `setTheme`
     that changes them applies once the trigger is made again.
+11. **A reveal cannot stop at the nearest scroll view.** `ElementRef::reveal` scrolls every scroll view around the
+    element, with one alignment per axis. A picked tab revealed at the center is centered in a horizontal scroll view
+    further out too: a carousel whose page holds the list stops between two pages. So the centering (Decisions 18) is
+    for a list that owns its scroll view (`overflow="scroll"`) and sets that view's offset; a list in the app's scroll
+    view is not centered. Wanted: a reveal limited to the nearest scroll view of an axis.
 
 ## Decisions
 
@@ -685,3 +696,13 @@ tabs()
     padding, as `enclosed`'s and `metric`'s: `tabs-list-padding` is the band of track around a segment, and an
     `outline` list draws no track, so the band would only make its pills shorter than the other controls of the same
     size (gpui-kit's small outline tab is as tall as its small input).
+18. **A picked tab goes to the middle of a list that scrolls its own row.** With `overflow="scroll"` the list puts
+    its row in a horizontal scroll view of its own, and the tab the user picks (a press, or an arrow reaching it)
+    goes to that view's middle, as Material's scrollable tabs and iOS's scrolling segmented bars do: the tabs on both
+    sides of it stay in reach, where a tab left at the edge hides the next one. Without it each app measures the row
+    and scrolls it itself. The list sets its own scroll view's offset, from the tab's place in the row; it does not
+    reveal the tab, which would scroll every scroll view around the list (NSH gaps 11), and that is why the app's own
+    scroll view around an `overflow="visible"` list is left alone: the library has no way to move that one view only.
+    Reduced motion scrolls at once. Only the user's act on a tab asks for it, not a `value` the app sets: the row
+    stays where the user left it, and an app that sets the value and wants the row to follow scrolls its own view.
+    A vertical list is left as it was: its page's scroll view is the user's reading position.
