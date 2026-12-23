@@ -17,13 +17,13 @@ use crate::{
             MENU_SHEET_HEADER_VISIBLE,
         },
         dialog::{
-            DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
-            DialogPresentation,
+            DIALOG_CLOSE_BUTTON_VISIBLE, DIALOG_CLOSE_TOOLTIP_VISIBLE, DialogFooterLayout,
+            DialogFooterOrder, DialogHeaderAlign, DialogPresentation,
         },
         number_input::NumberInputControls,
         radio_group::RadioGroupItemIndicator,
         select::{SelectCover, SelectTriggerIcon},
-        sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SheetFooterLayout},
+        sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SHEET_CLOSE_TOOLTIP_VISIBLE, SheetFooterLayout},
         table::TABLE_ROW_STRIPE_VISIBLE,
         tabs::{TABS_LIST_FILL, TabsListOverflow},
         toast::{ToastCloseButton, ToastEntrance, ToastPlacement},
@@ -378,6 +378,18 @@ host_conventions! {
             read by ["SheetContent"],
             off "No \"×\", whatever `showCloseButton` says",
             on "The \"×\" at the top right";
+        /// `dialog-close-tooltip-visible`: whether a dialog's "×" names
+        /// itself in a tooltip under the pointer (default `false`).
+        dialog_close_tooltip_visible = false => DIALOG_CLOSE_TOOLTIP_VISIBLE,
+            read by ["DialogContent"],
+            off "No tooltip on the \"×\"",
+            on "\"Close\" in a tooltip over the \"×\" under the pointer";
+        /// `sheet-close-tooltip-visible`: whether a sheet's "×" names itself
+        /// in a tooltip under the pointer (default `false`).
+        sheet_close_tooltip_visible = false => SHEET_CLOSE_TOOLTIP_VISIBLE,
+            read by ["SheetContent", "DatePicker"],
+            off "No tooltip on the \"×\"",
+            on "\"Close\" in a tooltip over the \"×\" under the pointer";
         /// `table-row-stripe-visible`: whether every other body row of a
         /// table is filled (default `false`).
         table_row_stripe_visible = false => TABLE_ROW_STRIPE_VISIBLE,

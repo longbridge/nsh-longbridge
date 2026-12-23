@@ -211,7 +211,7 @@ dialog()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `dialog`, `dialog-foreground`, `dialog-border`, `dialog-overlay`, `dialog-radius`, `dialog-shadow`, `dialog-padding`, `dialog-gap`, `dialog-margin`, `dialog-max-width`, `dialog-top-offset`, `dialog-header-gap`, `dialog-footer-gap`, `dialog-title-font-size`, `dialog-description-font-size`, `dialog-description-foreground`, `dialog-close-offset`, `dialog-close-opacity`, `dialog-duration`, `dialog-animate`, `dialog-from-press`, `dialog-from-press-scale`, `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`, `dialog-presentation`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `dialog`, `dialog-foreground`, `dialog-border`, `dialog-overlay`, `dialog-radius`, `dialog-shadow`, `dialog-padding`, `dialog-gap`, `dialog-margin`, `dialog-max-width`, `dialog-top-offset`, `dialog-header-gap`, `dialog-footer-gap`, `dialog-title-font-size`, `dialog-description-font-size`, `dialog-description-foreground`, `dialog-close-offset`, `dialog-close-opacity`, `dialog-close-hover`, `dialog-close-radius`, `dialog-close-padding`, `dialog-close-tooltip-visible`, `dialog-duration`, `dialog-animate`, `dialog-from-press`, `dialog-from-press-scale`, `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`, `dialog-presentation`.
 
 ## Full spec
 

@@ -702,6 +702,79 @@ fn the_close_button_sinks_while_held() {
     assert_eq!(look(&app).0, 0.7, "let go");
 }
 
+/// An open dialog whose "×" takes `tokens`, beside a title.
+fn close_look(tokens: ScopeTokens) -> impl IntoElement {
+    theme_scope().tokens(tokens).child(
+        dialog().default_open(true).child(
+            dialog_content()
+                .child(dialog_header().child(dialog_title().test_id("title").child("Close look"))),
+        ),
+    )
+}
+
+#[component]
+fn BareClose() -> impl IntoElement {
+    close_look(ScopeTokens::new())
+}
+
+/// The "×" as a small icon button: 4 around the icon, a fill under the
+/// pointer and its name in a tooltip.
+#[component]
+fn GhostClose() -> impl IntoElement {
+    close_look(
+        ScopeTokens::new()
+            .set("dialog-close-padding", 4)
+            .set("dialog-close-radius", 6)
+            .set("dialog-close-hover", "#2563eb")
+            .set("dialog-close-tooltip-visible", 1),
+    )
+}
+
+/// By default the "×" is the bare icon: no fill under the pointer, no
+/// tooltip. `dialog-close-padding` grows the button around the icon, which
+/// stays where it was (on the title's line, at the content's edge), and
+/// `dialog-close-hover` fills it under the pointer; with
+/// `dialog-close-tooltip-visible` its name shows in a tooltip.
+#[test]
+fn the_close_button_takes_a_small_icon_buttons_look_from_its_tokens() {
+    let mut bare = start::<BareClose>(true);
+    bare.run_for(Duration::from_millis(400)).unwrap();
+    let rest = bounds(&bare, "role:button[Close]");
+    assert_eq!((rest.size.width.0, rest.size.height.0), (16.0, 16.0));
+    bare.hover("role:button[Close]").unwrap();
+    bare.run_for(Duration::from_millis(600)).unwrap();
+    assert_eq!(common::fill(&bare, "role:button[Close]"), None);
+    assert!(!bare.shows("Close"), "no tooltip by default");
+
+    let mut ghost = start::<GhostClose>(true);
+    ghost.run_for(Duration::from_millis(400)).unwrap();
+    let grown = bounds(&ghost, "role:button[Close]");
+    assert_eq!((grown.size.width.0, grown.size.height.0), (24.0, 24.0));
+    assert_eq!(
+        (grown.origin.x.0 + 4.0, grown.origin.y.0 + 4.0),
+        (rest.origin.x.0, rest.origin.y.0),
+        "the icon stays where it was"
+    );
+    assert_eq!(
+        bounds(&ghost, "id:title").size.width.0,
+        bounds(&bare, "id:title").size.width.0,
+        "the header's room for it is unchanged"
+    );
+    let style = ghost
+        .screen()
+        .view_style("role:button[Close]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(style.background_color, None, "no fill at rest");
+    assert_eq!(style.corner_radii[0].0, 6.0);
+    ghost.hover("role:button[Close]").unwrap();
+    ghost.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(common::fill(&ghost, "role:button[Close]"), Some(0x2563ebff));
+    assert!(!ghost.shows("Close"), "not before the tooltip's delay");
+    ghost.run_for(Duration::from_millis(600)).unwrap();
+    assert!(ghost.shows("Close"));
+}
+
 /// `dialog-from-press: 0`: pressed open, it zooms from 95% in place.
 #[component]
 fn InPlace() -> impl IntoElement {

@@ -16,9 +16,9 @@ use nsh_core::{
 use super::{
     button::ButtonEvent,
     dialog::{
-        CloseLook, CloseShown, DialogCloseProps, DialogContext, Motion, OpenState, RootEvent,
-        RootProps, close_button, close_with, dialog_context, overlay_part, register_description,
-        register_title, root_moving, share_width, takes_presses, wide,
+        CloseLook, CloseShown, CloseTokens, DialogCloseProps, DialogContext, Motion, OpenState,
+        RootEvent, RootProps, close_button, close_with, dialog_context, overlay_part,
+        register_description, register_title, root_moving, share_width, takes_presses, wide,
     },
 };
 use crate::{
@@ -29,11 +29,11 @@ use crate::{
     },
     theme::host::host_choice,
     theme::{
-        Theme,
+        TRANSPARENT, Theme,
         seeds::{DURATION, SPACING},
         semantic::{
             BACKGROUND, BORDER, BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, MUTED_FOREGROUND, OVERLAY,
-            TEXT_BASE, TEXT_SM,
+            RADIUS_XS, TEXT_BASE, TEXT_SM,
         },
         theme,
     },
@@ -92,6 +92,18 @@ tokens! {
     SHEET_CLOSE_ICON_SIZE: Length = "sheet-close-icon-size" => |t| t.length(ICON_SIZE_MD),
     /// The close button's icon color (at `sheet-close-opacity` at rest).
     SHEET_CLOSE_FOREGROUND: Color = "sheet-close-foreground" => |t| t.color(SHEET_FOREGROUND),
+    /// The close button's fill under the pointer and while held: none by
+    /// default; a ghost button's fill (`button-ghost-hover`) with some
+    /// `sheet-close-padding` draws it as a small icon button.
+    SHEET_CLOSE_HOVER: Color = "sheet-close-hover" => |_| TRANSPARENT,
+    /// The close button's corner radius: its fill's and its focus ring's.
+    SHEET_CLOSE_RADIUS: Length = "sheet-close-radius" => |t| t.length(RADIUS_XS),
+    /// The room between the "×" and the close button's edge on each side:
+    /// the button grows around the icon, which stays where it is.
+    SHEET_CLOSE_PADDING: Length = "sheet-close-padding" => |t| t.px(0.0),
+    /// Whether the close button shows its name ("Close") in a tooltip under
+    /// the pointer (1) or not (0).
+    SHEET_CLOSE_TOOLTIP_VISIBLE: Number = "sheet-close-tooltip-visible" => |t| t.value(0.0),
     /// The grabber's fill: the bar a bottom sheet the user can swipe
     /// closed shows at its top (`SheetContent`'s `grabber`).
     SHEET_GRABBER: Color = "sheet-grabber" => |t| t.color(BORDER),
@@ -821,6 +833,14 @@ struct CloseParts {
     style: Prop<Style>,
 }
 
+/// A `SheetContent`'s "×" tokens, a list sheet's header's too.
+pub(crate) const SHEET_CLOSE_TOKENS: CloseTokens = CloseTokens {
+    hover: SHEET_CLOSE_HOVER,
+    radius: SHEET_CLOSE_RADIUS,
+    padding: SHEET_CLOSE_PADDING,
+    tooltip_visible: SHEET_CLOSE_TOOLTIP_VISIBLE,
+};
+
 fn props_close(p: &SheetContentProps) -> CloseParts {
     CloseParts {
         class: p.close_class,
@@ -877,6 +897,7 @@ fn close(
             size: Rc::new(size),
             color: Rc::new(move || t.color(SHEET_CLOSE_FOREGROUND)),
             opacity: Rc::new(move || t.number(SHEET_CLOSE_OPACITY)),
+            tokens: SHEET_CLOSE_TOKENS,
         },
         cancel,
     )

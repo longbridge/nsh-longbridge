@@ -844,6 +844,51 @@ fn the_header_leaves_room_for_the_close_button_where_it_is() {
     );
 }
 
+/// An open sheet whose "×" is a small icon button: 4 around the icon and a
+/// fill under the pointer.
+#[component]
+fn GhostClose() -> impl IntoElement {
+    theme_scope()
+        .tokens(
+            ScopeTokens::new()
+                .set("sheet-close-offset", 32)
+                .set("sheet-close-padding", 4)
+                .set("sheet-close-hover", "#2563eb"),
+        )
+        .child(
+            sheet().default_open(true).child(
+                sheet_content().child(
+                    sheet_header().test_id("header").child(
+                        sheet_title()
+                            .test_id("title")
+                            .child("A title long enough to reach the close button and wrap"),
+                    ),
+                ),
+            ),
+        )
+}
+
+/// `sheet-close-padding` grows the "×" around its icon, which stays where
+/// `sheet-close-offset` puts it, as does the header's room for it, and
+/// `sheet-close-hover` fills it under the pointer.
+#[test]
+fn the_close_button_grows_around_its_icon_and_fills_under_the_pointer() {
+    let mut app = start::<GhostClose>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!(close.size.width.0, 24.0);
+    assert_eq!(800.0 - (close.origin.x.0 + 4.0 + 16.0), 32.0);
+    let title = bounds(&app, "id:title");
+    assert_eq!(
+        title.origin.x.0 + title.size.width.0,
+        close.origin.x.0 + 4.0 - 8.0
+    );
+    assert_eq!(common::fill(&app, "role:button[Close]"), None);
+    app.hover("role:button[Close]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert_eq!(common::fill(&app, "role:button[Close]"), Some(0x2563ebff));
+}
+
 /// The field a sheet holds in the Escape tests.
 #[derive(Clone, Copy)]
 enum Field {
