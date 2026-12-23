@@ -330,7 +330,7 @@ events) laid out at the window's bottom edge, as [`Sheet`](sheet.md)'s `side="bo
 | | Bottom sheet |
 |---|---|
 | Place | Its bottom on the window's bottom edge, as wide as the window (`dialog-max-width`, an alert's `alert-dialog-max-width-sm` and `dialog-margin` do not apply), standing on a software keyboard; no taller than the window below its top safe area (above the keyboard), what it holds past that cut at its edge, as "Long content" says. With `sheet-float-max-width`, on a touch screen in a regular width (only reached with `Sheet`), it floats as a floating `Sheet` does: centered, that wide at most, `sheet-float-gap` above the bottom safe area, its corners all rounded |
-| Padding | `dialog-padding` on every side, beyond the safe area at the bottom, left and right (none to clear when floating) |
+| Padding | `dialog-padding` on every side, beyond the safe area at the bottom, left and right (none to clear when floating). With `sheet-safe-area-overlap`, the host's convention for its bottom sheets, the bottom padding and the bottom safe area overlap: the larger of the two under the last button (sheet.md Decisions 17) |
 | Surface | The dialog's own tokens: fill `dialog`, text `dialog-foreground`, edge `dialog-border` (`border-width`, along its top only, all round when floating), shadow tier `dialog-shadow`, gap `dialog-gap`, overlay `dialog-overlay` |
 | Corners | Its top corners `sheet-radius` (0, square, by default), the radius of the host's bottom sheets; its bottom ones square against the edge |
 | Grabber | With `grabber`, in a `Dialog` that `closeOnSwipe` lets the user swipe closed: a `sheet-grabber-width` × `sheet-grabber-height` bar in `sheet-grabber`, centered in the panel's top padding; the header does not move |
@@ -523,7 +523,7 @@ Values are those of `nsh/base`'s default theme.
 - `dialog-presentation` is a host's convention too (Decisions 17): 0 `Center` (the default, the look above), 1
   `Sheet`, 2 `Auto`; `AlertDialogContent` reads it too. Presented as a bottom sheet, the panel also reads `Sheet`'s
   `sheet-radius`, `sheet-grabber`, `sheet-grabber-width`, `sheet-grabber-height`, `sheet-footer-layout`,
-  `sheet-float-max-width` and `sheet-float-gap` ("Presentation").
+  `sheet-float-max-width`, `sheet-float-gap` and `sheet-safe-area-overlap` ("Presentation").
 - Other tokens it reads: `border-width`, `radius-xs` (the semantic `max(radius − 8, 0)`, 2, Tailwind's
   `rounded-xs`; added with this component, see Decisions 5), `font-weight-semibold`, `icon-size-md`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`.

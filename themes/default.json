@@ -269,6 +269,7 @@
       "sheet-footer-layout": "3",
       "sheet-float-max-width": "0px",
       "sheet-float-gap": "calc(var(--spacing) * 4)",
+      "sheet-safe-area-overlap": "0",
       "toast-radius": "calc(var(--radius-lg))",
       "toast-shadow": "3",
       "toast-width": "356px",

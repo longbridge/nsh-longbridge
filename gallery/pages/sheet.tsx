@@ -57,11 +57,12 @@ export function SheetPage() {
 
       <Section
         title="A phone's bottom sheet"
-        description="grabber and closeOnSwipe: a bar at the top, and a swipe down closes it. A theme gives the rest: sheet-radius rounds the corners away from the edge (0 and 20 here), sheet-footer-layout 2 puts the buttons in one row of equal widths (sheet-footer-gap 12), sheet-close-icon-size and sheet-close-foreground restyle the ×, and sheet-float-max-width makes it float, centered, on a tablet."
+        description="grabber and closeOnSwipe: a bar at the top, and a swipe down closes it. A theme gives the rest: sheet-radius rounds the corners away from the edge (0 and 20 here), sheet-footer-layout 2 puts the buttons in one row of equal widths (sheet-footer-gap 12), sheet-close-icon-size and sheet-close-foreground restyle the ×, and sheet-float-max-width makes it float, centered, on a tablet. sheet-safe-area-overlap (the third here) counts a phone's bottom safe area as the footer's bottom padding: the buttons end right above the home indicator's room, not sheet-padding above it."
       >
         <Demo row class="gap-3">
           <PickSheet label="Square" radius={0} />
           <PickSheet label="Rounded" radius={20} />
+          <PickSheet label="On the safe area" radius={20} overlap />
         </Demo>
       </Section>
 
@@ -218,7 +219,7 @@ function ActionsSheet() {
 const accounts = ["Main account", "Savings", "Joint account"];
 
 /** A list to pick from at the bottom, in a phone host's look with `radius` corners. */
-function PickSheet(props: { label: string; radius: number }) {
+function PickSheet(props: { label: string; radius: number; overlap?: boolean }) {
   const picked = signal(accounts[0]);
   return (
     <ThemeScope
@@ -230,6 +231,7 @@ function PickSheet(props: { label: string; radius: number }) {
         "sheet-close-foreground": "var(--muted-foreground)",
         "sheet-close-opacity": 1,
         "sheet-float-max-width": "560px",
+        "sheet-safe-area-overlap": props.overlap ? 1 : 0,
       }}
     >
       <Sheet closeOnSwipe trigger={<Button variant="outline"><Text>{props.label}</Text></Button>}>

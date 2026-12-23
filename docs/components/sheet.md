@@ -206,7 +206,7 @@ sheet()
 | `SheetHeader` | `flex flex-col gap-1.5 p-4` | A column, gap `sheet-header-gap` (6), padding `sheet-padding` (16; above, `spacing × 2` under a grabber), start-aligned; beside the "×" its end leaves the icon's reach from the panel's edge (`sheet-close-offset` + `sheet-close-icon-size`, 16) and `spacing × 2` (8): 40 by default |
 | `SheetTitle` | `font-semibold text-foreground` | Size `sheet-title-font-size` (`text-base`, 16), its line height from foundation (24), `font-weight-semibold`, `sheet-foreground` |
 | `SheetDescription` | `text-sm text-muted-foreground` | Size `sheet-description-font-size` (`text-sm`, 14), line height from foundation (20), color `sheet-description-foreground` (`muted-foreground`) |
-| `SheetFooter` | `mt-auto flex flex-col gap-2 p-4` | At the panel's bottom (`margin-top: auto`), gap `sheet-footer-gap` (8), padding `sheet-padding`; laid out as `sheet-footer-layout` says: 3 (the default) a column, its buttons as wide as the panel less its padding, the first on top; 2 one row of buttons sharing the width equally, in their written order; 1 a row at the end; 0 a column narrower than 640 and a row at the end from 640 (`dialog-footer-layout`'s values) |
+| `SheetFooter` | `mt-auto flex flex-col gap-2 p-4` | At the panel's bottom (`margin-top: auto`), gap `sheet-footer-gap` (8), padding `sheet-padding`; laid out as `sheet-footer-layout` says: 3 (the default) a column, its buttons as wide as the panel less its padding, the first on top; 2 one row of buttons sharing the width equally, in their written order; 1 a row at the end; 0 a column narrower than 640 and a row at the end from 640 (`dialog-footer-layout`'s values). In a panel padded by the bottom safe area (at the bottom, not floating, or at a side), its bottom padding comes after that area; with `sheet-safe-area-overlap` the two overlap, and it pads only by what `sheet-padding` reaches past the safe area that shows (none above a 34 home indicator, all of it where there is no safe area or a software keyboard covers it) |
 
 The body between the header and the footer is the app's: it pads itself to the header's edge (`class="px-4"`), and a
 long one is a `Scroll` with `flex-auto`, so the header and the footer stay and the body scrolls between them, at every
@@ -313,6 +313,7 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 | `sheet-footer-layout` | number | `3` | 3 |
 | `sheet-float-max-width` | length | `0` | 0 |
 | `sheet-float-gap` | length | `spacing × 4` | 16 |
+| `sheet-safe-area-overlap` | number | `0` | 0 |
 <!-- /tokens -->
 - `sheet` is not a semantic token, so the panel's fill is the component's (`background`, `bg-background`) and the text
   on it `sheet-foreground`. A sheet the color of the sidebar sets `"sheet": "var(--sidebar)"`.
@@ -329,6 +330,10 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
   always had (Decisions 15). A `Dialog` or `AlertDialog` presented as a bottom sheet (`dialog-presentation`) lays
   out its footer by it too, and reads `sheet-radius`, the grabber's tokens and `sheet-float-*` (dialog.md
   "Presentation").
+- `sheet-safe-area-overlap` is a host convention, a switch ([tokens.md](../tokens.md), "Host conventions"): 0 (the
+  default) keeps a `SheetFooter`'s bottom padding after the bottom safe area; 1 makes the room under its buttons the
+  larger of the two (Decisions 17). A `Dialog` or `AlertDialog` presented as a bottom sheet reads it for its bottom
+  padding too.
 - Other tokens it reads: `border-width`, `radius-xs`, `font-weight-semibold`, `icon-size-md`, `spacing`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`, `text-sm`.
 
@@ -481,6 +486,14 @@ sheet from a library text field too, dialog.md Decisions 14). Its own:
     (a touch screen in a regular horizontal size class, read in a binding so a window resized across it follows),
     not by the app, as Apple's and Material 3's bottom sheets keep a width limit on large screens. The panel does not
     clip to its corners: a clip would also clip its shadow on iOS.
+17. **`sheet-safe-area-overlap`: whether the home indicator's room counts as the footer's margin.** The panel pads by
+    the bottom safe area and the footer by `sheet-padding`, so the buttons of a bottom sheet end 50 above an iPhone's
+    bottom edge. Apple's own sheets and many iOS apps put a sheet's last button right above the home indicator's
+    area, which is margin enough there; Material's keep their padding above the gesture bar's inset. So it is a
+    host's convention, off by default (the look before the token). On, the room is the larger of the two, never
+    less than `sheet-padding`: a device with no bottom safe area, or one smaller than the padding, keeps the padding.
+    A software keyboard covers the safe area, so above it the padding is whole. The panel still pads by the safe
+    area itself: only the footer's padding (and a docked dialog's) gives way.
 
 ## Open questions
 

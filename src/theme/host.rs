@@ -23,7 +23,10 @@ use crate::{
         number_input::NumberInputControls,
         radio_group::RadioGroupItemIndicator,
         select::{SelectCover, SelectTriggerIcon},
-        sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SHEET_CLOSE_TOOLTIP_VISIBLE, SheetFooterLayout},
+        sheet::{
+            SHEET_CLOSE_BUTTON_VISIBLE, SHEET_CLOSE_TOOLTIP_VISIBLE, SHEET_SAFE_AREA_OVERLAP,
+            SheetFooterLayout,
+        },
         table::TABLE_ROW_STRIPE_VISIBLE,
         tabs::{TABS_LIST_FILL, TabsListOverflow},
         toast::{ToastCloseButton, ToastEntrance, ToastPlacement},
@@ -427,6 +430,13 @@ host_conventions! {
             read by ["TabsList"],
             off "A segmented list is as wide as its tabs",
             on "A segmented list is as wide as its parent, its tabs sharing the width equally";
+        /// `sheet-safe-area-overlap`: whether the room under a bottom
+        /// sheet's buttons is the larger of their padding and the bottom
+        /// safe area, not the two added (default `false`).
+        sheet_safe_area_overlap = false => SHEET_SAFE_AREA_OVERLAP,
+            read by ["SheetFooter", "DialogContent", "AlertDialogContent"],
+            off "A bottom sheet's bottom padding comes after the bottom safe area",
+            on "A bottom sheet's bottom padding and the bottom safe area overlap: the larger is the room under its buttons";
     }
     choices {
         /// `dialog-header-align`: how a dialog's title and description

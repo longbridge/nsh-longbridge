@@ -2085,6 +2085,31 @@ fn a_docked_panel_keeps_inside_the_safe_area() {
     assert_eq!(bottom_of(cancel), 844.0 - 34.0 - 24.0);
 }
 
+#[component]
+fn SheetOverlapping() -> impl IntoElement {
+    presented(
+        &[
+            ("dialog-presentation", "1"),
+            ("sheet-safe-area-overlap", "1"),
+        ],
+        false,
+        false,
+    )
+}
+
+/// With `sheet-safe-area-overlap` the docked panel's bottom padding and
+/// the bottom safe area overlap: the last button ends the larger of the
+/// two above the window's bottom, the home indicator's 34 on an iPhone,
+/// `dialog-padding` (24) over a safe area of 8.
+#[test]
+fn with_safe_area_overlap_a_docked_panel_pads_only_past_the_safe_area() {
+    let (app, _) = iphone::<SheetOverlapping>();
+    assert!(docked(&app, 390.0, 844.0));
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 34.0);
+    let (app, _) = device::<SheetOverlapping>(390.0, 844.0, Os::Android, 8.0);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 24.0);
+}
+
 /// `dialog-presentation` 2: a bottom sheet on a phone (iOS's compact width,
 /// Android's narrow window), the centered panel on a tablet in a regular
 /// width and on a desktop.
