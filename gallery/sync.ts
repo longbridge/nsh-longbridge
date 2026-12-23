@@ -52,16 +52,26 @@ export const channel: Channel | null = (() => {
 
 const snapshot = (): Shared => ({ preset: colorPreset(), density: densityPreset(), appearance: appearance(), edits: edits() });
 
-/** Sets the signals to `s`, skipping what it does not name or the gallery does not know. */
+/** What of `s` the gallery knows: a page of another release may name a preset this one does not have. */
+function known(s: Partial<Shared>): Partial<Shared> {
+  const out: Partial<Shared> = {};
+  if (s.preset && colorPresets.some((p) => p.id === s.preset)) out.preset = s.preset;
+  if (s.density && densityPresets.some((p) => p.id === s.density)) out.density = s.density;
+  if (s.appearance === "light" || s.appearance === "dark" || s.appearance === "system") out.appearance = s.appearance;
+  if (s.edits && typeof s.edits === "object") {
+    const e: Partial<Shared["edits"]> = s.edits;
+    out.edits = { theme: e.theme ?? {}, light: e.light ?? {}, dark: e.dark ?? {} };
+  }
+  return out;
+}
+
+/** Sets the signals to what `s` names (`known`). */
 function apply(s: Partial<Shared>) {
   batch(() => {
-    if (s.preset && colorPresets.some((p) => p.id === s.preset)) colorPreset.set(s.preset);
-    if (s.density && densityPresets.some((p) => p.id === s.density)) densityPreset.set(s.density);
-    if (s.appearance === "light" || s.appearance === "dark" || s.appearance === "system") appearance.set(s.appearance);
-    if (s.edits && typeof s.edits === "object") {
-      const e: Partial<Shared["edits"]> = s.edits;
-      edits.set({ theme: e.theme ?? {}, light: e.light ?? {}, dark: e.dark ?? {} });
-    }
+    if (s.preset) colorPreset.set(s.preset);
+    if (s.density) densityPreset.set(s.density);
+    if (s.appearance) appearance.set(s.appearance);
+    if (s.edits) edits.set(s.edits);
   });
 }
 
@@ -69,7 +79,7 @@ function apply(s: Partial<Shared>) {
 export function restoreTheme() {
   try {
     const saved = web.localStorage?.getItem(KEY);
-    if (saved) apply(JSON.parse(saved));
+    if (saved) apply(known(JSON.parse(saved)));
   } catch {}
 }
 
@@ -116,7 +126,9 @@ export function shareTheme(page = "") {
     if (m?.t !== "theme") return;
     // Another page's loop: none of this page's business.
     if (m.passing && (!embedPage || m.page !== embedPage)) return;
-    const { t: _, passing: __, page: ___, ...shared } = m;
+    // Only what is applied counts as announced: the rest would look like a
+    // change made here, and send every other page back to this one's theme.
+    const shared = known(m);
     if (!m.passing && shared.preset) chosen = shared.preset;
     last = JSON.stringify({ ...untracked(snapshot), ...shared });
     apply(shared);
