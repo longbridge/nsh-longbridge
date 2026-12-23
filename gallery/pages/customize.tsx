@@ -38,11 +38,11 @@ import { Stage } from "../ui/stage";
 import { NumberEdit } from "../ui/tokens";
 import { densityLabel, DensityTiles, presetLabel, PresetSwatches } from "../ui/theme-picker";
 
-/** The colors a scope demo sets: a green brand and square corners. */
+/** The colors a scope demo sets: a blue brand and square corners. */
 const brandScope = {
-  primary: "oklch(0.596 0.145 163.225)",
-  "primary-foreground": "oklch(0.985 0 0)",
-  ring: "oklch(0.696 0.17 162.48)",
+  primary: "#2563eb",
+  "primary-foreground": "#ffffff",
+  ring: "#60a5fa",
   radius: "2px",
 };
 
@@ -618,7 +618,7 @@ function Scopes() {
             <NotificationsCard />
           </ThemeScope>
         </ScopeCell>
-        <ScopeCell title="Its own brand" line="A green primary and a radius of 2, nothing else.">
+        <ScopeCell title="Its own brand" line="A blue primary and a radius of 2, nothing else.">
           <ThemeScope tokens={brandScope} class="w-full max-w-[380px]">
             <PlanCard />
           </ThemeScope>

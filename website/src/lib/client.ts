@@ -34,7 +34,8 @@ function load(): Theme {
     s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
   } catch {}
   return {
-    preset: s.preset || 'neutral',
+    // Checked against the presets there are, before first paint (`Base.astro`).
+    preset: root.dataset.preset || 'neutral',
     density: s.density || 'default',
     appearance: s.appearance === 'light' || s.appearance === 'dark' ? s.appearance : 'system',
     edits: { theme: {}, light: {}, dark: {}, ...(s.edits || {}) },

@@ -6,13 +6,10 @@
 // shows live values in both appearances.
 
 import { colorScheme, computed, effect, setColorScheme, setTheme, signal } from "nsh";
-import amber from "../themes/amber.json";
 import blue from "../themes/blue.json";
 import compact from "../themes/compact.json";
 import defaults from "../themes/default.json";
-import green from "../themes/green.json";
-import indigo from "../themes/indigo.json";
-import rose from "../themes/rose.json";
+import longbridge from "../themes/longbridge.json";
 import violet from "../themes/violet.json";
 import { type Lab, parseColor, toHex } from "./ui/color";
 
@@ -31,12 +28,9 @@ export interface Preset {
 
 export const colorPresets: Preset[] = [
   { id: "neutral", label: "Neutral", file: null },
+  { id: "longbridge", label: "Longbridge", file: longbridge as ThemeFile },
   { id: "violet", label: "Violet", file: violet as ThemeFile },
-  { id: "indigo", label: "Indigo", file: indigo as ThemeFile },
   { id: "blue", label: "Blue", file: blue as ThemeFile },
-  { id: "green", label: "Green", file: green as ThemeFile },
-  { id: "amber", label: "Amber", file: amber as ThemeFile },
-  { id: "rose", label: "Rose", file: rose as ThemeFile },
 ];
 
 export const densityPresets: Preset[] = [

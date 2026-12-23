@@ -3,7 +3,7 @@
 // theme applied before first paint) and the site's styles.
 import '@fontsource-variable/figtree/wght.css';
 import '../styles/global.css';
-import { themeCss } from '../lib/theme-css';
+import { presets, themeCss } from '../lib/theme-css';
 import { BASE, SITE_DESCRIPTION, SITE_TITLE } from '../lib/site';
 
 export interface Props {
@@ -41,12 +41,13 @@ const ogImage = new URL(`${BASE}og-image.png`, Astro.site).href;
     <meta name="twitter:image" content={ogImage} />
     <!-- Before first paint: the theme chosen on the site (shared with the
          gallery's pages and demos, `gallery/sync.ts`), on <html>. -->
-    <script is:inline>
+    <script is:inline define:vars={{ presetIds: presets.map((p) => p.id) }}>
       (function () {
         var root = document.documentElement, s = {};
         try { s = JSON.parse(localStorage.getItem('nsh-longbridge:theme') || '{}') || {}; } catch (e) {}
         var media = matchMedia('(prefers-color-scheme: dark)');
-        root.dataset.preset = s.preset || 'neutral';
+        // A saved preset the library no longer has is the default.
+        root.dataset.preset = presetIds.indexOf(s.preset) >= 0 ? s.preset : 'neutral';
         root.dataset.density = s.density || 'default';
         root.dataset.appearance = s.appearance === 'light' || s.appearance === 'dark' ? s.appearance : 'system';
         var apply = function () {
