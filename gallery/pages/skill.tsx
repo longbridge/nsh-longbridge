@@ -72,7 +72,7 @@ const prompts = [
   { text: "Add a settings screen with a name field and a weekly digest switch.", uses: "Field, Input, Switch" },
   { text: "Build an invoices table I can sort and select from.", uses: "DataTable" },
   { text: "Ask before deleting a project, and offer Undo after archiving one.", uses: "AlertDialog, Toast" },
-  { text: "Restyle the app with a larger radius and the green preset.", uses: "The theme file" },
+  { text: "Restyle the app with a larger radius and the blue preset.", uses: "The theme file" },
 ];
 
 /** What the skill covers, from its own sections. */

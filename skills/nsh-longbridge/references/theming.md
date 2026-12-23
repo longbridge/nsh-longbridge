@@ -220,8 +220,10 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   and `color-mix()`. NSH reads every entry, so `setTheme` takes the file whole and an app's Tailwind classes see
   every token in it. No number token is named `font-*` (`font-weight-*` aside): NSH reads such a name in a theme
   file as a font family, so the controls' type is `text-control`, in Tailwind 4's `--text-*` namespace.
-- `themes/*.json`: presets (violet, indigo, blue, green, amber or rose colors, a compact density). The default's colors are
-  the `neutral` palette.
+- `themes/*.json`: presets, each ready to use as it is: the `longbridge`, `violet` and `blue` colors, and a `compact`
+  density. The default's colors are the `neutral` palette (black on white). A color preset sets the primary color, the
+  text on it, their sidebar counterparts and the charts, in light and dark, and nothing else; an app that starts from
+  one tunes the rest with its own tokens.
 - An app points `nsh.json`'s `"theme"` at its own file and writes only the tokens it changes; to use this library's
   tokens in its Tailwind classes, it copies their entries too.
 
