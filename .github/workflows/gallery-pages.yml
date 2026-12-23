@@ -188,6 +188,18 @@ jobs:
           restore-keys: |
             gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-
 
+      # nsh keeps the lockfile it finds in the workspaces it generates (`rust`
+      # for `nsh test`, `rust-describe` for `nsh package`). Without one, Cargo
+      # picks the newest `nsh-core` for the icon nshms, whose `>=0.7` has no
+      # upper bound: once nsh's next line is out, the app links two of them
+      # and does not build. Starting from this repository's, they share its.
+      - name: Start from this repository's Cargo.lock
+        run: |
+          for workspace in rust rust-describe; do
+            mkdir -p "gallery/.nsh/$workspace"
+            cp Cargo.lock "gallery/.nsh/$workspace/Cargo.lock"
+          done
+
       # The browser `nsh test --target web` drives, headless.
       - id: chrome
         if: github.event_name == 'pull_request'
