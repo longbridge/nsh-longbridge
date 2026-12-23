@@ -18,6 +18,7 @@
 // Usage: bun scripts/gallery-heads.ts <entry.html> <out-dir>
 // Env: PUBLIC_SITE_BASE, PUBLIC_SITE_URL (read through `astro.config.mjs`).
 
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import config from '../astro.config.mjs';
@@ -66,12 +67,20 @@ for (const part of [/<head>/, /<title>[^<]*<\/title>/, /<\/head>/]) {
   if (!part.test(entry)) throw new Error(`no ${part.source} in ${entryPath}`);
 }
 
-/** The entry with `<base href>`, its title replaced and `tags` and `style` added to its head. */
-function page(title: string, tags: string[] = [], style = '') {
+// The sweep the appearance changes with (`src/lib/gallery-sweep.ts`), one file for every page.
+const built = await Bun.build({ entrypoints: [join(import.meta.dir, '../src/lib/gallery-sweep.ts')], minify: true, format: 'iife', target: 'browser' });
+if (!built.success) throw new AggregateError(built.logs, 'gallery-sweep.ts does not build');
+const sweep = await built.outputs[0].text();
+const sweepFile = `gallery-sweep.${createHash('sha256').update(sweep).digest('hex').slice(0, 10)}.js`;
+writeFileSync(join(out, sweepFile), sweep);
+const sweepTag = `<script defer src="${sweepFile}"></script>`;
+
+/** The entry with `<base href>`, its title replaced, and `tags` and `end` (a style, a script) added to its head. */
+function page(title: string, tags: string[] = [], end = '') {
   return entry
     .replace('<head>', () => `<head><base href="${esc(base)}">`)
     .replace(/<title>[^<]*<\/title>/, () => [`<title>${esc(title)}</title>`, ...tags].join('\n'))
-    .replace('</head>', () => `${style}</head>`);
+    .replace('</head>', () => `${end}</head>`);
 }
 
 const favicon = `<link rel="icon" type="image/svg+xml" href="${esc(`${base}favicon.svg`)}">`;
@@ -104,10 +113,10 @@ function shareTags(title: string, description: string, path: string) {
 mkdirSync(join(out, 'embed'), { recursive: true });
 for (const id of ids) {
   const title = `${labels.get(id)} · ${SITE_TITLE}`;
-  writeFileSync(join(out, `${id}.html`), page(title, shareTags(title, lines.get(id) ?? SITE_DESCRIPTION, id)));
+  writeFileSync(join(out, `${id}.html`), page(title, shareTags(title, lines.get(id) ?? SITE_DESCRIPTION, id), sweepTag));
 }
 // An address with no page behind it: the gallery sends it to the home page.
-writeFileSync(join(out, '404.html'), page(SITE_TITLE, [`<meta name="description" content="${esc(SITE_DESCRIPTION)}">`, favicon]));
+writeFileSync(join(out, '404.html'), page(SITE_TITLE, [`<meta name="description" content="${esc(SITE_DESCRIPTION)}">`, favicon], sweepTag));
 // The demos are only ever seen in the home page's frames: a title is enough.
 const transparent = '<style>:root{color-scheme:light!important}html,body{background:transparent!important}#status{display:none!important}</style>';
 for (const name of ['hero', 'tokens', 'sample']) {

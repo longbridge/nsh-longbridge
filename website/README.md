@@ -18,7 +18,8 @@ bun run site    # the whole Pages site into site/: the gallery's web build and t
 `nsh package --target web`, which needs clang and `llvm-ar` for wasm32 (on macOS:
 `PATH=/opt/homebrew/opt/llvm/bin:$PATH AR_wasm32_unknown_unknown=llvm-ar`). Then it writes:
 
-- every gallery page as `<id>.html`, with `<base href>`;
+- every gallery page as `<id>.html`, with `<base href>` and the script that sweeps the page when the appearance changes
+  (`src/lib/gallery-sweep.ts`; the home page has the same sweep from `src/lib/client.ts`);
 - `404.html`;
 - the demos as `embed/<name>.html`;
 - this page as `index.html`.

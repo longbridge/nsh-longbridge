@@ -22,7 +22,7 @@ import {
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
 import { catalog, componentPages, type PageEntry, pageById } from "../catalog";
 import { navigate, route, solo } from "../router";
-import { appearance, type Appearance, colorPreset, cssColor, numberOf } from "../theme";
+import { appearance, type Appearance, chooseAppearance, colorPreset, cssColor, numberOf } from "../theme";
 import { Brand, Logo, PRODUCT } from "./brand";
 import { GalleryToaster } from "./toaster";
 import { kinds, pageKind } from "./kinds";
@@ -243,7 +243,7 @@ function AppearanceSwitch() {
       accessibilityLabel="Appearance"
       segments={appearances}
       value={appearance()}
-      onChange={(v) => appearance.set(v as Appearance)}
+      onChange={(v) => chooseAppearance(v as Appearance)}
       size={24}
     />
   );
@@ -263,7 +263,7 @@ function AppearanceMenu() {
         </Button>
       }
     >
-      <DropdownMenuRadioGroup value={appearance()} onChange={(e) => appearance.set(e.value as Appearance)}>
+      <DropdownMenuRadioGroup value={appearance()} onChange={(e) => chooseAppearance(e.value as Appearance)}>
         {appearances.map((a) => (
           <DropdownMenuRadioItem value={a.value}>
             <Text>{a.label}</Text>
