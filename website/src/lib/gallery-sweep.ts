@@ -6,9 +6,11 @@
 import { parseColor } from '../../../gallery/ui/color';
 import { nebulaColors } from './nebula-colors';
 import { presets } from './theme-css';
-import { prepareSweep, sweepTheme } from './theme-sweep';
+import { endSweep, prepareSweep, sweepTheme } from './theme-sweep';
 
 const KEY = 'nsh-longbridge:theme';
+/** The longest the menu may take to close, in ms. */
+const MENU = 500;
 
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = (appearance: string) => appearance === 'dark' || (appearance !== 'light' && systemDark.matches);
@@ -37,6 +39,7 @@ addEventListener(
 
 Object.assign(window, {
   sweepAppearance(appearance: string, change: () => void) {
+    endSweep();
     const theme = saved();
     if (isDark(appearance) === isDark(theme.appearance ?? 'system')) {
       change();
@@ -44,6 +47,20 @@ Object.assign(window, {
     }
     const preset = presets.find((p) => p.id === theme.preset) ?? presets[0];
     const primary = preset.file?.cssVars.light?.primary;
-    sweepTheme(change, pressed, isDark(appearance), nebulaColors(preset.id, primary ? parseColor(primary) : null));
+    const colors = nebulaColors(preset.id, primary ? parseColor(primary) : null);
+    const menu = pressed.closest('[role="menu"]');
+    if (!menu) {
+      sweepTheme(change, pressed, isDark(appearance), colors);
+      return;
+    }
+    // Picked in the menu phones have: once that has closed, so it is not in
+    // the page's picture, towards the button it opens from.
+    const from = document.querySelector('[aria-label^="Appearance"]') ?? pressed;
+    const late = performance.now() + MENU;
+    const closed = () => {
+      if (menu.isConnected && performance.now() < late) requestAnimationFrame(closed);
+      else sweepTheme(change, from, isDark(appearance), colors);
+    };
+    closed();
   },
 });

@@ -249,6 +249,12 @@ function shoot(): Promise<HTMLCanvasElement> {
 /** Ends the sweep that runs, its theme change done. */
 let stop: (() => void) | undefined;
 
+/** Ends the sweep that runs, if one does, on its new theme: call it before
+ * telling whether a choice changes the page. */
+export function endSweep() {
+  stop?.();
+}
+
 /** Runs `change`, which sets the page's theme, in a sweep from `from` in the
  * preset's light (`colors`, `nebulaColors`). Without WebGL 2, or with reduced motion, it only runs it. */
 export function sweepTheme(change: () => void, from: Element, dark: boolean, colors: string[]) {
@@ -270,20 +276,26 @@ export function sweepTheme(change: () => void, from: Element, dark: boolean, col
     changed = true;
     change();
   };
-  const events = ['pointerdown', 'wheel', 'keydown', 'scroll', 'resize'];
   // The canvas stands for the page as it was: anything the reader does ends it.
+  // A press in a demo's frame only shows here as `blur`; `pagehide` is a reload
+  // before the theme has changed.
+  const events = ['pointerdown', 'wheel', 'keydown', 'scroll', 'resize', 'blur', 'pagehide'];
   const end = () => {
     if (stop !== end) return;
     stop = undefined;
     cancelAnimationFrame(raf);
     clearTimeout(late);
-    for (const type of events) removeEventListener(type, end, true);
+    for (const type of events) removeEventListener(type, act, true);
     turn();
     canvas.remove();
   };
+  // An element's own `blur` passes here too: only the window's counts.
+  const act = (e: Event) => {
+    if (e.type !== 'blur' || e.target === window) end();
+  };
   stop = end;
   const late = setTimeout(end, PATIENCE);
-  for (const type of events) addEventListener(type, end, { capture: true, passive: true });
+  for (const type of events) addEventListener(type, act, { capture: true, passive: true });
 
   void (async () => {
     const page = await shoot();

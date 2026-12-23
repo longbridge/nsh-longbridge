@@ -8,7 +8,7 @@
 
 import { startBackdrop } from './backdrop';
 import { makeLight } from './light';
-import { prepareSweep, sweepTheme } from './theme-sweep';
+import { endSweep, prepareSweep, sweepTheme } from './theme-sweep';
 
 const KEY = 'nsh-longbridge:theme';
 const CHANNEL = 'nsh-longbridge';
@@ -89,6 +89,7 @@ systemDark.addEventListener('change', () => paint());
 
 /** Light or dark, chosen here: behind a sweep of the page when that changes what it shows. */
 function chooseAppearance(appearance: Appearance, from: Element) {
+  endSweep();
   const dark = appearance === 'dark' || (appearance === 'system' && systemDark.matches);
   const change = () => choose({ appearance });
   if (dark === isDark()) change();
