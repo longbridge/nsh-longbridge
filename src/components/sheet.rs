@@ -348,6 +348,8 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     let swipes = move || may_swipe.is_some_and(|p| p.get()) && side.get() == Placement::Bottom;
     let asked_grabber = props.grabber;
     let grabber = computed(move || asked_grabber.get() && swipes());
+    // A `SheetHeader` inside starts closer under the grabber's band.
+    provide_context(GrabberShown(grabber));
     // A sheet comes from its edge, not from the point pressed.
     d.pressed.replace(None);
     let dim = overlay_part(&d, props.overlay_class, props.overlay_style, move || {
@@ -760,9 +762,23 @@ pub(crate) fn floats(t: Theme, side: Placement) -> bool {
         && horizontal_size_class() == SizeClass::Regular
 }
 
+/// Whether the `SheetContent` around draws its grabber: a `SheetHeader`
+/// below it takes [`below_grabber`] as its top padding.
+#[derive(Clone, Copy)]
+struct GrabberShown(Memo<bool>);
+
+/// A header's top padding under a grabber (`spacing × 2`, at most
+/// `sheet-padding`): the band above is already `sheet-padding` of empty
+/// room around the bar, and a whole padding more leaves the title adrift
+/// of the panel's top. A `SheetHeader`'s, the "×"'s and a list's sheet
+/// header's.
+pub(crate) fn below_grabber(t: Theme) -> Points {
+    t.length(SHEET_PADDING).min(t.length(SPACING) * 2.0)
+}
+
 /// The grabber in a band as tall as `sheet-padding` at the panel's top,
-/// taking the place of the panel's gap below it: so the header's padding,
-/// not a gap more, separates it from the title.
+/// taking the place of the panel's gap below it: so the header's padding
+/// ([`below_grabber`]), not a gap more, separates it from the title.
 fn grabber_bar(t: Theme) -> impl IntoElement {
     grabber_band(
         t,
@@ -832,10 +848,11 @@ fn close(
         } else {
             Points::ZERO
         };
-        // Below the grabber's band (which takes the panel's gap's place),
-        // on the title's line still.
+        // Down with the header under a grabber, on the title's line still:
+        // the band (`sheet-padding`) more, the header's padding above the
+        // title (`sheet-padding`, then `below_grabber`) less.
         let band = if grabber.get() {
-            t.length(SHEET_PADDING)
+            below_grabber(t)
         } else {
             Points::ZERO
         };
@@ -880,6 +897,14 @@ pub struct SheetHeaderProps {
 pub fn SheetHeader(props: SheetHeaderProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
     let close = use_context::<CloseShown>().map(|c| c.0);
+    let grabber = use_context::<GrabberShown>().map(|g| g.0);
+    let top = move || {
+        if grabber.is_some_and(|g| g.get()) {
+            below_grabber(t)
+        } else {
+            t.length(SHEET_PADDING)
+        }
+    };
     // At its end: its padding, or as far in as the "×" reaches from the
     // panel's edge (`sheet-close-offset` and the button) and a gap.
     let end = move || {
@@ -897,6 +922,7 @@ pub fn SheetHeader(props: SheetHeaderProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .flex_col()
         .gap(move || t.length(SHEET_HEADER_GAP))
         .p(move || t.length(SHEET_PADDING))
+        .pt(top)
         .pr(end)
         .text_left()
         .child(props.children)

@@ -1722,7 +1722,8 @@ fn grabber_drawn(t: Theme) -> bool {
 /// `sheet-padding` tall; then the header row (`menu-sheet-header-visible`):
 /// `title` start-aligned, a heading for screen readers, in the
 /// `menu-sheet-title-*` tokens, `sheet-padding` around it but below (the
-/// content keeps its own padding), and while
+/// content keeps its own padding) and, under the grabber, above (a
+/// `SheetHeader`'s `below_grabber` there), and while
 /// `menu-sheet-close-button-visible` is 1 the "×" at its end, a
 /// `SheetContent`'s (`sheet-close-*`), centered on the title's first line;
 /// a press runs `close`. A header with neither a title nor the "×" is not
@@ -1735,6 +1736,13 @@ pub(crate) fn sheet_header(
     let header = move || list_as_sheet() && t.number(MENU_SHEET_HEADER_VISIBLE) != 0.0;
     let closable = move || header() && t.number(MENU_SHEET_CLOSE_BUTTON_VISIBLE) != 0.0;
     let pad = move || t.length(SHEET_PADDING);
+    let top = move || {
+        if grabber_drawn(t) {
+            sheet::below_grabber(t)
+        } else {
+            pad()
+        }
+    };
     let font_size = move || t.length(MENU_SHEET_TITLE_FONT_SIZE);
     let line = move || line_height(font_size());
     let icon = move || t.length(SHEET_CLOSE_ICON_SIZE);
@@ -1754,7 +1762,7 @@ pub(crate) fn sheet_header(
             .flex_row()
             .items_center()
             .min_h(line)
-            .pt(pad)
+            .pt(top)
             .pl(pad)
             .pr(end)
             .child(dynamic(move || match title() {
@@ -1776,7 +1784,7 @@ pub(crate) fn sheet_header(
                     CloseLook {
                         class: Prop::from(None::<SharedString>),
                         style: Prop::from(Style::default()),
-                        top: Rc::new(move || pad() + (line() - icon()) / 2.0),
+                        top: Rc::new(move || top() + (line() - icon()) / 2.0),
                         right: Rc::new(move || t.length(SHEET_CLOSE_OFFSET)),
                         size: Rc::new(icon),
                         color: Rc::new(move || t.color(SHEET_CLOSE_FOREGROUND)),
