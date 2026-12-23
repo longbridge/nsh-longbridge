@@ -8,6 +8,7 @@
 
 import { startBackdrop } from './backdrop';
 import { makeLight } from './light';
+import { endSweep, prepareSweep, sweepTheme } from './theme-sweep';
 
 const KEY = 'nsh-longbridge:theme';
 const CHANNEL = 'nsh-longbridge';
@@ -83,7 +84,20 @@ function choose(change: Partial<Theme>) {
   channel?.postMessage(theme.preset === chosen ? { t: 'theme', ...theme } : { t: 'theme', ...theme, passing: true, page: pageId });
 }
 
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => paint());
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+systemDark.addEventListener('change', () => paint());
+
+/** Light or dark, chosen here: behind a sweep of the page when that changes what it shows. */
+function chooseAppearance(appearance: Appearance, from: Element) {
+  endSweep();
+  const dark = appearance === 'dark' || (appearance === 'system' && systemDark.matches);
+  const change = () => choose({ appearance });
+  if (dark === isDark()) change();
+  else {
+    const css = getComputedStyle(root);
+    sweepTheme(change, from, dark, [0, 1, 2, 3, 4].map((i) => css.getPropertyValue(`--nebula-${i}`).trim()));
+  }
+}
 
 // ---------------------------------------------------------------- the header's menus
 
@@ -105,14 +119,18 @@ function placeMenus() {
       }
     });
   });
+  document.querySelectorAll('[data-appearance-choice]').forEach((el) => el.addEventListener('pointerenter', prepareSweep));
   document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-preset-choice],[data-density-choice],[data-appearance-choice]');
     if (!el) return;
     if (el.dataset.presetChoice) choose({ preset: el.dataset.presetChoice });
     if (el.dataset.densityChoice) choose({ density: el.dataset.densityChoice });
     if (el.dataset.appearanceChoice) {
-      choose({ appearance: el.dataset.appearanceChoice as Appearance });
-      el.closest<HTMLElement>('[popover]')?.hidePopover();
+      const appearance = el.dataset.appearanceChoice as Appearance;
+      const menu = el.closest<HTMLElement>('[popover]');
+      menu?.hidePopover();
+      // Towards what was clicked, or the button of the menu it was in.
+      chooseAppearance(appearance, (menu && document.querySelector(`[popovertarget="${menu.id}"]`)) ?? el);
     }
   });
 }

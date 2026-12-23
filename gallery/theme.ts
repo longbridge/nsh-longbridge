@@ -47,6 +47,24 @@ export const densityPreset = signal("default");
 /** What the user changed, over the presets: seeds, colors, component tokens. */
 export const edits = signal<Required<ThemeFile["cssVars"]>>({ theme: {}, light: {}, dark: {} });
 
+/**
+ * The appearance the visitor chose in the header. On the website a script of
+ * the page's (`website/src/lib/gallery-sweep.ts`) plays the change as a sweep
+ * of the page: it runs `change` when its picture covers it. Elsewhere, and on
+ * native platforms, the appearance changes at once.
+ */
+export function chooseAppearance(value: Appearance) {
+  // The web runtime runs the app in a hidden frame of the page: the script's function is on the page's window.
+  interface Page {
+    sweepAppearance?: (value: Appearance, change: () => void) => void;
+  }
+  const web = globalThis as Page & { parent?: Page };
+  const sweepAppearance = web.sweepAppearance ?? web.parent?.sweepAppearance;
+  const change = () => appearance.set(value);
+  if (sweepAppearance) sweepAppearance(value, change);
+  else change();
+}
+
 /** The appearance shown. */
 export const scheme = (): Scheme => colorScheme();
 
