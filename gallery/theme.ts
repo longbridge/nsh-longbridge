@@ -54,7 +54,12 @@ export const edits = signal<Required<ThemeFile["cssVars"]>>({ theme: {}, light: 
  * native platforms, the appearance changes at once.
  */
 export function chooseAppearance(value: Appearance) {
-  const { sweepAppearance } = globalThis as { sweepAppearance?: (value: Appearance, change: () => void) => void };
+  // The web runtime runs the app in a hidden frame of the page: the script's function is on the page's window.
+  interface Page {
+    sweepAppearance?: (value: Appearance, change: () => void) => void;
+  }
+  const web = globalThis as Page & { parent?: Page };
+  const sweepAppearance = web.sweepAppearance ?? web.parent?.sweepAppearance;
   const change = () => appearance.set(value);
   if (sweepAppearance) sweepAppearance(value, change);
   else change();
