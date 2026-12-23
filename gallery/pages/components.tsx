@@ -1089,7 +1089,6 @@ function OpenButton(props: { id: string; label: string; shown: boolean; link: bo
         role: "link" as const,
         accessibilityLabel: `Open ${props.label}`,
         onPress: () => navigate(props.id),
-        focusVisibleStyle: { opacity: 1, boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80` },
       }
     : { accessibilityElementsHidden: true, pointerEvents: "none" as const };
   return (
@@ -1109,6 +1108,7 @@ function OpenButton(props: { id: string; label: string; shown: boolean; link: bo
           cursor: "pointer",
         }}
         hoverStyle={{ backgroundColor: s().hover, borderColor: s().input }}
+        focusVisibleStyle={{ opacity: 1, boxShadow: `0 0 0 3px ${cssColor("ring").slice(0, 7)}80` }}
         {...linkProps}
       >
         <Text style={{ color: s().ink, fontSize: 12.5, lineHeight: 16, fontWeight: "560" }}>Open</Text>
