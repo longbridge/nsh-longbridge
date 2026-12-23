@@ -6,7 +6,8 @@
 //!    each scope reads on through its parents);
 //! 2. the app's tokens (the theme file, `setTheme`, `set_tokens`, an
 //!    embedding host's);
-//! 3. the token's derived default, resolved through this same order, so a
+//! 3. the nearest scope's fallback values (`ThemeScope`'s `fallback`);
+//! 4. the token's derived default, resolved through this same order, so a
 //!    scope's `primary` reaches `button-default`.
 //!
 //! A scope that forces an appearance gives every color both values of that
@@ -179,19 +180,22 @@ impl<'a> Cx<'a> {
             return AdaptiveColor::TRANSPARENT;
         }
         let derived = |cx: &Cx<'_>| default.map(|d| cx.eval_color(&d(&super::token::Derive(()))));
+        let fallback = || self.scoped.and_then(|s| s.fallback_color(name));
         let out = match self.app.color(name) {
             // The app's value is what the default gives without the scope
             // (a theme file that copied `themes/default.json`, whose
             // `var()`s were resolved when it was read): it is no override,
-            // so the default follows the scope.
+            // so the scope's fallback, else the default following the
+            // scope, takes its place.
             Some(app)
                 if self.scoped.is_some_and(|s| !s.is_empty())
                     && derived(&self.unscoped()).is_some_and(|d| same(d, app)) =>
             {
-                derived(self).unwrap_or(app)
+                fallback().or_else(|| derived(self)).unwrap_or(app)
             }
             Some(app) => app,
-            None => derived(self)
+            None => fallback()
+                .or_else(|| derived(self))
                 .or_else(|| base_color(name))
                 .unwrap_or_else(|| {
                     log::warn!("nsh-longbridge: no color token `{name}`");
@@ -205,20 +209,38 @@ impl<'a> Cx<'a> {
     pub(crate) fn number(&self, name: &'static str, default: Option<DefaultFn<NumExpr>>) -> f32 {
         // On touch screens `<name>-touch`, where the scope or the app sets
         // it, wins over `<name>`.
-        if !self.pointer {
-            let touch = format!("{name}-touch");
-            if let Some(n) = self
+        let touch = (!self.pointer).then(|| format!("{name}-touch"));
+        if let Some(touch) = &touch
+            && let Some(n) = self
                 .scoped
-                .and_then(|s| s.number(&touch))
-                .or_else(|| self.app.number(&touch))
-            {
-                return n;
-            }
+                .and_then(|s| s.number(touch))
+                .or_else(|| self.app.number(touch))
+        {
+            return n;
         }
         if let Some(n) = self.scoped.and_then(|s| s.number(name)) {
             return n;
         }
+        // A fallback's `<name>-touch` wins over its `<name>` only: neither
+        // goes over a name the scope or the app sets.
+        let fallback = self.scoped.and_then(|s| {
+            touch
+                .as_deref()
+                .and_then(|touch| s.fallback_number(touch))
+                .or_else(|| s.fallback_number(name))
+        });
         if let Some(n) = self.app.number(name) {
+            // With a fallback to take its place, an app value equal to the
+            // default without the scope is the default copied, as a
+            // color's is.
+            let copied = fallback.is_some()
+                && default
+                    .is_some_and(|d| (self.unscoped().derive(name, d) - n).abs() <= SAME_NUMBER);
+            if !copied {
+                return n;
+            }
+        }
+        if let Some(n) = fallback {
             return n;
         }
         match default {
@@ -230,10 +252,11 @@ impl<'a> Cx<'a> {
         }
     }
 
-    /// Whether the scope or the app sets the number `name` to something
-    /// other than its derived default (what [`Self::number`] returns before
-    /// it derives). The app's value is compared with the default without
-    /// the scope, as a color's is.
+    /// Whether the scope, its fallback or the app sets the number `name` to
+    /// something other than its derived default (what [`Self::number`]
+    /// returns before it derives). The app's value is compared with the
+    /// default without the scope, as a color's is; a fallback's value is
+    /// one a preset chose, so it is set.
     pub(crate) fn sets_number(
         &self,
         name: &'static str,
@@ -251,6 +274,12 @@ impl<'a> Cx<'a> {
             }
         }
         if self.scoped.and_then(|s| s.number(name)).is_some() {
+            return true;
+        }
+        if self.scoped.is_some_and(|s| {
+            s.fallback_number(name).is_some()
+                || (!self.pointer && s.fallback_number(&format!("{name}-touch")).is_some())
+        }) {
             return true;
         }
         let Some(app) = self.app.number(name) else {
@@ -402,4 +431,199 @@ fn scoped_chain(scopes: &[(super::ScopeTokens, Option<ThemeAppearance>)]) -> Opt
     scopes.iter().fold(None, |parent, (tokens, appearance)| {
         Some(Scoped::over(parent, tokens, *appearance))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        components::{
+            button::{BUTTON_DEFAULT, BUTTON_HEIGHT_MD, BUTTON_RADIUS},
+            checkbox::CHECKBOX_RADIUS,
+        },
+        theme::{ScopeTokens, file::default_theme_json, seeds::RADIUS},
+    };
+
+    const BLUE: &str = "#2563eb";
+    const ROSE: &str = "#e11d48";
+
+    /// A scope with `tokens` and `fallback` over `parent`.
+    fn scope(
+        parent: Option<Arc<Scoped>>,
+        tokens: ScopeTokens,
+        fallback: ScopeTokens,
+    ) -> Arc<Scoped> {
+        Scoped::over_with_fallback(parent, &tokens, &fallback, None)
+    }
+
+    /// The app's tokens from `themes/default.json` with `edit` applied to
+    /// its `cssVars` (lengths in `theme`, colors in `light` and `dark`).
+    fn app_with(edit: impl FnOnce(&mut serde_json::Value)) -> Tokens {
+        let mut json: serde_json::Value = serde_json::from_str(&default_theme_json()).unwrap();
+        edit(&mut json["cssVars"]);
+        nsh_base::Theme::from_json(&json.to_string())
+            .unwrap()
+            .into_tokens()
+    }
+
+    fn rgba(c: AdaptiveColor) -> (u32, u32) {
+        (Color::from(c.light).0, Color::from(c.dark).0)
+    }
+
+    fn css(color: &str) -> (u32, u32) {
+        rgba(parse_color(color).unwrap().into())
+    }
+
+    /// A fallback is read where neither a scope nor the app sets the name,
+    /// before the derived default; a scope's `tokens`, at any depth, and
+    /// the app's own value go over it.
+    #[test]
+    fn a_fallback_is_read_after_the_scopes_and_the_app() {
+        let plain = nsh_base::Theme::default().into_tokens();
+        let preset = ScopeTokens::new()
+            .set("button-radius", 2)
+            .set("button-default", BLUE);
+        let radius = |app: &Tokens, s: &Arc<Scoped>| {
+            Cx::new(Some(s), app, true).number(BUTTON_RADIUS.name(), BUTTON_RADIUS.default_fn())
+        };
+        let fill = |app: &Tokens, s: &Arc<Scoped>| {
+            rgba(
+                Cx::new(Some(s), app, true)
+                    .color(BUTTON_DEFAULT.name(), BUTTON_DEFAULT.default_fn()),
+            )
+        };
+
+        let with_preset = scope(None, ScopeTokens::new(), preset.clone());
+        assert_eq!(radius(&plain, &with_preset), 2.0);
+        assert_eq!(fill(&plain, &with_preset), css(BLUE));
+
+        // The app's own values win.
+        let app = app_with(|vars| {
+            vars["theme"]["button-radius"] = "9px".into();
+            vars["light"]["button-default"] = ROSE.into();
+            vars["dark"]["button-default"] = ROSE.into();
+        });
+        assert_eq!(radius(&app, &with_preset), 9.0);
+        assert_eq!(fill(&app, &with_preset), css(ROSE));
+
+        // So do a scope's `tokens`, the fallback's own scope's or one
+        // around a fallback further in.
+        let own = scope(
+            None,
+            ScopeTokens::new().set("button-radius", 0),
+            preset.clone(),
+        );
+        assert_eq!(radius(&plain, &own), 0.0);
+        let outer = scope(
+            None,
+            ScopeTokens::new().set("button-radius", 0),
+            ScopeTokens::new(),
+        );
+        let inner = scope(Some(outer), ScopeTokens::new(), preset);
+        assert_eq!(radius(&plain, &inner), 0.0);
+        assert_eq!(fill(&plain, &inner), css(BLUE));
+
+        // A seed has no derived default to stand in for: NSH's own theme
+        // sets it in every app, so its fallback is never read.
+        let seed = scope(
+            None,
+            ScopeTokens::new(),
+            ScopeTokens::new().set("radius", 2),
+        );
+        let base = Cx::new(None, &plain, true).number(RADIUS.name(), RADIUS.default_fn());
+        assert_ne!(base, 2.0);
+        assert_eq!(
+            Cx::new(Some(&seed), &plain, true).number(RADIUS.name(), RADIUS.default_fn()),
+            base
+        );
+    }
+
+    /// An app theme that copied `themes/default.json` sets nothing of its
+    /// own: the fallback takes the place of the copied default.
+    #[test]
+    fn a_copied_default_gives_way_to_a_fallback() {
+        let copied = app_with(|_| {});
+        let s = scope(
+            None,
+            ScopeTokens::new(),
+            ScopeTokens::new()
+                .set("button-radius", 2)
+                .set("button-default", BLUE),
+        );
+        let cx = Cx::new(Some(&s), &copied, true);
+        assert_eq!(
+            cx.number(BUTTON_RADIUS.name(), BUTTON_RADIUS.default_fn()),
+            2.0
+        );
+        assert_eq!(
+            rgba(cx.color(BUTTON_DEFAULT.name(), BUTTON_DEFAULT.default_fn())),
+            css(BLUE)
+        );
+    }
+
+    /// The nearest scope's fallback wins over one further out.
+    #[test]
+    fn an_inner_fallback_wins_over_an_outer_one() {
+        let plain = nsh_base::Theme::default().into_tokens();
+        let outer = scope(
+            None,
+            ScopeTokens::new(),
+            ScopeTokens::new()
+                .set("button-radius", 2)
+                .set("button-default", BLUE),
+        );
+        let inner = scope(
+            Some(outer),
+            ScopeTokens::new(),
+            ScopeTokens::new().set("button-radius", 6),
+        );
+        let cx = Cx::new(Some(&inner), &plain, true);
+        assert_eq!(
+            cx.number(BUTTON_RADIUS.name(), BUTTON_RADIUS.default_fn()),
+            6.0
+        );
+        // The outer one's other values stay.
+        assert_eq!(
+            rgba(cx.color(BUTTON_DEFAULT.name(), BUTTON_DEFAULT.default_fn())),
+            css(BLUE)
+        );
+    }
+
+    /// On touch a fallback's `<name>-touch` wins over its `<name>`, and
+    /// neither goes over a name the app sets.
+    #[test]
+    fn a_fallbacks_touch_value_stays_under_the_apps_name() {
+        let plain = nsh_base::Theme::default().into_tokens();
+        let s = scope(
+            None,
+            ScopeTokens::new(),
+            ScopeTokens::new()
+                .set("button-height-md", 30)
+                .set("button-height-md-touch", 50),
+        );
+        let height = |app: &Tokens, pointer| {
+            Cx::new(Some(&s), app, pointer)
+                .number(BUTTON_HEIGHT_MD.name(), BUTTON_HEIGHT_MD.default_fn())
+        };
+        assert_eq!(height(&plain, true), 30.0);
+        assert_eq!(height(&plain, false), 50.0);
+        let app = app_with(|vars| vars["theme"]["button-height-md"] = "44px".into());
+        assert_eq!(height(&app, false), 44.0);
+    }
+
+    /// A fallback's value is one a preset chose: it is set, as a scope's.
+    #[test]
+    fn a_fallback_sets_a_number() {
+        let plain = nsh_base::Theme::default().into_tokens();
+        let sets = |s: &Arc<Scoped>| {
+            Cx::new(Some(s), &plain, true)
+                .sets_number(CHECKBOX_RADIUS.name(), CHECKBOX_RADIUS.default_fn())
+        };
+        assert!(!sets(&scope(None, ScopeTokens::new(), ScopeTokens::new())));
+        assert!(sets(&scope(
+            None,
+            ScopeTokens::new(),
+            ScopeTokens::new().set("checkbox-radius", 9999)
+        )));
+    }
 }
