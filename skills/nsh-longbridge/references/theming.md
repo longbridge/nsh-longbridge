@@ -163,6 +163,16 @@ the block and the code the same.
 
 - `tokens`: CSS values (colors, `px` / `rem`, numbers); one that does not parse is ignored with a warning. Scopes
   nest, the inner one winning.
+- `fallback`: values written as `tokens`, read after the app's instead of before them (3 of
+  [Resolution](https://github.com/longbridge/nsh-longbridge/blob/main/docs/tokens.md#resolution)): what a scope's `tokens` or the app's theme sets wins, and the fallback takes the place
+  of the derived default alone. An app built with a preset of its own and run in several hosts puts the preset here,
+  so a host whose theme sets `button-radius` is followed and one whose theme does not gets the preset's. Fallbacks
+  nest as `tokens` do, the inner one winning, and every scope's `tokens` go over every fallback. An app value equal
+  to the token's derived default is the default copied (as in Resolution) and gives way to the fallback. A token with
+  no derived default (a seed such as `radius`, a base color such as `primary`) is set by NSH's own theme in every app,
+  so a fallback for it is never read: a preset in `fallback` sets component tokens. On a touch screen a fallback's
+  `<name>-touch` wins over its `<name>`, and neither over a `<name>` the app sets. A fallback's value counts as set
+  where a component tells a set value from its default (`checkbox-radius`).
 - `surface`: paints the scope with `background` and its text with `foreground`, so a part forced to dark is not left
   on the app's light page.
 - `appearance`: `"light"`, `"dark"`, or unset (the app's). When set, this library takes both values of a color from
@@ -204,6 +214,8 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   a change reaches what read it.
 - It paints nothing. A wrapper that wants `surface`'s look paints its own root with the returned `Theme`
   (`t.color(BACKGROUND)`).
+- It takes no fallback: a fallback is a preset under a whole app or region, one `ThemeScope`, not a look every
+  instance of a wrapper carries.
 - **Cost.** A `ScopeTokens` is parsed once, when it is first read, and its clones share that parse: one table kept by
   the wrapper (a `static`, a value made once) is parsed once however many instances read it. Each instance adds at most
   one small node pointing at the shared values and at the scope around it; nothing is copied. A changed table (`set`, a

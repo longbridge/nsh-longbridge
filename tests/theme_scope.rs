@@ -131,6 +131,43 @@ fn it_nests_with_theme_scope_the_inner_one_winning() {
     assert_eq!(fill(&app, "inner-empty"), css(ROSE));
 }
 
+/// A `ThemeScope` with a fallback (a preset's `badge-secondary`), a badge
+/// under it, one in a scope inside that sets the token, and one in a scope
+/// inside with a fallback of its own.
+#[component]
+fn Preset() -> impl IntoElement {
+    let secondary = |id: &'static str| {
+        badge()
+            .test_id(id)
+            .variant(BadgeVariant::Secondary)
+            .child(id)
+    };
+    theme_scope()
+        .fallback(ScopeTokens::new().set("badge-secondary", GREEN))
+        .child(
+            view()
+                .child(secondary("preset"))
+                .child(
+                    theme_scope()
+                        .tokens(ScopeTokens::new().set("badge-secondary", ROSE))
+                        .child(secondary("set")),
+                )
+                .child(
+                    theme_scope()
+                        .fallback(ScopeTokens::new().set("badge-secondary", BLUE))
+                        .child(secondary("inner-preset")),
+                ),
+        )
+}
+
+#[test]
+fn a_fallback_reaches_what_no_scope_and_no_app_theme_sets() {
+    let app = start::<Preset>(true);
+    assert_eq!(fill(&app, "preset"), css(GREEN));
+    assert_eq!(fill(&app, "set"), css(ROSE));
+    assert_eq!(fill(&app, "inner-preset"), css(BLUE));
+}
+
 /// Wrapped badges forcing the dark appearance, and one inside a dark
 /// `ThemeScope` that forces none.
 #[component]

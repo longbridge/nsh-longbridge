@@ -93,6 +93,7 @@ impl ScopeTokens {
         self.0.parsed.get_or_init(|| {
             Arc::new(Scoped {
                 layer: Arc::new(Layer::parse(&self.0.json)),
+                fallback: Arc::default(),
                 parent: None,
                 appearance: None,
             })
@@ -163,6 +164,9 @@ impl Layer {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Scoped {
     layer: Arc<Layer>,
+    /// Its fallback values (`ThemeScope`'s `fallback`): read after the
+    /// app's tokens, where its `layer` is read before them.
+    fallback: Arc<Layer>,
     parent: Option<Arc<Scoped>>,
     /// The appearance it forces: its own, else its parent's.
     pub(crate) appearance: Option<ThemeAppearance>,
@@ -179,6 +183,7 @@ impl PartialEq for Scoped {
         };
         self.appearance == other.appearance
             && (Arc::ptr_eq(&self.layer, &other.layer) || self.layer == other.layer)
+            && (Arc::ptr_eq(&self.fallback, &other.fallback) || self.fallback == other.fallback)
             && same_parent
     }
 }
@@ -189,9 +194,35 @@ impl Scoped {
         std::iter::successors(Some(self), |s| s.parent.as_deref())
     }
 
-    /// Whether it changes no token (it may still force an appearance).
+    /// Whether it changes no token and gives no fallback (it may still
+    /// force an appearance).
     pub(crate) fn is_empty(&self) -> bool {
-        self.chain().all(|s| s.layer.is_empty())
+        self.chain()
+            .all(|s| s.layer.is_empty() && s.fallback.is_empty())
+    }
+
+    /// The fallback color `name` of the nearest scope that gives one (none
+    /// where that scope gives it as a number).
+    pub(crate) fn fallback_color(&self, name: &str) -> Option<AdaptiveColor> {
+        self.chain().find_map(|s| {
+            s.fallback
+                .colors
+                .get(name)
+                .map(|c| Some(*c))
+                .or_else(|| s.fallback.numbers.contains_key(name).then_some(None))
+        })?
+    }
+
+    /// The fallback number `name` of the nearest scope that gives one (none
+    /// where that scope gives it as a color).
+    pub(crate) fn fallback_number(&self, name: &str) -> Option<f32> {
+        self.chain().find_map(|s| {
+            s.fallback
+                .numbers
+                .get(name)
+                .map(|n| Some(*n))
+                .or_else(|| s.fallback.colors.contains_key(name).then_some(None))
+        })?
     }
 
     /// The color `name` the nearest scope that sets it gives (none where
@@ -232,6 +263,27 @@ impl Scoped {
         Self::with_layer(parent, own.layer.clone(), appearance)
     }
 
+    /// [`Self::over`] with `fallback` as the scope's fallback values. With
+    /// none it is `over`'s node (the shared parse where that is).
+    pub(crate) fn over_with_fallback(
+        parent: Option<Arc<Scoped>>,
+        tokens: &ScopeTokens,
+        fallback: &ScopeTokens,
+        appearance: Option<ThemeAppearance>,
+    ) -> Arc<Scoped> {
+        let fallback = &fallback.parsed().layer;
+        if fallback.is_empty() {
+            return Self::over(parent, tokens, appearance);
+        }
+        let appearance = appearance.or_else(|| parent.as_ref().and_then(|p| p.appearance));
+        Arc::new(Scoped {
+            layer: tokens.parsed().layer.clone(),
+            fallback: fallback.clone(),
+            parent,
+            appearance,
+        })
+    }
+
     fn with_layer(
         parent: Option<Arc<Scoped>>,
         layer: Arc<Layer>,
@@ -240,6 +292,7 @@ impl Scoped {
         let appearance = appearance.or_else(|| parent.as_ref().and_then(|p| p.appearance));
         Arc::new(Scoped {
             layer,
+            fallback: Arc::default(),
             parent,
             appearance,
         })
@@ -389,6 +442,13 @@ pub struct ThemeScopeProps {
     /// follow them (`button-default` follows `primary`).
     #[prop(default)]
     pub tokens: Prop<ScopeTokens>,
+    /// Token values for what neither a scope's `tokens` nor the app's theme
+    /// sets, read before the library's derived defaults: a preset an
+    /// embedding host's theme goes over. Written as `tokens`; inner scopes
+    /// win over outer ones. An app value equal to a token's derived default
+    /// is the default copied, and gives way to it.
+    #[prop(default)]
+    pub fallback: Prop<ScopeTokens>,
     /// Draw the library's components inside in this appearance (`"light"`
     /// or `"dark"`); left out, they follow the app's.
     pub appearance: Prop<Option<ThemeAppearance>>,
@@ -409,7 +469,10 @@ pub struct ThemeScopeProps {
 /// gives the scope without one).
 #[component]
 pub fn ThemeScope(props: ThemeScopeProps, _cx: Scope<NoEvent>) -> impl IntoElement {
-    let t = provide_theme_scope_with(props.tokens, props.appearance);
+    let (tokens, fallback, appearance) = (props.tokens, props.fallback, props.appearance);
+    let t = provide_with(move |parent| {
+        Scoped::over_with_fallback(parent, &tokens.get(), &fallback.get(), appearance.get())
+    });
     view()
         .style_when(props.surface, move |s| {
             s.bg(move || t.color(BACKGROUND))
