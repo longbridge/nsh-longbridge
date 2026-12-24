@@ -40,6 +40,11 @@ pub fn matches(text: &str, query: &str) -> bool {
     query.is_empty() || fold(text).0.contains(&fold(query).0)
 }
 
+/// Whether two texts are the same, ignoring case as [`matches`] does.
+pub(crate) fn same(a: &str, b: &str) -> bool {
+    fold(a).0 == fold(b).0
+}
+
 /// The byte ranges of `text` the query matches, ignoring case, left to
 /// right and none overlapping (two that overlap once widened to whole
 /// characters are joined); none for an empty query.

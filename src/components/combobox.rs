@@ -705,15 +705,15 @@ fn without_create(value: &[SharedString]) -> Vec<SharedString> {
 }
 
 /// The create row's title for `query`, while it has text no item's title
-/// is (ignoring case and the spaces at the ends): "Create “<query>”"
-/// (`labels`). It holds the query as typed, so `nsh/base`'s filter keeps
-/// it; screen readers read it.
+/// is (ignoring case as the filter does, and the spaces at the ends):
+/// "Create “<query>”" (`labels`). It holds the query as typed, so
+/// `nsh/base`'s filter keeps it; screen readers read it.
 fn create_title(items: &[SelectItem], query: &str) -> Option<SharedString> {
-    let wanted = query.trim().to_lowercase();
+    let wanted = query.trim();
     if wanted.is_empty()
         || items
             .iter()
-            .any(|i| i.title.trim().to_lowercase() == wanted)
+            .any(|i| text_match::same(i.title.trim(), wanted))
     {
         return None;
     }

@@ -808,6 +808,41 @@ fn no_create_row_for_a_title_there_is_or_a_blank_query() {
     assert!(!app.screen().matches("role:option[Create “  ”]").unwrap());
 }
 
+/// Titles with the Turkish letters, which the filter folds to "i".
+#[component]
+fn Cities() -> impl IntoElement {
+    view().p(px(20.0)).child(
+        combobox()
+            .creatable(true)
+            .items(vec![
+                SelectItem::new("diyarbakir", "Diyarbakır"),
+                SelectItem::new("istanbul", "İstanbul"),
+            ])
+            .accessibility_label("City"),
+    )
+}
+
+/// The create row folds case as the filter does: a query the filter finds
+/// a whole title by is that title, not a new one.
+#[test]
+fn no_create_row_for_a_title_the_filter_folds_to_the_query() {
+    for (query, title) in [
+        ("DIYARBAKIR", "Diyarbakır"),
+        ("diyarbakir", "Diyarbakır"),
+        ("istanbul", "İstanbul"),
+    ] {
+        let mut app = start::<Cities>(true);
+        app.type_text("role:combobox[City]", query).unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        let screen = app.screen();
+        assert!(
+            screen.matches(&format!("role:option[{title}]")).unwrap(),
+            "{query}"
+        );
+        assert_eq!(screen.count("role:option").unwrap(), 1, "{query}");
+    }
+}
+
 #[test]
 fn the_create_row_comes_last_and_the_keys_reach_it() {
     let mut app = start::<Creatable>(true);

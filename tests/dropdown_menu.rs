@@ -898,6 +898,9 @@ fn the_look_is_the_presentations_on_every_device() {
         (Os::Android, Idiom::Phone, REGULAR, REGULAR, true),
         (Os::Android, Idiom::Pad, REGULAR, REGULAR, false),
         (Os::Android, Idiom::Pad, COMPACT, REGULAR, true),
+        // A touch tablet's browser.
+        (Os::Web, Idiom::Pad, REGULAR, REGULAR, false),
+        (Os::Web, Idiom::Pad, COMPACT, REGULAR, true),
     ] {
         let mut config = nsh_engine::EngineConfig {
             viewport: nsh_core::Size::new(px(800.0), px(600.0)),
