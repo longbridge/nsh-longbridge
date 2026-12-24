@@ -231,7 +231,7 @@ function AmountDemo() {
   return (
     <ButtonGroup class="w-full max-w-72" accessibilityLabel="Amount">
       <Input placeholder="0.00" keyboardType="decimal-pad" accessibilityLabel="Amount" />
-      <Select items={currencies} value={currency()} onChange={(e) => currency.set(e.value)} accessibilityLabel="Currency" />
+      <Select items={currencies} value={currency()} onChange={(e) => currency.set(e.value ?? currency())} accessibilityLabel="Currency" />
     </ButtonGroup>
   );
 }
@@ -241,7 +241,7 @@ function SortDemo() {
   return (
     <ButtonGroup accessibilityLabel="Sort">
       <ButtonGroupText>Sort by</ButtonGroupText>
-      <Select items={orders} value={order()} onChange={(e) => order.set(e.value)} accessibilityLabel="Sort by" />
+      <Select items={orders} value={order()} onChange={(e) => order.set(e.value ?? order())} accessibilityLabel="Sort by" />
       <Button variant="outline">
         <Text>Apply</Text>
       </Button>
