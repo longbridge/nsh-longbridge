@@ -1,7 +1,7 @@
 // The site's own look, outside the library's tokens. The home page, the
 // theme studio and the header belong to the NSH family by a few shared
 // traits only: Figtree headlines, NSH's cool grays and stepped surfaces,
-// its mark, and citrus as a small accent (labels, links, dots). Buttons are
+// its mark, and its green as a small accent (labels, links, dots). Buttons are
 // neutral. What the site demonstrates (the scene, the windows, every
 // component) follows the theme instead, so a preset recolors the demos and
 // never the site around them.

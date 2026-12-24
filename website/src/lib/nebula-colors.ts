@@ -11,7 +11,7 @@
 // 5. an accent across the wheel, in the brightest cores.
 //
 // The lightness and the chroma follow Nocturne's; the hues start from the
-// preset's primary. Neutral is NSH's lime. They are the same in both appearances: the hero stays dark in the light one too,
+// preset's primary. Neutral is NSH's green. They are the same in both appearances: the hero stays dark in the light one too,
 // so the white sheet and the controls on it keep their contrast.
 
 import { toHex, type Lab } from '../../../gallery/ui/color';
@@ -26,9 +26,8 @@ const SETS: Record<string, Stop[]> = {
   violet: [[0.16, 0.05, 5], [0.36, 0.17, 0], [0.68, 0.18, -10], [0.88, 0.08, 15], [0.62, 0.2, '=340']],
   // Azure toward cyan, a cream light, a violet accent.
   blue: [[0.16, 0.04, 5], [0.36, 0.15, 8], [0.7, 0.15, -28], [0.88, 0.09, '=85'], [0.58, 0.21, '=295']],
-  // Graphite and silver, a near white, a cool blue accent.
-  // The hero's light in NSH's lime: a near black, a deep olive, the lime, a pale lime light, a cool accent.
-  neutral: [[0.15, 0.012, '=130'], [0.35, 0.05, '=128'], [0.8, 0.12, '=125'], [0.94, 0.07, '=118'], [0.72, 0.1, '=200']],
+  // NSH's green, the mark's: a near black, a deep green, the glass's green, a pale light, a sky accent.
+  neutral: [[0.15, 0.014, '=155'], [0.38, 0.1, '=140'], [0.72, 0.2, '=139'], [0.92, 0.12, '=132'], [0.76, 0.13, '=232']],
 };
 
 /** The nebula's five colors (hex) for the preset `id` with primary `primary`. */

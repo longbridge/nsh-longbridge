@@ -1,4 +1,4 @@
-// The gallery's brand: NSH's mark (the shell as a lit citrus tube holding a
+// The gallery's brand: NSH's mark (an arch of green glass over a
 // bead, nsh.dev's logo, in its light and dark colorings) and the family's
 // name, which the header follows with the product's: "NSH / Longbridge".
 

@@ -8,7 +8,7 @@
 :root {
   --display: "Figtree Variable", -apple-system, system-ui, sans-serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --gutter: 24px;
   --column: min(1280px, calc(100vw - 2 * var(--gutter)));
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -25,6 +25,15 @@
   --shadow-lb-card: 0 1px 3px var(--black-10), 0 1px 2px -1px var(--black-10);
   --shadow-lb-control: 0 1px 2px var(--black-5);
   --shadow-sheet: 0 1px 1px var(--black-4), 0 4px 8px -2px var(--black-8), 0 18px 36px -10px var(--black-20), 0 48px 96px -24px var(--black-35);
+  /* The main button's glass, nsh.dev's: the mark's green lit from the upper
+     left, a bright line inside a deeper edge. The hero is dark in both
+     appearances, so there is one set. */
+  --glass: linear-gradient(158deg, #9ef763 0%, #67ea3a 42%, #51d826 100%);
+  --glass-hover: linear-gradient(158deg, #b0fc78 0%, #76f24b 42%, #5ee234 100%);
+  --glass-pressed: linear-gradient(158deg, #80db50 0%, #56cb2f 42%, #46bf20 100%);
+  --glass-edge: inset 0 0 0 1.5px #33ba10e6, inset 1.5px 1.5px .5px 1.5px #f8ffeceb, inset 0 0 0 2.5px #a7ff78a6, inset 0 0 7px 3px #2bbe0c6b;
+  --glass-pressed-edge: inset 0 0 0 1.5px #2da50ee6, inset 1px 1px .5px 1.5px #f8ffec80, inset 0 0 0 2.5px #9df57073, inset 0 0 8px 3px #1e8c0673;
+  --glass-ink: #0b2203;
   --sheen: linear-gradient(180deg, var(--white-18), var(--white-0) 55%);
 }
 @media (max-width: 639px) {
@@ -50,7 +59,7 @@ html.dark .logo--dark { display: block; }
 
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--s-ground); border-bottom: 1px solid var(--s-line); box-shadow: inset 0 1px 0 var(--s-highlight); transition: background-color .3s var(--ease), border-color .3s var(--ease); }
 /* Over the hero (`client.ts`): glass on its light, which shows through. */
-.site-header.on-dark { background: color-mix(in oklab, #050608 45%, transparent); border-bottom-color: var(--white-7); box-shadow: none; -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+.site-header.on-dark { background: color-mix(in oklab, #050706 45%, transparent); border-bottom-color: var(--white-7); box-shadow: none; -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
 .site-header__row { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 20px 0 16px; }
 .site-header__start, .site-header__end { display: flex; align-items: center; gap: 4px; }
 .site-header__end { gap: 6px; }
@@ -144,7 +153,7 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
   background:
     radial-gradient(38% 52% at 50% -8%, color-mix(in oklab, var(--nebula-2) 34%, transparent), transparent 70%),
     radial-gradient(70% 60% at 50% -10%, color-mix(in oklab, var(--nebula-1) 30%, transparent), transparent 75%),
-    color-mix(in oklab, var(--nebula-0) 40%, #050608);
+    color-mix(in oklab, var(--nebula-0) 40%, #050706);
   -webkit-mask-image: linear-gradient(#000 calc(100% - var(--sky-cut) - var(--sky-fade)), transparent calc(100% - var(--sky-cut)));
   mask-image: linear-gradient(#000 calc(100% - var(--sky-cut) - var(--sky-fade)), transparent calc(100% - var(--sky-cut))); }
 .hero__light { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none;
@@ -156,11 +165,12 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
 /* The title's lines on whole pixels, so the stage under it is too: the hero's
    frame draws on whole pixels, and its poster must land on the same ones. */
 .hero__title { --size: 58px; margin: 0; max-width: calc(var(--size) * 13); text-align: center; font: 650 var(--size) / 1.06 var(--display); line-height: round(var(--size) * 1.06, 1px); letter-spacing: -0.032em; color: var(--s-ink); text-wrap: balance; }
-.hero__lead { margin: 20px 0 0; max-width: 560px; text-align: center; font-size: 18px; line-height: 28px; color: var(--s-muted); text-wrap: balance; }
+.hero__lead { margin: 20px 0 0; max-width: 560px; text-align: center; font-size: 18px; line-height: 28px; color: color-mix(in oklab, var(--s-ink) 80%, transparent); text-wrap: balance; }
 .hero__actions { margin-top: 32px; display: flex; align-items: center; gap: 12px; }
-.site-button { height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border-radius: 10px; border: 1px solid var(--s-solid); background: var(--s-solid); color: var(--s-on-solid); font-size: 14.5px; font-weight: 550; letter-spacing: -0.1px; box-shadow: inset 0 1px 0 var(--white-12), 0 1px 2px var(--black-12); transition: background-color .15s; white-space: nowrap; }
-.site-button:hover { background: var(--s-solid-hover); border-color: var(--s-solid-hover); }
-.site-button:active { transform: translateY(1px); }
+.site-button { height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px; border-radius: 999px; background: var(--glass); color: var(--glass-ink); font: 550 15px var(--display); box-shadow: var(--glass-edge); white-space: nowrap; }
+.site-button:hover { background: var(--glass-hover); }
+.site-button:active { background: var(--glass-pressed); box-shadow: var(--glass-pressed-edge); }
+.site-button:focus-visible { border-radius: 999px; }
 .install { width: 404px; box-sizing: border-box; height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 4px 0 16px; border-radius: 10px; background: var(--s-inset); box-shadow: var(--s-inset-shadow), inset 0 0 0 1px var(--s-line); }
 .install__prompt { font: 13px var(--mono); color: var(--s-citrus); }
 .install__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px var(--mono); color: var(--s-ink); }
