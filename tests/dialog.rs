@@ -2122,7 +2122,8 @@ fn drag_down(app: &mut Headless, by: f32) {
 }
 
 /// Presented as a bottom sheet, `grabber` draws a 36 × 4 bar centered in
-/// the panel's top padding (10 below its edge), the header where it was;
+/// the panel's top padding (10 below its edge), the header where it was
+/// and the panel as tall as without it;
 /// with `closeOnSwipe` a swipe down past 30% closes it (`onCancel`, then
 /// `"swipe"`), a short one puts it back.
 #[test]
@@ -2130,6 +2131,7 @@ fn a_bottom_sheet_dialog_shows_its_grabber_and_swipes_closed() {
     let (app, _) = mac::<SheetSwipedNoGrabber>();
     assert!(grabber_bar(&app).is_none(), "not asked for");
     let header_without = bounds(&app, "id:header").origin.y.0 - panel(&app).origin.y.0;
+    let height_without = panel(&app).size.height.0;
 
     let (mut app, _) = mac::<SheetSwiped>();
     let p = panel(&app);
@@ -2140,6 +2142,7 @@ fn a_bottom_sheet_dialog_shows_its_grabber_and_swipes_closed() {
         bounds(&app, "id:header").origin.y.0 - p.origin.y.0,
         header_without
     );
+    assert_eq!(p.size.height.0, height_without, "the band takes no room");
     drag_down(&mut app, 10.0);
     assert!(app.shows("Delete draft"), "a short drag");
     app.wait_for("text:log:").unwrap();
