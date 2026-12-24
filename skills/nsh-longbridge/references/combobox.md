@@ -28,7 +28,7 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order (`nsh/base`'s type, Select's) |
+| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order (`nsh/base`'s type, Select's); the query also matches an item's `keywords`, which are not shown |
 | `multiple` | `multiple` | `boolean` | `false` | Several values, shown as chips; a choice toggles and the list stays open |
 | `value` | `value` | `string[]` / `Prop<Option<Vec<SharedString>>>` | Uncontrolled | The chosen values; the app sets them in `onChange` |
 | `defaultValue` | `default_value` | `string[]` | `[]` | The first value while uncontrolled |

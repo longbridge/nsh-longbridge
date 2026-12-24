@@ -236,9 +236,9 @@ host_choice!(DialogPresentation => DIALOG_PRESENTATION {
 
 /// Whether `dialog-presentation` presents a centered dialog as a bottom
 /// sheet here (tracked). `Auto`: on a touch screen in a compact width
-/// only, where `menu_as_sheet` also takes an Android tablet: a question
-/// reads better centered on a large screen than stretched across its
-/// bottom.
+/// only, where `menu_as_sheet` also takes a large phone in landscape: a
+/// question reads better centered on a wide window than stretched across
+/// its bottom.
 pub(crate) fn presented_as_sheet(t: Theme) -> bool {
     match DialogPresentation::of(t) {
         DialogPresentation::Center => false,

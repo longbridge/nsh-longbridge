@@ -805,8 +805,8 @@ Settled in review.
       `menu-presentation`, whose `Auto` was the look before its token).
     - **`Auto`** is a bottom sheet on a touch screen in a compact width only: on a desktop, and on a tablet or an
       unfolded phone in a regular width, a dialog stays centered (Material 3 turns a compact width's bottom sheet into
-      a dialog on a wider one). It reads the platform and the size class as `menu_as_sheet` does, but where a menu
-      also becomes a sheet on an Android tablet, a dialog does not: a question in the middle of a large screen reads
+      a dialog on a wider one). It reads the platform and the width class as `menu_as_sheet` does, but where a menu
+      is also a sheet on a large phone in landscape, a dialog is not: a question in the middle of a wide window reads
       better than one stretched across its bottom.
     - **Chosen as the panel is made**, on each opening, not followed while it is open: changing the form would make
       the content again and lose the focus and what was typed. Only `placement="center"` is presented so (an

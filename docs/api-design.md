@@ -288,7 +288,7 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
 
 ## Versions
 
-- **V1. Within `0.1.x` the public API only grows** (README). Breaking, and so not made within `0.1.x`:
+- **V1. Within a release line (`0.2.x`) the public API only grows** (README). Breaking, and so not made within one:
   - removing or renaming an export, a prop, an event, a method, a part (`<part>Class` / `<part>Style`), a slot, a
     `PropEnum` value or a token;
   - changing a type in a way that rejects what was accepted: narrowing a TSX type, any change of a Rust field's or
@@ -324,7 +324,8 @@ A rule an already released name breaks is not fixed by renaming it (V1). The nam
 its reason (`NAMES`, `CONTROLLED`, `WITHOUT_SPEC`, `KEBAB_VALUES`, `NSH_TYPES`), so new code cannot copy it unnoticed,
 and a test fails once an exception no longer applies. The next minor release revisits each one.
 
-A breaking change within `0.1.x` is made only as a maintainer's decision, recorded here with its migration. Recorded:
+A breaking change within a release line is made only as a maintainer's decision, recorded here with its migration.
+Recorded:
 
 - **Press events carry a `PressEvent` (E4, E5).** `Button`'s `onPress` (and so `AlertDialogAction`,
   `AlertDialogCancel` and `DialogClose`'s), `SelectionBarAction`'s and `InputGroupButton`'s, data-less until then,

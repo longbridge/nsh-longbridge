@@ -2,9 +2,9 @@
 // the edits that make it depend on the library (`add_to_project`), as
 // README's "Install" says: `nsh.json` `"dependencies"` for a TSX app, the
 // crate in `Cargo.toml` for a Rust one. At a release (the served commit is a
-// tag `v<version>`, as `npx -y github:longbridge/nsh-longbridge#v0.1.0`
+// tag `v<version>`, as `npx -y github:longbridge/nsh-longbridge#v0.2.0`
 // installs it) the dependency takes that release from crates.io, as
-// `nsh add nsh-longbridge` writes it (`"^0.1.0"`); at any other commit, that
+// `nsh add nsh-longbridge` writes it (`"^0.2.0"`); at any other commit, that
 // commit from GitHub. A dependency that already follows the library's
 // releases (crates.io, or a GitHub tag) never becomes a commit.
 
@@ -51,9 +51,9 @@ const RELEASE_TAG = /^v?(\d+\.\d+\.\d+)$/;
 
 let release;
 /** The release the served commit is, `{ tag, version }`, or `null`: a tag
- * that names the package's own version (`v0.1.0` for 0.1.0, as `nsh add`
+ * that names the package's own version (`v0.2.0` for 0.2.0, as `nsh add`
  * requires of a version tag), given by `NSH_LONGBRIDGE_TAG`; the tag npm
- * installed from (`npx -y github:…#v0.1.0` keeps it in the installing
+ * installed from (`npx -y github:…#v0.2.0` keeps it in the installing
  * `package.json`); or a tag at the checkout's commit. Only for a known
  * served commit. */
 export function servedRelease() {
@@ -135,7 +135,7 @@ export function versionNote(dir) {
 // ---- Edits ----
 
 /** Whether the crates.io requirement `req` (a caret requirement, or a bare
- * version, which Cargo and nsh read as one: `0.1`, `^0.1.0`) takes
+ * version, which Cargo and nsh read as one: `0.2`, `^0.2.0`) takes
  * `version`. Any other requirement takes nothing here, and is replaced. */
 export function accepts(req, version) {
   const r = String(req).trim().match(/^\^?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
@@ -151,8 +151,8 @@ export function accepts(req, version) {
   return x === a && y === b && z === c;
 }
 
-/** The crates.io requirement a `Cargo.toml` entry's value states (`"0.1"`,
- * `{ version = "0.1" }`), or `null`: a Git or path dependency, or a table
+/** The crates.io requirement a `Cargo.toml` entry's value states (`"0.2"`,
+ * `{ version = "0.2" }`), or `null`: a Git or path dependency, or a table
  * this tool does not read. */
 function cargoRequirement(value) {
   const plain = value.match(/^"([^"]*)"\s*(#.*)?$/);

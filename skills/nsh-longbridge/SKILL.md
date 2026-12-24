@@ -22,12 +22,13 @@ below).
   with Rust nshm crates in `ext/`), Rust (`"rust"` and `"root"`). The library is one Rust crate that TSX imports as an
   nshm; components and props are the same in every mode.
 - **Install** (only when the user asked for the library): `nsh add nsh-longbridge`, which takes its newest release
-  from crates.io (`0.1.0`), lists it in `nsh.json` `"dependencies"` (`"nsh-longbridge": "^0.1.0"`) and pins it in
-  `nsh.lock`; in a Rust app (`"rust"`) it also adds `nsh-longbridge = "0.1.0"` to the crate's `Cargo.toml`, and a crate
-  on its own depends on `nsh-longbridge = "0.1"`. `nsh add nsh-longbridge@0.1.0` takes a given release; from GitHub,
+  from crates.io (`0.2.0`), lists it in `nsh.json` `"dependencies"` (`"nsh-longbridge": "^0.2.0"`) and pins it in
+  `nsh.lock`; in a Rust app (`"rust"`) it also adds `nsh-longbridge = "0.2.0"` to the crate's `Cargo.toml`, and a crate
+  on its own depends on `nsh-longbridge = "0.2"`. `nsh add nsh-longbridge@0.2.0` takes a given release; from GitHub,
   `nsh add github:longbridge/nsh-longbridge` takes the newest release tag, `--rev main` the default branch. Rust
-  code then `use nsh_longbridge::*`. It requires NSH 0.10.1 or a later 0.10.x (`nsh --version`); for an older NSH, add the commit its row in the
-  README's [NSH versions](https://github.com/longbridge/nsh-longbridge#nsh-versions) names, with `--rev`
+  code then `use nsh_longbridge::*`. It requires NSH 0.11.0 or a later 0.11.x (`nsh --version`); for an older NSH, add
+  what its row in the README's [NSH versions](https://github.com/longbridge/nsh-longbridge#nsh-versions) names: the
+  release line (0.10: `nsh add nsh-longbridge@0.1`), or the commit with `--rev`
   (0.9.0: `311180756a0d971617620b5c64c86b2e53e7554e`). Its components are Rust: the app's web build compiles them into
   its `nsh.wasm`, which needs Rust's `wasm32-unknown-unknown` target and LLVM's `clang` and `llvm-ar`, and a host
   whose web side loads only an app's JavaScript cannot run it on the web.
@@ -67,9 +68,9 @@ most often get wrong:
 - **`Label` vs children.** `Label` names a field (`htmlFor` its ref focuses it); the words beside a `Checkbox`, `Switch`
   or `RadioGroupItem` are their children, not a `Label`.
 - **One value from a set**: `RadioGroup` for two to five options worth seeing; `Select` for a fixed list (options as
-  `items` data: `SelectItem` `{ value, title, group?, disabled? }`); `Combobox` when the user types to filter a long
-  list, picks several (`multiple`) or makes new ones (`creatable`). Commands are a `DropdownMenu` (a few, from a button) or a `Command` (many, searched; `CommandDialog` for a
-  ⌘K palette), not a `Select`.
+  `items` data: `SelectItem` `{ value, title, group?, disabled?, keywords? }`); `Combobox` when the user types to
+  filter a long list, picks several (`multiple`) or makes new ones (`creatable`). Commands are a `DropdownMenu` (a few,
+  from a button) or a `Command` (many, searched; `CommandDialog` for a ⌘K palette), not a `Select`.
 - **`ToggleGroup` vs `Tabs`**: `Tabs` (`TabsList`, `TabsTrigger`, `TabsContent`) switch views of one page;
   `ToggleGroup` picks values from a few toggles (alignment, view mode; its `value` is an array). Neither navigates
   between pages, and a form's labelled choice is a `RadioGroup`.

@@ -2,8 +2,12 @@
 //! filter matches it (ignoring case), as byte ranges of the title on its
 //! character boundaries, across case folds that change a text's length.
 
-use nsh_longbridge::foundation::text_match::{
-    Occurrences, Part, first_match, match_ranges, matches, runs, split,
+mod common;
+
+use nsh_core::prelude::*;
+use nsh_longbridge::{
+    SelectItem, combobox,
+    foundation::text_match::{Occurrences, Part, first_match, match_ranges, matches, runs, split},
 };
 
 fn parts<'a>(text: &'a str, query: &str, which: Occurrences) -> Vec<(&'a str, bool)> {
@@ -79,35 +83,69 @@ fn characters_of_more_than_one_byte() {
 
 #[test]
 fn folds_that_change_the_length() {
-    // "İ" (2 bytes) lowers to "i̇" (3): a query of its first letter takes the
-    // whole character, and the rest of the title stays in place.
+    // "İ" (2 bytes) folds to "i" (1), as "ı" (2) does: the rest of the title
+    // stays in place.
     assert_eq!(first_match("İstanbul", "i"), Some(0..2));
     assert_eq!(first_match("İstanbul", "stan"), Some(2..6));
     assert_eq!(first_match("İstanbul", "İst"), Some(0..4));
     // "ẞ" (3 bytes) lowers to "ß" (2); the Kelvin sign (3) to "k" (1).
     assert_eq!(first_match("GROẞ", "ß"), Some(3..6));
     assert_eq!(first_match("5 \u{212A}", "k"), Some(2..5));
-    // A final sigma lowers to "ς", as the filter folds it.
-    assert_eq!(first_match("ΟΔΟΣ", "ος"), Some(4..8));
-    assert_eq!(first_match("ΟΔΟΣ", "οσ"), None);
+    assert_eq!(first_match("Diyarbakır", "KIR"), Some(7..11));
+    // A dot written on its own goes with the "i" it is on.
+    assert_eq!(first_match("i\u{307}zmir", "i"), Some(0..3));
+    assert_eq!(first_match("i\u{307}zmir", "iz"), Some(0..4));
+    // A capital sigma folds to "σ" wherever it is, as the filter folds it.
+    assert_eq!(first_match("ΟΔΟΣ", "οσ"), Some(4..8));
+    assert_eq!(first_match("ΟΔΟΣ", "ος"), None);
 }
 
+/// Titles whose folds differ from their lower case, or change their length.
+const TITLES: [&str; 6] = [
+    "İstanbul",
+    "Diyarbakır",
+    "Straße",
+    "ΟΔΟΣ",
+    "Next.js",
+    "5 \u{212A}",
+];
+
+#[component]
+fn Titles() -> impl IntoElement {
+    let items: Vec<SelectItem> = TITLES.map(|t| SelectItem::new(t, t)).into();
+    view().child(combobox().items(items).accessibility_label("Titles"))
+}
+
+/// The rows `nsh/base`'s filter leaves, against what [`matches`] and
+/// [`first_match`] say of each title: the fold is a copy of `nsh/base`'s.
 #[test]
 fn it_matches_what_the_filter_matches() {
-    for (text, query) in [
-        ("İstanbul", "ist"),
-        ("İstanbul", "i̇st"),
-        ("Straße", "STRASSE"),
-        ("ΟΔΟΣ", "οσ"),
-        ("Next.js", "next"),
-        ("5 \u{212A}", "k"),
+    for query in [
+        "ist",
+        "i\u{307}st",
+        "ISTANBUL",
+        "ıst",
+        "KIR",
+        "kir",
+        "STRASSE",
+        "ß",
+        "οσ",
+        "ος",
+        "next",
+        "k",
     ] {
-        let filtered = text.to_lowercase().contains(&query.to_lowercase());
-        assert_eq!(matches(text, query), filtered, "{text} {query}");
-        assert_eq!(
-            first_match(text, query).is_some(),
-            filtered,
-            "{text} {query}"
-        );
+        let mut app = common::start::<Titles>(true);
+        app.type_text("role:combobox[Titles]", query).unwrap();
+        app.run_for(std::time::Duration::from_millis(400)).unwrap();
+        for title in TITLES {
+            let row = format!("role:option[{title}]");
+            let filtered = app.screen().layout(&row).unwrap().is_some();
+            assert_eq!(matches(title, query), filtered, "{title} {query}");
+            assert_eq!(
+                first_match(title, query).is_some(),
+                filtered,
+                "{title} {query}"
+            );
+        }
     }
 }

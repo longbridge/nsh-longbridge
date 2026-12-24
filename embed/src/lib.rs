@@ -4,26 +4,12 @@
 //! package holds only the app's TSX, and its `import { Button } from
 //! "nsh-longbridge"` finds the component only in a runtime that registers the
 //! library. The SDK NSH builds (`NativeShell.xcframework`, `nsh.aar`)
-//! registers `nsh/base` alone. This crate links NSH's platform crates and the
-//! library into one runtime of the same shape, with the same Swift and Java
-//! API:
-//!
-//! - iOS: `cargo rustc --crate-type staticlib` makes `libnsh.a` with
-//!   `nsh-platform-ios`'s C ABI (`nsh_*`); the UI sets are registered when
-//!   the image loads, so the app calls nothing.
-//! - Android: the `cdylib` is `libnsh.so` with `nsh-platform-android`'s JNI
-//!   symbols; it exports `nsh_app_ui_sets`, which the runtime looks up.
-//!
-//! It also exports the host profile (`nsh_lb_host_profile`, the JNI method
-//! of `NshLongbridge.hostProfile()`), which NSH's Swift and Java API do not
-//! give an app.
-//!
-//! This is an interim crate: it fills gaps of NSH's SDK that NSH is closing
-//! (the README's "Interim" lists what goes then).
+//! registers `nsh/base` alone. This crate names the UI sets to register
+//! instead; `cargo xtask ios-embed --runtime` and `android-embed --runtime`,
+//! run in a checkout of NSH, build it in place of NSH's platform crate and
+//! pack it with everything else of the SDK unchanged (`scripts/build.sh`).
 
 #![cfg(any(target_os = "ios", target_os = "android"))]
-
-use std::sync::OnceLock;
 
 use nsh_core::element::Registry;
 
@@ -41,70 +27,9 @@ fn ui_sets() -> Vec<Registry> {
     ]
 }
 
-/// NSH's host profile as JSON (`runtime`, `nshm`, `parts`), as NSH writes
-/// it: the versions are those of the linked crates, never written by hand.
-/// How a host passes it on to the service it fetches packages from is the
-/// host's.
-fn host_profile_json() -> &'static str {
-    static JSON: OnceLock<String> = OnceLock::new();
-    JSON.get_or_init(|| {
-        serde_json::to_string(&nsh_engine::host_profile(&ui_sets())).unwrap_or_default()
-    })
-}
-
 #[cfg(target_os = "ios")]
-mod ios {
-    use std::ffi::{CString, c_char};
+nsh_platform_ios::ui_sets!(ui_sets());
 
-    extern "C" fn register() {
-        nsh_platform_ios::set_ui_sets(super::ui_sets());
-    }
-
-    /// Registers the UI sets when the image loads, before `main`:
-    /// `set_ui_sets` is per process and must run before the first
-    /// `NshAppView`. In `__mod_init_func` it needs no call from the app,
-    /// which then only swaps the framework. The price is every launch's:
-    /// the registries are built here even in a run that shows no NSH view
-    /// (the README's "What to know before changing it").
-    #[used]
-    // SAFETY: the section holds pointers to `extern "C" fn()` that dyld calls
-    // once at load; `register` is one, and touches only this crate's state.
-    #[unsafe(link_section = "__DATA,__mod_init_func")]
-    static REGISTER: extern "C" fn() = register;
-
-    /// The host profile ([`super::host_profile_json`]), to be freed with
-    /// `nsh_string_free`. Its name starts with `nsh_` because the framework
-    /// exports only `_nsh_*`.
-    // SAFETY: the name is this crate's own, unused by `nsh-platform-ios`.
-    #[unsafe(no_mangle)]
-    extern "C" fn nsh_lb_host_profile() -> *mut c_char {
-        CString::new(super::host_profile_json())
-            .map(CString::into_raw)
-            .unwrap_or(std::ptr::null_mut())
-    }
-}
-
-// `nsh-platform-android` looks this symbol up with `dlsym` and takes its
-// sets; without it the runtime falls back to `nsh/base` alone.
+// `nsh-platform-android`'s library is named `nsh`.
 #[cfg(target_os = "android")]
-nsh_android::ui_sets!(ui_sets());
-
-#[cfg(target_os = "android")]
-mod android {
-    use nsh_android::jni::{JNIEnv, objects::JClass, sys::jstring};
-
-    /// `com.longbridge.nsh.lb.NshLongbridge.hostProfile()`: the host profile
-    /// ([`super::host_profile_json`]).
-    // SAFETY: the name is the JNI name of a native method this crate's Java
-    // class declares, with that method's signature.
-    #[unsafe(no_mangle)]
-    extern "system" fn Java_com_longbridge_nsh_lb_NshLongbridge_hostProfile<'local>(
-        env: JNIEnv<'local>,
-        _: JClass<'local>,
-    ) -> jstring {
-        match env.new_string(super::host_profile_json()) {
-            Ok(json) => json.into_raw(),
-            Err(_) => std::ptr::null_mut(),
-        }
-    }
-}
+nsh::ui_sets!(ui_sets());

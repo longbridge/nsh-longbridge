@@ -34,7 +34,7 @@ those entries' `group`; `onValueChange` is `onChange`.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order: `{ value, title, disabled?, group? }` (`nsh/base`'s type) |
+| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order: `{ value, title, disabled?, group?, keywords? }` (`nsh/base`'s type); a search also matches an item's `keywords`, which are not shown |
 | `value` | `value` | `string \| null` / `SelectValue` | Uncontrolled | The chosen item's `value`, `null` for none; the app sets it in `onChange` |
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `placeholder` | `placeholder` | `string` | — | What the trigger shows while nothing is chosen (a `SelectValue placeholder`) |

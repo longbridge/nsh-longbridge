@@ -14,9 +14,9 @@ and leave the detail to the documents it points to.
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
 - `skills/nsh-longbridge/`: the agent skill for apps that use the library.
-- `embed/`: NSH's embedding runtime for iOS and Android apps with the library linked in, a Cargo workspace of its own
-  with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)). Interim:
-  its README's "Interim" lists what goes as NSH's SDK closes the gaps it fills.
+- `embed/`: the runtime crate NSH's `cargo xtask ios-embed` / `android-embed --runtime` build `NativeShell.xcframework`
+  and `nsh.aar` with the library linked in from: a list of UI sets, a Cargo workspace of its own
+  ([embed/README.md](embed/README.md)).
 
 ## Find the relevant guidance
 
@@ -41,9 +41,9 @@ screenshots, index row.
 1. **Spec first.** Change the component's spec (its API tables, and for a new component its comparison with
    `nsh/base`'s counterpart) before the code, in the same pull request or one before it.
 2. **Follow `docs/api-design.md`.** Take `nsh/base`'s name for the same thing; otherwise NSH's naming rules as that
-   document restates them. Within `0.1.x` the API only grows: its "Versions" section lists what counts as breaking.
-   Never rename or remove a released name to satisfy a rule; a breaking change is a maintainer's decision, recorded
-   with its migration in that document's "Exceptions".
+   document restates them. Within a release line (`0.2.x`) the API only grows: its "Versions" section lists what
+   counts as breaking. Never rename or remove a released name to satisfy a rule; a breaking change is a maintainer's
+   decision, recorded with its migration in that document's "Exceptions".
 3. **Run `cargo test --test api`.** It checks names, payloads, controlled pairs, parts, shared types, Rust exports,
    token names, and that every prop, event and method is documented and in its spec. Do not add an exception to
    its lists without saying so in the pull request.
@@ -59,9 +59,9 @@ screenshots, index row.
 - Run the gallery with the `nsh` CLI of that release, or while patched, built from the patch's commit, as
   `.github/workflows/gallery-pages.yml` does: a release CLI builds the app with its own nsh crates, not the patched
   ones.
-- Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
-  NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
-  table, with its library line and the requirement that adds it (`nsh add nsh-longbridge@0.1`, so that `nsh update`
+- Each NSH release line has a minor line of the library's own (NSH 0.11: `0.2.x`); a pull request that moves to a new
+  NSH release line starts the next minor (`0.3.0`), adds a row for the previous line to the README's "NSH versions"
+  table, with its library line and the requirement that adds it (`nsh add nsh-longbridge@0.2`, so that `nsh update`
   still takes its patch releases; for a line without a release, the commit the pull request's merge has as its parent
   on `main`, checked just before merging, as `--rev` from GitHub), moves the newest row to the new line, and updates
   the skill's Install rule to match.
@@ -77,7 +77,7 @@ A release is published to crates.io from a commit on `main`, which `nsh add nsh-
 
 1. A pull request sets the version in `Cargo.toml`, `package.json` (the MCP server's; `cargo test --test mcp` checks
    they match) and `embed/Cargo.toml`, and the lock files with them.
-2. Once it is merged, tag its commit `v<version>` (`v0.1.1`) on `main` and push the tag: the MCP server and the
+2. Once it is merged, tag its commit `v<version>` (`v0.2.0`) on `main` and push the tag: the MCP server and the
    GitHub forms of `nsh add` take the release by it.
 3. `cargo publish` from a clean checkout of the tag. `include` in `Cargo.toml` keeps the package to what an app builds
    (`src/`, the manifest, README and license); check it with `cargo package --list`.
@@ -110,7 +110,7 @@ unrelated cleanup.
 - Screenshots: `gallery/tools/serve.mjs` serves the gallery's web build and `gallery/tools/shot.mjs` takes them; their
   first lines list the options.
 - `embed/` is not built by the commands above or by CI, which formats it (`cargo fmt --check --manifest-path
-  embed/Cargo.toml`). A change to it is built with its scripts on a Mac and run in a simulator
+  embed/Cargo.toml`). A change to it is built with its script on a Mac and run in a simulator
   ([embed/README.md](embed/README.md)); Clippy needs a mobile target (`cargo clippy --locked --target
   aarch64-apple-ios-sim -- -D warnings` in `embed/`).
 

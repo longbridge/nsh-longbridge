@@ -58,7 +58,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 
 | A composed combobox's | This library |
 |---|---|
-| Items and a function drawing each | `items: SelectItem[]` (`{ value, title, disabled?, group? }`); a row's content by `renderItem` |
+| Items and a function drawing each | `items: SelectItem[]` (`{ value, title, disabled?, group?, keywords? }`); a row's content by `renderItem` |
 | Groups with a label | The items' `group`: a header with the group's title |
 | The input with its trigger and clear buttons | `Combobox`'s `placeholder`, `showTrigger` (default `true`), `cleanable` (`nsh/base`'s name) |
 | The content's side and alignment | `placement`, `align`, `contentClass` / `contentStyle` |
@@ -153,7 +153,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order (`nsh/base`'s type, Select's) |
+| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order (`nsh/base`'s type, Select's); the query also matches an item's `keywords`, which are not shown |
 | `multiple` | `multiple` | `boolean` | `false` | Several values, shown as chips; a choice toggles and the list stays open |
 | `value` | `value` | `string[]` / `Prop<Option<Vec<SharedString>>>` | Uncontrolled | The chosen values; the app sets them in `onChange` |
 | `defaultValue` | `default_value` | `string[]` | `[]` | The first value while uncontrolled |
@@ -539,7 +539,7 @@ combobox()
    field to place the input beside the chips, and watches the field's focus) took the place of the `ComponentRef`
    that reaches `nsh/base`'s `focus()` (`ComboboxApi`). So there was no `ComboboxRef`, a label's press reached
    nothing, and a chip's remove button moved the focus to the Tab stop after the chips. Now the element holds both: the
-   library's ref, a label's press and a chip's remove button call `focus()`. The library requires NSH 0.10.1 for it.
+   library's ref, a label's press and a chip's remove button call `focus()`. The library requires a release that has it.
 9. **No hit slop on `nsh/base`'s input part and clear button's wrapper**: their Rust props take styles, and a hit slop
    is no style. On touch screens the field and the clear button take presses in their own bounds (the field is 40
    tall at `md`); the chevron, the library's own view, has its slop. A `hitSlop` on those parts would close it.

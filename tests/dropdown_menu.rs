@@ -880,6 +880,49 @@ fn touch_screens_get_a_sheet_of_taller_rows() {
     assert_eq!(common::size(&touch, &format!("view:{popup}")).0, 800.0);
 }
 
+/// The library draws a menu as `nsh/base` places it, by a copy of its rule
+/// (`menu_as_sheet`): the sheet's look (its top corners alone rounded) on a
+/// sheet across the window, the popup's on a popup at the trigger.
+#[test]
+fn the_look_is_the_presentations_on_every_device() {
+    use nsh_core::platform::{Idiom, SizeClass};
+    const COMPACT: SizeClass = SizeClass::Compact;
+    const REGULAR: SizeClass = SizeClass::Regular;
+    for (os, idiom, width, height, sheet) in [
+        (Os::Ios, Idiom::Phone, COMPACT, REGULAR, true),
+        // A large iPhone in landscape, and a foldable's inner screen.
+        (Os::Ios, Idiom::Phone, REGULAR, COMPACT, true),
+        (Os::Ios, Idiom::Phone, REGULAR, REGULAR, false),
+        (Os::Ios, Idiom::Pad, REGULAR, COMPACT, false),
+        (Os::Ios, Idiom::Pad, COMPACT, REGULAR, true),
+        (Os::Android, Idiom::Phone, REGULAR, REGULAR, true),
+        (Os::Android, Idiom::Pad, REGULAR, REGULAR, false),
+        (Os::Android, Idiom::Pad, COMPACT, REGULAR, true),
+    ] {
+        let mut config = nsh_engine::EngineConfig {
+            viewport: nsh_core::Size::new(px(800.0), px(600.0)),
+            clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+            ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<Closed>())
+        };
+        config.environment.os = os;
+        config.environment.idiom = idiom;
+        config.environment.horizontal_size_class = Some(width);
+        config.environment.vertical_size_class = Some(height);
+        let mut app = Headless::start(config).unwrap();
+        let styles = watch_styles(&mut app);
+        app.first_render().unwrap();
+        app.press("role:button[More]").unwrap();
+        app.run_for(Duration::from_millis(600)).unwrap();
+        let device = format!("{os:?} {idiom:?}, {width:?} by {height:?}");
+        let popup = popup_of_item(&app, "role:menuitem[Rename]");
+        let placed = common::size(&app, &format!("view:{popup}")).0 == 800.0;
+        assert_eq!(placed, sheet, "{device}");
+        let style = styles.lock().unwrap().get(&popup).cloned().unwrap();
+        let drawn = style.border_radius == px(0.0);
+        assert_eq!(drawn, sheet, "{device}: {style:?}");
+    }
+}
+
 /// A menu closed at first, to watch its sheet's style as it opens.
 #[component]
 fn Closed() -> impl IntoElement {

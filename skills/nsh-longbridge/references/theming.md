@@ -496,7 +496,7 @@ list's title, `"nsh-longbridge host conventions"`) and `tokens`, an entry per to
 `choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an UpperCamelCase `name`, the Rust
 variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components that read it (`read_by`). It has
 no version of its own: it is the library's at the commit or release tag it is read at, and what it holds only grows
-within `0.1.x` (the numbers below), so a host that pins a release reads the file at that release's tag.
+within a release line, `0.2.x` (the numbers below), so a host that pins a release reads the file at that release's tag.
 
 A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
 thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
