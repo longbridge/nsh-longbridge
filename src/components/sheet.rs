@@ -125,6 +125,12 @@ tokens! {
     /// (or the software keyboard), and the least room it keeps from the
     /// window's sides and top.
     SHEET_FLOAT_GAP: Length = "sheet-float-gap" => |t| t.length(SPACING) * 4.0,
+    /// Whether the room under a panel's last part is the larger of that
+    /// part's padding and the bottom safe area (1), for a host where the
+    /// home indicator's room is margin enough, or the padding past the
+    /// safe area (0). A `SheetFooter`'s bottom padding, and that of a
+    /// dialog presented as a bottom sheet.
+    SHEET_SAFE_AREA_OVERLAP: Number = "sheet-safe-area-overlap" => |t| t.value(0.0),
 }
 
 /// How a `SheetFooter`'s buttons are laid out: `sheet-footer-layout`'s
@@ -149,6 +155,19 @@ host_choice!(SheetFooterLayout => SHEET_FOOTER_LAYOUT {
     Fill = 2: "A row of buttons sharing the panel's width",
     Column = 3: "A column, each button as wide as the panel, the first on top",
 });
+
+/// What a part at the bottom of a panel keeps of its `padding` above the
+/// bottom safe area the panel pads by (tracked): all of it, or with
+/// `sheet-safe-area-overlap` what reaches past the safe area that shows.
+/// A software keyboard covers the safe area as far as it stands in it,
+/// and what it covers is no room: on a keyboard the padding is whole.
+pub(crate) fn above_safe_area(t: Theme, padding: Points) -> Points {
+    if t.number(SHEET_SAFE_AREA_OVERLAP) == 0.0 {
+        return padding;
+    }
+    let showing = (safe_area().bottom - keyboard_height()).max(Points::ZERO);
+    (padding - showing).max(Points::ZERO)
+}
 
 /// The layout `sheet-footer-layout` gives a bottom sheet's buttons, its
 /// `Auto` resolved by the window's width (tracked): never `Auto`. A
@@ -362,6 +381,11 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     let grabber = computed(move || asked_grabber.get() && swipes());
     // A `SheetHeader` inside starts closer under the grabber's band.
     provide_context(GrabberShown(grabber));
+    // A `SheetFooter` inside stands on the bottom safe area the panel pads
+    // by: at every side but the top, unless it floats above that area.
+    provide_context(PadsBottom(computed(move || {
+        side.get() != Placement::Top && !floats(t, side.get())
+    })));
     // A sheet comes from its edge, not from the point pressed.
     d.pressed.replace(None);
     let dim = overlay_part(&d, props.overlay_class, props.overlay_style, move || {
@@ -779,6 +803,12 @@ pub(crate) fn floats(t: Theme, side: Placement) -> bool {
 #[derive(Clone, Copy)]
 struct GrabberShown(Memo<bool>);
 
+/// Whether the `SheetContent` around pads by the bottom safe area: a
+/// `SheetFooter` in it may count that area as its bottom padding
+/// (`sheet-safe-area-overlap`).
+#[derive(Clone, Copy)]
+struct PadsBottom(Memo<bool>);
+
 /// A header's top padding under a grabber (`spacing × 2`, at most
 /// `sheet-padding`): the band above is already `sheet-padding` of empty
 /// room around the bar, and a whole padding more leaves the title adrift
@@ -1003,10 +1033,13 @@ pub struct SheetFooterProps {
 
 /// A padded column of a sheet's buttons at the panel's bottom
 /// (`margin-top: auto`), each as wide as the panel less its padding, the
-/// first on top; or a row, as `sheet-footer-layout` says.
+/// first on top; or a row, as `sheet-footer-layout` says. With
+/// `sheet-safe-area-overlap`, in a panel padded by the bottom safe area,
+/// its bottom padding is only what reaches past that area.
 #[component]
 pub fn SheetFooter(props: SheetFooterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
+    let pads_bottom = use_context::<PadsBottom>().map(|p| p.0);
     let children = props.children;
     let gap = move || t.length(SHEET_FOOTER_GAP);
     let layout = computed(move || sheet_footer_layout(t));
@@ -1018,6 +1051,14 @@ pub fn SheetFooter(props: SheetFooterProps, _cx: Scope<NoEvent>) -> impl IntoEle
         .mt(auto())
         .gap(gap)
         .p(move || t.length(SHEET_PADDING))
+        .pb(move || {
+            let padding = t.length(SHEET_PADDING);
+            if pads_bottom.is_some_and(|p| p.get()) {
+                above_safe_area(t, padding)
+            } else {
+                padding
+            }
+        })
         .style_with(move |s| match layout.get() {
             SheetFooterLayout::Row => s.flex_row().justify_end(),
             SheetFooterLayout::Fill => s.flex_row(),

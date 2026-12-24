@@ -19,8 +19,8 @@ use nsh_core::{
 use super::{
     button::{ButtonEvent, ButtonProps, ButtonVariant, draw as draw_button},
     sheet::{
-        SheetFooterLayout, SheetSwipe, at_bottom, edge_and_corners, floats, grabber_band,
-        sheet_footer_layout, sliding,
+        SheetFooterLayout, SheetSwipe, above_safe_area, at_bottom, edge_and_corners, floats,
+        grabber_band, sheet_footer_layout, sliding,
     },
     tooltip::tooltip,
 };
@@ -1526,13 +1526,13 @@ fn sheet_panel(t: Theme, parts: Parts, in_modal: bool, grabber: Memo<bool>) -> V
             }
             let s = at_bottom(s, t, floating);
             // Its padding past the safe area `at_bottom` pads by (none to
-            // clear when floating).
-            let safe = if floating {
-                Edges::default()
-            } else {
-                safe_area()
-            };
-            s.pb(pad() + safe.bottom)
+            // clear when floating); at the bottom, what
+            // `sheet-safe-area-overlap` leaves of it.
+            if floating {
+                return s.pb(pad()).pl(pad()).pr(pad());
+            }
+            let safe = safe_area();
+            s.pb(above_safe_area(t, pad()) + safe.bottom)
                 .pl(pad() + safe.left)
                 .pr(pad() + safe.right)
         })

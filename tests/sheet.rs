@@ -582,6 +582,12 @@ fn from_tsx_it_opens_named_with_its_first_control_focused() {
 
 /// A 390 × 844 phone with a status bar (47) and a home indicator (34).
 fn phone<C: Component<Props = ()>>() -> Headless {
+    phone_with::<C>(34.0)
+}
+
+/// A 390 × 844 phone with a status bar (47) and a bottom safe area of
+/// `bottom`.
+fn phone_with<C: Component<Props = ()>>(bottom: f32) -> Headless {
     let mut config = nsh_engine::EngineConfig {
         viewport: nsh_core::Size::new(px(390.0), px(844.0)),
         clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
@@ -589,7 +595,7 @@ fn phone<C: Component<Props = ()>>() -> Headless {
     };
     config.environment.os = nsh_core::platform::Os::Ios;
     config.environment.safe_area.top = px(47.0);
-    config.environment.safe_area.bottom = px(34.0);
+    config.environment.safe_area.bottom = px(bottom);
     let mut app = Headless::start(config).unwrap();
     app.first_render().unwrap();
     app
@@ -638,6 +644,54 @@ fn at_the_bottom_of_a_phone_it_stands_on_the_keyboard() {
     );
     keyboard(&mut app);
     assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 508.0 - 16.0);
+}
+
+#[component]
+fn Overlapping() -> impl IntoElement {
+    new_look(
+        Placement::Bottom,
+        ScopeTokens::new().set("sheet-safe-area-overlap", 1),
+        false,
+        false,
+    )
+}
+
+#[component]
+fn OverlappingRight() -> impl IntoElement {
+    new_look(
+        Placement::Right,
+        ScopeTokens::new().set("sheet-safe-area-overlap", 1),
+        false,
+        false,
+    )
+}
+
+/// `C` open on a phone whose bottom safe area is `bottom`.
+fn overlap_phone<C: Component<Props = ()>>(bottom: f32) -> Headless {
+    let mut app = phone_with::<C>(bottom);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Pick one"));
+    app
+}
+
+/// With `sheet-safe-area-overlap` the room under the footer's last button
+/// is the larger of the footer's padding (16) and the bottom safe area,
+/// not their sum: the home indicator's 34 alone, 16 over a safe area of 8
+/// or none, at the bottom and at a side. On a software keyboard, which
+/// covers the safe area, the padding is whole.
+#[test]
+fn with_safe_area_overlap_the_footer_pads_only_past_the_safe_area() {
+    let mut app = overlap_phone::<Overlapping>(34.0);
+    assert_eq!(bottom_of(panel(&app)), 844.0);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 34.0);
+    keyboard(&mut app);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 508.0 - 16.0);
+    let app = overlap_phone::<Overlapping>(8.0);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 16.0);
+    let app = overlap_phone::<Overlapping>(0.0);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 16.0);
+    let app = overlap_phone::<OverlappingRight>(34.0);
+    assert_eq!(bottom_of(bounds(&app, "role:button[Cancel]")), 844.0 - 34.0);
 }
 
 /// A sheet at `side` whose body (900 high) is longer than the window, in a

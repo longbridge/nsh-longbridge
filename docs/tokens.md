@@ -189,6 +189,7 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `menu-sheet-close-button-visible` | 0 | No "×" in a list's sheet's header | A "×" at the end of a list's sheet's header, closing it without a choice | `DatePicker` |
 | `menu-sheet-grabber-visible` | 0 | No grabber on a list's sheet | A grabber at the top of a list's sheet | `DatePicker` |
 | `tabs-list-fill` | 0 | A segmented list is as wide as its tabs | A segmented list is as wide as its parent, its tabs sharing the width equally | `TabsList` |
+| `sheet-safe-area-overlap` | 0 | A bottom sheet's bottom padding comes after the bottom safe area | A bottom sheet's bottom padding and the bottom safe area overlap: the larger is the room under its buttons | `SheetFooter`, `DialogContent`, `AlertDialogContent` |
 
 #### `dialog-header-align`
 

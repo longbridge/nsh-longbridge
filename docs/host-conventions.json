@@ -178,6 +178,17 @@
       "read_by": ["TabsList"]
     },
     {
+      "name": "sheet-safe-area-overlap",
+      "kind": "switch",
+      "doc": "Whether the room under a panel's last part is the larger of that part's padding and the bottom safe area (1), for a host where the home indicator's room is margin enough, or the padding past the safe area (0). A `SheetFooter`'s bottom padding, and that of a dialog presented as a bottom sheet.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "A bottom sheet's bottom padding comes after the bottom safe area" },
+        { "value": 1, "name": "On", "doc": "A bottom sheet's bottom padding and the bottom safe area overlap: the larger is the room under its buttons" }
+      ],
+      "default": 0,
+      "read_by": ["SheetFooter", "DialogContent", "AlertDialogContent"]
+    },
+    {
       "name": "dialog-header-align",
       "kind": "choice",
       "enum": "DialogHeaderAlign",

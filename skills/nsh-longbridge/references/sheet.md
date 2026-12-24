@@ -166,7 +166,7 @@ sheet()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `sheet`, `sheet-foreground`, `sheet-border`, `sheet-overlay`, `sheet-shadow`, `sheet-max-width`, `sheet-gap`, `sheet-padding`, `sheet-header-gap`, `sheet-footer-gap`, `sheet-title-font-size`, `sheet-description-font-size`, `sheet-description-foreground`, `sheet-close-offset`, `sheet-close-opacity`, `sheet-duration`, `sheet-animate`, `sheet-close-button-visible`, `sheet-radius`, `sheet-close-icon-size`, `sheet-close-foreground`, `sheet-close-hover`, `sheet-close-radius`, `sheet-close-padding`, `sheet-close-tooltip-visible`, `sheet-grabber`, `sheet-grabber-width`, `sheet-grabber-height`, `sheet-footer-layout`, `sheet-float-max-width`, `sheet-float-gap`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `sheet`, `sheet-foreground`, `sheet-border`, `sheet-overlay`, `sheet-shadow`, `sheet-max-width`, `sheet-gap`, `sheet-padding`, `sheet-header-gap`, `sheet-footer-gap`, `sheet-title-font-size`, `sheet-description-font-size`, `sheet-description-foreground`, `sheet-close-offset`, `sheet-close-opacity`, `sheet-duration`, `sheet-animate`, `sheet-close-button-visible`, `sheet-radius`, `sheet-close-icon-size`, `sheet-close-foreground`, `sheet-close-hover`, `sheet-close-radius`, `sheet-close-padding`, `sheet-close-tooltip-visible`, `sheet-grabber`, `sheet-grabber-width`, `sheet-grabber-height`, `sheet-footer-layout`, `sheet-float-max-width`, `sheet-float-gap`, `sheet-safe-area-overlap`.
 
 ## Full spec
 
