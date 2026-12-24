@@ -1542,10 +1542,17 @@ fn sheet_panel(t: Theme, parts: Parts, in_modal: bool, grabber: Memo<bool>) -> V
         .inline_style(move || parts.style.get())
         .child(when(
             move || grabber.get(),
-            // In the panel's top padding, taking the gap's place below it:
-            // the header stays where it was.
+            // Over the panel's top padding, out of its column: the header
+            // stays where it was and the panel is no taller. Pulled into
+            // the padding by negative margins its outer height was
+            // negative, which the column's height did not take off: the
+            // panel ended a gap taller.
             move || {
-                grabber_band(t, pad, move || t.length(DIALOG_GAP)).mt(move || Points::ZERO - pad())
+                grabber_band(t, pad, || Points::ZERO)
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .right_0()
             },
         ))
         .child(parts.children)
