@@ -29,6 +29,7 @@ export const components: { id: string; label: string; kind: Kind; line: string }
   { id: 'empty', label: 'Empty', kind: 'Display', line: 'What is missing, and what to do next.' },
   { id: 'field', label: 'Field', kind: 'Forms', line: 'Label, control, help and error.' },
   { id: 'file-upload', label: 'File Upload', kind: 'Forms', line: 'Pick or drop files, then list them.' },
+  { id: 'filter-chip', label: 'Filter Chip', kind: 'Actions', line: 'A filter, its value and a clear button.' },
   { id: 'hover-card', label: 'Hover Card', kind: 'Overlays', line: 'A preview while the pointer rests on a link.' },
   { id: 'input', label: 'Input', kind: 'Forms', line: 'One line of text, in all its states.' },
   { id: 'input-group', label: 'Input Group', kind: 'Forms', line: 'An input with icons, text or buttons inside.' },
