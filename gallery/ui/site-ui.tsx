@@ -1,6 +1,6 @@
 // The site's own controls and type: the solid primary button and the raised
 // secondary one, the segmented control (a recessed track, the chosen item a
-// lit pill), the kicker (a citrus dot and a short label) and the Figtree
+// lit pill), the kicker (a green dot and a short label) and the Figtree
 // headings. They are the site's chrome, so they take the site's
 // colors (`site()`), never the theme's: a preset recolors the demos only.
 
@@ -130,7 +130,7 @@ export function Segmented(props: {
   );
 }
 
-/** A section's kicker: a citrus dot and a short label in the quiet ink. `quiet`: no dot, the fainter ink. */
+/** A section's kicker: a green dot and a short label in the quiet ink. `quiet`: no dot, the fainter ink. */
 export function Kicker(props: { children: string; quiet?: boolean }) {
   return (
     <View class="flex-row items-center gap-2">

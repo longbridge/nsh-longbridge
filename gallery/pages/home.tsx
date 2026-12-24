@@ -156,7 +156,7 @@ function Lights() {
   );
 }
 
-/** A label over a pane: what it shows, and a citrus dot when it is running. */
+/** A label over a pane: what it shows, and a green dot when it is running. */
 function PaneLabel(props: { children: string; live?: boolean }) {
   return (
     // 40 inside its bottom edge (41 with it), so what it holds centers on whole points.

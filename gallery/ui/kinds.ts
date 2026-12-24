@@ -2,17 +2,17 @@
 // components and the sidebar groups them (the website's
 // `website/src/lib/components.ts` has the same kinds).
 
-import { site } from "./site";
+import { scheme } from "../theme";
 
 export type Kind = "Actions" | "Forms" | "Overlays" | "Display";
 
 export const kinds: Kind[] = ["Actions", "Forms", "Overlays", "Display"];
 
-/** Each kind's dot: the site's citrus, its info blue and warning amber, and a quiet gray (no purple: nsh.dev keeps it for code). */
+/** Each kind's dot: the brand's green, its blue and yellow, and a quiet gray (no purple: nsh.dev keeps it for code). */
 export const kindColors = (): Record<Kind, string> =>
-  site().ground === "#0e1016"
-    ? { Actions: "#c8f26d", Forms: "#7ea8ff", Overlays: "#ffb547", Display: "#6b6f76" }
-    : { Actions: "#7cb015", Forms: "#3d63d1", Overlays: "#d08a1c", Display: "#9a9da3" };
+  scheme() === "dark"
+    ? { Actions: "#62dc2e", Forms: "#86adff", Overlays: "#ffd057", Display: "#7a857f" }
+    : { Actions: "#62dc2e", Forms: "#2b6eff", Overlays: "#ffc724", Display: "#8d9691" };
 
 /** A component page's kind and line, by its id. */
 export const about: Record<string, [Kind, string]> = {

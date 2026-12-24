@@ -349,7 +349,7 @@ const navGroups: { title: string; pages: PageEntry[] }[] = [
 /** Every page in the sidebar's order: the pager's. */
 const navPages = navGroups.flatMap((g) => g.pages);
 
-/** A page's entry in the sidebar: the quiet ink; the current one in the page's ink on a lit row, with a citrus dot. */
+/** A page's entry in the sidebar: the quiet ink; the current one in the page's ink on a lit row, with a green dot. */
 function NavItem(props: { page: PageEntry; onPress: () => void }) {
   const current = () => route() === props.page.id;
   const s = () => site();
