@@ -113,7 +113,7 @@ most often get wrong:
   changed color.
 - **The app's theme** is the file `nsh.json` `"theme"` names (a `cssVars` object with `theme`, `light` and `dark`),
   holding only what the app changes. The library's `themes/default.json` has every token at its default and
-  its style registry (`registry/`, served at `https://native-shell.github.io/nsh-ui/r/<name>.json`) has styles
+  its style registry (`registry/`, served at `https://ui.nsh.dev/r/<name>.json`) has styles
   (`compact`) and color themes (`longbridge`, `violet`, `blue`) to start from, one of each at most. The app's own Tailwind classes see only tokens its
   theme file has: copy a library token's entry there to use `bg-button-default` in app code.
 - **A region**: `<ThemeScope tokens={{ "button-radius": "0px", "control-height": 28 }} appearance="dark" surface>`
@@ -171,5 +171,5 @@ behavior: look at light and dark screenshots too.
   (`cargo metadata` gives its path). Each component's full spec (states, accessibility, tokens, NSH gaps, decisions)
   is `docs/components/<name>.md` in the repository, at the revision `nsh.lock` pins; each reference links it.
 - Online: [github.com/native-shell/nsh-ui](https://github.com/native-shell/nsh-ui) and the gallery,
-  [native-shell.github.io/nsh-ui](https://native-shell.github.io/nsh-ui/), which shows every component and
+  [ui.nsh.dev](https://ui.nsh.dev/), which shows every component and
   makes theme files.

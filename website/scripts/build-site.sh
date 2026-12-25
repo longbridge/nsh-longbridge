@@ -11,14 +11,14 @@
 #   - `llms-full.txt`, the agent skill's references in one file
 #     (`scripts/llms-full.mjs`), beside `llms.txt` from `public/`.
 # Usage: website/scripts/build-site.sh [out-dir]   (default website/site)
-# Env: SITE_BASE (default /nsh-ui/), PUBLIC_SITE_URL; the gallery's web
+# Env: SITE_BASE (default /), PUBLIC_SITE_URL; the gallery's web
 # build needs clang and llvm-ar for wasm32 (AR_wasm32_unknown_unknown=llvm-ar).
 set -eu
 
 website=$(cd "$(dirname "$0")/.." && pwd)
 repo=$(dirname "$website")
 out=${1:-"$website/site"}
-base=${SITE_BASE:-/nsh-ui/}
+base=${SITE_BASE:-/}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

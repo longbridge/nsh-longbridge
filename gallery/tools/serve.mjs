@@ -1,13 +1,13 @@
 // A local preview of the gallery's web build as the site serves it, the
-// pages at paths (`/nsh-ui/combobox`): `node tools/serve.mjs <dir>
-// [--port 8080] [--prefix /nsh-ui/]`, where `<dir>` is what
+// pages at paths (`/combobox`): `node tools/serve.mjs <dir>
+// [--port 8080] [--prefix /]`, where `<dir>` is what
 // `nsh package --target web` wrote (the folder holding index.html). Node's
 // own modules only. A path under the prefix with no file behind it gets
 // index.html, and every index.html served gets `<base href="<prefix>">` at the
 // start of its <head>, so a page one level down still loads the site's files.
 // `/` moves to the prefix. Listens on 127.0.0.1 only.
 //
-// `--pages` serves a folder as GitHub Pages does instead (the whole site from
+// `--pages` serves a folder as the site's host, Cloudflare Pages, does instead (the whole site from
 // `website/scripts/build-site.sh`): a path is its file, `<path>.html` or
 // `<path>/index.html`, else `404.html` with a 404; the files as they are,
 // gzipped when the browser takes it (as Pages does), cached in memory.
@@ -24,7 +24,7 @@ const root = resolve(args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.st
 const port = Number(opt("--port", "8080"));
 const pages = args.includes("--pages");
 const zipped = new Map();
-const prefix = `/${opt("--prefix", "/nsh-ui/").replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
+const prefix = `/${opt("--prefix", "/").replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
 
 const types = {
   ".html": "text/html; charset=utf-8",

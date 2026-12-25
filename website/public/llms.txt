@@ -70,7 +70,7 @@ Install: `nsh add nsh-ui` (from crates.io, for TSX and Rust apps), or the `nsh-u
 
 ## Optional
 
-- [Everything in one file](https://native-shell.github.io/nsh-ui/llms-full.txt): the rules and every reference
+- [Everything in one file](https://ui.nsh.dev/llms-full.txt): the rules and every reference
 - [Component specs](https://github.com/native-shell/nsh-ui/blob/main/docs/components/README.md): each component's look, states, tokens and decisions
 - [API rules](https://github.com/native-shell/nsh-ui/blob/main/docs/api-design.md): how the public API is named and versioned
 - [Host conventions](https://raw.githubusercontent.com/native-shell/nsh-ui/main/docs/host-conventions.json): the tokens a host sets for its platform's conventions, each value named, as JSON

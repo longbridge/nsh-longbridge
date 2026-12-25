@@ -583,7 +583,7 @@ theme sets the primary color, the text on it, their sidebar counterparts and the
 own tokens.
 
 - **Where they are.** `registry/<name>.json`, listed in `registry/registry.json`. The website serves both, at
-  `https://native-shell.github.io/nsh-ui/r/<name>.json` and `r/registry.json`.
+  `https://ui.nsh.dev/r/<name>.json` and `r/registry.json`.
 - **Using one.** NSH reads an item as it reads any theme file: save it in the app and name it in `nsh.json`'s `"theme"`.
   To use a style with a color theme, put both items' `cssVars` in one file; the MCP server's `create_theme` does it
   (`style`, `preset`), with the app's own tokens over them.

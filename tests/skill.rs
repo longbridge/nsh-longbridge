@@ -651,7 +651,7 @@ fn llms_txt() -> String {
     }
     short.push_str(&format!(
         "\n## Optional\n\n\
-         - [Everything in one file](https://native-shell.github.io/nsh-ui/llms-full.txt): the rules and every reference\n\
+         - [Everything in one file](https://ui.nsh.dev/llms-full.txt): the rules and every reference\n\
          - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
          - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n\
          - [Host conventions]({RAW}docs/host-conventions.json): the tokens a host sets for its platform's conventions, each value named, as JSON\n"

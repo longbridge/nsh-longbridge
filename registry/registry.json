@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "nsh-ui",
-  "homepage": "https://native-shell.github.io/nsh-ui/",
+  "homepage": "https://ui.nsh.dev/",
   "items": [
     {
       "name": "compact",

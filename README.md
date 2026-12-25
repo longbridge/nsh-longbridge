@@ -6,7 +6,7 @@ Rust implementation for TSX and Rust apps.
 Every look is a design token, so one theme file restyles every component. The default is neutral, black on white;
 the [style registry](#customize) has others to start from, the Longbridge colors among them, each optional.
 
-See every component, and make a theme, in the [gallery](https://native-shell.github.io/nsh-ui/).
+See every component, and make a theme, in the [gallery](https://ui.nsh.dev/).
 
 ## Install
 
@@ -87,7 +87,7 @@ npx skills add native-shell/nsh-ui
 ```
 
 It installs into the project's `.agents/skills/` (and `.claude/skills/` for Claude Code); add `-g` to install it for
-every project in your home folder instead. [The Agent skill page](https://native-shell.github.io/nsh-ui/skill)
+every project in your home folder instead. [The Agent skill page](https://ui.nsh.dev/skill)
 has the rest: where each file goes and what the skill covers.
 
 An MCP server serves the same references on demand, and does what a skill cannot: it checks code against the specs,
@@ -113,8 +113,8 @@ to the release the app uses (`#v0.1.0`), or the commit:
 
 When the app's `Cargo.lock` or `nsh.lock` pins another commit than the docs served, every result says so, with the
 `npx` line that serves the matching docs. For agents that read the web,
-[llms.txt](https://native-shell.github.io/nsh-ui/llms.txt) indexes the references and
-[llms-full.txt](https://native-shell.github.io/nsh-ui/llms-full.txt), made when the site is built, holds them in
+[llms.txt](https://ui.nsh.dev/llms.txt) indexes the references and
+[llms-full.txt](https://ui.nsh.dev/llms-full.txt), made when the site is built, holds them in
 one file.
 
 ## Platforms
@@ -140,7 +140,7 @@ The library's own styles are items of a registry in shadcn's format: styles (`co
 `violet`, `blue`), which go together in any pairing. An item is a theme file, so an app takes one by saving it:
 
 ```sh
-curl -o theme.json https://native-shell.github.io/nsh-ui/r/violet.json
+curl -o theme.json https://ui.nsh.dev/r/violet.json
 ```
 
 and names it in `nsh.json` (`"theme": "theme.json"`). [docs/tokens.md](docs/tokens.md) "Style registry" says how items

@@ -2,7 +2,7 @@
 
 import library from '../../../package.json';
 
-/** The site's base path (`/nsh-ui/`), always ending in a slash. */
+/** The site's base path (`/` at ui.nsh.dev), always ending in a slash. */
 export const BASE = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 
 export const SITE_TITLE = 'NSH UI';

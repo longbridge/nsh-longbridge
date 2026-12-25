@@ -1,6 +1,6 @@
 # Builds the website (the Astro home page around the gallery's live demos, and
-# the gallery's web build for every component page) and publishes it on GitHub
-# Pages from main. Pull requests don't build it: the merge would build the same
+# the gallery's web build for every component page) and publishes it on
+# Cloudflare Pages (ui.nsh.dev) from main. Pull requests don't build it: the merge would build the same
 # site again right after. They run the gallery's tests in a headless Chrome
 # instead (`gallery/tests`, `nsh test --target web`), with the nsh the site is
 # built with, set up by the same steps.
@@ -259,25 +259,31 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           AR_wasm32_unknown_unknown: llvm-ar
-          SITE_BASE: /${{ github.event.repository.name }}/
-          PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
         run: sh website/scripts/build-site.sh "$RUNNER_TEMP/site"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
+          name: site
           path: ${{ runner.temp }}/site
+          retention-days: 7
 
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: [public, Linux, X64]
-    permissions:
-      pages: write
-      id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://ui.nsh.dev
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      # The token has one permission, Account > Cloudflare Pages > Edit.
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=nsh-ui --branch=main
