@@ -7,7 +7,8 @@ its label growing with `size`) are functions in `foundation`, and those function
 ## What NSH provides (the constraints)
 
 - An NSH token is a color (a light and a dark value), a number (points, or unitless) or a font family. Shadows,
-  gradients and easing curves cannot be tokens.
+  gradients and easing curves cannot be tokens. Where a style needs one, the component draws it from color tokens that
+  are transparent by default (`button-default-highlight`).
 - A theme file is a `cssVars` object (`theme`, `light` and `dark` sections). `nsh.json`'s `"theme"` names it, over
   `nsh-base`'s default (the `neutral` palette). A name the theme adds is one of the app's own tokens.
 - A surface has one set of tokens, and reading one subscribes: after `setTheme` / `set_tokens`, the bindings that read
@@ -571,14 +572,16 @@ The library's styles are items of a registry, as shadcn/ui's are, in shadcn's ow
 source of each component, drawn in the style it chose. Here the components are compiled into the app and draw
 themselves from tokens, so an item holds tokens only: it is a theme file with a name, a type and a description.
 
-An item is of one of two types, and each sets its own tokens only, so any style goes with any color theme:
+An item is of one of two types, and a color theme goes over a style, so any style goes with any color theme:
 
 | `type` | Sets | Items |
 |---|---|---|
-| `registry:style` | Shape and size: lengths and numbers, in `cssVars.theme` | `compact` |
+| `registry:style` | Shape and size: lengths and numbers, in `cssVars.theme`. A whole look also brings its colors, in `cssVars.light` and `cssVars.dark` | `nsh`, `compact` |
 | `registry:theme` | Colors, in `cssVars.light` and `cssVars.dark`, the same tokens in both | `longbridge`, `violet`, `blue` |
 
-With neither, an app has the library's defaults: the default sizes and the `neutral` palette (black on white). A color
+With neither, an app has the library's defaults: the default sizes and the `neutral` palette (black on white). `nsh` is
+the look of [nsh.dev](https://nsh.dev), complete in one file: capsule buttons of green glass, flat fields, green-gray
+surfaces. With a color theme over it, it keeps its shapes, its surfaces and the glass, in that theme's primary. A color
 theme sets the primary color, the text on it, their sidebar counterparts and the charts; an app tunes the rest with its
 own tokens.
 

@@ -115,8 +115,8 @@ most often get wrong:
 - **The app's theme** is the file `nsh.json` `"theme"` names (a `cssVars` object with `theme`, `light` and `dark`),
   holding only what the app changes. The library's `themes/default.json` has every token at its default and
   its style registry (`registry/`, served at `https://ui.nsh.dev/r/<name>.json`) has styles
-  (`compact`) and color themes (`longbridge`, `violet`, `blue`) to start from, one of each at most. The app's own Tailwind classes see only tokens its
-  theme file has: copy a library token's entry there to use `bg-button-default` in app code.
+  (`nsh`, the look of nsh.dev, and `compact`) and color themes (`longbridge`, `violet`, `blue`) to start from, one of
+  each at most; with none, the look is neutral. The app's own Tailwind classes see only tokens its theme file has: copy a library token's entry there to use `bg-button-default` in app code.
 - **A region**: `<ThemeScope tokens={{ "button-radius": "0px", "control-height": 28 }} appearance="dark" surface>`
   scopes the library's components inside it, overlays opened from it included. A Rust component that wraps library
   components calls `provide_theme_scope(tokens)` (a `ScopeTokens`) in its body instead of adding a view.

@@ -11,7 +11,7 @@
 // 5. an accent across the wheel, in the brightest cores.
 //
 // The lightness and the chroma follow Nocturne's; the hues start from the
-// preset's primary. Neutral is NSH's green. They are the same in both appearances: the hero stays dark in the light one too,
+// preset's primary. Neutral is NSH's green, and so is the `nsh` style. They are the same in both appearances: the hero stays dark in the light one too,
 // so the white sheet and the controls on it keep their contrast.
 
 import { toHex, type Lab } from '../../../gallery/ui/color';
@@ -33,7 +33,7 @@ const SETS: Record<string, Stop[]> = {
 /** The nebula's five colors (hex) for the preset `id` with primary `primary`. */
 export function nebulaColors(id: string, primary: Lab | null): string[] {
   const gray = !primary || Math.hypot(primary.a, primary.b) < 0.03;
-  const set = SETS[gray ? 'neutral' : id] ?? SETS.neutral;
+  const set = SETS[gray || id === 'nsh' ? 'neutral' : id] ?? SETS.neutral;
   const hue = primary ? (Math.atan2(primary.b, primary.a) * 180) / Math.PI : 0;
   return set.map(([l, c, h]) => {
     const deg = typeof h === 'number' ? hue + h : Number(h.slice(1));
