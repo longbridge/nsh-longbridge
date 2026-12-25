@@ -23,6 +23,11 @@
   },
   "capabilities": {
     "clipboard": true,
+    "openUrl": {
+      "schemes": [
+        "https"
+      ]
+    },
     "picker": true,
     "windows": {
       "kinds": [
