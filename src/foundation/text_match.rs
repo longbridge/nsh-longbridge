@@ -3,12 +3,15 @@
 //! ignoring case): the matched parts of a title, to draw them apart from
 //! the rest (`Combobox`'s rows).
 //!
-//! The filter folds both sides with Rust's lower-casing, which can change a
-//! text's length ("İ" is two characters lowered, "ẞ" a shorter one), so a
-//! match is found in the folded text and taken back to the original's
-//! characters: a match that starts or ends inside a character's fold takes
-//! the whole character. The ranges are byte ranges of the original, on its
-//! character boundaries, so slicing it with them never panics.
+//! The filter folds both sides (`nsh/base`'s private `fold.rs`, whose rule
+//! [`fold`] repeats): each character in lower case, the dotless "ı" as "i",
+//! and the combining dot that lower-casing "İ" leaves after its "i"
+//! dropped, so the Turkish letters match each other. That can change a
+//! text's length ("ẞ" is shorter folded), so a match is found in the folded
+//! text and taken back to the original's characters: a match that starts or
+//! ends inside a character's fold takes the whole character. The ranges are
+//! byte ranges of the original, on its character boundaries, so slicing it
+//! with them never panics.
 
 use std::ops::Range;
 
@@ -34,7 +37,12 @@ pub struct Part<'a> {
 /// Whether `text` holds `query`, ignoring case, as the lists' filter
 /// decides it (every text holds an empty query).
 pub fn matches(text: &str, query: &str) -> bool {
-    query.is_empty() || text.to_lowercase().contains(&query.to_lowercase())
+    query.is_empty() || fold(text).0.contains(&fold(query).0)
+}
+
+/// Whether two texts are the same, ignoring case as [`matches`] does.
+pub(crate) fn same(a: &str, b: &str) -> bool {
+    fold(a).0 == fold(b).0
 }
 
 /// The byte ranges of `text` the query matches, ignoring case, left to
@@ -81,7 +89,7 @@ pub fn runs(text: &str, query: &str, which: Occurrences) -> Vec<(Range<usize>, b
 }
 
 fn ranges(text: &str, query: &str, which: Occurrences) -> Vec<Range<usize>> {
-    let query = query.to_lowercase();
+    let (query, _) = fold(query);
     if query.is_empty() || text.is_empty() {
         return Vec::new();
     }
@@ -103,38 +111,28 @@ fn ranges(text: &str, query: &str, which: Occurrences) -> Vec<Range<usize>> {
 
 /// `text` folded as the filter folds it, and where each of its characters
 /// starts in the fold and in `text`: `(folded, original)` byte offsets,
-/// increasing.
+/// increasing. A combining dot the fold drops has none: it goes with the
+/// "i" it is on.
 fn fold(text: &str) -> (String, Vec<(usize, usize)>) {
-    let folded = text.to_lowercase();
+    let mut folded = String::with_capacity(text.len());
     let mut starts = Vec::with_capacity(text.len());
-    let mut at = 0;
-    for (i, c) in text.char_indices() {
-        starts.push((at, i));
-        at += folded_len(c);
+    let mut after_i = false;
+    for (at, c) in text.char_indices() {
+        let start = folded.len();
+        for c in c.to_lowercase() {
+            if c == '\u{307}' && after_i {
+                after_i = false;
+                continue;
+            }
+            let c = if c == 'ı' { 'i' } else { c };
+            after_i = c == 'i';
+            folded.push(c);
+        }
+        if folded.len() > start {
+            starts.push((start, at));
+        }
     }
-    if at == folded.len() {
-        return (folded, starts);
-    }
-    // The fold's lengths disagree with `str::to_lowercase` (a rule this
-    // does not know): fold each character alone, which is consistent
-    // with the offsets, if not with the filter in that rare case.
-    let mut own = String::with_capacity(folded.len());
-    starts.clear();
-    for (i, c) in text.char_indices() {
-        starts.push((own.len(), i));
-        own.extend(c.to_lowercase());
-    }
-    (own, starts)
-}
-
-/// The length of `c` lowered within a text. A capital sigma lowers to
-/// `σ` or, ending a word, `ς` (`str::to_lowercase`'s one rule with
-/// context): both two bytes.
-fn folded_len(c: char) -> usize {
-    if c == 'Σ' {
-        return 'σ'.len_utf8();
-    }
-    c.to_lowercase().map(char::len_utf8).sum()
+    (folded, starts)
 }
 
 /// The range of `text` (`len` bytes) whose characters' folds hold the
@@ -147,25 +145,4 @@ fn original(starts: &[(usize, usize)], len: usize, range: Range<usize>) -> Range
     let start = starts[first].1;
     let end = starts.get(after).map_or(len, |&(_, o)| o);
     start..end
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn folds_agree_with_str_to_lowercase() {
-        for text in [
-            "İstanbul",
-            "ΟΔΟΣ ΣΟΦΟΣ",
-            "GROẞ",
-            "5 \u{212A}",
-            "Straße",
-            "東京",
-            "ǅemal",
-        ] {
-            let (folded, _) = fold(text);
-            assert_eq!(folded, text.to_lowercase(), "{text}");
-        }
-    }
 }

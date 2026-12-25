@@ -2,7 +2,7 @@
 
 > NSH's official UI library: styled components on nsh/base's behavior, restyled through tokens, one Rust implementation for TSX and Rust apps.
 
-Install: `nsh add nsh-ui` (from crates.io, for TSX and Rust apps), or the `nsh-ui` crate from crates.io (a Rust crate on its own). Coding agents: `npx skills add native-shell/nsh-ui` installs the skill; the MCP server (`npx -y github:native-shell/nsh-ui#v0.1.0`) serves the same references on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look each name up in its reference.
+Install: `nsh add nsh-ui` (from crates.io, for TSX and Rust apps), or the `nsh-ui` crate from crates.io (a Rust crate on its own). Coding agents: `npx skills add native-shell/nsh-ui` installs the skill; the MCP server (`npx -y github:native-shell/nsh-ui#v0.2.0`) serves the same references on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look each name up in its reference.
 
 ## Docs
 

@@ -35,7 +35,7 @@ export const stageColors = () => stagePalette(colorOf("primary", scheme()), sche
 
 export const REPOSITORY = "https://github.com/native-shell/nsh-ui";
 export const NSH_SITE = "https://nsh.dev";
-/** The library's release tag at the version this build is of (`v0.1.0`),
+/** The library's release tag at the version this build is of (`v0.2.0`),
  * which npm takes the MCP server by: the version is the crate's
  * (`tests/mcp.rs` keeps `package.json`'s the same). */
 export const RELEASE = `v${library.version}`;

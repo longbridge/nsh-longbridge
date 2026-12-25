@@ -8,7 +8,7 @@
 // (`create_theme`), and says when the app pins another revision than the
 // docs served.
 //
-//   npx -y github:native-shell/nsh-ui#v0.1.0   (an app's .mcp.json; or #<commit>)
+//   npx -y github:native-shell/nsh-ui#v0.2.0   (an app's .mcp.json; or #<commit>)
 //   node mcp/server.mjs                               (in this repository)
 //
 // It reads only the files this repository already generates and checks

@@ -828,7 +828,7 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
 }
 
 /// At a release, a crates.io requirement that takes it stays as the app
-/// wrote it (`nsh add nsh-ui@0.1`, or the `"0.1.0"` `nsh add` puts
+/// wrote it (`nsh add nsh-ui@0.2`, or the `"0.2.0"` `nsh add` puts
 /// in a Rust app's crate); one that does not, and a GitHub tag, take the
 /// release from crates.io.
 #[test]

@@ -1,4 +1,0 @@
-module NshUiC {
-    header "nsh_ui.h"
-    export *
-}

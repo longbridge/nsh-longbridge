@@ -13,7 +13,7 @@ export const NSH_SITE = 'https://nsh.dev';
 export const INSTALL = 'nsh add nsh-ui';
 /** The command that gives a coding agent the library's skill. */
 export const SKILL_INSTALL = 'npx skills add native-shell/nsh-ui';
-/** The library's release tag at the version this build is of (`v0.1.0`), which npm takes its MCP server by. */
+/** The library's release tag at the version this build is of (`v0.2.0`), which npm takes its MCP server by. */
 export const RELEASE = `v${library.version}`;
 /** The command that gives Claude Code the library's MCP server at the release (the Agent skill page has the other
  * clients'). */

@@ -37,7 +37,7 @@ short:
   a text (`Child::is_text` tells them apart; `foundation::typography::label_or_as_is`). A component whose content is
   only words (a tooltip, a key cap, a table cell) wraps every child, as its spec says.
 - **Composition over switches**, content as slots and children; a state is a boolean, a mode a string union.
-- **Within `0.1.x` the API only grows**; api-design.md "Versions" lists what is breaking.
+- **Within a release line (`0.2.x`) the API only grows**; api-design.md "Versions" lists what is breaking.
 - **A new component, or a new or changed public API, is reviewed**: its spec is written before its code, and the
   pull request lists the API changes against api-design.md.
 

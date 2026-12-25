@@ -19,7 +19,7 @@ use nsh_base::{SelectEntry, SelectItem, terminal::is_terminal};
 use nsh_core::{
     element::{
         Renderer, Style, StyleRefinement, TextPartStyle, horizontal_size_class, idiom, is_catalyst,
-        is_desktop, measure_text, os,
+        is_desktop, measure_text, os, vertical_size_class,
     },
     platform::{Idiom, Os, SizeClass},
     prelude::*,
@@ -304,10 +304,15 @@ pub fn menu_size() -> Memo<Size> {
 }
 
 /// Whether `nsh/base`'s menus show as a sheet here: as `menu-presentation`
-/// says, else on a touch screen, except an iPad (not a Mac app made from
-/// one) in a regular width, whose menus are popups. The same condition as
-/// `nsh/base`'s own, which it does not export. Read it in a binding: an
-/// iPad window resized across its size class changes it.
+/// says, else on a touch screen, except where a menu has a large screen's
+/// room and is a popup: a tablet (an iPad, an Android tablet, a touch
+/// tablet's browser) in a regular width, and an iPhone regular in both width
+/// and height (a foldable's inner screen; a large one in landscape is
+/// compact in height). A Mac app made from an iPad's keeps the sheet. The
+/// same condition as `nsh/base`'s own (`menu.rs`'s `as_sheet`), which it
+/// does not export: the two must agree, or the sheet's look is drawn on a
+/// popup. Read it in a binding: a window resized across its size class, or
+/// a phone folded, changes it.
 pub fn menu_as_sheet() -> bool {
     match menu_presentation(crate::theme::theme()) {
         nsh_base::MenuPresentation::Popover => return false,
@@ -317,8 +322,11 @@ pub fn menu_as_sheet() -> bool {
     if is_desktop() {
         return false;
     }
-    let ipad = os() == Os::Ios && idiom() == Idiom::Pad && !is_catalyst();
-    !(ipad && horizontal_size_class() == SizeClass::Regular)
+    let pad = idiom() == Idiom::Pad;
+    let ios =
+        os() == Os::Ios && !is_catalyst() && (pad || vertical_size_class() == SizeClass::Regular);
+    let tablet = pad && (os() == Os::Android || os() == Os::Web);
+    !((ios || tablet) && horizontal_size_class() == SizeClass::Regular)
 }
 
 /// Whether a list (`Select`'s) shows as a sheet here: as
@@ -669,8 +677,8 @@ macro_rules! list_look {
 pub(crate) use list_look;
 
 /// The surface of a list: the popup surface, at least `menu-min-width`
-/// and `fit` wide (`nsh/base` makes it as wide as the trigger: a list
-/// with longer titles grows past it, its start edge still on the
+/// and `fit` wide (`nsh/base` makes it at least as wide as the trigger: a
+/// list with longer titles grows past it, its start edge still on the
 /// trigger's), or the menu's sheet without its padding on touch screens
 /// (the list has `menu-sheet-padding`); the app's `style` last.
 pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
@@ -690,9 +698,9 @@ pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
 /// ([`ListLook::keep_check_room`]: the chosen row only, unless every row
 /// keeps it, as every row does with the checks at the start). The titles are measured by the
 /// platform in the system font at the rows' size (in `title_weight` when
-/// set), rounded up; nothing while the app draws the rows (`renderItem`,
-/// whose width the library cannot know) or on touch screens, whose sheet
-/// spans the window.
+/// set), rounded up; nothing while the app draws the rows (`renderItem`:
+/// `nsh/base` sizes the list by them) or on touch screens, whose sheet spans
+/// the window.
 pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'static {
     move || {
         if list_as_sheet() || look.render_item.with(Option::is_some) {

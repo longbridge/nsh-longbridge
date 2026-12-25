@@ -1212,6 +1212,38 @@ fn the_list_fits_its_longest_title_and_is_never_narrower_than_the_trigger() {
     assert_eq!(popup.size.width, trigger.size.width);
 }
 
+/// A narrow select whose rows are the app's, wider than it.
+#[component]
+fn DrawnRows() -> impl IntoElement {
+    view().pt(px(40.0)).items_start().child(
+        select()
+            .items(vec![SelectItem::new("a", "A"), SelectItem::new("b", "B")])
+            .render_item(|entry: &SelectEntry| {
+                view()
+                    .test_id(&format!("drawn-{}", entry.value))
+                    .flex_row()
+                    .child(view().w(px(260.0)).h(px(10.0)).flex_shrink(0.0))
+            })
+            .accessibility_label("Drawn")
+            .app_class(Some("w-[120px]".into())),
+    )
+}
+
+/// The list also grows to rows the app draws, which the library cannot
+/// measure: `nsh/base` sizes it by them (longbridge/nsh#6721), but for the
+/// list's padding at the sides, which it does not count (select.md, NSH
+/// gaps 5).
+#[test]
+fn the_list_fits_the_rows_the_app_draws() {
+    let mut app = start::<DrawnRows>(true);
+    open(&mut app, "Drawn");
+    let trigger = bounds(&app, "role:combobox[Drawn]");
+    let popup = bounds(&app, &format!("view:{}", popup_of(&app, "id:drawn-a")));
+    let row = bounds(&app, "id:drawn-a");
+    assert!(popup.size.width > trigger.size.width, "{popup:?}");
+    assert_eq!(row.size.width, px(260.0 - 2.0 * 4.0), "{row:?}");
+}
+
 /// Only the chosen row makes room for its check: a long title on a row
 /// not chosen takes the check's room, so the list is narrower by it than
 /// while that row is chosen, and its title is whole either way.

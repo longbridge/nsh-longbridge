@@ -57,8 +57,8 @@ SelectLabel + SelectItem`, `SelectSeparator`). `nsh/base`'s `Select` takes its o
 title, disabled, group), because its list is virtualized and owns search, typeahead and highlight over the titles; a
 component cannot read its children's props. So:
 
-- `SelectItem` is the item's data (`nsh/base`'s type: `{ value, title, disabled?, group? }`), not a component; its
-  row is drawn from it, or by `renderItem`.
+- `SelectItem` is the item's data (`nsh/base`'s type: `{ value, title, disabled?, group?, keywords? }`), not a
+  component; its row is drawn from it, or by `renderItem`.
 - `SelectGroup` + `SelectLabel` are the items' `group`: the header shows the group's title.
 - `SelectTrigger` + `SelectValue` are drawn by `Select` itself: the props `size`, `invalid`, `placeholder`,
   `triggerClass` / `triggerStyle`.
@@ -94,7 +94,7 @@ component cannot read its children's props. So:
   `popupClass` / `popupStyle`, set as a bound prop as DropdownMenu's (its NSH gaps 1, the same accepted limits), so it
   follows the tokens while open. The bound `listStyle` uses `menu-padding` within the field's horizontal inset
   (Decisions 20) or `menu-sheet-padding` in the sheet. The sheet panel adds only the bottom safe area. A sheet opens
-  when `!is_desktop()` (`popup::dropdown`), unlike a menu, which stays a popup on an iPad in a regular width.
+  when `!is_desktop()` (`popup::dropdown`), unlike a menu, which is a popup on a tablet in a regular width.
   The sheet takes the surface without its transitions (`popup::still_surface`) because `nsh/base` slides it
   and a transition would drag it.
 - **Text styles and scope**: as DropdownMenu's: the popup resets inherited text styles and reads the `ThemeScope`
@@ -133,7 +133,7 @@ those entries' `group`; `onValueChange` is `onChange`.
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order: `{ value, title, disabled?, group? }` (`nsh/base`'s type) |
+| `items` | `items` | `SelectItem[]` / `Vec<SelectItem>` | `[]` | The options, in order: `{ value, title, disabled?, group?, keywords? }` (`nsh/base`'s type); a search also matches an item's `keywords`, which are not shown |
 | `value` | `value` | `string \| null` / `SelectValue` | Uncontrolled | The chosen item's `value`, `null` for none; the app sets it in `onChange` |
 | `defaultValue` | `default_value` | `string` | — | The first value while uncontrolled |
 | `placeholder` | `placeholder` | `string` | — | What the trigger shows while nothing is chosen (a `SelectValue placeholder`) |
@@ -529,11 +529,13 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-ui`.
 3. **No separators in the list**: `nsh/base`'s rows are items and headers; groups are split by their headers only.
    Separators between groups are rarely needed; a separator row kind in `listbox.rs` would add it.
 4. **String children** do not apply (titles are data); `renderItem`'s elements follow Button's G0 in TSX.
-5. **A list of `renderItem` rows is as wide as the trigger** on desktops: `nsh/base` gives the popup the trigger's
-   width and makes the rows as they come into view, so the library cannot measure an app's row content; such rows are
-   cut or truncated at the trigger's width (titles are measured instead, Decisions 14). Workaround: a trigger wide
-   enough for the rows (`class`), or a `contentStyle` width. A width mode in `nsh/base` (at least the trigger's, else
-   its content's) would allow it.
+5. **A list of `renderItem` rows is up to 8 points narrower than they are** on desktops. Before longbridge/nsh#6721
+   (NSH 0.11) `nsh/base` made the popup as wide as the trigger, and the library, which cannot measure an app's row
+   content, left such rows cut at that width. Now `nsh/base` sizes the popup by its widest item (the row with the
+   widest title, drawn as `renderItem` draws it), at least the trigger's width and at most the room on the screen. What
+   is left: it does not count the padding the library gives the list at its sides (`menu-padding`, 4 each), so content
+   wider than the trigger gets that much less than it asks for. Workaround: room to spare in the row's content, or a
+   `contentStyle` width. `nsh/base` counting `listStyle`'s padding would close it. `Combobox` shares the list.
 6. **No search icon in the search field**: `nsh/base`'s search field is a bare input placed directly in the popup,
    with only classes, a style and a placeholder; the popup takes no other content of the app's above the rows. A
    magnifier at the field's start (a search field's usual mark) needs a slot beside the field (`searchPrefix`) or a
@@ -641,7 +643,7 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-ui`.
     (`measure_text`, the system font at `menu-item-font-size-<size>`) and each group heading, adds the row's padding,
     the check's room, the list's side padding and the edges, and gives that as the surface's least width: a popup style over
     `nsh/base`'s trigger width. An app font other than the system's is measured in the system's; `renderItem` rows are
-    not measured (NSH gaps 5). Combobox's list does the same.
+    not measured by the library: `nsh/base` sizes the list by them (NSH gaps 5). Combobox's list does the same.
 15. **Only the chosen row makes room for its check**: every row used to keep the check's 24 points (`md`) beside its
     title, so a long title on a row not chosen (the gallery's disabled "Every hour (Enterprise)") pushed the list a few
     points past a trigger it would otherwise fit, which reads as misaligned. A row not chosen now gives that room to

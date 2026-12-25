@@ -37,8 +37,8 @@ One implementation serves every app, and the tests check it both ways (`from_tsx
   - Every part takes `class` and `style`, so a TSX screen can override a visual fault until the next build.
   - A fault in behavior (a press that does nothing) has no such workaround and waits for an app release.
 - **Version skew.** An OTA screen written against a newer version of this library can use a prop the installed build
-  lacks. `0.1.x` only adds to the public API, which keeps old screens working on new builds but not new screens on old
-  builds: write OTA screens against the oldest build in the field.
+  lacks. A release line (`0.2.x`) only adds to the public API, which keeps old screens working on new builds but not
+  new screens on old builds: write OTA screens against the oldest build in the field.
 - **Slower iteration.** Changes need a rebuild, with no hot update. The gallery is TSX with live token editing, so
   most visual tuning needs no rebuild.
 - **A higher bar for contributors.** Rust is harder to write than TSX for many contributors and tools; users of the
