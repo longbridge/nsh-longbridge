@@ -59,7 +59,8 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
-| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
+| `closeButton` | `close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | **Deprecated**: use `closeButton`. It works as before; with both given, either one being `false` takes the "×" away |
 | `grabber` | `grabber` | `boolean` | `false` | A grabber centered at the panel's top, above the header. Drawn only at the bottom (`side="bottom"`) of a `Sheet` with `closeOnSwipe`; decorative (Decisions 14) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
@@ -128,7 +129,7 @@ import { Button, Input, Label, Sheet, SheetClose, SheetContent, SheetDescription
 // Navigation from the left, controlled.
 const open = signal(false);
 <Sheet open={open()} onOpenChange={({ open: next }) => open.set(next)}>
-  <SheetContent side="left" showCloseButton={false}>…</SheetContent>
+  <SheetContent side="left" closeButton={false}>…</SheetContent>
 </Sheet>
 ```
 

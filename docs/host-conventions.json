@@ -70,9 +70,9 @@
     {
       "name": "dialog-close-button-visible",
       "kind": "switch",
-      "doc": "Whether a `DialogContent` shows the \"×\" at its top right (1) or not (0), for a host whose dialogs close with their buttons alone. A content's `showCloseButton`, `false`, takes it away.",
+      "doc": "Whether a `DialogContent` shows the \"×\" at its top right (1) or not (0), for a host whose dialogs close with their buttons alone. A content's `closeButton`, `false`, takes it away.",
       "values": [
-        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `showCloseButton` says" },
+        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `closeButton` says" },
         { "value": 1, "name": "On", "doc": "The \"×\" at the top right" }
       ],
       "default": 1,
@@ -81,9 +81,9 @@
     {
       "name": "sheet-close-button-visible",
       "kind": "switch",
-      "doc": "Whether a `SheetContent` shows the \"×\" at its top right (1) or not (0), for a host whose sheets close with their own buttons, a swipe or the back gesture. A content's `showCloseButton`, `false`, takes it away.",
+      "doc": "Whether a `SheetContent` shows the \"×\" at its top right (1) or not (0), for a host whose sheets close with their own buttons, a swipe or the back gesture. A content's `closeButton`, `false`, takes it away.",
       "values": [
-        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `showCloseButton` says" },
+        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `closeButton` says" },
         { "value": 1, "name": "On", "doc": "The \"×\" at the top right" }
       ],
       "default": 1,

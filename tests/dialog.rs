@@ -1043,7 +1043,7 @@ fn Unfocused() -> impl IntoElement {
                 )
                 .child(
                     dialog_content()
-                        .show_close_button(false)
+                        .close_button(false)
                         .child(dialog_header().child(dialog_title().child("Open this link?")))
                         .child(
                             dialog_footer()
@@ -1099,7 +1099,7 @@ fn without_auto_focus_it_waits_for_tab() {
 fn counted(close_button: bool) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let content = dialog_content()
-        .show_close_button(close_button)
+        .close_button(close_button)
         .child(dialog_header().child(dialog_title().child("Counted")));
     let content = if close_button {
         content
@@ -1754,11 +1754,11 @@ fn a_hosts_tokens_center_the_title_and_drop_the_close_button() {
 }
 
 /// A dialog under `dialog-close-button-visible` `token`, its content's
-/// `showCloseButton` `prop` (left out for `None`).
+/// `closeButton` `prop` (left out for `None`).
 fn close_case(token: &'static str, prop: Option<bool>) -> impl IntoElement {
     let content = dialog_content().child(dialog_title().child("Edit profile"));
     let content = match prop {
-        Some(p) => content.show_close_button(p),
+        Some(p) => content.close_button(p),
         None => content,
     };
     theme_scope()
@@ -1788,7 +1788,7 @@ fn shows_close<C: Component<Props = ()>>() -> bool {
     app.screen().matches("role:button[Close]").unwrap()
 }
 
-/// The "×" is the host's convention: `showCloseButton` left out follows
+/// The "×" is the host's convention: `closeButton` left out follows
 /// `dialog-close-button-visible`, `false` takes the "×" away, and `true`
 /// cannot add one the host leaves out.
 #[test]
@@ -1802,6 +1802,107 @@ fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
         !shows_close::<HostHidesPropTrue>(),
         "true does not force it"
     );
+}
+
+/// `closeButton` `new` and the deprecated `showCloseButton` `old` on one
+/// content, each left out for `None`.
+fn both_names(new: Option<bool>, old: Option<bool>) -> impl IntoElement {
+    let mut content = dialog_content().child(dialog_title().child("Edit profile"));
+    if let Some(new) = new {
+        content = content.close_button(new);
+    }
+    if let Some(old) = old {
+        content = content.show_close_button(old);
+    }
+    dialog().default_open(true).child(content)
+}
+
+#[component]
+fn OldNameFalse() -> impl IntoElement {
+    both_names(None, Some(false))
+}
+
+#[component]
+fn OldNameTrue() -> impl IntoElement {
+    both_names(None, Some(true))
+}
+
+#[component]
+fn OnlyNewFalse() -> impl IntoElement {
+    both_names(Some(false), Some(true))
+}
+
+#[component]
+fn OnlyOldFalse() -> impl IntoElement {
+    both_names(Some(true), Some(false))
+}
+
+#[component]
+fn BothTrue() -> impl IntoElement {
+    both_names(Some(true), Some(true))
+}
+
+/// The deprecated `showCloseButton` works as before, and beside
+/// `closeButton` either one being `false` takes the "×" away.
+#[test]
+fn the_deprecated_name_still_takes_the_close_button_away() {
+    assert!(!shows_close::<OldNameFalse>(), "the old name alone");
+    assert!(shows_close::<OldNameTrue>(), "the old name, true");
+    assert!(!shows_close::<OnlyNewFalse>(), "the new one false");
+    assert!(!shows_close::<OnlyOldFalse>(), "the old one false");
+    assert!(shows_close::<BothTrue>(), "both true");
+}
+
+/// From TSX, both names take the "×" away.
+#[test]
+fn from_tsx_either_name_takes_the_close_button_away() {
+    for (trigger, shown) in [("Left out", true), ("New name", false), ("Old name", false)] {
+        let mut app = common::start_tsx("tests/tsx/dialog_close_button.tsx", true);
+        app.press(&format!("role:button[{trigger}]")).unwrap();
+        app.run_for(Duration::from_millis(500)).unwrap();
+        assert!(app.shows("Profile"), "{trigger}");
+        let close = app.screen().matches("role:button[Close]").unwrap();
+        assert_eq!(close, shown, "{trigger}");
+    }
+}
+
+/// Both names bound to signals the buttons of the body turn.
+#[component]
+fn ToggledClose() -> impl IntoElement {
+    let new = signal(true);
+    let old = signal(true);
+    dialog().default_open(true).child(
+        dialog_content()
+            .close_button(move || new.get())
+            .show_close_button(move || old.get())
+            .child(dialog_title().child("Edit profile"))
+            .child(
+                button()
+                    .on_press(move |_: &_| new.update(|on| *on = !*on))
+                    .child("Turn new"),
+            )
+            .child(
+                button()
+                    .on_press(move |_: &_| old.update(|on| *on = !*on))
+                    .child("Turn old"),
+            ),
+    )
+}
+
+/// Both names follow the app while the panel is open.
+#[test]
+fn both_names_of_the_close_button_are_reactive() {
+    let mut app = start_at::<ToggledClose>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let shown = |app: &Headless| app.screen().matches("role:button[Close]").unwrap();
+    assert!(shown(&app));
+    for name in ["Turn new", "Turn old"] {
+        for on in [false, true] {
+            app.press(&format!("role:button[{name}]")).unwrap();
+            app.run_for(Duration::from_millis(400)).unwrap();
+            assert_eq!(shown(&app), on, "{name}");
+        }
+    }
 }
 
 /// `Basic`'s dialog, open, its footer's classes and Cancel's the app's.

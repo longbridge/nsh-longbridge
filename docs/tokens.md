@@ -179,8 +179,8 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
 | `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
-| `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
-| `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
+| `dialog-close-button-visible` | 1 | No "×", whatever `closeButton` says | The "×" at the top right | `DialogContent` |
+| `sheet-close-button-visible` | 1 | No "×", whatever `closeButton` says | The "×" at the top right | `SheetContent` |
 | `dialog-close-tooltip-visible` | 0 | No tooltip on the "×" | "Close" in a tooltip over the "×" under the pointer | `DialogContent` |
 | `sheet-close-tooltip-visible` | 0 | No tooltip on the "×" | "Close" in a tooltip over the "×" under the pointer | `SheetContent`, `DatePicker` |
 | `table-row-stripe-visible` | 0 | No row filled; lines divide the rows | Every other body row filled with `table-row-stripe` | `TableRow`, `DataTable` |
@@ -380,9 +380,9 @@ Rust `RadioGroupItemIndicator`; read by `RadioGroupItem`.
 
 - Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by
   whether a screen has a good reason to turn the part on, or to pick a value, whatever the host's convention:
-  - A platform's convention only (`showCloseButton`, `Toaster`'s and a toast's `closeButton`): the prop can only take
-    the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
-    (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
+  - A platform's convention only (`DialogContent`'s, `SheetContent`'s, `Toaster`'s and a toast's `closeButton`): the
+    prop can only take the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where
+    toasts stack (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
   - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
     a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field; `TabsList`'s
     `overflow`, a list whose tabs must all stay in sight): the prop is optional. Left out, the token decides; given,
