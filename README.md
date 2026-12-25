@@ -145,6 +145,11 @@ the tier below, so hover, press and focus states follow a changed color. Theme f
 - [Why Rust](docs/language.md): why the library is Rust and not TSX, what it costs, and when to revisit
 - `gallery/`: an app showing every component in light and dark, with its tokens editable live
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): what the library accepts, how its API is designed, and how a pull request is
+written.
+
 ## License
 
 Copyright 2026 Longbridge. Licensed under the [Apache License, Version 2.0](LICENSE).

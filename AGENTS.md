@@ -116,9 +116,9 @@ unrelated cleanup.
 
 ## Pull requests
 
-- Commit and pull request titles are `<area>: <Sentence>`, with code names in backticks. The area is the component's
-  module name (`button`, `dropdown_menu`), or `components` for a new one, or one of `theme`, `themes`, `gallery`, `mcp`,
-  `website`, `skills`, `embed`, `docs`, `deps`, `ci`; several are joined with commas (`gallery, website: …`).
+- Titles, the description and what a change must justify are [CONTRIBUTING.md](CONTRIBUTING.md) "Commits and pull
+  requests"; check a new feature against its "Scope" before writing it. A title is `<area>: <Sentence>`, with one
+  area only and code names in backticks.
 - A pull request that changes how a component looks (a token default or a drawn look) shows it before and after, on
   the web and macOS, light and dark, even when no API changes (`docs/api-design.md` V4).
 
