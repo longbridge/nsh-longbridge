@@ -151,6 +151,11 @@ impl Join {
         self.group().is_some()
     }
 
+    /// The direction its group runs in: none out of a group.
+    pub(crate) fn axis(self) -> Option<Axis> {
+        self.group().map(|g| g.orientation.get())
+    }
+
     /// Its group runs top to bottom.
     fn vertical(self) -> bool {
         self.group().is_some_and(|g| g.vertical())

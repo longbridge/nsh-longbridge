@@ -4,6 +4,12 @@
   "homepage": "https://ui.nsh.dev/",
   "items": [
     {
+      "name": "nsh",
+      "type": "registry:style",
+      "title": "NSH",
+      "description": "NSH's own look, as on nsh.dev: green glass buttons in capsules, flat fields and green-gray surfaces."
+    },
+    {
       "name": "compact",
       "type": "registry:style",
       "title": "Compact",

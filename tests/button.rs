@@ -9,12 +9,15 @@
 mod common;
 
 use common::{assert_beside_words, assert_strut_fits_words};
-use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
+use nsh_core::{
+    BoxShadow, Color, NodeId, Size as Viewport, geometry::Axis, platform::Os, prelude::*,
+    tailwind::state,
+};
 use nsh_engine::EngineConfig;
 use nsh_testing::Headless;
 use nsh_ui::{
-    ButtonShape, ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table,
-    table_body, table_cell, table_row, theme_scope,
+    ButtonShape, ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, button_group,
+    icon, table, table_body, table_cell, table_row, theme_scope,
 };
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
@@ -1572,5 +1575,117 @@ fn the_selected_edge_follows_the_prop_and_is_no_other_states() {
     assert_eq!(
         Some(view_style(&app, "Off On").border_color),
         common::css("#00ff00")
+    );
+}
+
+/// A filled button of each variant that can be lit, an outline one and a
+/// ghost one, under tokens that light them all.
+#[component]
+fn LitButtons() -> impl IntoElement {
+    let lit = [
+        ("button-default-border", "#112233"),
+        ("button-default-highlight", "#ffffff"),
+        ("button-secondary-border", "#112233"),
+        ("button-secondary-highlight", "#ffffff"),
+        ("button-destructive-border", "#112233"),
+        ("button-destructive-highlight", "#ffffff"),
+    ]
+    .into_iter()
+    .fold(ScopeTokens::new(), |tokens, (name, value)| {
+        tokens.set(name, value)
+    });
+    view()
+        .items_start()
+        .child(button().test_id("flat").child("Save"))
+        .child(
+            theme_scope()
+                .tokens(lit.clone())
+                .child(button().test_id("default").child("Save"))
+                .child(
+                    button()
+                        .test_id("secondary")
+                        .variant(ButtonVariant::Secondary)
+                        .child("Save"),
+                )
+                .child(
+                    button()
+                        .test_id("destructive")
+                        .variant(ButtonVariant::Destructive)
+                        .child("Save"),
+                )
+                .child(
+                    button()
+                        .test_id("ghost")
+                        .variant(ButtonVariant::Ghost)
+                        .child("Save"),
+                ),
+        )
+        .child(
+            theme_scope()
+                .tokens(lit)
+                .child(
+                    button_group()
+                        .child(button().test_id("row").child("Save"))
+                        .child(button().child("More")),
+                )
+                .child(
+                    button_group()
+                        .orientation(Axis::Vertical)
+                        .child(button().test_id("column").child("Save"))
+                        .child(button().child("More")),
+                ),
+        )
+}
+
+/// A theme's edge and highlight are inset layers of the filled variants:
+/// none by default, no change of size, the focus ring kept beside them.
+#[test]
+fn a_theme_lights_the_edge_of_the_filled_variants() {
+    let (mut app, styles) = common::start_styled::<LitButtons>(true);
+    let insets = |app: &Headless, id: &str| {
+        let node = app.screen().id(id).unwrap();
+        let styles = styles.lock().unwrap();
+        styles
+            .get(&node)
+            .and_then(|s| s.effects.as_ref())
+            .map(|e| e.box_shadows.iter().filter(|b| b.inset).count())
+            .unwrap_or(0)
+    };
+    assert_eq!(insets(&app, "id:flat"), 0);
+    for id in ["id:default", "id:secondary", "id:destructive"] {
+        assert_eq!(insets(&app, id), 3, "{id}: the edge, the light, its fade");
+    }
+    assert_eq!(insets(&app, "id:ghost"), 0);
+    let size = |id: &str| common::size(&app, id);
+    assert_eq!(size("id:default"), size("id:flat"), "no room taken");
+
+    // Joined, the edge keeps off the boundary between two items: a layer
+    // along each long side, none spread to all four.
+    let edge = |app: &Headless, id: &str| {
+        let node = app.screen().id(id).unwrap();
+        let styles = styles.lock().unwrap();
+        let layers = &styles[&node].effects.as_ref().unwrap().box_shadows;
+        let line = |b: &&BoxShadow| b.inset && b.blur == px(0.0);
+        assert!(layers.iter().filter(line).all(|b| b.spread == px(0.0)));
+        layers
+            .iter()
+            .filter(line)
+            .map(|b| (b.offset_x.0, b.offset_y.0))
+            .collect::<Vec<_>>()
+    };
+    let (row, column) = (edge(&app, "id:row"), edge(&app, "id:column"));
+    assert_eq!(row, [(0.0, 1.0), (0.0, -1.0), (0.0, 2.0)]);
+    assert_eq!(column, [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)]);
+
+    let node = app.screen().id("id:default").unwrap();
+    app.engine()
+        .control()
+        .set_states(node, state::FOCUSED | state::FOCUS_VISIBLE);
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    let styles = styles.lock().unwrap();
+    let layers = &styles[&node].effects.as_ref().unwrap().box_shadows;
+    assert!(
+        layers.iter().any(|b| !b.inset && b.spread > px(0.0)),
+        "the focus ring is drawn with them: {layers:?}"
     );
 }

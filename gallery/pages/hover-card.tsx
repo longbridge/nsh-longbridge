@@ -51,7 +51,7 @@ export function HoverCardPage() {
                 placement="top"
                 align="start"
                 class="w-80"
-                trigger={<Text class="text-sm font-medium text-primary underline">Search, rebuilt: the design</Text>}
+                trigger={<Text class="text-sm font-medium underline">Search, rebuilt: the design</Text>}
               >
                 <LinkPreview />
               </HoverCard>

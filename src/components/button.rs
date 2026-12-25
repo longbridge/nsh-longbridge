@@ -21,7 +21,7 @@ use crate::{
         typography::{font_size_token, font_weight, label_or_as_is, line_height},
     },
     theme::{
-        Theme, Token, kind,
+        TRANSPARENT, Theme, Token, kind,
         seeds::SPACING,
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG,
@@ -94,12 +94,22 @@ tokens! {
     BUTTON_DEFAULT_FOREGROUND: Color = "button-default-foreground" => |t| t.color(PRIMARY_FOREGROUND),
     /// The default variant's fill under the pointer and while pressed.
     BUTTON_DEFAULT_HOVER: Color = "button-default-hover" => |t| t.color(BUTTON_DEFAULT).opacity(0.9),
+    /// The default variant's edge, drawn inside its bounds: none until a
+    /// theme sets it.
+    BUTTON_DEFAULT_BORDER: Color = "button-default-border" => |_| TRANSPARENT,
+    /// The light along the default variant's top edge, fading into its
+    /// fill: none until a theme sets it.
+    BUTTON_DEFAULT_HIGHLIGHT: Color = "button-default-highlight" => |_| TRANSPARENT,
     /// The secondary variant's fill.
     BUTTON_SECONDARY: Color = "button-secondary" => |t| t.color(SECONDARY),
     /// The secondary variant's text and icons.
     BUTTON_SECONDARY_FOREGROUND: Color = "button-secondary-foreground" => |t| t.color(SECONDARY_FOREGROUND),
     /// The secondary variant's fill under the pointer and while pressed.
     BUTTON_SECONDARY_HOVER: Color = "button-secondary-hover" => |t| t.color(BUTTON_SECONDARY).opacity(0.8),
+    /// The secondary variant's edge, as `button-default-border`.
+    BUTTON_SECONDARY_BORDER: Color = "button-secondary-border" => |_| TRANSPARENT,
+    /// The secondary variant's light, as `button-default-highlight`.
+    BUTTON_SECONDARY_HIGHLIGHT: Color = "button-secondary-highlight" => |_| TRANSPARENT,
     /// The outline variant's fill: `background`, `input` at 30 % in the dark.
     BUTTON_OUTLINE: Color = "button-outline" => |t| t.light_dark(t.color(BACKGROUND), t.color(INPUT).opacity(0.3)),
     /// The outline variant's text and icons.
@@ -124,6 +134,10 @@ tokens! {
     BUTTON_DESTRUCTIVE_FOREGROUND: Color = "button-destructive-foreground" => |t| t.color(DESTRUCTIVE_FOREGROUND),
     /// The destructive variant's fill under the pointer and while pressed.
     BUTTON_DESTRUCTIVE_HOVER: Color = "button-destructive-hover" => |t| t.color(DESTRUCTIVE).opacity(0.9),
+    /// The destructive variant's edge, as `button-default-border`.
+    BUTTON_DESTRUCTIVE_BORDER: Color = "button-destructive-border" => |_| TRANSPARENT,
+    /// The destructive variant's light, as `button-default-highlight`.
+    BUTTON_DESTRUCTIVE_HIGHLIGHT: Color = "button-destructive-highlight" => |_| TRANSPARENT,
     /// The destructive variant's focus ring: `destructive` at 20 %, 40 % in the dark.
     BUTTON_DESTRUCTIVE_RING: Color = "button-destructive-ring" => |t| t.light_dark(t.color(DESTRUCTIVE).opacity(0.2), t.color(DESTRUCTIVE).opacity(0.4)),
     /// The link variant's text.
@@ -556,12 +570,15 @@ pub(crate) fn draw_with(
         })
         .whitespace_nowrap()
         .inline_style(move || {
-            let level = if variant() == ButtonVariant::Outline {
-                shadow::level(t.number(BUTTON_OUTLINE_SHADOW))
-            } else {
-                0
-            };
-            shadow::shadow(t, level)
+            if outlined() {
+                return shadow::shadow(t, shadow::level(t.number(BUTTON_OUTLINE_SHADOW)));
+            }
+            match lit_edge(variant()) {
+                Some((border, highlight)) if !flat() => {
+                    shadow::lit_edge(t, t.color(border), t.color(highlight), join.axis())
+                }
+                _ => shadow::shadow(t, 0),
+            }
         })
         .hover(move |s| {
             s.style_when(link_underline, |s| s.underline().underline_offset(px(4.0)))
@@ -795,6 +812,20 @@ pub(crate) fn rest_fill(t: Theme, variant: ButtonVariant) -> AdaptiveColor {
         ButtonVariant::Outline => t.color(BUTTON_OUTLINE),
         ButtonVariant::Destructive => t.color(BUTTON_DESTRUCTIVE),
         ButtonVariant::Ghost | ButtonVariant::Link => AdaptiveColor::TRANSPARENT,
+    }
+}
+
+/// The tokens of a filled variant's edge and of the light along it
+/// (`foundation::shadow::lit_edge`). The outline variant has a border and a
+/// shadow instead; ghost and link have no fill to light.
+fn lit_edge(variant: ButtonVariant) -> Option<(Token<kind::Color>, Token<kind::Color>)> {
+    match variant {
+        ButtonVariant::Default => Some((BUTTON_DEFAULT_BORDER, BUTTON_DEFAULT_HIGHLIGHT)),
+        ButtonVariant::Secondary => Some((BUTTON_SECONDARY_BORDER, BUTTON_SECONDARY_HIGHLIGHT)),
+        ButtonVariant::Destructive => {
+            Some((BUTTON_DESTRUCTIVE_BORDER, BUTTON_DESTRUCTIVE_HIGHLIGHT))
+        }
+        ButtonVariant::Outline | ButtonVariant::Ghost | ButtonVariant::Link => None,
     }
 }
 

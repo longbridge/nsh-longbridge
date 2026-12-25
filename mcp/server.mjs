@@ -125,7 +125,7 @@ const TOOLS = [
       type: "object",
       properties: {
         component: { type: "string", description: "A component name" },
-        preset: { type: "string", description: "default, or an item of the style registry (compact, violet, ...)" },
+        preset: { type: "string", description: "default, or an item of the style registry (nsh, compact, violet, ...)" },
       },
       not: { required: ["component", "preset"] },
       additionalProperties: false,
@@ -196,7 +196,7 @@ const TOOLS = [
           description: 'Token → value: { "primary": { "light": "#2563eb", "dark": "#60a5fa" }, "radius": 6, "control-height": 28 }',
           additionalProperties: true,
         },
-        style: { type: "string", description: "A style of the registry to start from: shapes and sizes (compact)" },
+        style: { type: "string", description: "A style of the registry to start from: shapes and sizes (compact), or a whole look (nsh)" },
         preset: { type: "string", description: "A color theme of the registry to start from (violet), over the style" },
         name: { type: "string", description: "The theme's name" },
       },

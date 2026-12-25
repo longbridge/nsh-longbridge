@@ -137,11 +137,12 @@ every component in proportion, semantic tokens (`primary`, `border`) restyle a r
 view, for Rust components that wrap these); `class` and `style` reach a single instance. A token left unset derives from
 the tier below, so hover, press and focus states follow a changed color.
 
-The library's own styles are items of a registry in shadcn's format: styles (`compact`) and color themes (`longbridge`,
-`violet`, `blue`), which go together in any pairing. An item is a theme file, so an app takes one by saving it:
+The default look is neutral. The library's other styles are items of a registry in shadcn's format: styles (`nsh`, the
+look of nsh.dev, and `compact`) and color themes (`longbridge`, `violet`, `blue`), which go together in any pairing. An
+item is a theme file, so an app takes one by saving it:
 
 ```sh
-curl -o theme.json https://ui.nsh.dev/r/violet.json
+curl -o theme.json https://ui.nsh.dev/r/nsh.json
 ```
 
 and names it in `nsh.json` (`"theme": "theme.json"`). [docs/tokens.md](docs/tokens.md) "Style registry" says how items

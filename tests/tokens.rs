@@ -795,8 +795,9 @@ fn registry_items() -> Vec<(PathBuf, String)> {
 }
 
 /// The registry's index lists every item with the item's own words, and an
-/// item keeps to its type, so any style goes with any color theme: a style
-/// sets lengths and numbers, a theme sets colors, in both appearances.
+/// item keeps to its type, so any style goes with any color theme over it: a
+/// style sets lengths and numbers, and may bring colors of its own; a theme
+/// sets colors only. Colors are set in both appearances.
 #[test]
 fn the_registry_lists_its_items_and_each_keeps_to_its_type() {
     use serde_json::Value;
@@ -824,12 +825,17 @@ fn the_registry_lists_its_items_and_each_keeps_to_its_type() {
         let mut parts: Vec<_> = vars.keys().map(String::as_str).collect();
         parts.sort_unstable();
         match item["type"].as_str().unwrap() {
-            "registry:style" => assert_eq!(parts, ["theme"], "{name}"),
-            "registry:theme" => {
-                assert_eq!(parts, ["dark", "light"], "{name}");
+            kind @ ("registry:style" | "registry:theme") => {
+                if kind == "registry:theme" {
+                    assert_eq!(parts, ["dark", "light"], "{name}");
+                } else if parts != ["theme"] {
+                    assert_eq!(parts, ["dark", "light", "theme"], "{name}");
+                }
                 let tokens = |part: &str| -> Vec<String> {
-                    let mut tokens: Vec<_> =
-                        vars[part].as_object().unwrap().keys().cloned().collect();
+                    let Some(part) = vars.get(part) else {
+                        return Vec::new();
+                    };
+                    let mut tokens: Vec<_> = part.as_object().unwrap().keys().cloned().collect();
                     tokens.sort();
                     tokens
                 };

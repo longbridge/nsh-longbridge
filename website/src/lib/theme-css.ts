@@ -14,6 +14,7 @@
 import defaults from '../../../themes/default.json';
 import blue from '../../../registry/blue.json';
 import longbridge from '../../../registry/longbridge.json';
+import nsh from '../../../registry/nsh.json';
 import violet from '../../../registry/violet.json';
 import compact from '../../../registry/compact.json';
 import { parseColor } from '../../../gallery/ui/color';
@@ -28,6 +29,7 @@ interface ThemeFile {
 /** The presets, in the order the pickers show them (`gallery/theme.ts`). */
 export const presets: { id: string; label: string; file: ThemeFile | null }[] = [
   { id: 'neutral', label: 'Neutral', file: null },
+  { id: 'nsh', label: 'NSH', file: nsh as ThemeFile },
   { id: 'longbridge', label: 'Longbridge', file: longbridge as ThemeFile },
   { id: 'violet', label: 'Violet', file: violet as ThemeFile },
   { id: 'blue', label: 'Blue', file: blue as ThemeFile },

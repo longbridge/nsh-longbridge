@@ -202,6 +202,25 @@ their own, the same in every variant (a flat grey fill with muted text, as on ma
 
 A button a disabled `Toolbar` disables takes the same colors.
 
+### Glass look
+
+The filled variants are flat by default. A design system whose buttons are lit from above (the registry's `nsh` style)
+sets, for `default`, `secondary` and `destructive`:
+
+| Token | Set to | Draws |
+|---|---|---|
+| `button-<variant>-border` | a color (default transparent) | A `border-width` line inside the bounds |
+| `button-<variant>-highlight` | a color (default transparent) | A line of light along the top, inside the edge, and the same light fading down into the fill |
+
+```json
+{ "button-default-border": "rgb(0 0 0 / 20%)", "button-default-highlight": "rgb(255 255 255 / 50%)" }
+```
+
+Both are inset shadows over the fill, so they take no room, and translucent colors suit any `primary`. `outline` keeps
+its own border and shadow; `ghost` and `link` have no fill to light. In a `ButtonGroup` the edge runs along the group's
+two long sides only, so a separator between two items stays one line. A disabled button has neither with
+`button-presentation-disabled` 1. The keyboard's focus ring is drawn with them.
+
 ### Selected look
 
 By default a selected button is drawn as under the pointer. A design system whose selected buttons look like chosen
@@ -282,9 +301,13 @@ Values are those of `nsh/base`'s default theme.
 | `button-default` | color | `primary` |  |
 | `button-default-foreground` | color | `primary-foreground` |  |
 | `button-default-hover` | color | `button-default × 90%` |  |
+| `button-default-border` | color | `transparent` |  |
+| `button-default-highlight` | color | `transparent` |  |
 | `button-secondary` | color | `secondary` |  |
 | `button-secondary-foreground` | color | `secondary-foreground` |  |
 | `button-secondary-hover` | color | `button-secondary × 80%` |  |
+| `button-secondary-border` | color | `transparent` |  |
+| `button-secondary-highlight` | color | `transparent` |  |
 | `button-outline` | color | `light_dark(background, input × 30%)` |  |
 | `button-outline-foreground` | color | `foreground` |  |
 | `button-outline-border` | color | `light_dark(border, input)` |  |
@@ -297,6 +320,8 @@ Values are those of `nsh/base`'s default theme.
 | `button-destructive` | color | `light_dark(destructive, destructive × 60%)` |  |
 | `button-destructive-foreground` | color | `destructive-foreground` |  |
 | `button-destructive-hover` | color | `destructive × 90%` |  |
+| `button-destructive-border` | color | `transparent` |  |
+| `button-destructive-highlight` | color | `transparent` |  |
 | `button-destructive-ring` | color | `light_dark(destructive × 20%, destructive × 40%)` |  |
 | `button-link-foreground` | color | `primary` |  |
 | `button-border-focus` | color | `ring` |  |

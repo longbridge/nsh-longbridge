@@ -10,6 +10,7 @@ import blue from "../registry/blue.json";
 import compact from "../registry/compact.json";
 import defaults from "../themes/default.json";
 import longbridge from "../registry/longbridge.json";
+import nsh from "../registry/nsh.json";
 import violet from "../registry/violet.json";
 import { type Lab, parseColor, toHex } from "./ui/color";
 
@@ -28,6 +29,7 @@ export interface Preset {
 
 export const colorPresets: Preset[] = [
   { id: "neutral", label: "Neutral", file: null },
+  { id: "nsh", label: "NSH", file: nsh as ThemeFile },
   { id: "longbridge", label: "Longbridge", file: longbridge as ThemeFile },
   { id: "violet", label: "Violet", file: violet as ThemeFile },
   { id: "blue", label: "Blue", file: blue as ThemeFile },
