@@ -1,7 +1,7 @@
 # Working on nsh-ui
 
 NSH's official UI library: styled components on `nsh/base`'s behavior, one Rust implementation for TSX and Rust apps,
-in whichever style an app's tokens give it. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
+in whichever style an app's tokens give them. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
 and leave the detail to the documents it points to.
 
 ## Where things are
@@ -10,7 +10,8 @@ and leave the detail to the documents it points to.
   focus, popups, menus, field, typography, motion); `src/theme/`: tokens, their tiers, theme files and `ThemeScope`.
 - `tests/`: headless tests, one binary per file: `<component>.rs` for a component, others for what the components
   share (`theme_scope.rs`, `no_color_literals.rs`), and `api.rs`, `tokens.rs` and `skill.rs` for the whole library.
-- `themes/`: `default.json` (generated) and the presets.
+- `themes/default.json`: every token at its default (generated); `registry/`: the styles and color themes an app can
+  start from ([docs/tokens.md](docs/tokens.md) "Style registry").
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
 - `skills/nsh-ui/`: the agent skill for apps that use the library.

@@ -1,5 +1,9 @@
 {
-  "name": "nsh-ui violet",
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "violet",
+  "type": "registry:theme",
+  "title": "Violet",
+  "description": "A violet primary color, with charts to match.",
   "cssVars": {
     "light": {
       "primary": "#7544f2",

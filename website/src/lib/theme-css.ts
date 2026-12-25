@@ -5,17 +5,17 @@
 // - the site's own colors (`gallery/ui/site-colors.ts`) as `--s-*`, per
 //   appearance (`html.dark`);
 // - the library's tokens the posters use (`themes/default.json`, then each
-//   preset's file) as `--ui-*`, per appearance and preset
+//   preset's file in `registry/`) as `--ui-*`, per appearance and preset
 //   (`html[data-preset="…"]`).
 // - the nebula behind the hero (`backdrop.ts`), per preset
 //   (`nebula-colors.ts`) as `--nebula-0` to `--nebula-4`, the same in both
 //   appearances.
 
 import defaults from '../../../themes/default.json';
-import blue from '../../../themes/blue.json';
-import longbridge from '../../../themes/longbridge.json';
-import violet from '../../../themes/violet.json';
-import compact from '../../../themes/compact.json';
+import blue from '../../../registry/blue.json';
+import longbridge from '../../../registry/longbridge.json';
+import violet from '../../../registry/violet.json';
+import compact from '../../../registry/compact.json';
 import { parseColor } from '../../../gallery/ui/color';
 import { sites } from '../../../gallery/ui/site-colors';
 import { nebulaColors } from './nebula-colors';

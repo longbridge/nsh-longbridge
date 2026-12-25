@@ -531,8 +531,13 @@ fn check_usage_accepts_the_specs_examples_and_the_themes() {
             rest = &body[(end + 4).min(body.len())..];
         }
     }
-    for entry in std::fs::read_dir(root().join("themes")).unwrap() {
+    let themes = std::fs::read_dir(root().join("themes")).unwrap();
+    let registry = std::fs::read_dir(root().join("registry")).unwrap();
+    for entry in themes.chain(registry) {
         let path = entry.unwrap().path();
+        if path.ends_with("registry.json") {
+            continue;
+        }
         shown.push(path.display().to_string());
         requests.push(call(
             requests.len() as u64,
@@ -1079,6 +1084,11 @@ fn create_theme_makes_checked_theme_files() {
             "create_theme",
             json!({"tokens": {"radius": 4}, "preset": "nope"}),
         ),
+        call(
+            7,
+            "create_theme",
+            json!({"style": "compact", "preset": "violet", "tokens": {"radius": 4}}),
+        ),
     ]) else {
         return;
     };
@@ -1086,6 +1096,13 @@ fn create_theme_makes_checked_theme_files() {
     assert!(!error, "{made}");
     let theme: Value = serde_json::from_str(made).unwrap();
     assert_eq!(theme["name"], "Ocean");
+    // A style and a color theme of the registry go into one file.
+    let (both, error) = text(&answers[6]);
+    assert!(!error, "{both}");
+    let both: Value = serde_json::from_str(both).unwrap();
+    assert_eq!(both["cssVars"]["theme"]["control-height"], "28px");
+    assert_eq!(both["cssVars"]["theme"]["radius"], "4px");
+    assert!(both["cssVars"]["dark"]["primary"].is_string(), "{both}");
     assert_eq!(theme["cssVars"]["theme"]["radius"], "6px");
     assert_eq!(theme["cssVars"]["theme"]["control-height"], "28px");
     assert_eq!(theme["cssVars"]["theme"]["text-sm"], "15px");
@@ -1213,6 +1230,7 @@ fn the_package_holds_what_the_server_reads() {
         "docs/components/",
         "docs/tokens.md",
         "docs/conventions.md",
+        "registry/",
         "themes/",
     ] {
         assert!(files.contains(&needed), "{needed}");

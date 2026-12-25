@@ -6,11 +6,11 @@
 // shows live values in both appearances.
 
 import { colorScheme, computed, effect, setColorScheme, setTheme, signal } from "nsh";
-import blue from "../themes/blue.json";
-import compact from "../themes/compact.json";
+import blue from "../registry/blue.json";
+import compact from "../registry/compact.json";
 import defaults from "../themes/default.json";
-import longbridge from "../themes/longbridge.json";
-import violet from "../themes/violet.json";
+import longbridge from "../registry/longbridge.json";
+import violet from "../registry/violet.json";
 import { type Lab, parseColor, toHex } from "./ui/color";
 
 export type Vars = Record<string, string>;

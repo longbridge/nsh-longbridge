@@ -13,7 +13,7 @@
 //
 // It reads only the files this repository already generates and checks
 // (`cargo test --test skill`, `--test tokens`, `--test api`): the skill's
-// references, the component specs, `docs/tokens.md` and `themes/*.json`; it
+// references, the component specs, `docs/tokens.md`, `themes/` and `registry/`; it
 // keeps no copy of its own. No dependencies: Node 18 or later.
 //
 // Protocol: MCP over stdio, JSON-RPC 2.0, one message per line (stdin in,
@@ -28,14 +28,15 @@ import {
   ROOT,
   SKILL,
   SPECS,
-  THEMES,
   ToolError,
   components,
   findComponent,
   isObject,
   lower,
   markdown,
+  presetFile,
   presets,
+  registryItems,
   read,
   tokenTable,
 } from "./data.mjs";
@@ -124,7 +125,7 @@ const TOOLS = [
       type: "object",
       properties: {
         component: { type: "string", description: "A component name" },
-        preset: { type: "string", description: "A theme preset: default, compact, a color preset" },
+        preset: { type: "string", description: "default, or an item of the style registry (compact, violet, ...)" },
       },
       not: { required: ["component", "preset"] },
       additionalProperties: false,
@@ -133,7 +134,7 @@ const TOOLS = [
       if (preset) {
         const p = lower(preset);
         if (!presets().includes(p)) throw new ToolError(`No preset "${preset}": ${presets().join(", ")}`);
-        return read(join(THEMES, `${p}.json`));
+        return read(presetFile(p));
       }
       if (component) {
         const c = findComponent(component);
@@ -142,7 +143,8 @@ const TOOLS = [
         if (!table) return `${c.name} declares no tokens of its own.`;
         return `# ${c.name} tokens\n\nSet them in the app's theme file, or for one region in a ThemeScope.\n\n${table}`;
       }
-      return `${markdown(join(REFERENCES, "theming.md"))}\n\n## Presets\n\n${presets().join(", ")}: get_tokens with preset gives one.`;
+      const items = registryItems().map((item) => `- ${item.name} (${item.type.slice("registry:".length)}): ${item.description}`);
+      return `${markdown(join(REFERENCES, "theming.md"))}\n\n## Presets\n\n- default: every token at its default\n${items.join("\n")}\n\nget_tokens with preset gives one; create_theme starts from a style, a theme or both.`;
     },
   },
   {
@@ -184,7 +186,7 @@ const TOOLS = [
     name: "create_theme",
     description: (() => {
       const { seeds, colors } = seedSummary();
-      return `Make a theme file (themes/*.json's format, for nsh.json "theme") from a few tokens, checked against the token names and kinds: unknown names and values of the wrong kind are errors. Seeds move everything: ${seeds.join(", ")}; semantic colors: ${colors.join(", ")}; text tiers (text-sm, ...) and component tokens too. A color is one value or { light, dark }; a length is a number of points or a px / rem string. A color given without its -foreground gets a readable one.`;
+      return `Make a theme file (the registry's format, for nsh.json "theme") from a few tokens, checked against the token names and kinds: unknown names and values of the wrong kind are errors. Seeds move everything: ${seeds.join(", ")}; semantic colors: ${colors.join(", ")}; text tiers (text-sm, ...) and component tokens too. A color is one value or { light, dark }; a length is a number of points or a px / rem string. A color given without its -foreground gets a readable one.`;
     })(),
     inputSchema: {
       type: "object",
@@ -194,7 +196,8 @@ const TOOLS = [
           description: 'Token → value: { "primary": { "light": "#2563eb", "dark": "#60a5fa" }, "radius": 6, "control-height": 28 }',
           additionalProperties: true,
         },
-        preset: { type: "string", description: "A preset to start from (a color preset, compact)" },
+        style: { type: "string", description: "A style of the registry to start from: shapes and sizes (compact)" },
+        preset: { type: "string", description: "A color theme of the registry to start from (violet), over the style" },
         name: { type: "string", description: "The theme's name" },
       },
       required: ["tokens"],

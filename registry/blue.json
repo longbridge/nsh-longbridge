@@ -1,5 +1,9 @@
 {
-  "name": "nsh-ui blue",
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "blue",
+  "type": "registry:theme",
+  "title": "Blue",
+  "description": "A blue primary color, with charts to match.",
   "cssVars": {
     "light": {
       "primary": "#2563eb",

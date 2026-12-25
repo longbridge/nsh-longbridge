@@ -4,7 +4,7 @@ The official UI library of [NSH](https://github.com/longbridge/nsh): styled comp
 Rust implementation for TSX and Rust apps.
 
 Every look is a design token, so one theme file restyles every component. The default is neutral, black on white;
-[`themes/`](themes) has presets to start from, the Longbridge style among them, each optional.
+the [style registry](#customize) has others to start from, the Longbridge colors among them, each optional.
 
 See every component, and make a theme, in the [gallery](https://native-shell.github.io/nsh-ui/).
 
@@ -134,7 +134,17 @@ Every look is a token. Seed tokens (`radius`, `spacing`, `control-height`, `text
 every component in proportion, semantic tokens (`primary`, `border`) restyle a role, and component tokens
 (`button-radius`) one kind of component. `ThemeScope` themes part of a screen (`provide_theme_scope` does it without a
 view, for Rust components that wrap these); `class` and `style` reach a single instance. A token left unset derives from
-the tier below, so hover, press and focus states follow a changed color. Theme files are in `themes/`.
+the tier below, so hover, press and focus states follow a changed color.
+
+The library's own styles are items of a registry in shadcn's format: styles (`compact`) and color themes (`longbridge`,
+`violet`, `blue`), which go together in any pairing. An item is a theme file, so an app takes one by saving it:
+
+```sh
+curl -o theme.json https://native-shell.github.io/nsh-ui/r/violet.json
+```
+
+and names it in `nsh.json` (`"theme": "theme.json"`). [docs/tokens.md](docs/tokens.md) "Style registry" says how items
+are combined, and how to add one or serve your own. `themes/default.json` has every token at its default.
 
 ## Documentation
 

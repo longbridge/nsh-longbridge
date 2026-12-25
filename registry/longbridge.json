@@ -1,5 +1,9 @@
 {
-  "name": "nsh-ui longbridge",
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "longbridge",
+  "type": "registry:theme",
+  "title": "Longbridge",
+  "description": "The Longbridge colors: teal in light, mint in dark.",
   "cssVars": {
     "light": {
       "primary": "#00b8b8",

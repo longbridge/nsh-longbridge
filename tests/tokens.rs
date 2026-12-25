@@ -766,13 +766,12 @@ fn scope_values_take_css_forms() {
     ));
 }
 
-/// The presets in `themes/` are theme files NSH reads whole (`setTheme`
-/// refuses a file with a value it leaves out).
+/// The items of the style registry are theme files NSH reads whole
+/// (`setTheme` refuses a file with a value it leaves out), so an app names
+/// one as its theme as it is.
 #[test]
-fn nsh_reads_every_preset_whole() {
-    for entry in std::fs::read_dir(root().join("themes")).unwrap() {
-        let path = entry.unwrap().path();
-        let json = std::fs::read_to_string(&path).unwrap();
+fn nsh_reads_every_registry_item_whole() {
+    for (path, json) in registry_items() {
         let (_, ignored) = nsh_base::Theme::from_json_lenient(&json)
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(
@@ -780,6 +779,70 @@ fn nsh_reads_every_preset_whole() {
             "{}: NSH left out {ignored:?}",
             path.display()
         );
+    }
+}
+
+/// `registry/<name>.json` for each item, and its text.
+fn registry_items() -> Vec<(PathBuf, String)> {
+    let mut items: Vec<_> = std::fs::read_dir(root().join("registry"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| !path.ends_with("registry.json"))
+        .map(|path| (path.clone(), std::fs::read_to_string(path).unwrap()))
+        .collect();
+    items.sort();
+    items
+}
+
+/// The registry's index lists every item with the item's own words, and an
+/// item keeps to its type, so any style goes with any color theme: a style
+/// sets lengths and numbers, a theme sets colors, in both appearances.
+#[test]
+fn the_registry_lists_its_items_and_each_keeps_to_its_type() {
+    use serde_json::Value;
+    let index: Value = serde_json::from_str(
+        &std::fs::read_to_string(root().join("registry/registry.json")).unwrap(),
+    )
+    .unwrap();
+    let listed = index["items"].as_array().unwrap();
+    let items = registry_items();
+    assert_eq!(listed.len(), items.len(), "an item is missing");
+    let names: std::collections::HashSet<_> = registry().iter().map(|t| t.name).collect();
+    for (path, json) in items {
+        let item: Value = serde_json::from_str(&json).unwrap();
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        assert_eq!(item["name"], name);
+        let entry = listed
+            .iter()
+            .find(|entry| entry["name"] == name)
+            .unwrap_or_else(|| panic!("registry.json does not list `{name}`"));
+        for key in ["type", "title", "description"] {
+            assert!(item[key].is_string(), "{name}: no {key}");
+            assert_eq!(entry[key], item[key], "{name}: {key}");
+        }
+        let vars = item["cssVars"].as_object().unwrap();
+        let mut parts: Vec<_> = vars.keys().map(String::as_str).collect();
+        parts.sort_unstable();
+        match item["type"].as_str().unwrap() {
+            "registry:style" => assert_eq!(parts, ["theme"], "{name}"),
+            "registry:theme" => {
+                assert_eq!(parts, ["dark", "light"], "{name}");
+                let tokens = |part: &str| -> Vec<String> {
+                    let mut tokens: Vec<_> =
+                        vars[part].as_object().unwrap().keys().cloned().collect();
+                    tokens.sort();
+                    tokens
+                };
+                assert_eq!(tokens("light"), tokens("dark"), "{name}");
+            }
+            other => panic!("{name}: `{other}` is no type of this registry"),
+        }
+        for token in vars
+            .values()
+            .flat_map(|part| part.as_object().unwrap().keys())
+        {
+            assert!(names.contains(token.as_str()), "{name}: no token `{token}`");
+        }
     }
 }
 

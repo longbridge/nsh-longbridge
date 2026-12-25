@@ -559,9 +559,38 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   and `color-mix()`. NSH reads every entry, so `setTheme` takes the file whole and an app's Tailwind classes see
   every token in it. No number token is named `font-*` (`font-weight-*` aside): NSH reads such a name in a theme
   file as a font family, so the controls' type is `text-control`, in Tailwind 4's `--text-*` namespace.
-- `themes/*.json`: presets, each ready to use as it is: the `longbridge`, `violet` and `blue` colors, and a `compact`
-  density. The default's colors are the `neutral` palette (black on white). A color preset sets the primary color, the
-  text on it, their sidebar counterparts and the charts, in light and dark, and nothing else; an app that starts from
-  one tunes the rest with its own tokens.
+- The items of the [style registry](#style-registry): the library's styles and color themes, each a theme file ready to
+  use as it is.
 - An app points `nsh.json`'s `"theme"` at its own file and writes only the tokens it changes; to use this library's
   tokens in its Tailwind classes, it copies their entries too.
+
+## Style registry
+
+The library's styles are items of a registry, as shadcn/ui's are, in shadcn's own format
+([`registry-item.json`](https://ui.shadcn.com/docs/registry/registry-item-json)). shadcn's registry hands an app the
+source of each component, drawn in the style it chose. Here the components are compiled into the app and draw
+themselves from tokens, so an item holds tokens only: it is a theme file with a name, a type and a description.
+
+An item is of one of two types, and each sets its own tokens only, so any style goes with any color theme:
+
+| `type` | Sets | Items |
+|---|---|---|
+| `registry:style` | Shape and size: lengths and numbers, in `cssVars.theme` | `compact` |
+| `registry:theme` | Colors, in `cssVars.light` and `cssVars.dark`, the same tokens in both | `longbridge`, `violet`, `blue` |
+
+With neither, an app has the library's defaults: the default sizes and the `neutral` palette (black on white). A color
+theme sets the primary color, the text on it, their sidebar counterparts and the charts; an app tunes the rest with its
+own tokens.
+
+- **Where they are.** `registry/<name>.json`, listed in `registry/registry.json`. The website serves both, at
+  `https://native-shell.github.io/nsh-ui/r/<name>.json` and `r/registry.json`.
+- **Using one.** NSH reads an item as it reads any theme file: save it in the app and name it in `nsh.json`'s `"theme"`.
+  To use a style with a color theme, put both items' `cssVars` in one file; the MCP server's `create_theme` does it
+  (`style`, `preset`), with the app's own tokens over them.
+- **Order.** The defaults, then the style, the color theme, and the app's own tokens; a `ThemeScope` is over them all.
+- **Adding one.** Write `registry/<name>.json` and its entry in `registry.json` (`cargo test --test tokens` holds the
+  two together), and add it to the pickers (`gallery/theme.ts`, `website/src/lib/theme-css.ts`). Where a style needs a
+  look no token reaches, add the token, with the look as it is for its default; a component never asks which style it is
+  drawn in. A host convention (above) is the host's to set, not a style's.
+- **Another registry.** Anyone can serve items of this format from their own address. An app takes one the same way: the
+  file is all there is to install.

@@ -20,7 +20,7 @@ all of them.
 |---|---|
 | Behavior: state, keys, focus, accessibility, positioning; anything a component with another look needs too | `nsh/base`, in [NSH](https://github.com/longbridge/nsh). The component's spec notes it under "NSH gaps"; it is not worked around here |
 | The look of a component: its parts, sizes, variants and states | This library, drawn from tokens |
-| A style: colors, radii, density, a brand | A theme file. The library's own are presets in `themes/` |
+| A style: colors, radii, density, a brand | A theme file. The library's own are items of the [style registry](docs/tokens.md#style-registry), in `registry/` |
 | A composition for one app's screens, a domain component | The app |
 | Something useful to some apps that is not a common component | An [nshm](https://nsh.dev) of its own |
 
@@ -30,8 +30,9 @@ The library offers many styles and prefers none. A component never knows which s
 
 - No color, radius or size of a brand is written in a component, and no variant or prop exists for one brand. Where a
   style needs something no token reaches, the change is a token whose default keeps the look as it is.
-- The default look is neutral. A brand's style is an optional preset, a file in `themes/` that an app chooses.
-- A new preset must read well in light and dark, on every component of the gallery. Open an issue first.
+- The default look is neutral. A brand's style is an optional item of the registry that an app
+  chooses.
+- A new item must read well in light and dark, on every component of the gallery. Open an issue first.
 
 ### What we take
 
@@ -100,7 +101,7 @@ Commit subjects and pull request titles name the area first, then say what chang
 ```
 
 - The area is the component's module name (`button`, `dropdown_menu`), `components` for a new one, or one of `theme`,
-  `themes`, `gallery`, `mcp`, `website`, `skills`, `embed`, `docs`, `deps`, `ci`. Name one area only, never several
+  `registry`, `gallery`, `mcp`, `website`, `skills`, `embed`, `docs`, `deps`, `ci`. Name one area only, never several
   separated by commas: when a change spans several, name the part it is mostly about.
 - The sentence starts with a capital letter, has no trailing period and fits in about 72 characters with its area.
   Code names are in backticks. It says what the change does for a user of the library, not which files moved:

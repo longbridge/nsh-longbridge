@@ -1,9 +1,9 @@
-// Theme files (`themes/*.json`): checking one against the token names and
+// Theme files (`themes/default.json`, `registry/`): checking one against the token names and
 // kinds, and making one from a few values.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { THEMES, ToolError, closest, isObject, presets, read, seeds, tokenKind, tokens } from "./data.mjs";
+import { ToolError, closest, isObject, presetFile, presets, read, seeds, tokenKind, tokens } from "./data.mjs";
 
 // CSS named colors are a closed set. A bare word such as "false" or
 // "primray" cannot double as a color.
@@ -104,23 +104,20 @@ function luminance(color) {
 }
 
 /** A theme file from `tokens` (name → value; a color may be
- * `{ light, dark }`), over a preset when one is named. A color whose
+ * `{ light, dark }`), over a `style` and then a `preset` of the registry when they are named. A color whose
  * `-foreground` is a token and is not given gets a near-white or
  * near-black one, whichever reads on it. */
-export function createTheme({ name, preset, tokens: given = {} }) {
+export function createTheme({ name, style, preset, tokens: given = {} }) {
   const problems = [];
   const notes = [];
-  let base = { cssVars: {} };
-  if (preset) {
-    if (!presets().includes(preset)) throw new ToolError(`No preset "${preset}": ${presets().join(", ")}`);
-    if (preset === "default") throw new ToolError('"default" is every token at its default: start from nothing instead');
-    base = JSON.parse(read(join(THEMES, `${preset}.json`)));
+  const vars = { theme: {}, light: {}, dark: {} };
+  const from = [style, preset].filter(Boolean);
+  for (const item of from) {
+    if (!presets().includes(item)) throw new ToolError(`No preset "${item}": ${presets().join(", ")}`);
+    if (item === "default") throw new ToolError('"default" is every token at its default: start from nothing instead');
+    const file = JSON.parse(read(presetFile(item)));
+    for (const part of Object.keys(vars)) Object.assign(vars[part], file.cssVars[part]);
   }
-  const vars = {
-    theme: { ...(base.cssVars.theme ?? {}) },
-    light: { ...(base.cssVars.light ?? {}) },
-    dark: { ...(base.cssVars.dark ?? {}) },
-  };
   for (const [token, value] of Object.entries(given)) {
     const kind = tokenKind(token);
     if (!kind) {
@@ -166,7 +163,7 @@ export function createTheme({ name, preset, tokens: given = {} }) {
     }
   }
   const cssVars = Object.fromEntries(Object.entries(vars).filter(([, v]) => Object.keys(v).length));
-  const theme = { name: name ?? (preset ? `nsh-ui ${preset}, edited` : "app theme"), cssVars };
+  const theme = { name: name ?? (from.length ? `nsh-ui ${from.join(", ")}, edited` : "app theme"), cssVars };
   const after = checkTheme(theme);
   if (after.length) throw new ToolError(after.map((problem) => problem.text).join("\n"));
   return { theme, notes };

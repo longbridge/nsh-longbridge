@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "compact",
+  "type": "registry:style",
+  "title": "Compact",
+  "description": "Controls 28 points high instead of 32, for dense desktop windows.",
+  "cssVars": {
+    "theme": {
+      "control-height": "28px"
+    }
+  }
+}

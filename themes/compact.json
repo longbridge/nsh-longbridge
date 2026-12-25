@@ -1,8 +1,0 @@
-{
-  "name": "nsh-ui compact",
-  "cssVars": {
-    "theme": {
-      "control-height": "28px"
-    }
-  }
-}
