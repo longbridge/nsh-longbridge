@@ -146,7 +146,8 @@ States).
   density. For roomier controls, set `control-height: 36`.
 - Paddings and gaps are multiples of `spacing`. The gap between the icon and the label is 4 at `xs` and `sm`, 8 at
   `md` and `lg` (gpui-kit's Design Guides), shared with Toggle, a tab and Pagination's Previous and Next. With an icon (`icon`, `iconEnd` or loading) both sides shrink
-  (`has-[>svg]`), so the icon and the text sit balanced.
+  (`has-[>svg]`) by `button-with-icon-padding-x-reduction-<size>` (2 / 2 / 4 / 8), so the icon and the text sit balanced. A
+  design system whose buttons have one padding with and without an icon sets the four to 0.
 - Type is `font-size-*`, its line height from foundation's `line_height`; weight `button-font-weight`
   (`font-weight-medium`, 500).
 - Icons are `icon-size-*` (12 / 14 / 16 / 16), paired with the type. The button puts its `size` in context, so an
@@ -274,6 +275,10 @@ Values are those of `nsh/base`'s default theme.
 | `button-padding-x-sm` | length | `spacing × 3` | 12 |
 | `button-padding-x-md` | length | `spacing × 4` | 16 |
 | `button-padding-x-lg` | length | `spacing × 6` | 24 |
+| `button-with-icon-padding-x-reduction-xs` | length | `spacing × 0.5` | 2 |
+| `button-with-icon-padding-x-reduction-sm` | length | `spacing × 0.5` | 2 |
+| `button-with-icon-padding-x-reduction-md` | length | `spacing` | 4 |
+| `button-with-icon-padding-x-reduction-lg` | length | `spacing × 2` | 8 |
 | `button-default` | color | `primary` |  |
 | `button-default-foreground` | color | `primary-foreground` |  |
 | `button-default-hover` | color | `button-default × 90%` |  |
@@ -310,7 +315,7 @@ Values are those of `nsh/base`'s default theme.
 | `button-foreground-disabled` | color | `muted-foreground` |  |
 <!-- /tokens -->
 
-Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon), `font-size-*`, `icon-size-*`,
+Other tokens it reads: `spacing` (gaps), `font-size-*`, `icon-size-*`,
 `border-width`, `ring-width`, `touch-target`, `shadow`, and for `link`
 `link-cursor` and `link-hover-underline`.
 
@@ -458,6 +463,13 @@ button()
   and the others keep their hover fill. The edge's width is kept, transparent, while not selected, so a row of
   choices does not shift as the selection moves. Their names put the state before the property
   (`button-selected-border`), as `tabs-trigger-selected-font-weight` and `tabs-outline-selected-border` do.
+- **The padding an icon takes off is a token per size, an amount and not a second padding.** The amounts are no one
+  share of the padding or of `spacing` (2 / 2 / 4 / 8), so one factor could not reproduce them; four lengths beside
+  `button-padding-x-<size>` do. As an amount, 0 says "the same with and without an icon" whatever the padding is; one
+  larger than the padding leaves none, never a negative one. It is taken off both sides whichever side the icon is
+  on, so the name has no side. "With an icon" is a form the button is in, so it goes where a variant goes
+  ([tokens.md](../tokens.md), "Component tokens"), as `with-icon` and not `icon`: `icon` is the name of a part, and
+  `button-icon-<property>` is left for that part's own tokens, as `<component>-icon-*` is everywhere else.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.

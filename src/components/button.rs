@@ -62,18 +62,31 @@ tokens! {
     BUTTON_HEIGHT_MD: Length = "button-height-md" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_MD), t.length(CONTROL_HEIGHT_TOUCH_MD)),
     /// A large button's height.
     BUTTON_HEIGHT_LG: Length = "button-height-lg" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_LG), t.length(CONTROL_HEIGHT_TOUCH_LG)),
-    /// An extra small button's horizontal padding (`px-2`); with an
-    /// icon, `spacing` × 0.5 less on each side.
+    /// An extra small button's horizontal padding (`px-2`); with an icon,
+    /// `button-with-icon-padding-x-reduction-xs` less on each side.
     BUTTON_PADDING_X_XS: Length = "button-padding-x-xs" => |t| t.length(SPACING) * 2.0,
-    /// A small button's horizontal padding (`px-3`); with an icon, `spacing`
-    /// × 0.5 less.
+    /// A small button's horizontal padding (`px-3`); with an icon,
+    /// `button-with-icon-padding-x-reduction-sm` less on each side.
     BUTTON_PADDING_X_SM: Length = "button-padding-x-sm" => |t| t.length(SPACING) * 3.0,
     /// A medium button's horizontal padding (`px-4`); with an icon,
-    /// `spacing` less.
+    /// `button-with-icon-padding-x-reduction-md` less on each side.
     BUTTON_PADDING_X_MD: Length = "button-padding-x-md" => |t| t.length(SPACING) * 4.0,
-    /// A large button's horizontal padding (`px-6`); with an icon, `spacing`
-    /// × 2 less.
+    /// A large button's horizontal padding (`px-6`); with an icon,
+    /// `button-with-icon-padding-x-reduction-lg` less on each side.
     BUTTON_PADDING_X_LG: Length = "button-padding-x-lg" => |t| t.length(SPACING) * 6.0,
+    /// How much less an extra small button's horizontal padding is, on each
+    /// side, with an icon (`icon`, `iconEnd` or loading): 0 pads it as one
+    /// without, and the padding stops at 0.
+    BUTTON_WITH_ICON_PADDING_X_REDUCTION_XS: Length = "button-with-icon-padding-x-reduction-xs" => |t| t.length(SPACING) * 0.5,
+    /// How much less a small button's horizontal padding is, on each side,
+    /// with an icon (`icon`, `iconEnd` or loading).
+    BUTTON_WITH_ICON_PADDING_X_REDUCTION_SM: Length = "button-with-icon-padding-x-reduction-sm" => |t| t.length(SPACING) * 0.5,
+    /// How much less a medium button's horizontal padding is, on each side,
+    /// with an icon (`icon`, `iconEnd` or loading).
+    BUTTON_WITH_ICON_PADDING_X_REDUCTION_MD: Length = "button-with-icon-padding-x-reduction-md" => |t| t.length(SPACING),
+    /// How much less a large button's horizontal padding is, on each side,
+    /// with an icon (`icon`, `iconEnd` or loading).
+    BUTTON_WITH_ICON_PADDING_X_REDUCTION_LG: Length = "button-with-icon-padding-x-reduction-lg" => |t| t.length(SPACING) * 2.0,
 
     /// The default variant's fill.
     BUTTON_DEFAULT: Color = "button-default" => |t| t.color(PRIMARY),
@@ -738,12 +751,20 @@ pub(crate) fn content_gap(t: Theme, size: Size) -> Points {
 }
 
 /// A button's horizontal padding at `size`: `button-padding-x-<size>`, less
-/// `spacing` × 0.5 / 0.5 / 1 / 2 on each side `with_icon`, so the icon and
-/// the label sit balanced (Pagination's Previous and Next take it too).
+/// `button-with-icon-padding-x-reduction-<size>` on each side `with_icon`, so
+/// the icon and the label sit balanced (Pagination's Previous and Next take it
+/// too). A reduction larger than the padding leaves none: it is never negative,
+/// which would push the content past the button's edges.
 pub(crate) fn padding_x(t: Theme, size: Size, with_icon: bool) -> Points {
     let base = t.length(padding_token(size));
     if with_icon {
-        base - t.length(SPACING) * size.pick(0.5, 0.5, 1.0, 2.0)
+        let reduction = t.length(size.pick(
+            BUTTON_WITH_ICON_PADDING_X_REDUCTION_XS,
+            BUTTON_WITH_ICON_PADDING_X_REDUCTION_SM,
+            BUTTON_WITH_ICON_PADDING_X_REDUCTION_MD,
+            BUTTON_WITH_ICON_PADDING_X_REDUCTION_LG,
+        ));
+        (base - reduction).max(px(0.0))
     } else {
         base
     }
