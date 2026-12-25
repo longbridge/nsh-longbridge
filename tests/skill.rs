@@ -536,6 +536,34 @@ fn the_skill_has_a_name_and_a_description() {
     );
 }
 
+/// The frontmatter is YAML, and an installer that cannot parse it finds no
+/// skill. A single-quoted value ends at its first lone `'`, so an apostrophe
+/// inside one is written twice (`NSH''s`).
+#[test]
+fn quoted_frontmatter_values_are_valid_yaml() {
+    let skill = std::fs::read_to_string(skill_dir().join("SKILL.md")).unwrap();
+    let front = skill
+        .strip_prefix("---\n")
+        .and_then(|s| s.split_once("\n---\n"))
+        .map(|(f, _)| f)
+        .expect("SKILL.md starts with a `---` frontmatter block");
+    for line in front.lines() {
+        let (key, value) = line
+            .split_once(':')
+            .expect("a frontmatter line is `key: value`");
+        let Some(quoted) = value.trim().strip_prefix('\'') else {
+            continue;
+        };
+        let inner = quoted
+            .strip_suffix('\'')
+            .unwrap_or_else(|| panic!("`{key}` opens a quote it does not close"));
+        assert!(
+            !inner.replace("''", "").contains('\''),
+            "`{key}` has a lone `'` inside its single quotes; write it twice"
+        );
+    }
+}
+
 /// The installed skill is `skills/nsh-ui/` alone: a relative link
 /// leaving it, or to a file or heading it does not have, is broken.
 #[test]

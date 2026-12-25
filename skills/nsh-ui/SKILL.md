@@ -1,6 +1,6 @@
 ---
 name: nsh-ui
-description: 'Build NSH app screens with nsh-ui, NSH's official styled component library (Button, Field, Select, Dialog, DataTable, Toast, ...) on nsh/base for TSX and Rust apps. Use when nsh.json "dependencies" or Cargo.toml lists nsh-ui, when code imports from "nsh-ui" or uses nsh_ui, or when asked to build NSH UI with this library. Works with the nsh skill: which component to use, how to compose, theme and test them.'
+description: 'Build NSH app screens with nsh-ui, NSH''s official styled component library (Button, Field, Select, Dialog, DataTable, Toast, ...) on nsh/base for TSX and Rust apps. Use when nsh.json "dependencies" or Cargo.toml lists nsh-ui, when code imports from "nsh-ui" or uses nsh_ui, or when asked to build NSH UI with this library. Works with the nsh skill: which component to use, how to compose, theme and test them.'
 ---
 
 # nsh-ui
