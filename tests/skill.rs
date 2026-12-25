@@ -536,6 +536,49 @@ fn the_skill_has_a_name_and_a_description() {
     );
 }
 
+/// The frontmatter is YAML, and an installer that cannot parse it finds no
+/// skill. This reads its one-line `key: value` entries, the form the skill
+/// uses, and holds each value to what ends or breaks it early:
+///
+/// - single-quoted: closed, and an apostrophe inside is written twice
+///   (`NSH''s`), as the value ends at its first lone `'`;
+/// - plain: no `: `, which starts a nested mapping, and no ` #`, which starts a
+///   comment.
+#[test]
+fn frontmatter_values_are_valid_yaml() {
+    let skill = std::fs::read_to_string(skill_dir().join("SKILL.md")).unwrap();
+    let front = skill
+        .strip_prefix("---\n")
+        .and_then(|s| s.split_once("\n---\n"))
+        .map(|(f, _)| f)
+        .expect("SKILL.md starts with a `---` frontmatter block");
+    let entries = front.lines().filter(|l| {
+        // Blank lines, comments, and the indented or `-` lines of a block
+        // value or a list are not entries of this form.
+        !l.trim().is_empty() && !l.starts_with([' ', '\t', '#', '-'])
+    });
+    for line in entries {
+        let (key, value) = line
+            .split_once(':')
+            .unwrap_or_else(|| panic!("`{line}` is not a `key: value` entry"));
+        let value = value.trim();
+        if let Some(quoted) = value.strip_prefix('\'') {
+            let inner = quoted.strip_suffix('\'').unwrap_or_else(|| {
+                panic!("`{key}` opens a single quote it does not close on its line")
+            });
+            assert!(
+                !inner.replace("''", "").contains('\''),
+                "`{key}` has a lone `'` inside its single quotes; write it twice"
+            );
+        } else if !value.starts_with('"') {
+            assert!(
+                !value.contains(": ") && !value.contains(" #"),
+                "`{key}` is a plain value with `: ` or ` #` in it; quote it"
+            );
+        }
+    }
+}
+
 /// The installed skill is `skills/nsh-ui/` alone: a relative link
 /// leaving it, or to a file or heading it does not have, is broken.
 #[test]
