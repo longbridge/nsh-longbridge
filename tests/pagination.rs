@@ -250,10 +250,10 @@ fn UnreducedSizes() -> impl IntoElement {
     theme_scope()
         .tokens(
             ScopeTokens::new()
-                .set("button-icon-padding-x-reduction-xs", "0px")
-                .set("button-icon-padding-x-reduction-sm", "0px")
-                .set("button-icon-padding-x-reduction-md", "0px")
-                .set("button-icon-padding-x-reduction-lg", "0px"),
+                .set("button-with-icon-padding-x-reduction-xs", "0px")
+                .set("button-with-icon-padding-x-reduction-sm", "0px")
+                .set("button-with-icon-padding-x-reduction-md", "0px")
+                .set("button-with-icon-padding-x-reduction-lg", "0px"),
         )
         .child(Sizes::element(()))
 }

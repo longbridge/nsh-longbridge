@@ -226,10 +226,10 @@ fn IconPaddings() -> impl IntoElement {
     };
     let reductions = |[xs, sm, md, lg]: [&'static str; 4]| {
         ScopeTokens::new()
-            .set("button-icon-padding-x-reduction-xs", xs)
-            .set("button-icon-padding-x-reduction-sm", sm)
-            .set("button-icon-padding-x-reduction-md", md)
-            .set("button-icon-padding-x-reduction-lg", lg)
+            .set("button-with-icon-padding-x-reduction-xs", xs)
+            .set("button-with-icon-padding-x-reduction-sm", sm)
+            .set("button-with-icon-padding-x-reduction-md", md)
+            .set("button-with-icon-padding-x-reduction-lg", lg)
     };
     view()
         .child(row("default"))
@@ -242,6 +242,11 @@ fn IconPaddings() -> impl IntoElement {
             theme_scope()
                 .tokens(reductions(["1px", "3px", "5px", "7px"]))
                 .child(row("own")),
+        )
+        .child(
+            theme_scope()
+                .tokens(reductions(["10px", "12px", "40px", "24px"]))
+                .child(row("over")),
         )
 }
 
@@ -291,6 +296,13 @@ fn with_no_reduction_a_button_with_an_icon_is_padded_as_a_plain_one() {
 #[test]
 fn each_size_takes_its_own_reduction() {
     assert_paddings("own", [8.0, 12.0, 16.0, 24.0], [7.0, 9.0, 11.0, 17.0]);
+}
+
+/// A negative padding would push the icon and the label past the button's
+/// edges.
+#[test]
+fn a_reduction_larger_than_the_padding_leaves_none() {
+    assert_paddings("over", [8.0, 12.0, 16.0, 24.0], [0.0; 4]);
 }
 
 /// The same button outside and inside a scope that changes `primary`.

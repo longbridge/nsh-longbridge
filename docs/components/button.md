@@ -146,7 +146,7 @@ States).
   density. For roomier controls, set `control-height: 36`.
 - Paddings and gaps are multiples of `spacing`. The gap between the icon and the label is 4 at `xs` and `sm`, 8 at
   `md` and `lg` (gpui-kit's Design Guides), shared with Toggle, a tab and Pagination's Previous and Next. With an icon (`icon`, `iconEnd` or loading) both sides shrink
-  (`has-[>svg]`) by `button-icon-padding-x-reduction-<size>` (2 / 2 / 4 / 8), so the icon and the text sit balanced. A
+  (`has-[>svg]`) by `button-with-icon-padding-x-reduction-<size>` (2 / 2 / 4 / 8), so the icon and the text sit balanced. A
   design system whose buttons have one padding with and without an icon sets the four to 0.
 - Type is `font-size-*`, its line height from foundation's `line_height`; weight `button-font-weight`
   (`font-weight-medium`, 500).
@@ -275,10 +275,10 @@ Values are those of `nsh/base`'s default theme.
 | `button-padding-x-sm` | length | `spacing × 3` | 12 |
 | `button-padding-x-md` | length | `spacing × 4` | 16 |
 | `button-padding-x-lg` | length | `spacing × 6` | 24 |
-| `button-icon-padding-x-reduction-xs` | length | `spacing × 0.5` | 2 |
-| `button-icon-padding-x-reduction-sm` | length | `spacing × 0.5` | 2 |
-| `button-icon-padding-x-reduction-md` | length | `spacing` | 4 |
-| `button-icon-padding-x-reduction-lg` | length | `spacing × 2` | 8 |
+| `button-with-icon-padding-x-reduction-xs` | length | `spacing × 0.5` | 2 |
+| `button-with-icon-padding-x-reduction-sm` | length | `spacing × 0.5` | 2 |
+| `button-with-icon-padding-x-reduction-md` | length | `spacing` | 4 |
+| `button-with-icon-padding-x-reduction-lg` | length | `spacing × 2` | 8 |
 | `button-default` | color | `primary` |  |
 | `button-default-foreground` | color | `primary-foreground` |  |
 | `button-default-hover` | color | `button-default × 90%` |  |
@@ -465,10 +465,11 @@ button()
   (`button-selected-border`), as `tabs-trigger-selected-font-weight` and `tabs-outline-selected-border` do.
 - **The padding an icon takes off is a token per size, an amount and not a second padding.** The amounts are no one
   share of the padding or of `spacing` (2 / 2 / 4 / 8), so one factor could not reproduce them; four lengths beside
-  `button-padding-x-<size>` do. As an amount, 0 says "the same with and without an icon" whatever the padding is, and
-  a theme or a `ThemeScope` that changes `button-padding-x-<size>` alone moves both. It is taken off both sides
-  whichever side the icon is on, so `icon` comes before the property, as a form does ([tokens.md](../tokens.md),
-  "Component tokens"), and names no side.
+  `button-padding-x-<size>` do. As an amount, 0 says "the same with and without an icon" whatever the padding is; one
+  larger than the padding leaves none, never a negative one. It is taken off both sides whichever side the icon is
+  on, so the name has no side. "With an icon" is a form the button is in, so it goes where a variant goes
+  ([tokens.md](../tokens.md), "Component tokens"), as `with-icon` and not `icon`: `icon` is the name of a part, and
+  `button-icon-<property>` is left for that part's own tokens, as `<component>-icon-*` is everywhere else.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.
