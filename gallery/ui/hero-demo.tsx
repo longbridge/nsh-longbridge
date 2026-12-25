@@ -30,7 +30,7 @@ import {
   Slider,
   Switch,
   ThemeScope,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { CircleCheck, Moon, Pause, Play, Sun } from "nsh-icon-lucide";
 import { adoptTheme, showPreset } from "../sync";
 import { colorPreset, colorPresets, cssColor, scheme } from "../theme";

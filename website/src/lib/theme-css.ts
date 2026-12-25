@@ -5,17 +5,17 @@
 // - the site's own colors (`gallery/ui/site-colors.ts`) as `--s-*`, per
 //   appearance (`html.dark`);
 // - the library's tokens the posters use (`themes/default.json`, then each
-//   preset's file) as `--lb-*`, per appearance and preset
+//   preset's file in `registry/`) as `--ui-*`, per appearance and preset
 //   (`html[data-preset="…"]`).
 // - the nebula behind the hero (`backdrop.ts`), per preset
 //   (`nebula-colors.ts`) as `--nebula-0` to `--nebula-4`, the same in both
 //   appearances.
 
 import defaults from '../../../themes/default.json';
-import blue from '../../../themes/blue.json';
-import longbridge from '../../../themes/longbridge.json';
-import violet from '../../../themes/violet.json';
-import compact from '../../../themes/compact.json';
+import blue from '../../../registry/blue.json';
+import longbridge from '../../../registry/longbridge.json';
+import violet from '../../../registry/violet.json';
+import compact from '../../../registry/compact.json';
 import { parseColor } from '../../../gallery/ui/color';
 import { sites } from '../../../gallery/ui/site-colors';
 import { nebulaColors } from './nebula-colors';
@@ -66,7 +66,7 @@ function libraryVars(scheme: 'light' | 'dark', file: ThemeFile | null): Vars {
   const out: Vars = {};
   for (const name of COLORS) {
     const v = file?.cssVars[scheme]?.[name] ?? base.cssVars[scheme]?.[name];
-    if (v) out[`--lb-${name}`] = v;
+    if (v) out[`--ui-${name}`] = v;
   }
   return out;
 }
@@ -80,7 +80,7 @@ function nebulaVars(id: string, file: ThemeFile | null): Vars {
 export function themeCss(): string {
   const rules: string[] = [];
   const seeds: Vars = {};
-  for (const name of SEEDS) seeds[`--lb-${name}`] = base.cssVars.theme?.[name] ?? '';
+  for (const name of SEEDS) seeds[`--ui-${name}`] = base.cssVars.theme?.[name] ?? '';
   rules.push(block(':root', { ...siteVars(sites.light), ...seeds }));
   rules.push(block('html.dark', siteVars(sites.dark)));
   // The hero is dark in both appearances (its light, `light.ts`), and so is the header over it.
@@ -94,7 +94,7 @@ export function themeCss(): string {
   for (const d of densities) {
     if (!d.file) continue;
     const vars: Vars = {};
-    for (const [k, v] of Object.entries(d.file.cssVars.theme ?? {})) vars[`--lb-${k}`] = v;
+    for (const [k, v] of Object.entries(d.file.cssVars.theme ?? {})) vars[`--ui-${k}`] = v;
     rules.push(block(`html[data-density="${d.id}"]`, vars));
   }
   return rules.join('\n');

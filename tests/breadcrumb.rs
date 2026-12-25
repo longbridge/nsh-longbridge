@@ -18,7 +18,8 @@ use std::{
 
 use common::{bounds, css, light, size, start};
 use nsh_core::{AccessibilityCurrent, NodeId, platform::ColorScheme, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, PressEvent, ScopeTokens, Size, ThemeAppearance, breadcrumb, breadcrumb_ellipsis,
     breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page, breadcrumb_separator,
     button,
@@ -27,7 +28,6 @@ use nsh_longbridge::{
     },
     dropdown_menu, dropdown_menu_item, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// Home › … › Components › Settings, the app logging what its links
 /// report; a second trail named by the app, with a `/` separator and the

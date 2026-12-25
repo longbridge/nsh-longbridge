@@ -2,7 +2,7 @@
 // disabled pager.
 
 import { signal, Text, View } from "nsh";
-import { Pagination, type Size } from "nsh-longbridge";
+import { Pagination, type Size } from "nsh-ui";
 import { Demo, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";
 import { TokensSection } from "../ui/tokens";

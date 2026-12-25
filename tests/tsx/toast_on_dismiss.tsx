@@ -1,7 +1,7 @@
 // `Toaster`'s `onDismiss` from TSX: the toast and the button that closed
 // it, as its exit starts.
 import { mount, signal, Text, View } from "nsh";
-import { Toaster, toast } from "nsh-longbridge";
+import { Toaster, toast } from "nsh-ui";
 
 function App() {
   const log = signal("");

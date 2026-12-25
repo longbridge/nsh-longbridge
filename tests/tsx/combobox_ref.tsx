@@ -1,7 +1,7 @@
 // `Combobox`'s ref from TSX: a `Label` before it names it through a
 // signal, and a press calls its `focus()`.
 import { mount, signal, Text, View } from "nsh";
-import { Combobox, type ComboboxRef, Label, type SelectItem } from "nsh-longbridge";
+import { Combobox, type ComboboxRef, Label, type SelectItem } from "nsh-ui";
 
 const frameworks: SelectItem[] = [
   { value: "next", title: "Next.js" },

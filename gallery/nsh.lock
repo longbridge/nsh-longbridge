@@ -24,10 +24,10 @@
       ]
     },
     {
-      "name": "nsh-longbridge",
-      "version": "0.1.0",
+      "name": "nsh-ui",
+      "version": "0.2.0",
       "path": "..",
-      "module": "nsh-longbridge"
+      "module": "nsh-ui"
     }
   ]
 }

@@ -1,7 +1,7 @@
 // `Button` from TSX with a string child and an element child: the string
 // is its label, the element (an icon) sits beside it.
 import { mount, View } from "nsh";
-import { Button, Icon } from "nsh-longbridge";
+import { Button, Icon } from "nsh-ui";
 
 function App() {
   return (

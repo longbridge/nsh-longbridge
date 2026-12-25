@@ -236,9 +236,9 @@ host_choice!(DialogPresentation => DIALOG_PRESENTATION {
 
 /// Whether `dialog-presentation` presents a centered dialog as a bottom
 /// sheet here (tracked). `Auto`: on a touch screen in a compact width
-/// only, where `menu_as_sheet` also takes an Android tablet: a question
-/// reads better centered on a large screen than stretched across its
-/// bottom.
+/// only, where `menu_as_sheet` also takes a large phone in landscape: a
+/// question reads better centered on a wide window than stretched across
+/// its bottom.
 pub(crate) fn presented_as_sheet(t: Theme) -> bool {
     match DialogPresentation::of(t) {
         DialogPresentation::Center => false,
@@ -896,7 +896,7 @@ pub(crate) fn root_moving(
                     });
                 } else if label.get_untracked().is_none() && cfg!(debug_assertions) {
                     log::warn!(
-                        "nsh-longbridge: a dialog without a title and without `accessibilityLabel` has no name for screen readers"
+                        "nsh-ui: a dialog without a title and without `accessibilityLabel` has no name for screen readers"
                     );
                 }
                 if alert {
@@ -907,7 +907,7 @@ pub(crate) fn root_moving(
                     if answers.is_empty() {
                         if cfg!(debug_assertions) {
                             log::warn!(
-                                "nsh-longbridge: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
+                                "nsh-ui: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
                             );
                         }
                     } else if auto_focus.get_untracked()

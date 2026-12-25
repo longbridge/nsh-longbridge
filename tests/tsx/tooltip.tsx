@@ -2,7 +2,7 @@
 // component must be taken as the hint layer itself (its delay, placement
 // and look), and a `Kbd` among its children must see it is in a tooltip.
 import { mount, Text, View } from "nsh";
-import { Button, Kbd, Tooltip } from "nsh-longbridge";
+import { Button, Kbd, Tooltip } from "nsh-ui";
 
 function App() {
   return (

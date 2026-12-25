@@ -15,10 +15,10 @@ use std::{
 use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     Size, ToggleVariant, components::toggle::TOGGLE_PRESSED, toggle_group, toggle_group_item,
 };
-use nsh_testing::Headless;
 
 fn shown(value: &[SharedString]) -> String {
     value

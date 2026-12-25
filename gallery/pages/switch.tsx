@@ -2,7 +2,7 @@
 // table, parts.
 
 import { signal, Text, View } from "nsh";
-import { Badge, Separator, type Size, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "nsh-longbridge";
+import { Badge, Separator, type Size, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "nsh-ui";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

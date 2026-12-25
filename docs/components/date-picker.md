@@ -418,7 +418,7 @@ TSX:
 
 ```tsx
 import { signal } from "nsh";
-import { Button, DatePicker, type DatePickerValue, Field, FieldError, FieldLabel } from "nsh-longbridge";
+import { Button, DatePicker, type DatePickerValue, Field, FieldError, FieldLabel } from "nsh-ui";
 
 const due = signal<DatePickerValue>(null);
 
@@ -498,7 +498,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     DatePickerValue, DateTime, PickedDate, Size, TimePrecision, chrono::NaiveDate, date_picker,
 };
 

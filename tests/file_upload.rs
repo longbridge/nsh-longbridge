@@ -15,7 +15,8 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     FileUploadFiles, FileUploadFilter, ScopeTokens, Size,
     components::file_upload::{
         FILE_UPLOAD, FILE_UPLOAD_BORDER, FILE_UPLOAD_BORDER_INVALID, FILE_UPLOAD_DRAGGING,
@@ -24,7 +25,6 @@ use nsh_longbridge::{
     file_upload, file_upload_description, file_upload_dropzone, file_upload_item, file_upload_list,
     file_upload_title, file_upload_trigger, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// `C` on a window tall enough for every dropzone of [`Zones`], a Mac's
 /// (`desktop`) or an iPhone's.
@@ -561,7 +561,7 @@ fn return_on_a_focused_name_opens_it() {
 
 #[test]
 fn tsx_gets_the_payload_and_the_filter() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
         "onFiles?: (event: FileUploadFiles) => void;",

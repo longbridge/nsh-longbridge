@@ -9,14 +9,14 @@
 mod common;
 
 use nsh_core::{NodeId, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     NumberInput, NumberInputApi, ScopeTokens, Size,
     components::number_input::NUMBER_INPUT_ICON_FOREGROUND,
     field, field_label,
     foundation::field::{INPUT_BORDER, INPUT_BORDER_INVALID},
     number_input, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// `5`, `none`.
 fn show(value: Option<f64>) -> String {
@@ -269,7 +269,7 @@ fn a_button_at_a_bound_dims_and_the_others_do_not() {
 #[test]
 fn a_button_under_the_pointer_takes_the_ghost_hover_unless_disabled() {
     let mut app = common::start::<Inputs>(true);
-    let hover = common::light(nsh_longbridge::components::button::BUTTON_GHOST_HOVER);
+    let hover = common::light(nsh_ui::components::button::BUTTON_GHOST_HOVER);
     let (_, more) = buttons(&app, "quantity", false);
     assert_eq!(common::fill(&app, &view_of(more)), None);
     app.hover(&view_of(more)).unwrap();

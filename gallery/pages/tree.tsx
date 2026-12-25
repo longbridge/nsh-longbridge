@@ -2,7 +2,7 @@
 // disabled items and a disabled tree, thousands of items.
 
 import { signal, Text, View } from "nsh";
-import { Icon, type Size, Tree, type TreeEntry, type TreeItem } from "nsh-longbridge";
+import { Icon, type Size, Tree, type TreeEntry, type TreeItem } from "nsh-ui";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

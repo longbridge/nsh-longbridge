@@ -2,18 +2,19 @@
 // repository generates and checks: the component index and references
 // (`cargo test --test skill`), the specs' API tables (`cargo test --test
 // api` keeps them in step with the code), `docs/tokens.md` and
-// `themes/*.json` (`cargo test --test tokens`). Nothing here is a copy.
+// `themes/default.json` and `registry/` (`cargo test --test tokens`). Nothing here is a copy.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const SKILL = join(ROOT, "skills/nsh-longbridge");
+export const SKILL = join(ROOT, "skills/nsh-ui");
 export const REFERENCES = join(SKILL, "references");
 export const SPECS = join(ROOT, "docs/components");
 export const THEMES = join(ROOT, "themes");
-export const REPOSITORY = "https://github.com/longbridge/nsh-longbridge";
+export const REGISTRY = join(ROOT, "registry");
+export const REPOSITORY = "https://github.com/native-shell/nsh-ui";
 
 // Only errors deliberately written for the caller go into tool results.
 export class ToolError extends Error {}
@@ -103,10 +104,15 @@ export function tokenTable(key) {
   return m ? m[1].trim() : section(text, "Tokens");
 }
 
-export const presets = () =>
-  readdirSync(THEMES)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => f.slice(0, -5));
+/** The style registry's items (docs/tokens.md "Style registry"): `name`,
+ * `type` (`registry:style` or `registry:theme`), `title`, `description`. */
+export const registryItems = () => JSON.parse(read(join(REGISTRY, "registry.json"))).items;
+
+/** Every token at its default, then the registry's items. */
+export const presets = () => ["default", ...registryItems().map((item) => item.name)];
+
+/** The theme file of one of `presets()`. */
+export const presetFile = (name) => (name === "default" ? join(THEMES, "default.json") : join(REGISTRY, `${name}.json`));
 
 // ---- The API, from the specs' tables ----
 

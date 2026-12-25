@@ -19,7 +19,8 @@ use common::{
     bounds, css, dark, drawn_over, length, light, radius, size, start, start_dark, start_styled,
 };
 use nsh_core::{Command, MountItem, NodeId, platform::InputModality, prelude::*, tailwind::state};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     DatePicker, DatePickerEvent, DateRangePreset, DateTime, HourCycle, PickedDate, ScopeTokens,
     Size, TimePrecision, button,
     chrono::NaiveDate,
@@ -36,7 +37,6 @@ use nsh_longbridge::{
     theme::semantic::{POPOVER, POPOVER_FOREGROUND, RING},
     theme_scope,
 };
-use nsh_testing::Headless;
 
 fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -163,8 +163,8 @@ fn a_range_reads_with_the_value_range_dash() {
 /// `value-range`.
 #[component]
 fn TranslatedRanges() -> impl IntoElement {
-    nsh_longbridge::set_translator(|label| {
-        (label == nsh_longbridge::labels::Label::ValueRange).then(|| "{start} to {end}".into())
+    nsh_ui::set_translator(|label| {
+        (label == nsh_ui::labels::Label::ValueRange).then(|| "{start} to {end}".into())
     });
     view()
         .pt(px(40.0))
@@ -564,7 +564,7 @@ fn a_labels_press_focuses_the_field_without_opening_it() {
 /// TSX apps' declarations: the value type, the props and the ref.
 #[test]
 fn tsx_gets_the_value_type_and_the_ref() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
@@ -582,7 +582,7 @@ fn tsx_gets_the_value_type_and_the_ref() {
 fn Beside() -> impl IntoElement {
     view().p(px(20.0)).w(px(220.0)).child(
         field()
-            .orientation(nsh_longbridge::FieldOrientation::Horizontal)
+            .orientation(nsh_ui::FieldOrientation::Horizontal)
             .child(field_label().child(text("Due date of the quarterly report")))
             .child(date_picker().accessibility_label("Due")),
     )
@@ -876,11 +876,8 @@ fn confirm_a_single_date_and_time_waits_for_apply() {
     assert_eq!(field_text(&app, "Date"), "");
     assert!(!apply_enabled(&app));
     // "Due" has no value, so it opens on today's month.
-    let due = nsh_longbridge::chrono::Datelike::with_day(
-        &nsh_longbridge::chrono::Local::now().date_naive(),
-        27,
-    )
-    .unwrap();
+    let due =
+        nsh_ui::chrono::Datelike::with_day(&nsh_ui::chrono::Local::now().date_naive(), 27).unwrap();
     app.press(&day(&due.format("%Y-%m-%d").to_string()))
         .unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
@@ -999,7 +996,7 @@ fn confirm_on_touch_screens_is_a_sheet_with_the_footer() {
 
 #[test]
 fn tsx_gets_confirm_and_its_parts() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
         "confirm?:",
@@ -1247,7 +1244,7 @@ fn confirm_return_in_start_without_an_end_moves_to_end() {
 /// an hour where the two are different days.
 #[test]
 fn confirm_the_example_date_is_the_local_today() {
-    use nsh_longbridge::chrono::{Local, TimeZone, Utc};
+    use nsh_ui::chrono::{Local, TimeZone, Utc};
     let now = Utc::now();
     let east = Local
         .offset_from_utc_datetime(&now.naive_utc())
@@ -1281,8 +1278,8 @@ fn confirm_the_example_date_is_the_local_today() {
     }
 }
 
-fn chrono_secs(s: i64) -> nsh_longbridge::chrono::TimeDelta {
-    nsh_longbridge::chrono::TimeDelta::try_seconds(s).unwrap()
+fn chrono_secs(s: i64) -> nsh_ui::chrono::TimeDelta {
+    nsh_ui::chrono::TimeDelta::try_seconds(s).unwrap()
 }
 
 /// February 2026 from Sunday: four weeks; the months after it five and,
@@ -1816,7 +1813,7 @@ fn list_presentation_picks_the_popup_or_the_sheet() {
 
 #[test]
 fn tsx_gets_sheet_title() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     let ts = nsh_core::element::declarations(&registry, &[]);
     assert!(ts.contains("sheetTitle?: string | null"), "sheetTitle");
 }

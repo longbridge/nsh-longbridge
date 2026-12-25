@@ -21,7 +21,7 @@ import {
   TabsList,
   TabsTrigger,
   ThemeScope,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { cssColor, followers } from "../theme";
 import { Code } from "./code";
 import { site } from "./site";

@@ -2,7 +2,7 @@
 // text, delays, a disabled trigger, controlled.
 
 import { keymap, signal, Text, View } from "nsh";
-import { Button, Kbd, Separator, Tooltip } from "nsh-longbridge";
+import { Button, Kbd, Separator, Tooltip } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

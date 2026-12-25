@@ -1,7 +1,7 @@
-# Working on nsh-longbridge
+# Working on nsh-ui
 
-A component library for NSH apps: this library's look on `nsh/base`'s behavior, one Rust implementation for TSX and
-Rust apps. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
+NSH's official UI library: styled components on `nsh/base`'s behavior, one Rust implementation for TSX and Rust apps,
+in whichever style an app's tokens give them. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
 and leave the detail to the documents it points to.
 
 ## Where things are
@@ -10,13 +10,14 @@ and leave the detail to the documents it points to.
   focus, popups, menus, field, typography, motion); `src/theme/`: tokens, their tiers, theme files and `ThemeScope`.
 - `tests/`: headless tests, one binary per file: `<component>.rs` for a component, others for what the components
   share (`theme_scope.rs`, `no_color_literals.rs`), and `api.rs`, `tokens.rs` and `skill.rs` for the whole library.
-- `themes/`: `default.json` (generated) and the presets.
+- `themes/default.json`: every token at its default (generated); `registry/`: the styles and color themes an app can
+  start from ([docs/tokens.md](docs/tokens.md) "Style registry").
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
-- `skills/nsh-longbridge/`: the agent skill for apps that use the library.
-- `embed/`: NSH's embedding runtime for iOS and Android apps with the library linked in, a Cargo workspace of its own
-  with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)). Interim:
-  its README's "Interim" lists what goes as NSH's SDK closes the gaps it fills.
+- `skills/nsh-ui/`: the agent skill for apps that use the library.
+- `embed/`: the runtime crate NSH's `cargo xtask ios-embed` / `android-embed --runtime` build `NativeShell.xcframework`
+  and `nsh.aar` with the library linked in from: a list of UI sets, a Cargo workspace of its own
+  ([embed/README.md](embed/README.md)).
 
 ## Find the relevant guidance
 
@@ -41,9 +42,9 @@ screenshots, index row.
 1. **Spec first.** Change the component's spec (its API tables, and for a new component its comparison with
    `nsh/base`'s counterpart) before the code, in the same pull request or one before it.
 2. **Follow `docs/api-design.md`.** Take `nsh/base`'s name for the same thing; otherwise NSH's naming rules as that
-   document restates them. Within `0.1.x` the API only grows: its "Versions" section lists what counts as breaking.
-   Never rename or remove a released name to satisfy a rule; a breaking change is a maintainer's decision, recorded
-   with its migration in that document's "Exceptions".
+   document restates them. Within a release line (`0.2.x`) the API only grows: its "Versions" section lists what
+   counts as breaking. Never rename or remove a released name to satisfy a rule; a breaking change is a maintainer's
+   decision, recorded with its migration in that document's "Exceptions".
 3. **Run `cargo test --test api`.** It checks names, payloads, controlled pairs, parts, shared types, Rust exports,
    token names, and that every prop, event and method is documented and in its spec. Do not add an exception to
    its lists without saying so in the pull request.
@@ -57,11 +58,11 @@ screenshots, index row.
   fix before its release, `[patch.crates-io]` in `Cargo.toml` takes the crates from that commit of nsh's repository
   until the release that carries it; the patch's comment says why and when it goes.
 - Run the gallery with the `nsh` CLI of that release, or while patched, built from the patch's commit, as
-  `.github/workflows/gallery-pages.yml` does: a release CLI builds the app with its own nsh crates, not the patched
+  `.github/workflows/website.yml` does: a release CLI builds the app with its own nsh crates, not the patched
   ones.
-- Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
-  NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
-  table, with its library line and the requirement that adds it (`nsh add nsh-longbridge@0.1`, so that `nsh update`
+- Each NSH release line has a minor line of the library's own (NSH 0.11: `0.2.x`); a pull request that moves to a new
+  NSH release line starts the next minor (`0.3.0`), adds a row for the previous line to the README's "NSH versions"
+  table, with its library line and the requirement that adds it (`nsh add nsh-ui@0.2`, so that `nsh update`
   still takes its patch releases; for a line without a release, the commit the pull request's merge has as its parent
   on `main`, checked just before merging, as `--rev` from GitHub), moves the newest row to the new line, and updates
   the skill's Install rule to match.
@@ -73,11 +74,11 @@ screenshots, index row.
 
 ## Releasing
 
-A release is published to crates.io from a commit on `main`, which `nsh add nsh-longbridge` takes:
+A release is published to crates.io from a commit on `main`, which `nsh add nsh-ui` takes:
 
 1. A pull request sets the version in `Cargo.toml`, `package.json` (the MCP server's; `cargo test --test mcp` checks
    they match) and `embed/Cargo.toml`, and the lock files with them.
-2. Once it is merged, tag its commit `v<version>` (`v0.1.1`) on `main` and push the tag: the MCP server and the
+2. Once it is merged, tag its commit `v<version>` (`v0.2.0`) on `main` and push the tag: the MCP server and the
    GitHub forms of `nsh add` take the release by it.
 3. `cargo publish` from a clean checkout of the tag. `include` in `Cargo.toml` keeps the package to what an app builds
    (`src/`, the manifest, README and license); check it with `cargo package --list`.
@@ -94,14 +95,14 @@ unrelated cleanup.
 - `cargo fmt --check` and `cargo clippy --all-targets --locked -- -D warnings`, as CI runs them.
 - `cargo test --test api`, `cargo test --test tokens`, `cargo test --test skill`, and the tests of the components a
   change touches (`cargo test --test <component>`). CI runs `cargo test --locked`, every test file.
-  `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` regenerates the token tables and `themes/default.json`.
-- The agent skill's references (`skills/nsh-longbridge/references/`) are generated from the specs, the component
-  index and `docs/tokens.md`: a change to them is followed by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`.
-  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes. The same test
+  `NSH_UI_WRITE=1 cargo test --test tokens` regenerates the token tables and `themes/default.json`.
+- The agent skill's references (`skills/nsh-ui/references/`) are generated from the specs, the component
+  index and `docs/tokens.md`: a change to them is followed by `NSH_UI_WRITE=1 cargo test --test skill`.
+  `skills/nsh-ui/SKILL.md` is written by hand; update it when a rule it states changes. The same test
   regenerates `website/public/llms.txt` from them; the site's build makes `llms-full.txt`
   (`website/scripts/llms-full.mjs`).
 - The MCP server (`mcp/`, run by `npx` through `package.json`) reads those files, the specs' API tables and the
-  theme files as they are. `cargo test --test mcp` runs it with Node (required; `NSH_LONGBRIDGE_SKIP_NODE=1` skips
+  theme files as they are. `cargo test --test mcp` runs it with Node (required; `NSH_UI_SKIP_NODE=1` skips
   it): every component, token table, preset and the rules; `check_usage` against every prop, event and value of the
   registry and every example of the specs; `add_to_project` and `create_theme` on temporary apps. A spec's API table
   that `check_usage` misreads fails it.
@@ -110,15 +111,15 @@ unrelated cleanup.
 - Screenshots: `gallery/tools/serve.mjs` serves the gallery's web build and `gallery/tools/shot.mjs` takes them; their
   first lines list the options.
 - `embed/` is not built by the commands above or by CI, which formats it (`cargo fmt --check --manifest-path
-  embed/Cargo.toml`). A change to it is built with its scripts on a Mac and run in a simulator
+  embed/Cargo.toml`). A change to it is built with its script on a Mac and run in a simulator
   ([embed/README.md](embed/README.md)); Clippy needs a mobile target (`cargo clippy --locked --target
   aarch64-apple-ios-sim -- -D warnings` in `embed/`).
 
 ## Pull requests
 
-- Commit and pull request titles are `<area>: <Sentence>`, with code names in backticks. The area is the component's
-  module name (`button`, `dropdown_menu`), or `components` for a new one, or one of `theme`, `themes`, `gallery`, `mcp`,
-  `website`, `skills`, `embed`, `docs`, `deps`, `ci`; several are joined with commas (`gallery, website: …`).
+- Titles, the description and what a change must justify are [CONTRIBUTING.md](CONTRIBUTING.md) "Commits and pull
+  requests"; check a new feature against its "Scope" before writing it. A title is `<area>: <Sentence>`, with one
+  area only and code names in backticks.
 - A pull request that changes how a component looks (a token default or a drawn look) shows it before and after, on
   the web and macOS, light and dark, even when no API changes (`docs/api-design.md` V4).
 

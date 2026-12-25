@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   Icon,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 const page = signal("dialogs");
 const leave = () => page.set("other");

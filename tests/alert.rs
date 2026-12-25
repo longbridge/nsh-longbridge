@@ -17,7 +17,8 @@ use nsh_core::{
     platform::Os, prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     AlertVariant, IconName, ScopeTokens, Size, alert, alert_action, alert_description, alert_title,
     button,
     components::alert::{
@@ -31,7 +32,6 @@ use nsh_longbridge::{
     theme::semantic::CARD,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 /// Alerts with and without an icon and an action, a destructive one, and
 /// one in a scope, each 400 wide.

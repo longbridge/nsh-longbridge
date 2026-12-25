@@ -2,7 +2,7 @@
 // line height of 1 with CJK text and descenders.
 
 import { signal, Text, View } from "nsh";
-import { Badge, Icon, Input, type InputRef, Label, Switch, Textarea, type TextareaRef } from "nsh-longbridge";
+import { Badge, Icon, Input, type InputRef, Label, Switch, Textarea, type TextareaRef } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

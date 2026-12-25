@@ -1,11 +1,11 @@
 [package]
-name = "nsh-longbridge"
-description = "A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, for TSX and Rust apps."
-version = "0.1.0"
+name = "nsh-ui"
+description = "NSH's official UI library: styled components on nsh/base's behavior, restyled through design tokens, for TSX and Rust apps."
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
-repository = "https://github.com/longbridge/nsh-longbridge"
+repository = "https://github.com/native-shell/nsh-ui"
 readme = "README.md"
 keywords = ["nsh", "nshm", "components", "ui"]
 categories = ["gui"]
@@ -16,29 +16,27 @@ include = ["/Cargo.toml", "/README.md", "/LICENSE", "/src/**"]
 [lib]
 path = "src/lib.rs"
 
-# nsh's crates are a caret requirement on the release line (`0.10`: any
-# 0.10.x), not a pin. This crate is installed into apps as an nshm, and the
+# nsh's crates are a caret requirement on the release line (`0.11`: any
+# 0.11.x), not a pin. This crate is installed into apps as an nshm, and the
 # workspace the `nsh` CLI generates for an app requires nsh's crates from
-# crates.io at exactly the CLI's version: with `0.10`, Cargo resolves one
-# `nsh-core` for the app and this crate, whichever 0.10.x CLI the app uses.
-# An exact version here fails as soon as the CLI moves (`=0.10.0` against a
-# 0.10.1 CLI): Cargo cannot select two 0.10.x of one crate, so the app does
+# crates.io at exactly the CLI's version: with `0.11`, Cargo resolves one
+# `nsh-core` for the app and this crate, whichever 0.11.x CLI the app uses.
+# An exact version here fails as soon as the CLI moves (`=0.11.0` against a
+# 0.11.1 CLI): Cargo cannot select two 0.11.x of one crate, so the app does
 # not build. A Git dependency is no way out: the generated workspace does
 # not patch nshm's Git dependencies to crates.io, so the app would link two
 # `nsh-core`s. `Cargo.lock` keeps the version of the CLI this repository is
-# developed with. Raise the minimum when this crate needs a newer 0.10.x;
-# move to the next line (`0.11`) together with the CLI. 0.10.1: an element
-# holds a component ref beside an element ref (longbridge/nsh#6368), which
-# `Combobox`'s ref needs.
+# developed with. Raise the minimum when this crate needs a newer 0.11.x;
+# move to the next line (`0.12`) together with the CLI.
 [dependencies]
-nsh-core = { version = "0.10.1" }
+nsh-core = { version = "0.11.0" }
 # Without its default features (`Editor`, `Terminal`, the charts, syntax
 # highlighting), which no component here uses: Cargo turns on every feature
 # any crate asks for, so with them an app or host that installs this crate
 # links those parts though it switched them off.
-nsh-base = { version = "0.10.1", default-features = false }
+nsh-base = { version = "0.11.0", default-features = false }
 # The dates of `Calendar` and `DatePicker` (`nsh/base`'s), re-exported as
-# `nsh_longbridge::chrono` so apps build them with the same crate.
+# `nsh_ui::chrono` so apps build them with the same crate.
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 log = "0.4"
 serde_json = "1"
@@ -46,12 +44,15 @@ serde_json = "1"
 # Today in the local time zone (`Local`; `DatePicker`'s example date), off
 # the web, as `nsh/base`'s calendar takes it: the web asks its host.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
+chrono = { version = "0.4.45", default-features = false, features = [
+    "std",
+    "clock",
+] }
 
 [dev-dependencies]
-nsh-core = { version = "0.10.1", features = ["declarations"] }
-nsh-engine = { version = "0.10.1", default-features = false }
-nsh-testing = { version = "0.10.1", default-features = false, features = ["bundle"] }
+nsh-core = { version = "0.11.0", features = ["declarations"] }
+nsh-engine = { version = "0.11.0", default-features = false }
+nsh-testing = { version = "0.11.0", default-features = false, features = ["bundle"] }
 
 [lints.rust]
 unsafe_code = "forbid"

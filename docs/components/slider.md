@@ -308,7 +308,7 @@ The library's parts are hidden from screen readers (`accessible(false)`, `access
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:slider -->
@@ -369,7 +369,7 @@ TSX:
 
 ```tsx
 import { signal, Text, View } from "nsh";
-import { Slider } from "nsh-longbridge";
+import { Slider } from "nsh-ui";
 
 const volume = signal(50);
 const price = signal<[number, number]>([20, 80]);
@@ -446,7 +446,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{SliderBubble, SliderFormat, SliderMark, SliderValue, slider};
+use nsh_ui::{SliderBubble, SliderFormat, SliderMark, SliderValue, slider};
 
 let volume = signal(50.0);
 

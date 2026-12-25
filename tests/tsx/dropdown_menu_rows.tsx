@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuShortcut,
   Icon,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

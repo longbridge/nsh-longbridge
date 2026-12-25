@@ -30,9 +30,9 @@ This library adds the look; all behavior is `nsh/base`'s:
 
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
-| Opening | The secondary button on the trigger (a right click, a two-finger click): where the pointer is, no item focused. A finger held on it (touch screens, a touch laptop too): where the finger is on an iPad in a regular width, a sheet elsewhere; the trigger's own press is not reported for that hold. Shift+F10 or the Menu key on the focused trigger (the web, Linux), a screen reader's "show menu" action (macOS, Windows), and `open` set by the app: below the trigger, the first enabled item focused |
+| Opening | The secondary button on the trigger (a right click, a two-finger click): where the pointer is, no item focused. A finger held on it (touch screens, a touch laptop too): where the finger is when the menu is a popup, a sheet elsewhere; the trigger's own press is not reported for that hold. Shift+F10 or the Menu key on the focused trigger (the web, Linux), a screen reader's "show menu" action (macOS, Windows), and `open` set by the app: below the trigger, the first enabled item focused |
 | While open | A secondary click on the trigger opens it again where the pointer is (closing, then opening, are reported); one elsewhere closes it |
-| Presentation | [DropdownMenu](dropdown-menu.md)'s: a popup on the desktops and an iPad in a regular width, on the side where it fits whole, never taller than the room there; a sheet at the bottom on phones, the other tablets and an iPad in a compact width; `menu-presentation` 1 or 2 makes it a popup or a sheet everywhere (dropdown-menu.md Decisions 19) |
+| Presentation | [DropdownMenu](dropdown-menu.md)'s: a popup on the desktops, a tablet in a regular width and a foldable iPhone's inner screen, on the side where it fits whole, never taller than the room there; a sheet at the bottom on other phones and a tablet in a compact width; `menu-presentation` 1 or 2 makes it a popup or a sheet everywhere (dropdown-menu.md Decisions 19) |
 | Keys, typeahead, submenus, choosing | The menu's ([DropdownMenu](dropdown-menu.md), "Built on") |
 | Dismissal | A press outside, Escape, Android's back; opened from the keys or by the app, the focus goes back to the trigger as it closes (not after a press outside) |
 | Control | `open` / `onOpenChange({ open, reason })`, `onOpen`, `onClose`, `onCancel`, `onPosition({ placement, bounds, available })`, passed on under their names and with their payloads |
@@ -121,7 +121,7 @@ any overlay inside it.
 
 ## Pointer and touch
 
-| | Desktops and desktop browsers (an iPad in a regular width too) | Phones, other tablets, an iPad in a compact width |
+| | Desktops and desktop browsers (a tablet in a regular width and a foldable iPhone's inner screen too) | Phones, a tablet in a compact width |
 |---|---|---|
 | Opens on | The secondary button; a held finger on a touch screen (as on phones) | A held finger: 400 ms, the finger kept within 10 points of where it went down (`nsh/base`'s; Decisions 6) |
 | Form | The popup, its corner at the pointer | The menu's sheet at the bottom, over the `overlay` backdrop |
@@ -154,7 +154,7 @@ import { keymap, Text, View } from "nsh";
 import {
   ContextMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
   DropdownMenuSubTrigger,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 <ContextMenu
   contentClass="w-52"
@@ -180,7 +180,7 @@ import {
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     MenuItemVariant, context_menu, dropdown_menu_item, dropdown_menu_separator,
 };
 

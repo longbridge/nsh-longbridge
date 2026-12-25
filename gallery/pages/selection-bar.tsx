@@ -15,7 +15,7 @@ import {
   SelectionBarSeparator,
   type Size,
   toast,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { numberOf } from "../theme";
 import { Caption, Demo, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";

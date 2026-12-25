@@ -12,7 +12,7 @@ import {
   Input,
   type Size,
   Spinner,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { numberOf } from "../theme";
 import { Demo, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";

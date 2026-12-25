@@ -35,7 +35,7 @@ is `nsh/base`'s:
 
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
-| Presentation | Desktops and an iPad in a regular width: a popup at the trigger (`placement`, `align`), on the side where it fits whole, never taller than the room on its side (its items scroll, without a scroll bar). Phones, other tablets, an iPad in a compact width: a sheet at the bottom over a backdrop, below the status bar at most |
+| Presentation | Desktops, a tablet in a regular width and an iPhone regular in width and height (a foldable's inner screen): a popup at the trigger (`placement`, `align`), on the side where it fits whole, never taller than the room on its side (its items scroll, without a scroll bar). Other phones and a tablet in a compact width: a sheet at the bottom over a backdrop, below the status bar at most |
 | Opening | A press on the trigger opens it with no item focused; Return, Space or Down on the focused trigger opens it on its first enabled item, Up on its last (WAI-ARIA's menu button) |
 | Keys | Up / Down (around the ends), Home / End, Page Up / Page Down a view at a time, the item reached scrolled into view; letters and digits by typeahead on the items' text (or `accessibilityLabel`); Return / Space choose; Escape closes; Tab and Shift+Tab close every level (`"focus"`) and, in the same press, move the focus on to the stop after the trigger (before it, on Shift+Tab: Decisions 17) |
 | Pointer | Moving over an item gives it the keyboard focus (`focus:` is the highlight), so the keys go on from it |
@@ -82,8 +82,9 @@ Every other part is a child component in its place: `DropdownMenuItem`, `Dropdow
   prop (see [NSH gaps](#nsh-gaps) 1), so the surface follows the tokens while the menu is open and the app's
   `contentStyle` is merged after it.
 - **Popup or sheet**: `nsh/base` takes one `popupClass` / `popupStyle` for both. The library builds them for the
-  presentation, computed as `menu.rs`'s private `as_sheet()` (`!is_desktop()`, except an iPad, not Catalyst, whose
-  `horizontal_size_class()` is regular), from public functions (NSH gaps 2).
+  presentation, computed as `menu.rs`'s private `as_sheet()` (`!is_desktop()`, except in a regular
+  `horizontal_size_class()` on a tablet, and on an iPhone whose `vertical_size_class()` is regular too; not Catalyst),
+  from public functions (NSH gaps 2).
 - **Text styles**: the popup is placed among the menu's own children, so it inherits the text styles around the
   `DropdownMenu` (as Tooltip's gap 7). The surface resets them: regular weight, normal wrapping, no underline, no case
   change, no letter spacing; its text color is `popover-foreground` and its size the items'.
@@ -358,10 +359,10 @@ No focus ring on items: the highlight is the focus (`outline-hidden`). The curso
 
 ## Pointer and touch
 
-| | Desktops and desktop browsers (an iPad in a regular width too) | Phones, other tablets, an iPad in a compact width |
+| | Desktops and desktop browsers (a tablet in a regular width and a foldable iPhone's inner screen too) | Phones, a tablet in a compact width |
 |---|---|---|
 | Form | The popup at the trigger: the surface above | A sheet at the bottom, full width: fill `popover`, top corners `menu-sheet-radius` (10), a top edge in `popover-border`, padding `menu-sheet-padding` (8) and the bottom safe area, no shadow; the backdrop `overlay` (a drawer's look: `rounded-t-lg border-t bg-background`, `bg-black/50`) |
-| Item height | `control-height-<size> − 4` (20 / 24 / 28 / 32) | 44 / 44 / 44 / 48, full width; an iPad's popup uses these too |
+| Item height | `control-height-<size> − 4` (20 / 24 / 28 / 32) | 44 / 44 / 44 / 48, full width; a popup on a touch screen uses these too |
 | Highlight | `focus:` from the pointer and the keys | `active:` while pressed |
 | Submenus | Cascade beside their item | Replace the items, a back row first (`chevron-left` and `backLabel`) |
 | Shortcuts | Shown | Shown if the app gives them; a host whose menus show none (a phone app) sets `menu-shortcut-visible` to 0 |
@@ -404,7 +405,7 @@ listener, or one that moves nothing, the focus goes to the trigger as before.
   trigger (before it, on Shift+Tab) rather than to the trigger (Decisions 17).
 - **A press outside**: not heard; the focus stays where the press put it. A controlled menu that refuses it (stays
   open) forgets it: the app's own close later is heard.
-- **A sheet** (wherever the menu shows as one: phones, other tablets, an iPad in a compact width): not heard;
+- **A sheet** (wherever the menu shows as one: phones, a tablet in a compact width): not heard;
   `nsh/base` gives no focus back from a sheet.
 - **The target is gone**: a ref no rendered element carries, or a view that takes no focus, stays unfocused; the
   focus goes nowhere.
@@ -419,7 +420,7 @@ The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and
 Combobox and Command; a theme that changes `menu-item-focus` changes them all. The surface's tokens are
 Popover's (`popover-border`, `popover-radius`, `popover-shadow`, `popover-offset`, `popover-animate`), read directly: a
 theme that changes `popover-radius` changes popovers, menus and Select's list together. Values are those of
-`nsh/base`'s default theme. Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`);
+`nsh/base`'s default theme. Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`);
 a test keeps it current.
 
 <!-- tokens:menu -->
@@ -530,7 +531,7 @@ import {
   Badge, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
   DropdownMenuSubTrigger, Kbd,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 const showStatusBar = signal(true);
 const position = signal("bottom");
@@ -621,7 +622,7 @@ The icons named here (`settings`, `log-out`, `ellipsis`) are lucide names the li
 
 ```rust
 use nsh_core::{element::key_label, prelude::*};
-use nsh_longbridge::{
+use nsh_ui::{
     button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,
     dropdown_menu_shortcut, dropdown_menu_sub, dropdown_menu_sub_trigger, ButtonVariant, MenuItemVariant,
 };
@@ -676,9 +677,11 @@ dropdown_menu()
    `Style` prop, or a surface slot around the scroll view, would remove the workaround.
 2. **Whether a menu is a sheet is private** (`menu.rs`'s `as_sheet()`), and `popupClass` serves both forms.
    Workaround: the library computes the same condition from public functions (`is_desktop`, `os`, `idiom`,
-   `is_catalyst`, `horizontal_size_class`) in the bound popup style, so it follows an iPad window resized across its
-   size class. `nsh/base` exporting it, or taking separate `sheetClass` / `sheetStyle`, would remove the copy (asked of
-   NSH).
+   `is_catalyst`, `horizontal_size_class`, `vertical_size_class`) in the bound popup style, so it follows a window
+   resized across its size class and a phone folded. The copy must follow `nsh/base`'s rule: NSH 0.11 made a foldable
+   iPhone's inner screen a popup (longbridge/nsh#6690), and `tests/dropdown_menu.rs` compares the look with the
+   place on each kind of device. `nsh/base` exporting it, or taking separate `sheetClass` / `sheetStyle`, would remove
+   the copy (asked of NSH).
 3. **Submenus take their menu's popup class and style**, so a submenu cannot have a `shadow-lg` while the menu
    has `shadow-md`: both use `popover-shadow` (3). A per-level popup look in `nsh/base` would allow the `lg` tier.
    What a submenu most often needs of its own, its width, goes on a column the library puts around its items

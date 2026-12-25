@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// An MCP server (stdio) for coding agents building apps with nsh-longbridge.
+// An MCP server (stdio) for coding agents building apps with nsh-ui.
 // Besides looking up what the agent skill holds (the components, each one's
 // reference and full spec, the tokens, the themes and the rules), it acts on
 // the app: it checks code against the specs (`check_usage`), adds the
@@ -8,12 +8,12 @@
 // (`create_theme`), and says when the app pins another revision than the
 // docs served.
 //
-//   npx -y github:longbridge/nsh-longbridge#v0.1.0   (an app's .mcp.json; or #<commit>)
+//   npx -y github:native-shell/nsh-ui#v0.2.0   (an app's .mcp.json; or #<commit>)
 //   node mcp/server.mjs                               (in this repository)
 //
 // It reads only the files this repository already generates and checks
 // (`cargo test --test skill`, `--test tokens`, `--test api`): the skill's
-// references, the component specs, `docs/tokens.md` and `themes/*.json`; it
+// references, the component specs, `docs/tokens.md`, `themes/` and `registry/`; it
 // keeps no copy of its own. No dependencies: Node 18 or later.
 //
 // Protocol: MCP over stdio, JSON-RPC 2.0, one message per line (stdin in,
@@ -28,14 +28,15 @@ import {
   ROOT,
   SKILL,
   SPECS,
-  THEMES,
   ToolError,
   components,
   findComponent,
   isObject,
   lower,
   markdown,
+  presetFile,
   presets,
+  registryItems,
   read,
   tokenTable,
 } from "./data.mjs";
@@ -58,7 +59,7 @@ const TOOLS = [
   {
     name: "list_components",
     description:
-      "Every nsh-longbridge component with its parts and what it is for. Start here before building UI: use a library component wherever one fits.",
+      "Every nsh-ui component with its parts and what it is for. Start here before building UI: use a library component wherever one fits.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: () => `${components().length} components. get_component gives one's props, events, parts and examples.\n\n${componentList()}`,
   },
@@ -124,7 +125,7 @@ const TOOLS = [
       type: "object",
       properties: {
         component: { type: "string", description: "A component name" },
-        preset: { type: "string", description: "A theme preset: default, compact, a color preset" },
+        preset: { type: "string", description: "default, or an item of the style registry (compact, violet, ...)" },
       },
       not: { required: ["component", "preset"] },
       additionalProperties: false,
@@ -133,7 +134,7 @@ const TOOLS = [
       if (preset) {
         const p = lower(preset);
         if (!presets().includes(p)) throw new ToolError(`No preset "${preset}": ${presets().join(", ")}`);
-        return read(join(THEMES, `${p}.json`));
+        return read(presetFile(p));
       }
       if (component) {
         const c = findComponent(component);
@@ -142,13 +143,14 @@ const TOOLS = [
         if (!table) return `${c.name} declares no tokens of its own.`;
         return `# ${c.name} tokens\n\nSet them in the app's theme file, or for one region in a ThemeScope.\n\n${table}`;
       }
-      return `${markdown(join(REFERENCES, "theming.md"))}\n\n## Presets\n\n${presets().join(", ")}: get_tokens with preset gives one.`;
+      const items = registryItems().map((item) => `- ${item.name} (${item.type.slice("registry:".length)}): ${item.description}`);
+      return `${markdown(join(REFERENCES, "theming.md"))}\n\n## Presets\n\n- default: every token at its default\n${items.join("\n")}\n\nget_tokens with preset gives one; create_theme starts from a style, a theme or both.`;
     },
   },
   {
     name: "check_usage",
     description:
-      "Check code that uses nsh-longbridge against its specs before running it: TSX (JSX tags and their props, events and string values), Rust builder chains (setters, enum variants), or a theme file. Reports, with line numbers, every component, prop, event, value and token name the specs do not define, with the closest one that they do, and lists what it could not judge.",
+      "Check code that uses nsh-ui against its specs before running it: TSX (JSX tags and their props, events and string values), Rust builder chains (setters, enum variants), or a theme file. Reports, with line numbers, every component, prop, event, value and token name the specs do not define, with the closest one that they do, and lists what it could not judge.",
     inputSchema: {
       type: "object",
       properties: {
@@ -164,13 +166,13 @@ const TOOLS = [
   {
     name: "add_to_project",
     description:
-      "Make an NSH app depend on nsh-longbridge at the release of these docs, from crates.io (as `nsh add nsh-longbridge` lists it: \"^x.y.z\"), or at their commit from GitHub when they are of no release: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). At a release, a crates.io requirement that takes it is left as it is; without one, an app that already follows the library's releases (crates.io, or a GitHub tag) is left as it is. Returns the exact edits; apply: true writes them (only those files, idempotently).",
+      "Make an NSH app depend on nsh-ui at the release of these docs, from crates.io (as `nsh add nsh-ui` lists it: \"^x.y.z\"), or at their commit from GitHub when they are of no release: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). At a release, a crates.io requirement that takes it is left as it is; without one, an app that already follows the library's releases (crates.io, or a GitHub tag) is left as it is. Returns the exact edits; apply: true writes them (only those files, idempotently).",
     inputSchema: {
       type: "object",
       properties: {
         dir: { type: "string", description: "The app's directory (default: the server's working directory)" },
         apply: { type: "boolean", description: "Write the edits (default: only return them)" },
-        rev: { type: "string", description: "Another commit of longbridge/nsh-longbridge to pin (default: the docs')" },
+        rev: { type: "string", description: "Another commit of native-shell/nsh-ui to pin (default: the docs')" },
       },
       additionalProperties: false,
     },
@@ -184,7 +186,7 @@ const TOOLS = [
     name: "create_theme",
     description: (() => {
       const { seeds, colors } = seedSummary();
-      return `Make a theme file (themes/*.json's format, for nsh.json "theme") from a few tokens, checked against the token names and kinds: unknown names and values of the wrong kind are errors. Seeds move everything: ${seeds.join(", ")}; semantic colors: ${colors.join(", ")}; text tiers (text-sm, ...) and component tokens too. A color is one value or { light, dark }; a length is a number of points or a px / rem string. A color given without its -foreground gets a readable one.`;
+      return `Make a theme file (the registry's format, for nsh.json "theme") from a few tokens, checked against the token names and kinds: unknown names and values of the wrong kind are errors. Seeds move everything: ${seeds.join(", ")}; semantic colors: ${colors.join(", ")}; text tiers (text-sm, ...) and component tokens too. A color is one value or { light, dark }; a length is a number of points or a px / rem string. A color given without its -foreground gets a readable one.`;
     })(),
     inputSchema: {
       type: "object",
@@ -194,7 +196,8 @@ const TOOLS = [
           description: 'Token → value: { "primary": { "light": "#2563eb", "dark": "#60a5fa" }, "radius": 6, "control-height": 28 }',
           additionalProperties: true,
         },
-        preset: { type: "string", description: "A preset to start from (a color preset, compact)" },
+        style: { type: "string", description: "A style of the registry to start from: shapes and sizes (compact)" },
+        preset: { type: "string", description: "A color theme of the registry to start from (violet), over the style" },
         name: { type: "string", description: "The theme's name" },
       },
       required: ["tokens"],
@@ -205,7 +208,7 @@ const TOOLS = [
   {
     name: "get_rules",
     description:
-      "The rules for building with nsh-longbridge: the library is the app's ui layer, forms are Fields, looks change through tokens, composition, testing. Read once before writing screens.",
+      "The rules for building with nsh-ui: the library is the app's ui layer, forms are Fields, looks change through tokens, composition, testing. Read once before writing screens.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: () =>
       read(join(SKILL, "SKILL.md"))
@@ -287,9 +290,9 @@ function handle(message) {
       return reply(id, {
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "nsh-longbridge", version, ...(servedRevision() ? { revision: servedRevision() } : {}) },
+        serverInfo: { name: "nsh-ui", version, ...(servedRevision() ? { revision: servedRevision() } : {}) },
         instructions:
-          "nsh-longbridge is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component, and run check_usage on the code you write. add_to_project adds the library to an app; create_theme makes its theme file.",
+          "nsh-ui is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component, and run check_usage on the code you write. add_to_project adds the library to an app; create_theme makes its theme file.",
       });
     }
     case "ping":
@@ -320,7 +323,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   try {
     handle(message);
   } catch (e) {
-    process.stderr.write(`nsh-longbridge mcp: ${e.stack ?? e}\n`);
+    process.stderr.write(`nsh-ui mcp: ${e.stack ?? e}\n`);
     fail(message.id, -32603, "Internal error");
   }
 });

@@ -2,7 +2,7 @@
 // sizes by `size`, the weights and the two families.
 
 import { Text, View } from "nsh";
-import { Badge, Button, Input, type Size } from "nsh-longbridge";
+import { Badge, Button, Input, type Size } from "nsh-ui";
 import { formatValue, numberOf } from "../theme";
 import { Page, Section } from "../ui/layout";
 import { compact } from "../ui/screen";

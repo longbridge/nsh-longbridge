@@ -21,13 +21,13 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens,
     components::shimmer::{SHIMMER_FOREGROUND, SHIMMER_HIGHLIGHT_FOREGROUND},
     foundation::motion,
     shimmer, theme_scope,
 };
-use nsh_testing::Headless;
 
 const WORDS: &str = "Thinking…";
 const LONG: &str = "Reading the quarterly report and the notes from the review…";

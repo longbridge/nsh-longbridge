@@ -8,11 +8,11 @@ mod common;
 
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     InputApi, InputEvent, InputPasteEvent, InputVariant, ScopeTokens, Size,
     components::input::font_size_token, input, theme::resolve_number_in, theme_scope,
 };
-use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {
@@ -216,7 +216,7 @@ fn sizes_follow_pointer_and_touch() {
 /// An input whose ref focuses it.
 #[component]
 fn WithRef() -> impl IntoElement {
-    let field = component_ref::<nsh_longbridge::Input>();
+    let field = component_ref::<nsh_ui::Input>();
     let focuses = signal(0u32);
     view()
         .child(
@@ -315,7 +315,7 @@ fn a_field_that_drives_a_list_says_whether_it_is_shown() {
 /// field).
 #[test]
 fn the_list_and_its_highlighted_row_pass_through_to_the_field() {
-    let specs = nsh_longbridge::registry().specs();
+    let specs = nsh_ui::registry().specs();
     let spec = specs.iter().find(|c| c.export == "Input").unwrap();
     let host: Vec<_> = spec.host_props().collect();
     for name in ["accessibilityControls", "accessibilityActiveDescendant"] {
@@ -413,7 +413,7 @@ fn it_passes_on_a_paste_and_report_inserts_nothing() {
 /// names, on `Input` and `Textarea`.
 #[test]
 fn tsx_gets_the_host_fields_events() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     for name in ["InputProps", "TextareaProps"] {
@@ -519,7 +519,7 @@ fn LateValue() -> impl IntoElement {
                 .accessibility_label("Dropped"),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &_| {
                     loaded.set(Some("Ada".into()));
                     dropped.set(None);

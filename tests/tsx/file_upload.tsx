@@ -1,7 +1,7 @@
 // A file upload written in TSX: what `onFiles` gave shown as `got:…`, and a
 // list whose remove buttons take the names out.
 import { mount, signal, Text, View } from "nsh";
-import { FileUpload, FileUploadDescription, FileUploadDropzone, FileUploadItem, FileUploadList, FileUploadTitle } from "nsh-longbridge";
+import { FileUpload, FileUploadDescription, FileUploadDropzone, FileUploadItem, FileUploadList, FileUploadTitle } from "nsh-ui";
 
 const names = signal<string[]>(["a.pdf"]);
 const got = signal("");

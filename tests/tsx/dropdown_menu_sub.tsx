@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubTrigger,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

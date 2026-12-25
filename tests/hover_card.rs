@@ -15,11 +15,11 @@ use std::time::Duration;
 
 use common::{bounds, light, start, watch_styles};
 use nsh_core::{MountItem, NodeId, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     HoverCardEvent, ScopeTokens, ThemeAppearance, button, hover_card, theme::semantic::POPOVER,
     theme_scope, tooltip,
 };
-use nsh_testing::Headless;
 
 /// The `onOpenChange`, `onOpen` and `onClose` a card heard, in order.
 fn logged(log: Signal<Vec<String>>) -> impl Fn(&HoverCardEvent) + 'static {

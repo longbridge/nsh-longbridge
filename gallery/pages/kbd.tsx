@@ -2,7 +2,7 @@
 // tooltip.
 
 import { keymap, signal, Text, View } from "nsh";
-import { Button, Kbd, KbdGroup, Separator, Tooltip } from "nsh-longbridge";
+import { Button, Kbd, KbdGroup, Separator, Tooltip } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { Glyph, Search } from "../ui/icons";
 import { TokensSection } from "../ui/tokens";

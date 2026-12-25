@@ -211,7 +211,7 @@ themselves (an `sm` button 36), so a row with a control is taller there; the ite
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:item -->
@@ -255,7 +255,7 @@ Values are those of `nsh/base`'s default theme.
 
 ```tsx
 import { signal } from "nsh";
-import { Button, Icon, Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, Separator, Switch } from "nsh-longbridge";
+import { Button, Icon, Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, Separator, Switch } from "nsh-ui";
 
 const updates = signal(true);
 
@@ -299,7 +299,7 @@ const updates = signal(true);
 ```
 
 ```rust
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, IconName, ItemMediaVariant, ItemVariant, Size, button, icon, item, item_actions, item_content,
     item_description, item_media, item_title,
 };

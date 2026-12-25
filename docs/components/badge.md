@@ -120,7 +120,7 @@ Same look; no hit slop (nothing to press).
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:badge -->
@@ -166,7 +166,7 @@ An app that wants squarer badges following the seed sets `"badge-radius": "var(-
 ## Examples
 
 ```tsx
-import { Badge, Icon } from "nsh-longbridge";
+import { Badge, Icon } from "nsh-ui";
 
 <View class="flex-row gap-2">
   <Badge>Badge</Badge>
@@ -184,7 +184,7 @@ import { Badge, Icon } from "nsh-longbridge";
 ```
 
 ```rust
-use nsh_longbridge::{badge, icon, BadgeVariant, IconName};
+use nsh_ui::{badge, icon, BadgeVariant, IconName};
 
 view().flex_row().gap_2()
     .child(badge().child("Badge"))

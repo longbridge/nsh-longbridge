@@ -1,0 +1,224 @@
+# Runs the gallery's tests in a headless Chrome on pull requests
+# (`gallery/tests`, `nsh test --target web`), with the nsh the site is built
+# with. The site itself is built and deployed by Cloudflare Pages, from each
+# push to main (`website/scripts/cloudflare-build.sh`).
+name: Website
+
+on:
+  pull_request:
+    # A draft runs nothing; marking it ready for review runs it, as a push
+    # to it does then.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/**"
+      - "registry/**"
+      - "themes/**"
+      - "gallery/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its run.
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The cached target directory holds no incremental state.
+  CARGO_INCREMENTAL: "0"
+  # The toolchain installed below, also in nsh's checkout, whose own
+  # toolchain file asks for the phones' targets.
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # The organization's `public` runners, as nsh's workflows use them. They
+    # don't take pull requests from forks, which run on GitHub's hosted runner
+    # instead (as in `ci.yml`).
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["public", "Linux", "X64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The web runtime's C code: clang compiles it for wasm32, llvm-ar archives it.
+      - name: Install clang and LLVM
+        run: sudo apt-get update && sudo apt-get install -y clang llvm libclang-dev
+
+      - id: toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The gallery is built with the nsh the library builds against: the
+      # `nsh-core` Cargo.lock resolves. A release or nightly CLI builds an app
+      # with nsh's crates at its own version or commit, whatever this
+      # repository's Cargo.toml patches in. So while `[patch.crates-io]`
+      # takes nsh's crates from a commit of nsh's repository (a Git source in
+      # the lock), the gallery is built by that commit's CLI, built in a
+      # checkout of it, which builds an app with the checkout's crates.
+      # Without the patch (a crates.io source), by the CLI of that release:
+      # not the latest, which may be of a newer line than the library
+      # requires, or a patch release it is not tested with.
+      - id: nsh
+        name: Find the nsh to build with
+        run: |
+          read -r count version source < <(awk '
+            /^\[\[package\]\]/ { name = "" }
+            /^name = / { name = $3 }
+            name == "\"nsh-core\"" && /^version = / { v = $3 }
+            name == "\"nsh-core\"" && /^source = / { s = $3; n++ }
+            END { gsub(/"/, "", v); gsub(/"/, "", s); print n + 0, v, s }' Cargo.lock)
+          if [ "$count" != 1 ]; then
+            echo "::error file=Cargo.lock::Cargo.lock has $count nsh-core packages, not one"
+            exit 1
+          fi
+          case "$source" in
+            registry+*)
+              echo "Building with nsh $version (crates.io)"
+              echo "release=$version" >> "$GITHUB_OUTPUT"
+              ;;
+            git+*)
+              url=${source#git+}; url=${url%%#*}; url=${url%%\?*}
+              rev=${source##*#}
+              if ! printf '%s' "$rev" | grep -Eq '^[0-9a-f]{40}$'; then
+                echo "::error file=Cargo.lock::nsh-core's Git source names no full commit: $source"
+                exit 1
+              fi
+              echo "Building with nsh at $rev ($url)"
+              {
+                echo "url=$url"
+                echo "rev=$rev"
+                echo "version=source-$rev"
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error file=Cargo.lock::nsh-core from neither crates.io nor a Git repository: $source"
+              exit 1
+              ;;
+          esac
+
+      # Its files take the commit's time: Cargo rebuilds a crate it takes by
+      # path when a source file is newer than the build, and the gallery's
+      # cached build below is newer than the commit.
+      - name: Check out nsh
+        if: steps.nsh.outputs.rev
+        env:
+          URL: ${{ steps.nsh.outputs.url }}
+          REV: ${{ steps.nsh.outputs.rev }}
+          DIR: ${{ runner.temp }}/nsh
+        run: |
+          git init -q "$DIR"
+          git -C "$DIR" fetch -q --depth 1 "$URL" "$REV"
+          git -C "$DIR" checkout -q FETCH_HEAD
+          time=$(git -C "$DIR" log -1 --format=%ct)
+          find "$DIR" -path "$DIR/.git" -prune -o -exec touch -h -d "@$time" {} +
+
+      # The CLI alone, once per commit: `.cargo-lock` marks its directory as
+      # a profile directory of the checkout's build, which is what makes it
+      # build apps with the checkout's crates.
+      - id: nsh-cache
+        if: steps.nsh.outputs.rev
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/nsh/target/release/nsh
+            ${{ runner.temp }}/nsh/target/release/.cargo-lock
+          key: nsh-cli-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.rev }}
+
+      # As nsh's website workflow builds it: a tool, which link-time
+      # optimization only makes slower to build.
+      - name: Build nsh
+        if: steps.nsh.outputs.rev && steps.nsh-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}/nsh
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo build --release --locked -p nsh-cli
+
+      - name: Use the checkout's nsh
+        if: steps.nsh.outputs.rev
+        run: echo "$RUNNER_TEMP/nsh/target/release" >> "$GITHUB_PATH"
+
+      # The release Cargo.lock resolves. Its `cachekey` names it, which the
+      # cache key below follows.
+      - id: release
+        if: ${{ !steps.nsh.outputs.rev }}
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ steps.nsh.outputs.release }}
+          components: web
+
+      # nsh writes the app's Cargo workspace into gallery/.nsh while it builds,
+      # so rust-cache finds no workspace at gallery/ and keeps none of the
+      # compiled dependencies. This caches gallery/target whole (the native
+      # build and the wasm32 web runtime), plus the registry and the nshm
+      # packages, which keep their timestamps and so aren't rebuilt. The key
+      # changes, and the cache is saved again, when the toolchain, nsh (the
+      # patched commit or the release) or a lockfile does; it then starts
+      # from the last cache, so only the crates that changed rebuild.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.nsh/nshms
+            gallery/target
+          key: gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ steps.nsh.outputs.version || steps.release.outputs.cachekey }}-${{ hashFiles('Cargo.lock', 'gallery/nsh.lock') }}
+          restore-keys: |
+            gallery-web-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-
+
+      # nsh keeps the lockfile it finds in the workspaces it generates (`rust`
+      # for `nsh test`, `rust-describe` for `nsh package`). Without one, Cargo
+      # picks the newest `nsh-core` for the icon nshms, whose `>=0.7` has no
+      # upper bound: once nsh's next line is out, the app links two of them
+      # and does not build. Starting from this repository's, they share its.
+      - name: Start from this repository's Cargo.lock
+        run: |
+          for workspace in rust rust-describe; do
+            mkdir -p "gallery/.nsh/$workspace"
+            cp Cargo.lock "gallery/.nsh/$workspace/Cargo.lock"
+          done
+
+      # The browser `nsh test --target web` drives, headless.
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2.2.0
+        with:
+          install-dependencies: true
+
+      # The runner forbids the unprivileged user namespaces Chrome's sandbox
+      # is built on, so Chrome aborts as it starts ("No usable sandbox!").
+      # Start this job's Chrome without it, through a script in the job's own
+      # temporary folder, rather than change the shared runner's settings.
+      - id: browser
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          wrapper="$RUNNER_TEMP/chrome-no-sandbox"
+          printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$CHROME" > "$wrapper"
+          chmod +x "$wrapper"
+          echo "path=$wrapper" >> "$GITHUB_OUTPUT"
+
+      # Each test opens the gallery's development page in the browser and
+      # acts on it as a user does: every page in light and dark, and the
+      # newest components' behavior. The screenshots they take are kept below.
+      - name: Test the gallery in a browser
+        working-directory: gallery
+        env:
+          AR_wasm32_unknown_unknown: llvm-ar
+          CHROME: ${{ steps.browser.outputs.path }}
+        run: nsh test --target web --browser "$CHROME"
+
+      - name: Keep the screenshots
+        if: always() && steps.chrome.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: gallery-screenshots
+          path: gallery/tests/screenshots/*.png
+          if-no-files-found: ignore

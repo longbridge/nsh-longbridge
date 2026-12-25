@@ -1,13 +1,13 @@
 //! The token registry, `themes/default.json` and the docs' token tables
 //! agree; reads resolve scope → app → derived default.
 //!
-//! `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` rewrites the generated
+//! `NSH_UI_WRITE=1 cargo test --test tokens` rewrites the generated
 //! files instead of checking them.
 
 use std::path::{Path, PathBuf};
 
 use nsh_core::{Color, element::AdaptiveColor, prelude::*};
-use nsh_longbridge::{
+use nsh_ui::{
     ScopeTokens, ThemeAppearance,
     components::{
         button::{
@@ -30,7 +30,7 @@ fn root() -> PathBuf {
 }
 
 fn writing() -> bool {
-    std::env::var_os("NSH_LONGBRIDGE_WRITE").is_some()
+    std::env::var_os("NSH_UI_WRITE").is_some()
 }
 
 /// `path` holds `content`, or is rewritten to when writing.
@@ -42,7 +42,7 @@ fn check_file(path: &Path, content: &str) {
     let on_disk = std::fs::read_to_string(path).unwrap_or_default();
     assert!(
         on_disk == content,
-        "{} is out of date: run `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`",
+        "{} is out of date: run `NSH_UI_WRITE=1 cargo test --test tokens`",
         path.display()
     );
 }
@@ -69,7 +69,7 @@ fn check_block(path: &Path, name: &str, content: &str) {
     }
     assert!(
         block == content,
-        "the token table in {} is out of date: run `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`",
+        "the token table in {} is out of date: run `NSH_UI_WRITE=1 cargo test --test tokens`",
         path.display()
     );
 }
@@ -109,7 +109,7 @@ fn the_input_token_table_is_current() {
     check_block(
         &root().join("docs/components/input.md"),
         "input",
-        &token_table(nsh_longbridge::foundation::field::TOKENS),
+        &token_table(nsh_ui::foundation::field::TOKENS),
     );
 }
 
@@ -118,7 +118,7 @@ fn the_badge_token_table_is_current() {
     check_block(
         &root().join("docs/components/badge.md"),
         "badge",
-        &token_table(nsh_longbridge::components::badge::TOKENS),
+        &token_table(nsh_ui::components::badge::TOKENS),
     );
 }
 
@@ -136,7 +136,7 @@ fn the_alert_token_table_is_current() {
     check_block(
         &root().join("docs/components/alert.md"),
         "alert",
-        &token_table(nsh_longbridge::components::alert::TOKENS),
+        &token_table(nsh_ui::components::alert::TOKENS),
     );
 }
 
@@ -145,7 +145,7 @@ fn the_empty_token_table_is_current() {
     check_block(
         &root().join("docs/components/empty.md"),
         "empty",
-        &token_table(nsh_longbridge::components::empty::TOKENS),
+        &token_table(nsh_ui::components::empty::TOKENS),
     );
 }
 
@@ -154,7 +154,7 @@ fn the_file_upload_token_table_is_current() {
     check_block(
         &root().join("docs/components/file-upload.md"),
         "file_upload",
-        &token_table(nsh_longbridge::components::file_upload::TOKENS),
+        &token_table(nsh_ui::components::file_upload::TOKENS),
     );
 }
 
@@ -163,7 +163,7 @@ fn the_accordion_token_table_is_current() {
     check_block(
         &root().join("docs/components/accordion.md"),
         "accordion",
-        &token_table(nsh_longbridge::components::accordion::TOKENS),
+        &token_table(nsh_ui::components::accordion::TOKENS),
     );
 }
 
@@ -172,7 +172,7 @@ fn the_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/card.md"),
         "card",
-        &token_table(nsh_longbridge::components::card::TOKENS),
+        &token_table(nsh_ui::components::card::TOKENS),
     );
 }
 
@@ -181,7 +181,7 @@ fn the_item_token_table_is_current() {
     check_block(
         &root().join("docs/components/item.md"),
         "item",
-        &token_table(nsh_longbridge::components::item::TOKENS),
+        &token_table(nsh_ui::components::item::TOKENS),
     );
 }
 
@@ -190,7 +190,7 @@ fn the_label_token_table_is_current() {
     check_block(
         &root().join("docs/components/label.md"),
         "label",
-        &token_table(nsh_longbridge::components::label::TOKENS),
+        &token_table(nsh_ui::components::label::TOKENS),
     );
 }
 
@@ -199,7 +199,7 @@ fn the_kbd_token_table_is_current() {
     check_block(
         &root().join("docs/components/kbd.md"),
         "kbd",
-        &token_table(nsh_longbridge::components::kbd::TOKENS),
+        &token_table(nsh_ui::components::kbd::TOKENS),
     );
 }
 
@@ -217,7 +217,7 @@ fn the_separator_token_table_is_current() {
     check_block(
         &root().join("docs/components/separator.md"),
         "separator",
-        &token_table(nsh_longbridge::components::separator::TOKENS),
+        &token_table(nsh_ui::components::separator::TOKENS),
     );
 }
 
@@ -226,7 +226,7 @@ fn the_textarea_token_table_is_current() {
     check_block(
         &root().join("docs/components/textarea.md"),
         "textarea",
-        &token_table(nsh_longbridge::components::textarea::TOKENS),
+        &token_table(nsh_ui::components::textarea::TOKENS),
     );
 }
 
@@ -235,7 +235,7 @@ fn the_input_group_token_table_is_current() {
     check_block(
         &root().join("docs/components/input-group.md"),
         "input-group",
-        &token_table(nsh_longbridge::components::input_group::TOKENS),
+        &token_table(nsh_ui::components::input_group::TOKENS),
     );
 }
 
@@ -244,7 +244,7 @@ fn the_number_input_token_table_is_current() {
     check_block(
         &root().join("docs/components/number-input.md"),
         "number-input",
-        &token_table(nsh_longbridge::components::number_input::TOKENS),
+        &token_table(nsh_ui::components::number_input::TOKENS),
     );
 }
 
@@ -253,7 +253,7 @@ fn the_shimmer_token_table_is_current() {
     check_block(
         &root().join("docs/components/shimmer.md"),
         "shimmer",
-        &token_table(nsh_longbridge::components::shimmer::TOKENS),
+        &token_table(nsh_ui::components::shimmer::TOKENS),
     );
 }
 
@@ -262,7 +262,7 @@ fn the_skeleton_token_table_is_current() {
     check_block(
         &root().join("docs/components/skeleton.md"),
         "skeleton",
-        &token_table(nsh_longbridge::components::skeleton::TOKENS),
+        &token_table(nsh_ui::components::skeleton::TOKENS),
     );
 }
 
@@ -271,7 +271,7 @@ fn the_spinner_token_table_is_current() {
     check_block(
         &root().join("docs/components/spinner.md"),
         "spinner",
-        &token_table(nsh_longbridge::components::spinner::TOKENS),
+        &token_table(nsh_ui::components::spinner::TOKENS),
     );
 }
 
@@ -289,7 +289,7 @@ fn the_tooltip_token_table_is_current() {
     check_block(
         &root().join("docs/components/tooltip.md"),
         "tooltip",
-        &token_table(nsh_longbridge::components::tooltip::TOKENS),
+        &token_table(nsh_ui::components::tooltip::TOKENS),
     );
 }
 
@@ -300,8 +300,8 @@ fn the_popover_token_table_is_current() {
         "popover",
         &token_table(
             &[
-                nsh_longbridge::foundation::popup::TOKENS,
-                nsh_longbridge::components::popover::TOKENS,
+                nsh_ui::foundation::popup::TOKENS,
+                nsh_ui::components::popover::TOKENS,
             ]
             .concat(),
         ),
@@ -313,7 +313,7 @@ fn the_dialog_token_table_is_current() {
     check_block(
         &root().join("docs/components/dialog.md"),
         "dialog",
-        &token_table(nsh_longbridge::components::dialog::TOKENS),
+        &token_table(nsh_ui::components::dialog::TOKENS),
     );
 }
 
@@ -322,7 +322,7 @@ fn the_alert_dialog_token_table_is_current() {
     check_block(
         &root().join("docs/components/alert-dialog.md"),
         "alert-dialog",
-        &token_table(nsh_longbridge::components::alert_dialog::TOKENS),
+        &token_table(nsh_ui::components::alert_dialog::TOKENS),
     );
 }
 
@@ -331,7 +331,7 @@ fn the_sheet_token_table_is_current() {
     check_block(
         &root().join("docs/components/sheet.md"),
         "sheet",
-        &token_table(nsh_longbridge::components::sheet::TOKENS),
+        &token_table(nsh_ui::components::sheet::TOKENS),
     );
 }
 
@@ -340,7 +340,7 @@ fn the_toast_token_table_is_current() {
     check_block(
         &root().join("docs/components/toast.md"),
         "toast",
-        &token_table(nsh_longbridge::components::toast::TOKENS),
+        &token_table(nsh_ui::components::toast::TOKENS),
     );
 }
 
@@ -349,7 +349,7 @@ fn the_select_token_table_is_current() {
     check_block(
         &root().join("docs/components/select.md"),
         "select",
-        &token_table(nsh_longbridge::components::select::TOKENS),
+        &token_table(nsh_ui::components::select::TOKENS),
     );
 }
 
@@ -358,7 +358,7 @@ fn the_tabs_token_table_is_current() {
     check_block(
         &root().join("docs/components/tabs.md"),
         "tabs",
-        &token_table(nsh_longbridge::components::tabs::TOKENS),
+        &token_table(nsh_ui::components::tabs::TOKENS),
     );
 }
 
@@ -367,7 +367,7 @@ fn the_calendar_token_table_is_current() {
     check_block(
         &root().join("docs/components/calendar.md"),
         "calendar",
-        &token_table(nsh_longbridge::components::calendar::TOKENS),
+        &token_table(nsh_ui::components::calendar::TOKENS),
     );
 }
 
@@ -376,7 +376,7 @@ fn the_date_picker_token_table_is_current() {
     check_block(
         &root().join("docs/components/date-picker.md"),
         "date-picker",
-        &token_table(nsh_longbridge::components::date_picker::TOKENS),
+        &token_table(nsh_ui::components::date_picker::TOKENS),
     );
 }
 
@@ -385,7 +385,7 @@ fn the_time_field_token_table_is_current() {
     check_block(
         &root().join("docs/components/time-field.md"),
         "time-field",
-        &token_table(nsh_longbridge::components::time_field::TOKENS),
+        &token_table(nsh_ui::components::time_field::TOKENS),
     );
 }
 
@@ -394,7 +394,7 @@ fn the_menu_token_table_is_current() {
     check_block(
         &root().join("docs/components/dropdown-menu.md"),
         "menu",
-        &token_table(nsh_longbridge::foundation::menu::TOKENS),
+        &token_table(nsh_ui::foundation::menu::TOKENS),
     );
 }
 
@@ -403,7 +403,7 @@ fn the_table_token_table_is_current() {
     check_block(
         &root().join("docs/components/table.md"),
         "table",
-        &token_table(nsh_longbridge::components::table::TOKENS),
+        &token_table(nsh_ui::components::table::TOKENS),
     );
 }
 
@@ -412,7 +412,7 @@ fn the_data_table_token_table_is_current() {
     check_block(
         &root().join("docs/components/data-table.md"),
         "data-table",
-        &token_table(nsh_longbridge::components::data_table::TOKENS),
+        &token_table(nsh_ui::components::data_table::TOKENS),
     );
 }
 
@@ -421,7 +421,7 @@ fn the_avatar_token_table_is_current() {
     check_block(
         &root().join("docs/components/avatar.md"),
         "avatar",
-        &token_table(nsh_longbridge::components::avatar::TOKENS),
+        &token_table(nsh_ui::components::avatar::TOKENS),
     );
 }
 
@@ -430,7 +430,7 @@ fn the_progress_token_table_is_current() {
     check_block(
         &root().join("docs/components/progress.md"),
         "progress",
-        &token_table(nsh_longbridge::components::progress::TOKENS),
+        &token_table(nsh_ui::components::progress::TOKENS),
     );
 }
 
@@ -439,7 +439,7 @@ fn the_breadcrumb_token_table_is_current() {
     check_block(
         &root().join("docs/components/breadcrumb.md"),
         "breadcrumb",
-        &token_table(nsh_longbridge::components::breadcrumb::TOKENS),
+        &token_table(nsh_ui::components::breadcrumb::TOKENS),
     );
 }
 
@@ -448,7 +448,7 @@ fn the_pagination_token_table_is_current() {
     check_block(
         &root().join("docs/components/pagination.md"),
         "pagination",
-        &token_table(nsh_longbridge::components::pagination::TOKENS),
+        &token_table(nsh_ui::components::pagination::TOKENS),
     );
 }
 
@@ -457,7 +457,7 @@ fn the_field_token_table_is_current() {
     check_block(
         &root().join("docs/components/field.md"),
         "field",
-        &token_table(nsh_longbridge::components::field::TOKENS),
+        &token_table(nsh_ui::components::field::TOKENS),
     );
 }
 
@@ -466,7 +466,7 @@ fn the_combobox_token_table_is_current() {
     check_block(
         &root().join("docs/components/combobox.md"),
         "combobox",
-        &token_table(nsh_longbridge::components::combobox::TOKENS),
+        &token_table(nsh_ui::components::combobox::TOKENS),
     );
 }
 
@@ -475,7 +475,7 @@ fn the_command_token_table_is_current() {
     check_block(
         &root().join("docs/components/command.md"),
         "command",
-        &token_table(nsh_longbridge::components::command::TOKENS),
+        &token_table(nsh_ui::components::command::TOKENS),
     );
 }
 
@@ -484,7 +484,7 @@ fn the_slider_token_table_is_current() {
     check_block(
         &root().join("docs/components/slider.md"),
         "slider",
-        &token_table(nsh_longbridge::components::slider::TOKENS),
+        &token_table(nsh_ui::components::slider::TOKENS),
     );
 }
 
@@ -516,7 +516,7 @@ fn names_are_unique_and_kebab_case() {
 #[test]
 fn no_number_token_is_named_as_a_font() {
     for decl in registry() {
-        if matches!(decl.default, nsh_longbridge::theme::DeclDefault::Color(_)) {
+        if matches!(decl.default, nsh_ui::theme::DeclDefault::Color(_)) {
             continue;
         }
         assert!(
@@ -536,8 +536,8 @@ fn nsh_reads_the_default_theme_file_as_the_library_resolves_it() {
     assert!(ignored.is_empty(), "NSH left out: {ignored:?}");
     let tokens = theme.into_tokens();
     for decl in registry() {
-        if let nsh_longbridge::theme::DeclDefault::Color(default) = decl.default {
-            let token = nsh_longbridge::theme::Token::new(decl.name, default);
+        if let nsh_ui::theme::DeclDefault::Color(default) = decl.default {
+            let token = nsh_ui::theme::Token::new(decl.name, default);
             let ours = resolve_color_in(&default_tokens(), &[], true, token);
             let read = tokens
                 .color(decl.name)
@@ -549,13 +549,10 @@ fn nsh_reads_the_default_theme_file_as_the_library_resolves_it() {
             );
         }
         let number = match decl.default {
-            nsh_longbridge::theme::DeclDefault::Length(d)
-            | nsh_longbridge::theme::DeclDefault::Number(d) => d,
-            nsh_longbridge::theme::DeclDefault::Color(_) => continue,
+            nsh_ui::theme::DeclDefault::Length(d) | nsh_ui::theme::DeclDefault::Number(d) => d,
+            nsh_ui::theme::DeclDefault::Color(_) => continue,
         };
-        let token = nsh_longbridge::theme::Token::<nsh_longbridge::theme::kind::Number>::new(
-            decl.name, number,
-        );
+        let token = nsh_ui::theme::Token::<nsh_ui::theme::kind::Number>::new(decl.name, number);
         let ours = resolve_number_in(&default_tokens(), &[], true, token);
         let read = tokens
             .number(decl.name)
@@ -578,16 +575,14 @@ fn durations_are_whole_milliseconds() {
     let app = default_tokens();
     let mut seen = 0;
     for decl in registry() {
-        let nsh_longbridge::theme::DeclDefault::Number(default) = decl.default else {
+        let nsh_ui::theme::DeclDefault::Number(default) = decl.default else {
             continue;
         };
         if !(decl.name.contains("duration") || decl.name.contains("delay")) {
             continue;
         }
         seen += 1;
-        let token = nsh_longbridge::theme::Token::<nsh_longbridge::theme::kind::Number>::new(
-            decl.name, default,
-        );
+        let token = nsh_ui::theme::Token::<nsh_ui::theme::kind::Number>::new(decl.name, default);
         for pointer in [true, false] {
             let ms = resolve_number_in(&app, &[], pointer, token);
             assert_eq!(ms, ms.round(), "`{}` is {ms} ms", decl.name);
@@ -602,12 +597,7 @@ fn durations_are_whole_milliseconds() {
         "calc(var(--duration) * 4 / 3)"
     );
     assert_eq!(
-        resolve_number_in(
-            &app,
-            &[],
-            true,
-            nsh_longbridge::components::dialog::DIALOG_DURATION
-        ),
+        resolve_number_in(&app, &[], true, nsh_ui::components::dialog::DIALOG_DURATION),
         200.0
     );
 }
@@ -776,13 +766,12 @@ fn scope_values_take_css_forms() {
     ));
 }
 
-/// The presets in `themes/` are theme files NSH reads whole (`setTheme`
-/// refuses a file with a value it leaves out).
+/// The items of the style registry are theme files NSH reads whole
+/// (`setTheme` refuses a file with a value it leaves out), so an app names
+/// one as its theme as it is.
 #[test]
-fn nsh_reads_every_preset_whole() {
-    for entry in std::fs::read_dir(root().join("themes")).unwrap() {
-        let path = entry.unwrap().path();
-        let json = std::fs::read_to_string(&path).unwrap();
+fn nsh_reads_every_registry_item_whole() {
+    for (path, json) in registry_items() {
         let (_, ignored) = nsh_base::Theme::from_json_lenient(&json)
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(
@@ -793,12 +782,76 @@ fn nsh_reads_every_preset_whole() {
     }
 }
 
+/// `registry/<name>.json` for each item, and its text.
+fn registry_items() -> Vec<(PathBuf, String)> {
+    let mut items: Vec<_> = std::fs::read_dir(root().join("registry"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| !path.ends_with("registry.json"))
+        .map(|path| (path.clone(), std::fs::read_to_string(path).unwrap()))
+        .collect();
+    items.sort();
+    items
+}
+
+/// The registry's index lists every item with the item's own words, and an
+/// item keeps to its type, so any style goes with any color theme: a style
+/// sets lengths and numbers, a theme sets colors, in both appearances.
+#[test]
+fn the_registry_lists_its_items_and_each_keeps_to_its_type() {
+    use serde_json::Value;
+    let index: Value = serde_json::from_str(
+        &std::fs::read_to_string(root().join("registry/registry.json")).unwrap(),
+    )
+    .unwrap();
+    let listed = index["items"].as_array().unwrap();
+    let items = registry_items();
+    assert_eq!(listed.len(), items.len(), "an item is missing");
+    let names: std::collections::HashSet<_> = registry().iter().map(|t| t.name).collect();
+    for (path, json) in items {
+        let item: Value = serde_json::from_str(&json).unwrap();
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        assert_eq!(item["name"], name);
+        let entry = listed
+            .iter()
+            .find(|entry| entry["name"] == name)
+            .unwrap_or_else(|| panic!("registry.json does not list `{name}`"));
+        for key in ["type", "title", "description"] {
+            assert!(item[key].is_string(), "{name}: no {key}");
+            assert_eq!(entry[key], item[key], "{name}: {key}");
+        }
+        let vars = item["cssVars"].as_object().unwrap();
+        let mut parts: Vec<_> = vars.keys().map(String::as_str).collect();
+        parts.sort_unstable();
+        match item["type"].as_str().unwrap() {
+            "registry:style" => assert_eq!(parts, ["theme"], "{name}"),
+            "registry:theme" => {
+                assert_eq!(parts, ["dark", "light"], "{name}");
+                let tokens = |part: &str| -> Vec<String> {
+                    let mut tokens: Vec<_> =
+                        vars[part].as_object().unwrap().keys().cloned().collect();
+                    tokens.sort();
+                    tokens
+                };
+                assert_eq!(tokens("light"), tokens("dark"), "{name}");
+            }
+            other => panic!("{name}: `{other}` is no type of this registry"),
+        }
+        for token in vars
+            .values()
+            .flat_map(|part| part.as_object().unwrap().keys())
+        {
+            assert!(names.contains(token.as_str()), "{name}: no token `{token}`");
+        }
+    }
+}
+
 #[test]
 fn the_description_list_token_table_is_current() {
     check_block(
         &root().join("docs/components/description-list.md"),
         "description-list",
-        &token_table(nsh_longbridge::components::description_list::TOKENS),
+        &token_table(nsh_ui::components::description_list::TOKENS),
     );
 }
 
@@ -807,7 +860,7 @@ fn the_tree_token_table_is_current() {
     check_block(
         &root().join("docs/components/tree.md"),
         "tree",
-        &token_table(nsh_longbridge::components::tree::TOKENS),
+        &token_table(nsh_ui::components::tree::TOKENS),
     );
 }
 
@@ -816,7 +869,7 @@ fn the_filter_chip_token_table_is_current() {
     check_block(
         &root().join("docs/components/filter-chip.md"),
         "filter-chip",
-        &token_table(nsh_longbridge::components::filter_chip::TOKENS),
+        &token_table(nsh_ui::components::filter_chip::TOKENS),
     );
 }
 
@@ -825,7 +878,7 @@ fn the_toggle_token_table_is_current() {
     check_block(
         &root().join("docs/components/toggle.md"),
         "toggle",
-        &token_table(nsh_longbridge::components::toggle::TOKENS),
+        &token_table(nsh_ui::components::toggle::TOKENS),
     );
 }
 
@@ -834,7 +887,7 @@ fn the_button_group_token_table_is_current() {
     check_block(
         &root().join("docs/components/button-group.md"),
         "button-group",
-        &token_table(nsh_longbridge::components::button_group::TOKENS),
+        &token_table(nsh_ui::components::button_group::TOKENS),
     );
 }
 
@@ -843,7 +896,7 @@ fn the_resizable_token_table_is_current() {
     check_block(
         &root().join("docs/components/resizable.md"),
         "resizable",
-        &token_table(nsh_longbridge::components::resizable::TOKENS),
+        &token_table(nsh_ui::components::resizable::TOKENS),
     );
 }
 
@@ -852,7 +905,7 @@ fn the_scroll_area_token_table_is_current() {
     check_block(
         &root().join("docs/components/scroll-area.md"),
         "scrollbar",
-        &token_table(nsh_longbridge::foundation::scrollbar::TOKENS),
+        &token_table(nsh_ui::foundation::scrollbar::TOKENS),
     );
 }
 
@@ -861,7 +914,7 @@ fn the_hover_card_token_table_is_current() {
     check_block(
         &root().join("docs/components/hover-card.md"),
         "hover-card",
-        &token_table(nsh_longbridge::components::hover_card::TOKENS),
+        &token_table(nsh_ui::components::hover_card::TOKENS),
     );
 }
 
@@ -870,7 +923,7 @@ fn the_selection_bar_token_table_is_current() {
     check_block(
         &root().join("docs/components/selection-bar.md"),
         "selection-bar",
-        &token_table(nsh_longbridge::components::selection_bar::TOKENS),
+        &token_table(nsh_ui::components::selection_bar::TOKENS),
     );
 }
 
@@ -879,14 +932,14 @@ fn the_stepper_token_table_is_current() {
     check_block(
         &root().join("docs/components/stepper.md"),
         "stepper",
-        &token_table(nsh_longbridge::components::stepper::TOKENS),
+        &token_table(nsh_ui::components::stepper::TOKENS),
     );
 }
 
 #[test]
 fn status_text_meets_body_contrast_on_its_composited_tint() {
-    use nsh_longbridge::components::{alert::*, badge::*};
-    use nsh_longbridge::theme::semantic::BACKGROUND;
+    use nsh_ui::components::{alert::*, badge::*};
+    use nsh_ui::theme::semantic::BACKGROUND;
     let app = default_tokens();
     for dark in [false, true] {
         let color = |token| {
@@ -916,7 +969,7 @@ fn status_text_meets_body_contrast_on_its_composited_tint() {
 /// when it was read, sets nothing, whatever its seeds are.
 #[test]
 fn a_copied_theme_sets_no_derived_number() {
-    use nsh_longbridge::components::checkbox::CHECKBOX_RADIUS;
+    use nsh_ui::components::checkbox::CHECKBOX_RADIUS;
     let sets = |app: &nsh_core::element::Tokens, scopes: &[_]| {
         sets_number_in(app, scopes, true, CHECKBOX_RADIUS)
     };
@@ -950,9 +1003,7 @@ fn a_copied_theme_sets_no_derived_number() {
 
 #[test]
 fn status_mixes_follow_both_scoped_colors_even_over_a_copied_theme() {
-    use nsh_longbridge::components::{
-        alert::ALERT_WARNING_FOREGROUND, badge::BADGE_WARNING_FOREGROUND,
-    };
+    use nsh_ui::components::{alert::ALERT_WARNING_FOREGROUND, badge::BADGE_WARNING_FOREGROUND};
     let copied = nsh_base::Theme::from_json(&default_theme_json())
         .unwrap()
         .into_tokens();

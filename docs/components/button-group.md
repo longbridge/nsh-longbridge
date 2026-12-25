@@ -156,7 +156,7 @@ focus color; at its end side, an edged item after it draws its own start side ov
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
 <!-- tokens:button-group -->
 | Token | Type | Derived default | Value |
@@ -188,7 +188,7 @@ import {
   DropdownMenuItem,
   Input,
   Select,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 // Related actions.
 <ButtonGroup accessibilityLabel="Pagination">
@@ -231,7 +231,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, IconName, button, button_group, button_group_separator, dropdown_menu,
     dropdown_menu_item,
 };

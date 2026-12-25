@@ -7,17 +7,18 @@
 #     description and the link previews);
 #   - the website's home page (website/, Astro) as `index.html`, its files under
 #     `_site/`;
+#   - the style registry (`registry/`) as `r/registry.json` and `r/<name>.json`;
 #   - `llms-full.txt`, the agent skill's references in one file
 #     (`scripts/llms-full.mjs`), beside `llms.txt` from `public/`.
 # Usage: website/scripts/build-site.sh [out-dir]   (default website/site)
-# Env: SITE_BASE (default /nsh-longbridge/), PUBLIC_SITE_URL; the gallery's web
+# Env: SITE_BASE (default /), PUBLIC_SITE_URL; the gallery's web
 # build needs clang and llvm-ar for wasm32 (AR_wasm32_unknown_unknown=llvm-ar).
 set -eu
 
 website=$(cd "$(dirname "$0")/.." && pwd)
 repo=$(dirname "$website")
 out=${1:-"$website/site"}
-base=${SITE_BASE:-/nsh-longbridge/}
+base=${SITE_BASE:-/}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -36,6 +37,10 @@ mv "$out/index.html" "$tmp/entry.html"
 echo "› website (astro build)"
 (cd "$website" && PUBLIC_SITE_BASE="$base" SITE_OUT_DIR="$tmp/astro" bunx --bun astro build)
 cp -R "$tmp/astro"/. "$out"/
+
+echo "› registry"
+mkdir -p "$out/r"
+cp "$repo"/registry/*.json "$out/r/"
 
 echo "› llms-full.txt"
 (cd "$website" && bun scripts/llms-full.mjs "$out/llms-full.txt")

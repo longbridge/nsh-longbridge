@@ -190,7 +190,7 @@ A horizontal stepper of more than three or four steps with labels does not fit a
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:stepper -->
@@ -232,7 +232,7 @@ TSX:
 
 ```tsx
 import { signal, Text, View } from "nsh";
-import { Button, Stepper, StepperItem } from "nsh-longbridge";
+import { Button, Stepper, StepperItem } from "nsh-ui";
 
 const step = signal(2);
 
@@ -259,7 +259,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{stepper, stepper_item};
+use nsh_ui::{stepper, stepper_item};
 
 let step = signal(2u32);
 

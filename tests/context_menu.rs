@@ -14,12 +14,12 @@ use std::time::Duration;
 
 use common::{light, start, start_on, start_styled};
 use nsh_core::{ContextMenuEvent, NodeId, platform::Os, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ContextMenuEvents, MenuItemVariant, ScopeTokens, Size, ThemeAppearance, button, context_menu,
     dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,
     foundation::menu::MENU_ITEM_FOCUS, theme::semantic::POPOVER, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// A file's row with a context menu, writing down what it reports.
 #[component]

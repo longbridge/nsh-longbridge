@@ -45,7 +45,7 @@ const ogImage = new URL(`${BASE}og-image.png`, Astro.site).href;
     <script is:inline define:vars={{ presetIds: presets.map((p) => p.id) }}>
       (function () {
         var root = document.documentElement, s = {};
-        try { s = JSON.parse(localStorage.getItem('nsh-longbridge:theme') || '{}') || {}; } catch (e) {}
+        try { s = JSON.parse(localStorage.getItem('nsh-ui:theme') || '{}') || {}; } catch (e) {}
         var media = matchMedia('(prefers-color-scheme: dark)');
         // A saved preset the library no longer has is the default.
         root.dataset.preset = presetIds.indexOf(s.preset) >= 0 ? s.preset : 'neutral';

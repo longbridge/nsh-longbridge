@@ -13,7 +13,7 @@ import {
   TableBody,
   TableCell,
   TableRow,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 const page = signal("table");
 const formats = [

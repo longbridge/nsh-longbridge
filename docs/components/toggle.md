@@ -165,7 +165,7 @@ label of its own (leave it unlabelled and name the toggle). In a
 ## Tokens
 
 The toggle look's tokens, declared in `toggle.rs` and read by `ToggleGroup`'s items; `ToggleGroup` adds only its own.
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:toggle -->
@@ -211,7 +211,7 @@ TSX:
 import { signal } from "nsh";
 import { Icon } from "nsh-icon";
 import { Bold, Bookmark, Italic, Underline } from "nsh-icon-lucide";
-import { Toggle } from "nsh-longbridge";
+import { Toggle } from "nsh-ui";
 
 const bold = signal(false);
 
@@ -238,7 +238,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, ToggleVariant, toggle};
+use nsh_ui::{Size, ToggleVariant, toggle};
 
 let bold = signal(false);
 

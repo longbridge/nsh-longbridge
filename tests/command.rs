@@ -19,14 +19,14 @@ use std::time::Duration;
 
 use common::{bounds, fill, length, light, size, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     CommandApi, CommandEntry, CommandItem, DialogEvent, Size, button, command, command_dialog,
     components::command::COMMAND_LIST_MAX_HEIGHT,
     foundation::menu::{MENU_ITEM_FOCUS, MENU_ITEM_HEIGHT_MD, MENU_ITEM_HEIGHT_SM},
     theme::semantic::POPOVER,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 fn items() -> Vec<CommandItem> {
     vec![
@@ -52,7 +52,7 @@ fn items() -> Vec<CommandItem> {
 #[component]
 fn Page() -> impl IntoElement {
     let log = signal(Vec::<String>::new());
-    let palette = component_ref::<nsh_longbridge::Command>();
+    let palette = component_ref::<nsh_ui::Command>();
     let count = signal(None::<u32>);
     let highlighted = signal(None::<SharedString>);
     view()
@@ -228,7 +228,7 @@ fn Variants() -> impl IntoElement {
         )
         .child(
             theme_scope()
-                .tokens(nsh_longbridge::ScopeTokens::new().set("menu-item-focus", "#ff0000"))
+                .tokens(nsh_ui::ScopeTokens::new().set("menu-item-focus", "#ff0000"))
                 .child(
                     command()
                         .items(vec![CommandItem::new("b", "Scoped row")])
@@ -572,7 +572,7 @@ fn a_kept_dialog_stays_open_on_a_choice_and_on_escape() {
 #[component]
 fn InPopover() -> impl IntoElement {
     view().pt(px(40.0)).pl(px(40.0)).items_start().child(
-        nsh_longbridge::popover()
+        nsh_ui::popover()
             .default_open(true)
             .trigger(button().child("Find"))
             .child(command().test_id("popped").items(items())),
@@ -650,7 +650,7 @@ fn Ungrouped() -> impl IntoElement {
             theme_scope()
                 .tokens(move || {
                     let flag = if off.get() { "0" } else { "1" };
-                    nsh_longbridge::ScopeTokens::new().set("menu-group-separator-visible", flag)
+                    nsh_ui::ScopeTokens::new().set("menu-group-separator-visible", flag)
                 })
                 .child(command().items(items()).accessibility_label("Commands")),
         )
@@ -684,7 +684,7 @@ fn the_group_separator_follows_menu_group_separator() {
 fn NoShortcuts() -> impl IntoElement {
     view().p(px(20.0)).w(px(420.0)).child(
         theme_scope()
-            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-shortcut-visible", "0"))
+            .tokens(nsh_ui::ScopeTokens::new().set("menu-shortcut-visible", "0"))
             .child(command().items(items()).accessibility_label("Commands")),
     )
 }
@@ -703,7 +703,7 @@ fn shortcuts_follow_menu_shortcut() {
 fn ChecksFirst() -> impl IntoElement {
     view().p(px(20.0)).w(px(420.0)).child(
         theme_scope()
-            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-item-check-side", 1))
+            .tokens(nsh_ui::ScopeTokens::new().set("menu-item-check-side", 1))
             .child(command().items(items()).accessibility_label("Commands")),
     )
 }
@@ -719,7 +719,7 @@ fn check_side_1_lines_up_the_labels_of_checked_and_other_rows() {
 }
 
 /// A command under `tokens`.
-fn rows_under(tokens: nsh_longbridge::ScopeTokens) -> impl IntoElement {
+fn rows_under(tokens: nsh_ui::ScopeTokens) -> impl IntoElement {
     view().p(px(20.0)).w(px(420.0)).child(
         theme_scope()
             .tokens(tokens)
@@ -729,14 +729,14 @@ fn rows_under(tokens: nsh_longbridge::ScopeTokens) -> impl IntoElement {
 
 #[component]
 fn RowsAsTheyAre() -> impl IntoElement {
-    rows_under(nsh_longbridge::ScopeTokens::new())
+    rows_under(nsh_ui::ScopeTokens::new())
 }
 
 /// A phone app's rows: a 20 check, a red line between rows.
 #[component]
 fn RowsOfAPhone() -> impl IntoElement {
     rows_under(
-        nsh_longbridge::ScopeTokens::new()
+        nsh_ui::ScopeTokens::new()
             .set("menu-item-check-size-md", 20)
             .set("menu-item-separator", "#ff0000"),
     )

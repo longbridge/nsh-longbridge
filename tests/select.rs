@@ -19,7 +19,8 @@ use std::{
 
 use common::{bounds, css, drawn_over, light, size, start, start_on, start_styled};
 use nsh_core::{MountItem, NodeId, ViewKind, platform::Os, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, SelectEntry, SelectEvent, SelectItem, Size, ThemeAppearance,
     components::button::BUTTON_GHOST_HOVER,
     dialog, dialog_content, dialog_title,
@@ -28,7 +29,6 @@ use nsh_longbridge::{
     theme::semantic::POPOVER,
     theme_scope, tooltip,
 };
-use nsh_testing::Headless;
 
 fn fruits() -> Vec<SelectItem> {
     vec![
@@ -401,7 +401,7 @@ fn a_scope_around_the_select_reaches_its_popup_and_rows() {
         .unwrap()
         .unwrap();
     let base = nsh_base::Theme::default().into_tokens();
-    let dark = nsh_longbridge::theme::resolve_color_in(&base, &[], true, POPOVER).dark;
+    let dark = nsh_ui::theme::resolve_color_in(&base, &[], true, POPOVER).dark;
     assert_eq!(fill.background_color, Some(nsh_core::Color::from(dark).0));
 }
 
@@ -628,7 +628,7 @@ fn a_row_grows_with_taller_content() {
 /// this library too) and `Select`'s props.
 #[test]
 fn tsx_gets_the_item_types() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
@@ -1132,7 +1132,7 @@ fn tests_find_the_trigger_and_the_search_field_by_their_ids() {
 /// TSX apps' declarations have the search and clear props.
 #[test]
 fn tsx_gets_the_search_and_clear_props() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
         "searchable?: boolean;",
@@ -1210,6 +1210,38 @@ fn the_list_fits_its_longest_title_and_is_never_narrower_than_the_trigger() {
     let popup = bounds(&app, &format!("view:{}", popup_of(&app, "role:option[A]")));
     assert_eq!(popup.origin.x, trigger.origin.x);
     assert_eq!(popup.size.width, trigger.size.width);
+}
+
+/// A narrow select whose rows are the app's, wider than it.
+#[component]
+fn DrawnRows() -> impl IntoElement {
+    view().pt(px(40.0)).items_start().child(
+        select()
+            .items(vec![SelectItem::new("a", "A"), SelectItem::new("b", "B")])
+            .render_item(|entry: &SelectEntry| {
+                view()
+                    .test_id(&format!("drawn-{}", entry.value))
+                    .flex_row()
+                    .child(view().w(px(260.0)).h(px(10.0)).flex_shrink(0.0))
+            })
+            .accessibility_label("Drawn")
+            .app_class(Some("w-[120px]".into())),
+    )
+}
+
+/// The list also grows to rows the app draws, which the library cannot
+/// measure: `nsh/base` sizes it by them (longbridge/nsh#6721), but for the
+/// list's padding at the sides, which it does not count (select.md, NSH
+/// gaps 5).
+#[test]
+fn the_list_fits_the_rows_the_app_draws() {
+    let mut app = start::<DrawnRows>(true);
+    open(&mut app, "Drawn");
+    let trigger = bounds(&app, "role:combobox[Drawn]");
+    let popup = bounds(&app, &format!("view:{}", popup_of(&app, "id:drawn-a")));
+    let row = bounds(&app, "id:drawn-a");
+    assert!(popup.size.width > trigger.size.width, "{popup:?}");
+    assert_eq!(row.size.width, px(260.0 - 2.0 * 4.0), "{row:?}");
 }
 
 /// Only the chosen row makes room for its check: a long title on a row
@@ -1290,7 +1322,7 @@ fn Bare() -> impl IntoElement {
         .child(
             select()
                 .items(fruits())
-                .variant(nsh_longbridge::InputVariant::Unstyled)
+                .variant(nsh_ui::InputVariant::Unstyled)
                 .default_value(Some(SharedString::from("apple")))
                 .accessibility_label("Bare")
                 .on_change(move |value: &Option<SharedString>| chosen.set(value.clone())),
@@ -1800,7 +1832,7 @@ fn PrimaryCheck() -> impl IntoElement {
 /// chosen row first (it opens highlighted).
 #[test]
 fn the_check_takes_its_color_from_menu_item_check_foreground() {
-    use nsh_longbridge::theme::semantic::POPOVER_FOREGROUND;
+    use nsh_ui::theme::semantic::POPOVER_FOREGROUND;
     let at_rest = |(mut app, strokes): (Headless, common::Strokes)| {
         app.press_key("ArrowDown").unwrap();
         app.run_for(Duration::from_millis(100)).unwrap();

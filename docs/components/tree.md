@@ -127,8 +127,8 @@ TSX: `ref={files}` gives a `TreeRef`; Rust: a `ComponentRef<Tree>`, whose `api::
 
 ### Types
 
-`TreeItem` and `TreeEntry` are `nsh/base`'s, re-exported (`nsh_longbridge::TreeItem`; in TSX, `import { type TreeItem }
-from "nsh-longbridge"`). `TreeItem::new(id, label)` with `.child(..)`, `.children(..)`, `.expandable(..)` and
+`TreeItem` and `TreeEntry` are `nsh/base`'s, re-exported (`nsh_ui::TreeItem`; in TSX, `import { type TreeItem }
+from "nsh-ui"`). `TreeItem::new(id, label)` with `.child(..)`, `.children(..)`, `.expandable(..)` and
 `.disabled(..)` builds one in Rust.
 
 ### Parts
@@ -217,7 +217,7 @@ The tree's own tokens. Generated (`<!-- tokens:tree -->`).
 
 ```tsx
 import { signal, Text, View } from "nsh";
-import { Icon, Tree, type TreeItem } from "nsh-longbridge";
+import { Icon, Tree, type TreeItem } from "nsh-ui";
 
 const files: TreeItem[] = [
   {
@@ -258,7 +258,7 @@ const file = signal<string | null>("src/main.rs");
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, TreeItem, tree};
+use nsh_ui::{Size, TreeItem, tree};
 
 let file = signal(Some(SharedString::from("src/main.rs")));
 

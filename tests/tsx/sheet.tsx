@@ -10,7 +10,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

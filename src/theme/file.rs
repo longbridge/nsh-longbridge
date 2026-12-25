@@ -219,7 +219,7 @@ fn is_color(decl: &TokenDecl) -> bool {
 /// colors as `var()` and `color-mix()`: NSH reads both.
 pub fn default_theme_json() -> String {
     let decls = registry();
-    let mut out = String::from("{\n  \"name\": \"nsh-longbridge default\",\n  \"cssVars\": {\n");
+    let mut out = String::from("{\n  \"name\": \"nsh-ui default\",\n  \"cssVars\": {\n");
     let section = |out: &mut String, name: &str, entries: Vec<(&str, String)>, last: bool| {
         let _ = writeln!(out, "    \"{name}\": {{");
         let n = entries.len();

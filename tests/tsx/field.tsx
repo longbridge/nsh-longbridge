@@ -2,7 +2,7 @@
 // `null` while the name is valid makes nothing, and shows the message once
 // it is not; the field's label names its input without a ref.
 import { mount, signal, Text, View } from "nsh";
-import { Button, Field, FieldDescription, FieldError, FieldLabel, Input } from "nsh-longbridge";
+import { Button, Field, FieldDescription, FieldError, FieldLabel, Input } from "nsh-ui";
 
 const name = signal("Ada");
 const error = () => (name().trim() === "" ? "Enter your name." : null);

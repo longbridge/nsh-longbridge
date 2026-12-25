@@ -2,7 +2,7 @@
 // places them (its lazy children), a nested vertical group, and the sizes
 // a drag reports, kept by the app as the sidebar's `preferredSize`.
 import { mount, signal, Text, View } from "nsh";
-import { ResizablePanel, ResizablePanelGroup } from "nsh-longbridge";
+import { ResizablePanel, ResizablePanelGroup } from "nsh-ui";
 
 function App() {
   const sidebar = signal(150);

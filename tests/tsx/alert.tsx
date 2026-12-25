@@ -1,7 +1,7 @@
 // `Alert` from TSX: an icon by name, the destructive variant, a role, and
 // a `Button` in its action.
 import { mount, Text, View } from "nsh";
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "nsh-longbridge";
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "nsh-ui";
 
 function App() {
   return (

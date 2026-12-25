@@ -2,7 +2,7 @@
 // cap and a fixed height, Return that submits.
 
 import { signal, Text, View } from "nsh";
-import { Button, Input, Kbd, KbdGroup, Label, type Size, Textarea, type TextareaRef } from "nsh-longbridge";
+import { Button, Input, Kbd, KbdGroup, Label, type Size, Textarea, type TextareaRef } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

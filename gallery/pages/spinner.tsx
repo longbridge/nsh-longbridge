@@ -2,7 +2,7 @@
 // a button.
 
 import { Text, View } from "nsh";
-import { Badge, Button, Icon, type Size, Spinner } from "nsh-longbridge";
+import { Badge, Button, Icon, type Size, Spinner } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { FileText, Glyph } from "../ui/icons";
 import { TokensSection } from "../ui/tokens";

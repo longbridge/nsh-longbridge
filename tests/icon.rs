@@ -5,7 +5,7 @@ mod common;
 
 use common::{dark, start_dark, stroke};
 use nsh_core::{Color, prelude::*};
-use nsh_longbridge::{
+use nsh_ui::{
     IconName, badge, button, components::badge::BADGE_DEFAULT_FOREGROUND, icon, theme::semantic,
 };
 

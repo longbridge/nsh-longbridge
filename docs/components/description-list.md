@@ -162,7 +162,7 @@ Same look and size with a pointer and on touch screens: nothing in it is a targe
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:description-list -->
@@ -189,7 +189,7 @@ Values are those of `nsh/base`'s default theme.
 import { Text, View } from "nsh";
 import {
   Badge, Button, DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 <DescriptionList accessibilityLabel="Order details">
   <DescriptionItem>
@@ -232,7 +232,7 @@ import {
 
 ```rust
 use nsh_core::geometry::Axis;
-use nsh_longbridge::{
+use nsh_ui::{
     BadgeVariant, Size, badge, description_details, description_item, description_list, description_term,
 };
 

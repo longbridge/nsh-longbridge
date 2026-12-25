@@ -175,7 +175,7 @@ views. Host props (`accessibilityLabel`, `testID`, `role`) go to the root.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:scrollbar -->
@@ -205,7 +205,7 @@ TSX:
 
 ```tsx
 import { Text, View } from "nsh";
-import { ScrollArea, Separator } from "nsh-longbridge";
+import { ScrollArea, Separator } from "nsh-ui";
 
 const tags = Array.from({ length: 50 }, (_, i) => `v1.2.0-beta.${50 - i}`);
 
@@ -236,7 +236,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{ScrollAreaOrientation, scroll_area};
+use nsh_ui::{ScrollAreaOrientation, scroll_area};
 
 scroll_area()
     .app_class(Some("h-72 w-48 rounded-md border".into()))

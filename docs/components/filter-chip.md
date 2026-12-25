@@ -149,7 +149,7 @@ Colors transition over `duration`. Reduced motion turns off both effects.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:filter-chip -->
@@ -185,7 +185,7 @@ Values are those of `nsh/base`'s default theme.
 ## Examples
 
 ```tsx
-import { DropdownMenu, DropdownMenuItem, FilterChip, Popover } from "nsh-longbridge";
+import { DropdownMenu, DropdownMenuItem, FilterChip, Popover } from "nsh-ui";
 
 <View class="flex-row flex-wrap gap-2">
   <Popover align="start" trigger={<FilterChip label="Status" valueText={label(status)} onClear={() => setStatus(null)} />}>
@@ -198,7 +198,7 @@ import { DropdownMenu, DropdownMenuItem, FilterChip, Popover } from "nsh-longbri
 ```
 
 ```rust
-use nsh_longbridge::*;
+use nsh_ui::*;
 
 popover()
     .align(Align::Start)

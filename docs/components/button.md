@@ -258,7 +258,7 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:button -->
@@ -319,7 +319,7 @@ Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon
 TSX:
 
 ```tsx
-import { Button } from "nsh-longbridge";
+import { Button } from "nsh-ui";
 
 <Button onPress={save}>Save</Button>
 <Button variant="outline" icon="plus">New file</Button>
@@ -344,7 +344,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{ButtonVariant, IconName, PressEvent, Size, button};
+use nsh_ui::{ButtonVariant, IconName, PressEvent, Size, button};
 
 button()
     .variant(ButtonVariant::Outline)
@@ -370,7 +370,7 @@ button()
 
 - **G0: string children failed in NSH 0.7.0 and 0.7.1 (fixed in 0.7.2).** A TSX string child of any Rust component
   (`nsh/base`'s `Button` included) failed with `invalid op: UnknownNode` and showed nothing, so the gallery and the
-  specs wrapped it in `<Text>`. NSH 0.7.2 places it (longbridge/nsh#3324); this library requires 0.10, where
+  specs wrapped it in `<Text>`. NSH 0.7.2 places it (longbridge/nsh#3324); this library requires 0.11, where
   `<Button>Save</Button>` shows its words and a text selector finds them.
 - **G1: telling a string child from an element (fixed in NSH 0.8.0).** Through NSH 0.7.2 each
   `Child` of `children_each` was a bare node handle, so every child got a `label` text, an element child too: an

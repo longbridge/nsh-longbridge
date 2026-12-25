@@ -7,7 +7,7 @@ mod common;
 
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::{geometry::Axis, prelude::*};
-use nsh_longbridge::{ScopeTokens, components::separator::SEPARATOR, separator, theme_scope};
+use nsh_ui::{ScopeTokens, components::separator::SEPARATOR, separator, theme_scope};
 
 /// A horizontal separator in a column, vertical ones in a row (one shorter
 /// by `h`), and one in a scope.

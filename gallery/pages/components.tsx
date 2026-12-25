@@ -133,7 +133,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   Tree,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronLeft, ChevronRight, Italic, MousePointer2, Underline } from "nsh-icon-lucide";
 import { componentPages } from "../catalog";
 import { navigate } from "../router";

@@ -8,11 +8,11 @@ mod common;
 
 use common::{bounds, css, dark, light, start, start_dark};
 use nsh_core::{platform::ColorScheme, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, Size, ThemeAppearance, avatar, avatar_badge, avatar_group, avatar_group_count,
     components::avatar::AVATAR_FALLBACK, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// The fill of the view holding `selector` (the fallback around its
 /// initials).

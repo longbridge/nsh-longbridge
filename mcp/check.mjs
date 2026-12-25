@@ -17,7 +17,8 @@ export const HOST_PROPS = [
   "importantForAccessibility", "accessibilityLiveRegion", "accessibilityActions", "accessibilityLevel",
   "accessibilityActiveDescendant", "accessibilityControls", "accessibilityDescribedBy", "tooltip", "focusable",
   "onLayout", "onFileDragEnter", "onFileDragLeave", "onFileDrop", "onMouseEnter", "onMouseMove", "onMouseLeave",
-  "onMouseUp", "onContextMenu", "onFocusIn", "onFocusOut", "onAccessibilityAction", "ios", "android", "macos",
+  "onMouseUp", "onContextMenu", "onFocusIn", "onFocusOut", "onTextInput", "onCompositionChange",
+  "onAccessibilityAction", "ios", "android", "macos",
   "windows", "desktop", "web",
 ];
 const JSX_PROPS = ["key", "ref", "children"];
@@ -261,7 +262,7 @@ function tsxImports(src) {
         return [as ?? exported, exported];
       });
     const ns = what.match(/\*\s+as\s+(\w+)/)?.[1];
-    if (from === "nsh-longbridge") {
+    if (from === "nsh-ui") {
       any = true;
       for (const [as, exported] of names) named.set(as, exported);
       if (ns) namespaces.add(ns);
@@ -436,7 +437,7 @@ function checkTsx(code, known) {
       const base = imports.named.get(ns) ?? ns ?? name;
       const owner = /^[A-Z]/.test(base) && !imports.local.has(ns ?? name) && componentFamily(base);
       if (owner && (ns ? exports.has(base) : name.startsWith(owner.name) && !exports.has(name))) {
-        problems.push({ line, text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, el.tag)}` });
+        problems.push({ line, text: `<${el.tag}>: no such component in nsh-ui${partHint(owner, el.tag)}` });
       }
       continue;
     }
@@ -447,9 +448,9 @@ function checkTsx(code, known) {
       const owner = componentFamily(name);
       const near = closest(name, componentNames);
       if (owner && name.startsWith(owner.name)) {
-        problems.push({ line, text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, name)}` });
+        problems.push({ line, text: `<${el.tag}>: no such component in nsh-ui${partHint(owner, name)}` });
       } else if (near) {
-        problems.push({ line, text: `<${el.tag}>: nsh-longbridge has no component \`${name}\` (closest: \`${near}\`)` });
+        problems.push({ line, text: `<${el.tag}>: nsh-ui has no component \`${name}\` (closest: \`${near}\`)` });
       } else {
         unchecked.push({ line, text: `<${el.tag}>: not in the component index, so its props are not checked` });
       }
@@ -563,11 +564,11 @@ function checkRust(source, known) {
   for (const [key, api] of bySpec) {
     for (const b of api.builders) if (!builders.has(b)) builders.set(b, { key, api });
   }
-  const imported = [...code.matchAll(/use\s+nsh_longbridge::(\{[^}]*\}|[\w*]+)/g)].map((m) => m[1]);
+  const imported = [...code.matchAll(/use\s+nsh_ui::(\{[^}]*\}|[\w*]+)/g)].map((m) => m[1]);
   const glob = imported.some((i) => i === "*" || /\*/.test(i));
   const names = new Set(imported.flatMap((i) => i.replace(/[{}]/g, "").split(",").map((s) => s.trim())));
   const ours = (fn, offset) =>
-    code.slice(Math.max(0, offset - 16), offset).endsWith("nsh_longbridge::") || glob || names.has(fn) || !imported.length;
+    code.slice(Math.max(0, offset - 16), offset).endsWith("nsh_ui::") || glob || names.has(fn) || !imported.length;
   let checked = 0;
   const otherMethods = new Set();
 
@@ -640,7 +641,7 @@ function checkRust(source, known) {
   }
   if (!checked) unchecked.push({ line: 1, text: "no builder of the library found (`button()`, `select()`, …)" });
   if (!imported.length && checked) {
-    unchecked.push({ line: 1, text: "no `use nsh_longbridge::…`: every builder of a library name was taken as the library's" });
+    unchecked.push({ line: 1, text: "no `use nsh_ui::…`: every builder of a library name was taken as the library's" });
   }
   return report(problems, unchecked, `${checked} builder${checked === 1 ? "" : "s"}`);
 }

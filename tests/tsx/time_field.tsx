@@ -1,7 +1,7 @@
 // `TimeField` from TSX: an app's `accessibilityDescribedBy` beside the
 // description of a `Field` around it.
 import { mount, signal, Text, View, type ViewRef } from "nsh";
-import { Field, FieldDescription, FieldLabel, TimeField } from "nsh-longbridge";
+import { Field, FieldDescription, FieldLabel, TimeField } from "nsh-ui";
 
 function App() {
   const hint = signal<ViewRef | null>(null);

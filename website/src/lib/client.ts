@@ -10,8 +10,8 @@ import { startBackdrop } from './backdrop';
 import { makeLight } from './light';
 import { endSweep, prepareSweep, sweepTheme } from './theme-sweep';
 
-const KEY = 'nsh-longbridge:theme';
-const CHANNEL = 'nsh-longbridge';
+const KEY = 'nsh-ui:theme';
+const CHANNEL = 'nsh-ui';
 
 type Appearance = 'system' | 'light' | 'dark';
 interface Theme {
@@ -59,10 +59,10 @@ function paint() {
   (window as unknown as { __applyAppearance?: () => void }).__applyAppearance?.();
   for (const name of edited) root.style.removeProperty(name);
   edited = [];
-  const own = (v: string) => v.replace(/var\(--([a-z0-9-]+)/g, 'var(--lb-$1');
+  const own = (v: string) => v.replace(/var\(--([a-z0-9-]+)/g, 'var(--ui-$1');
   for (const [k, v] of Object.entries({ ...theme.edits.theme, ...theme.edits[isDark() ? 'dark' : 'light'] })) {
-    root.style.setProperty(`--lb-${k}`, own(v));
-    edited.push(`--lb-${k}`);
+    root.style.setProperty(`--ui-${k}`, own(v));
+    edited.push(`--ui-${k}`);
   }
   const check = (sel: string, attr: string, value: string) =>
     document.querySelectorAll<HTMLElement>(`[${sel}]`).forEach((el) => el.setAttribute(attr, String(el.getAttribute(sel) === value)));
@@ -287,7 +287,7 @@ function watchKnobs() {
       const strings = line?.querySelectorAll('.c-string');
       const last = strings?.[strings.length - 1];
       if (last) last.textContent = last.textContent!.replace(/"[^"]*"/, `"${value}"`);
-      preview?.style.setProperty(`--lb-${name}`, value);
+      preview?.style.setProperty(`--ui-${name}`, value);
       input.style.setProperty('--at', `${((+input.value - +input.min) / (+input.max - +input.min)) * 100}%`);
       send({ t: 'tokens', values: { [name]: value } });
     };

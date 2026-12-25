@@ -1,6 +1,6 @@
 ---
 // The demos' posters: what each demo draws when it starts, in HTML and the
-// library's tokens (`--lb-*`, per preset and appearance), so the page looks
+// library's tokens (`--ui-*`, per preset and appearance), so the page looks
 // finished before the wasm runs and the live demo takes its place without a
 // jump. They mirror `gallery/ui/hero-demo.tsx`, `gallery/ui/token-demo.tsx`
 // (`WorkspaceCard`) and `gallery/ui/sample.tsx` (`InviteCard`).
@@ -24,57 +24,57 @@ const who = presence(2);
 {name === 'hero' && (
   <div class="p-hero">
     <div class="p-hero__scope">
-    <div class="lb lb-card p-hero__sheet">
-      <div class="lb-card__header">
-        <div class="lb-card__title">New invoice</div>
-        <div class="lb-card__desc">INV-2042, billed from Northwind Studio</div>
+    <div class="ui ui-card p-hero__sheet">
+      <div class="ui-card__header">
+        <div class="ui-card__title">New invoice</div>
+        <div class="ui-card__desc">INV-2042, billed from Northwind Studio</div>
       </div>
-      <div class="lb-card__content p-gap-5">
-        <div class="lb-field">
-          <div class="lb-label">Customer</div>
-          <div class="lb-input lb-input--icon"><span>Lumen Labs</span><Fragment set:html={icon('chevronDown', 16, 'lb-muted')} /></div>
+      <div class="ui-card__content p-gap-5">
+        <div class="ui-field">
+          <div class="ui-label">Customer</div>
+          <div class="ui-input ui-input--icon"><span>Lumen Labs</span><Fragment set:html={icon('chevronDown', 16, 'ui-muted')} /></div>
         </div>
         <div class="p-hero__row">
-          <div class="lb-field">
-            <div class="lb-label">Due date</div>
-            <div class="lb-input lb-picker"><Fragment set:html={icon('calendar', 16, 'lb-muted')} /><span class="lb-placeholder">Pick a date</span></div>
+          <div class="ui-field">
+            <div class="ui-label">Due date</div>
+            <div class="ui-input ui-picker"><Fragment set:html={icon('calendar', 16, 'ui-muted')} /><span class="ui-placeholder">Pick a date</span></div>
           </div>
-          <div class="lb-field">
-            <div class="lb-label lb-between"><span>Amount</span><span class="tabular">$1,200</span></div>
-            <div class="lb-slider-row"><div class="lb-slider" style="--at:20%"><i></i><b></b></div></div>
+          <div class="ui-field">
+            <div class="ui-label ui-between"><span>Amount</span><span class="tabular">$1,200</span></div>
+            <div class="ui-slider-row"><div class="ui-slider" style="--at:20%"><i></i><b></b></div></div>
           </div>
         </div>
-        <div class="lb-between">
-          <div class="lb-label">Email it to the customer</div>
-          <span class="lb-switch is-on"><i></i></span>
+        <div class="ui-between">
+          <div class="ui-label">Email it to the customer</div>
+          <span class="ui-switch is-on"><i></i></span>
         </div>
       </div>
-      <div class="lb-card__footer">
-        <span class="lb-button lb-button--outline">Cancel</span>
-        <span class="lb-button">Send invoice</span>
+      <div class="ui-card__footer">
+        <span class="ui-button ui-button--outline">Cancel</span>
+        <span class="ui-button">Send invoice</span>
       </div>
     </div>
     <div class="p-float p-float--presence">
-      <div class="lb lb-card p-card p-presence">
+      <div class="ui ui-card p-card p-presence">
         <span class="p-avatars">{viewers.slice(0, 2).map((v) => <img src={v.photo} alt="" />)}</span>
         <span class="p-lines"><b>{who.title}</b><small>{who.line}</small></span>
       </div>
     </div>
     <div class="p-float p-float--amounts">
-      <div class="lb lb-card p-card p-amounts">
+      <div class="ui ui-card p-card p-amounts">
         <span class="p-lines"><b>Against this quarter</b><small>186 invoices, most near $2,000</small></span>
         <div class="p-histogram" style={`--at:${at * 100}%`}>
           <div class="p-bars">
             {amounts.map((n, i) => <i class={(i + 1) / amounts.length <= at ? 'is-in' : ''} style={`--k:${i};--bar:${+((n / most) * 40).toFixed(3)}`}></i>)}
           </div>
-          <div class="lb-slider-row p-histogram__track"><div class="lb-slider" style={`--at:${at * 100}%`}><i></i><b></b></div></div>
+          <div class="ui-slider-row p-histogram__track"><div class="ui-slider" style={`--at:${at * 100}%`}><i></i><b></b></div></div>
           <span class="p-bubble" style={`left:${at * 100}%`}>{money(START_AMOUNT)}</span>
         </div>
       </div>
     </div>
     <div class="p-float p-float--collected">
-      <div class="lb lb-card p-card p-collected">
-        <span class="lb-between"><b>Collected in December</b><b class="tabular">{percent(COLLECTED)}</b></span>
+      <div class="ui ui-card p-card p-collected">
+        <span class="ui-between"><b>Collected in December</b><b class="tabular">{percent(COLLECTED)}</b></span>
         <span class="p-progress"><i style={`width:${(COLLECTED / DUE) * 100}%`}></i></span>
         <small class="tabular">{`${money(COLLECTED)} of ${money(DUE)}`}</small>
       </div>
@@ -105,25 +105,25 @@ const who = presence(2);
 
 {name === 'tokens' && (
   <div class="p-pad p-pad--tokens">
-    <div class="lb lb-card p-workspace">
-      <div class="lb-card__header">
-        <div class="lb-card__title">Workspace</div>
-        <div class="lb-card__desc">How your team sees Northwind Studio.</div>
+    <div class="ui ui-card p-workspace">
+      <div class="ui-card__header">
+        <div class="ui-card__title">Workspace</div>
+        <div class="ui-card__desc">How your team sees Northwind Studio.</div>
       </div>
-      <div class="lb-card__content p-gap-5">
-        <div class="lb-tabs"><span class="is-on">General</span><span>Members</span><span>Billing</span></div>
-        <div class="lb-field">
-          <div class="lb-label">Name</div>
-          <div class="lb-input">Northwind Studio</div>
+      <div class="ui-card__content p-gap-5">
+        <div class="ui-tabs"><span class="is-on">General</span><span>Members</span><span>Billing</span></div>
+        <div class="ui-field">
+          <div class="ui-label">Name</div>
+          <div class="ui-input">Northwind Studio</div>
         </div>
-        <div class="lb-between">
-          <div class="lb-row"><span class="lb-label">Weekly digest</span><span class="lb-badge">New</span></div>
-          <span class="lb-switch is-on"><i></i></span>
+        <div class="ui-between">
+          <div class="ui-row"><span class="ui-label">Weekly digest</span><span class="ui-badge">New</span></div>
+          <span class="ui-switch is-on"><i></i></span>
         </div>
       </div>
-      <div class="lb-card__footer">
-        <span class="lb-button lb-button--outline">Cancel</span>
-        <span class="lb-button">Save</span>
+      <div class="ui-card__footer">
+        <span class="ui-button ui-button--outline">Cancel</span>
+        <span class="ui-button">Save</span>
       </div>
     </div>
   </div>
@@ -131,18 +131,18 @@ const who = presence(2);
 
 {name === 'sample' && (
   <div class="p-pad p-pad--sample">
-    <div class="lb lb-card lb-card--lifted p-invite">
-      <div class="lb-card__header">
-        <div class="lb-card__title">Invite a teammate</div>
-        <div class="lb-card__desc">They join every project.</div>
+    <div class="ui ui-card ui-card--lifted p-invite">
+      <div class="ui-card__header">
+        <div class="ui-card__title">Invite a teammate</div>
+        <div class="ui-card__desc">They join every project.</div>
       </div>
-      <div class="lb-card__content p-gap-2">
-        <div class="lb-label">Email</div>
-        <div class="lb-input"><span class="lb-placeholder">ada@northwind.dev</span></div>
+      <div class="ui-card__content p-gap-2">
+        <div class="ui-label">Email</div>
+        <div class="ui-input"><span class="ui-placeholder">ada@northwind.dev</span></div>
       </div>
-      <div class="lb-card__footer">
-        <span class="lb-button lb-button--outline">Cancel</span>
-        <span class="lb-button is-disabled">Send invite</span>
+      <div class="ui-card__footer">
+        <span class="ui-button ui-button--outline">Cancel</span>
+        <span class="ui-button is-disabled">Send invite</span>
       </div>
     </div>
   </div>

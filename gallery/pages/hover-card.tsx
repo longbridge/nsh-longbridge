@@ -2,7 +2,7 @@
 // sides, delays, controlled.
 
 import { signal, Text, View } from "nsh";
-import { Avatar, Badge, Button, HoverCard, Switch } from "nsh-longbridge";
+import { Avatar, Badge, Button, HoverCard, Switch } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

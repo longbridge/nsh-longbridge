@@ -22,14 +22,14 @@ use std::{
 
 use common::{bounds, light, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     AlertDialogEvent, ButtonVariant, IconName, PressEvent, ScopeTokens, SelectItem, Size,
     alert_dialog, alert_dialog_action, alert_dialog_cancel, alert_dialog_content,
     alert_dialog_description, alert_dialog_footer, alert_dialog_header, alert_dialog_media,
     alert_dialog_title, button, components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input, select,
     textarea, theme_scope,
 };
-use nsh_testing::Headless;
 
 const QUESTION: &str = "Are you absolutely sure?";
 
@@ -901,15 +901,15 @@ fn from_tsx_opened_by_the_app_it_grows_out_of_press_position() {
 /// (`dialog-header-align` 2).
 #[component]
 fn HostSmall() -> impl IntoElement {
-    nsh_longbridge::theme_scope()
-        .tokens(nsh_longbridge::ScopeTokens::new().set("dialog-footer-order", 1))
+    nsh_ui::theme_scope()
+        .tokens(nsh_ui::ScopeTokens::new().set("dialog-footer-order", 1))
         .child(logged(Size::Sm, true, false))
 }
 
 #[component]
 fn HostCentered() -> impl IntoElement {
-    nsh_longbridge::theme_scope()
-        .tokens(nsh_longbridge::ScopeTokens::new().set("dialog-header-align", 2))
+    nsh_ui::theme_scope()
+        .tokens(nsh_ui::ScopeTokens::new().set("dialog-header-align", 2))
         .child(logged(Size::Md, true, true))
 }
 

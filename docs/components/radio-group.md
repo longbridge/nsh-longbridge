@@ -205,7 +205,7 @@ All of it is `nsh/base`'s, except the group's `disabled`, which this library pas
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:radio-group -->
@@ -249,7 +249,7 @@ TSX:
 
 ```tsx
 import { signal } from "nsh";
-import { RadioGroup, RadioGroupItem } from "nsh-longbridge";
+import { RadioGroup, RadioGroupItem } from "nsh-ui";
 
 const plan = signal<string | undefined>("monthly");
 const sort = signal("name");
@@ -276,7 +276,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{radio_group, radio_group_item};
+use nsh_ui::{radio_group, radio_group_item};
 
 let plan = signal(Some(SharedString::from("monthly")));
 

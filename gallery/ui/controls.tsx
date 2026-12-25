@@ -4,7 +4,7 @@
 
 import { Text, View, type JSX } from "nsh";
 import { Select as BaseSelect } from "nsh/base";
-import { Button } from "nsh-longbridge";
+import { Button } from "nsh-ui";
 import { numberOf } from "../theme";
 import { Glyph } from "./icons";
 import { Check as CheckIcon, ChevronDown } from "nsh-icon-lucide";

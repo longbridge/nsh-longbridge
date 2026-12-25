@@ -14,12 +14,12 @@ use std::{
 
 use common::{bounds, light, start, start_on};
 use nsh_core::{MountItem, NodeId, platform::Os, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, PopoverEvent, ScopeTokens, ThemeAppearance, button, popover,
     popover_description, popover_header, popover_title, theme::semantic::POPOVER, theme_scope,
     tooltip,
 };
-use nsh_testing::Headless;
 
 /// A popover opened by a button, writing down its events.
 #[component]
@@ -398,7 +398,7 @@ fn an_open_popovers_button_trigger_is_lit() {
     let open = common::fill(&app, "role:button[Open]");
     assert_eq!(
         open,
-        light(nsh_longbridge::components::button::BUTTON_OUTLINE_HOVER)
+        light(nsh_ui::components::button::BUTTON_OUTLINE_HOVER)
     );
     assert_ne!(open, rest);
 }
@@ -423,7 +423,7 @@ fn from_tsx_a_button_trigger_opens_and_closes_it() {
     let open = common::fill(&app, "role:button[Share]");
     assert_eq!(
         open,
-        light(nsh_longbridge::components::button::BUTTON_OUTLINE_HOVER)
+        light(nsh_ui::components::button::BUTTON_OUTLINE_HOVER)
     );
     assert_ne!(open, rest);
 

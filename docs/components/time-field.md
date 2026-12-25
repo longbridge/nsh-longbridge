@@ -203,7 +203,7 @@ TSX:
 
 ```tsx
 import { signal } from "nsh";
-import { Field, FieldDescription, FieldError, FieldLabel, TimeField } from "nsh-longbridge";
+import { Field, FieldDescription, FieldError, FieldLabel, TimeField } from "nsh-ui";
 
 const alarm = signal("07:30");
 
@@ -231,7 +231,7 @@ const opens = signal("09:00");
 Rust:
 
 ```rust
-use nsh_longbridge::{HourCycle, Size, TimeOfDay, TimePrecision, chrono::NaiveTime, time_field};
+use nsh_ui::{HourCycle, Size, TimeOfDay, TimePrecision, chrono::NaiveTime, time_field};
 
 let alarm = signal(TimeOfDay(NaiveTime::from_hms_opt(7, 30, 0).unwrap()));
 

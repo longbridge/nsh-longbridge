@@ -49,7 +49,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   Tooltip,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { numberOf } from "../theme";
 
 const notifications = [

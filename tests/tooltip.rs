@@ -11,14 +11,14 @@ use common::{length, radius, style, watch_styles};
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, ThemeAppearance, TooltipEvent, button,
     components::kbd::{KBD_RADIUS, KBD_TOOLTIP_RADIUS},
     kbd,
     theme::semantic::RADIUS_SM,
     theme_scope, tooltip,
 };
-use nsh_testing::Headless;
 
 fn config(desktop: bool, mut config: EngineConfig) -> EngineConfig {
     config.viewport = Viewport::new(px(800.0), px(600.0));
@@ -38,7 +38,7 @@ fn start<C: Component<Props = ()>>() -> Headless {
 }
 
 fn start_tsx(entry: &str) -> Headless {
-    let sets = vec![nsh_base::registry(), nsh_longbridge::registry()];
+    let sets = vec![nsh_base::registry(), nsh_ui::registry()];
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(entry);
     let bundle = nsh_testing::compile_tsx(&path, &sets).unwrap();
     let mut app = Headless::start(config(
@@ -70,9 +70,9 @@ fn fill(app: &Headless, selector: &str) -> Option<u32> {
 }
 
 /// What the library resolves `token` to here, in the light appearance.
-fn light(token: nsh_longbridge::theme::Token<nsh_longbridge::theme::kind::Color>) -> u32 {
+fn light(token: nsh_ui::theme::Token<nsh_ui::theme::kind::Color>) -> u32 {
     let tokens = nsh_base::Theme::default().into_tokens();
-    let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
+    let c = nsh_ui::theme::resolve_color_in(&tokens, &[], true, token);
     nsh_core::Color::from(c.light).0
 }
 
@@ -134,16 +134,16 @@ fn shows_as_the_hint_layer(mut app: Headless) {
     assert_eq!(bubble.size.height.0, 28.0);
     assert_eq!(
         fill(&app, "id:bubble"),
-        Some(light(nsh_longbridge::components::tooltip::TOOLTIP))
+        Some(light(nsh_ui::components::tooltip::TOOLTIP))
     );
     // A `Kbd` inside takes the tooltip's colors, one outside its own.
     assert_eq!(
         fill(&app, "id:kbd"),
-        Some(light(nsh_longbridge::components::kbd::KBD_TOOLTIP))
+        Some(light(nsh_ui::components::kbd::KBD_TOOLTIP))
     );
     assert_eq!(
         fill(&app, "id:outside"),
-        Some(light(nsh_longbridge::components::kbd::KBD))
+        Some(light(nsh_ui::components::kbd::KBD))
     );
     // Leaving hides it.
     app.hover("id:away").unwrap();

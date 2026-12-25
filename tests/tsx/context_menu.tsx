@@ -1,7 +1,7 @@
 // `ContextMenu` from TSX: the secondary button on its trigger opens it,
 // and an item chosen reports and closes it.
 import { mount, signal, Text, View } from "nsh";
-import { ContextMenu, DropdownMenuItem } from "nsh-longbridge";
+import { ContextMenu, DropdownMenuItem } from "nsh-ui";
 
 function App() {
   const chose = signal("");

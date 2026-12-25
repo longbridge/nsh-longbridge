@@ -4,7 +4,7 @@
 // and a locked layout.
 
 import { signal, Text, View } from "nsh";
-import { ResizablePanel, ResizablePanelGroup } from "nsh-longbridge";
+import { ResizablePanel, ResizablePanelGroup } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

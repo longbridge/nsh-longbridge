@@ -1,7 +1,7 @@
-//! nsh-longbridge: Longbridge's shared NSH component library. A quiet,
+//! nsh-ui: NSH's official UI library, styled by design tokens. A quiet,
 //! neutral look (the `neutral` palette by default) on `nsh/base`'s
 //! behavior, one Rust implementation for TSX apps (`import { Button } from
-//! "nsh-longbridge"`) and Rust apps (`use nsh_longbridge::button`).
+//! "nsh-ui"`) and Rust apps (`use nsh_ui::button`).
 //!
 //! - [`theme`]: tokens in three layers (seeds, semantic, per component),
 //!   how a read resolves (a scope, the app's tokens, the derived
@@ -318,8 +318,8 @@ pub use crate::{
     },
 };
 
-/// The library's UI set: what TSX imports from `nsh-longbridge`.
-#[native_module("nsh-longbridge")]
+/// The library's UI set: what TSX imports from `nsh-ui`.
+#[native_module("nsh-ui")]
 fn native(registry: &mut Registry) {
     registry
         .register::<Accordion>()

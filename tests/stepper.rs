@@ -20,7 +20,8 @@ use std::{
 
 use common::{bounds, css, fill, light, parent_of, radius, start_styled, tab};
 use nsh_core::{AccessibilityCurrent, NodeId, geometry::Axis, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens,
     components::stepper::{
         STEPPER_CONNECTOR, STEPPER_CURRENT_INDICATOR, STEPPER_CURRENT_INDICATOR_BORDER,
@@ -29,7 +30,6 @@ use nsh_longbridge::{
     },
     stepper, stepper_item, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// The step whose label reads `label`: its trigger, the element screen
 /// readers hear (the label's text is in the text column, in the trigger).

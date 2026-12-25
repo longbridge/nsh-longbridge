@@ -9,7 +9,8 @@ mod common;
 
 use common::{bounds, css, fill, light, start, start_styled, style};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, IconName, ItemMediaVariant, ItemVariant, ScopeTokens, Size, button, card,
     card_content,
     components::item::{
@@ -20,7 +21,6 @@ use nsh_longbridge::{
     theme::semantic::FOREGROUND,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 fn bottom(app: &Headless, selector: &str) -> f32 {
     let b = bounds(app, selector);

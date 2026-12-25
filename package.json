@@ -1,12 +1,12 @@
 {
-  "name": "nsh-longbridge-mcp",
-  "version": "0.1.0",
+  "name": "nsh-ui-mcp",
+  "version": "0.2.0",
   "private": true,
-  "description": "An MCP server for coding agents building NSH apps with nsh-longbridge: its components, specs, tokens and rules; checks code against them, adds the library to an app, makes theme files.",
+  "description": "An MCP server for coding agents building NSH apps with nsh-ui: its components, specs, tokens and rules; checks code against them, adds the library to an app, makes theme files.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "nsh-longbridge-mcp": "mcp/server.mjs"
+    "nsh-ui-mcp": "mcp/server.mjs"
   },
   "files": [
     "mcp/",
@@ -14,6 +14,7 @@
     "docs/components/",
     "docs/tokens.md",
     "docs/conventions.md",
+    "registry/",
     "themes/"
   ],
   "engines": {

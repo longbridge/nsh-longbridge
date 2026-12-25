@@ -289,7 +289,7 @@ with the control's value (no transition), as the checkbox's own fill does.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:field -->
@@ -336,7 +336,7 @@ import { signal } from "nsh";
 import {
   Button, Checkbox, Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend,
   FieldSeparator, FieldSet, FieldTitle, Input, RadioGroup, RadioGroupItem, Switch,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 const name = signal("");
 const nameError = () => (name().trim() === "" ? "Enter your name." : null);
@@ -414,7 +414,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     FieldErrors, FieldOrientation, field, field_description, field_error, field_group, field_label, input,
 };
 

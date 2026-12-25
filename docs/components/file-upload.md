@@ -230,7 +230,7 @@ up to `touch-target` (44) around its line. Its remove button has `Button`'s stat
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:file_upload -->
@@ -275,7 +275,7 @@ Values are those of `nsh/base`'s default theme.
 
 ```tsx
 import { signal } from "nsh";
-import { FileUpload, FileUploadDescription, FileUploadDropzone, FileUploadItem, FileUploadList, FileUploadTitle, FileUploadTrigger } from "nsh-longbridge";
+import { FileUpload, FileUploadDescription, FileUploadDropzone, FileUploadItem, FileUploadList, FileUploadTitle, FileUploadTrigger } from "nsh-ui";
 
 type Chosen = { name: string; data?: Uint8Array; uri?: string };
 
@@ -328,7 +328,7 @@ const chosen = signal<Chosen[]>([]);
 ```
 
 ```rust
-use nsh_longbridge::{
+use nsh_ui::{
     FileUploadFiles, FileUploadFilter, file_upload, file_upload_description, file_upload_dropzone, file_upload_item,
     file_upload_list, file_upload_title,
 };

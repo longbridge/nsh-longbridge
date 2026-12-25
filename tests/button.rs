@@ -10,11 +10,11 @@ mod common;
 use common::{assert_beside_words, assert_strut_fits_words};
 use nsh_core::{Color, NodeId, Size as Viewport, platform::Os, prelude::*, tailwind::state};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonShape, ButtonVariant, IconName, PressEvent, ScopeTokens, Size, button, icon, table,
     table_body, table_cell, table_row, theme_scope,
 };
-use nsh_testing::Headless;
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {
@@ -227,49 +227,48 @@ fn Sinks() -> impl IntoElement {
         let tab = format!("Tab{suffix}");
         view()
             .child(
-                nsh_longbridge::select()
+                nsh_ui::select()
                     .test_id(if suffix.is_empty() {
                         "select"
                     } else {
                         "select-still"
                     })
-                    .items(vec![nsh_longbridge::SelectItem::new("a", "A")])
+                    .items(vec![nsh_ui::SelectItem::new("a", "A")])
                     .default_value(Some(SharedString::from("a")))
                     .cleanable(true)
                     .accessibility_label(format!("Select{suffix}")),
             )
             .child(button().child(format!("Sinks{suffix}")))
             .child(
-                nsh_longbridge::toggle()
+                nsh_ui::toggle()
                     .accessibility_label(format!("Toggle{suffix}"))
                     .child("T"),
             )
             .child(
-                nsh_longbridge::pagination()
+                nsh_ui::pagination()
                     .page(1)
                     .total_pages(3)
                     .accessibility_label(format!("Pages{suffix}")),
             )
-            .child(nsh_longbridge::checkbox().accessibility_label(format!("Small{suffix}")))
+            .child(nsh_ui::checkbox().accessibility_label(format!("Small{suffix}")))
             .child(
-                nsh_longbridge::radio_group()
+                nsh_ui::radio_group()
                     .accessibility_label(format!("Radios{suffix}"))
                     .child(
-                        nsh_longbridge::radio_group_item()
+                        nsh_ui::radio_group_item()
                             .value("a")
                             .child(format!("Radio{suffix}")),
                     ),
             )
             .child(
-                nsh_longbridge::tabs().default_value("a").child(
-                    nsh_longbridge::tabs_list().child(
-                        nsh_longbridge::tabs_trigger()
+                nsh_ui::tabs().default_value("a").child(
+                    nsh_ui::tabs_list().child(
+                        nsh_ui::tabs_trigger()
                             .value("a")
                             .on_close(|| {})
                             .child(tab.clone())
                             .child(
-                                nsh_longbridge::tabs_close()
-                                    .accessibility_label(format!("Close {tab}")),
+                                nsh_ui::tabs_close().accessibility_label(format!("Close {tab}")),
                             ),
                     ),
                 ),
@@ -286,13 +285,13 @@ fn Sinks() -> impl IntoElement {
             theme_scope()
                 .tokens(ScopeTokens::new().set("scale-active", 0.85))
                 .child(button().child("Deep"))
-                .child(nsh_longbridge::checkbox().accessibility_label("Small deep")),
+                .child(nsh_ui::checkbox().accessibility_label("Small deep")),
         )
         .child(
             theme_scope()
                 .tokens(ScopeTokens::new().set("scale-active", 1.05))
                 .child(button().child("Grows"))
-                .child(nsh_longbridge::checkbox().accessibility_label("Small grows")),
+                .child(nsh_ui::checkbox().accessibility_label("Small grows")),
         )
 }
 
@@ -303,11 +302,9 @@ fn DialogStill() -> impl IntoElement {
     theme_scope()
         .tokens(ScopeTokens::new().set("scale-active", 1))
         .child(
-            nsh_longbridge::dialog().default_open(true).child(
-                nsh_longbridge::dialog_content().child(
-                    nsh_longbridge::dialog_header()
-                        .child(nsh_longbridge::dialog_title().child("Still")),
-                ),
+            nsh_ui::dialog().default_open(true).child(
+                nsh_ui::dialog_content()
+                    .child(nsh_ui::dialog_header().child(nsh_ui::dialog_title().child("Still"))),
             ),
         )
 }
@@ -682,9 +679,9 @@ fn Openers() -> impl IntoElement {
         )
         .child(button().expanded(true).child("Lit"))
         .child(
-            nsh_longbridge::dropdown_menu()
+            nsh_ui::dropdown_menu()
                 .trigger(button().has_popup(true).child("Menu"))
-                .child(nsh_longbridge::dropdown_menu_item().child("Item")),
+                .child(nsh_ui::dropdown_menu_item().child("Item")),
         )
 }
 
@@ -731,22 +728,22 @@ fn WrappedOpeners() -> impl IntoElement {
     view()
         .items_start()
         .child(
-            nsh_longbridge::dropdown_menu()
+            nsh_ui::dropdown_menu()
                 .trigger(wrapped("Menu", "wrap-Menu"))
-                .child(nsh_longbridge::dropdown_menu_item().child("Item")),
+                .child(nsh_ui::dropdown_menu_item().child("Item")),
         )
         .child(
-            nsh_longbridge::popover()
+            nsh_ui::popover()
                 .trigger(wrapped("Popover", "wrap-Popover"))
                 .child(text("Panel")),
         )
         .child(
-            nsh_longbridge::dialog()
+            nsh_ui::dialog()
                 .trigger(wrapped("Dialog", "wrap-Dialog"))
-                .child(nsh_longbridge::dialog_content().child(text("Body"))),
+                .child(nsh_ui::dialog_content().child(text("Body"))),
         )
         .child(
-            nsh_longbridge::date_picker()
+            nsh_ui::date_picker()
                 .accessibility_label("Due")
                 .trigger(wrapped("Date", "wrap-Date")),
         )
@@ -1023,10 +1020,10 @@ fn HostLink() -> impl IntoElement {
         .gap(px(8.0))
         .p(px(20.0))
         .child(
-            nsh_longbridge::theme_scope()
+            nsh_ui::theme_scope()
                 .tokens(move || {
                     let flag = if off.get() { "0" } else { "1" };
-                    nsh_longbridge::ScopeTokens::new()
+                    nsh_ui::ScopeTokens::new()
                         .set("link-cursor", flag)
                         .set("link-hover-underline", flag)
                 })
@@ -1167,7 +1164,7 @@ fn ink(app: &Headless, label: &str) -> (Option<u32>, u16) {
 /// `button-font-weight` (`font-weight-medium`), as before the tokens.
 #[test]
 fn a_disabled_button_is_dimmed_in_its_variants_colors_by_default() {
-    use nsh_longbridge::components::button::{
+    use nsh_ui::components::button::{
         BUTTON_DEFAULT, BUTTON_DEFAULT_FOREGROUND, BUTTON_OUTLINE, BUTTON_OUTLINE_BORDER,
         BUTTON_SECONDARY,
     };
@@ -1210,7 +1207,7 @@ fn a_disabled_button_is_dimmed_in_its_variants_colors_by_default() {
 /// its `Toolbar` too; an enabled one keeps its look.
 #[test]
 fn the_disabled_tokens_give_every_variant_one_disabled_look() {
-    use nsh_longbridge::components::button::{BUTTON_DEFAULT, BUTTON_DEFAULT_FOREGROUND};
+    use nsh_ui::components::button::{BUTTON_DEFAULT, BUTTON_DEFAULT_FOREGROUND};
     let app = start::<DisabledLooks>(true);
     let grey = common::css("#e5e5e5");
     let muted = common::css("#737373");
@@ -1334,7 +1331,7 @@ fn SelectedLooks() -> impl IntoElement {
 /// `button-font-weight`.
 #[test]
 fn a_selected_button_is_its_hover_look_by_default() {
-    use nsh_longbridge::components::button::{
+    use nsh_ui::components::button::{
         BUTTON_DEFAULT_HOVER, BUTTON_GHOST_HOVER, BUTTON_OUTLINE_BORDER, BUTTON_SECONDARY_HOVER,
     };
     let app = start::<SelectedLooks>(true);
@@ -1364,7 +1361,7 @@ fn a_selected_button_is_its_hover_look_by_default() {
 /// `button-selected-font-weight`.
 #[test]
 fn the_selected_tokens_give_a_selected_button_a_fill_an_edge_and_a_weight() {
-    use nsh_longbridge::components::button::{
+    use nsh_ui::components::button::{
         BUTTON_DEFAULT_HOVER, BUTTON_OUTLINE_BORDER, BUTTON_SECONDARY,
     };
     let app = start::<SelectedLooks>(true);

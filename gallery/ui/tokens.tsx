@@ -4,7 +4,7 @@
 // component's token, so only that kind of component follows.
 
 import { Text, View } from "nsh";
-import { Badge, Button } from "nsh-longbridge";
+import { Badge, Button } from "nsh-ui";
 import {
   componentTokens,
   derived,

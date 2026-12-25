@@ -20,7 +20,7 @@ import {
   EmptyTitle,
   Icon,
   ThemeScope,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { CloudOff, Inbox, Lock } from "nsh-icon-lucide";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { Glyph } from "../ui/icons";

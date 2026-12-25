@@ -2,7 +2,7 @@
 // the press itself, before the trigger slot's view): the press opens and
 // closes it, a button in it is not its trigger, and a plain view still is.
 import { mount, Text, View } from "nsh";
-import { Button, Popover } from "nsh-longbridge";
+import { Button, Popover } from "nsh-ui";
 
 function App() {
   return (

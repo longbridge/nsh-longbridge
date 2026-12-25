@@ -2,7 +2,7 @@
 // a scoped status look.
 
 import { Text, View } from "nsh";
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } from "nsh-longbridge";
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

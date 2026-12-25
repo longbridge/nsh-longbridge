@@ -157,7 +157,7 @@ impl<'a> Cx<'a> {
         let depth = self.depth.get() + 1;
         self.depth.set(depth);
         if depth > MAX_DEPTH {
-            log::warn!("nsh-longbridge: token `{name}` refers to itself through its defaults");
+            log::warn!("nsh-ui: token `{name}` refers to itself through its defaults");
             false
         } else {
             true
@@ -198,7 +198,7 @@ impl<'a> Cx<'a> {
                 .or_else(|| derived(self))
                 .or_else(|| base_color(name))
                 .unwrap_or_else(|| {
-                    log::warn!("nsh-longbridge: no color token `{name}`");
+                    log::warn!("nsh-ui: no color token `{name}`");
                     AdaptiveColor::TRANSPARENT
                 }),
         };
@@ -246,7 +246,7 @@ impl<'a> Cx<'a> {
         match default {
             Some(d) => self.derive(name, d),
             None => nsh_base::Theme::default().number(name).unwrap_or_else(|| {
-                log::warn!("nsh-longbridge: no number token `{name}`");
+                log::warn!("nsh-ui: no number token `{name}`");
                 0.0
             }),
         }
@@ -330,7 +330,7 @@ impl<'a> Cx<'a> {
         match expr {
             ColorExpr::Token(t) => self.color(t.name(), t.default_fn()),
             ColorExpr::Css(css) => self.css_color(css).unwrap_or_else(|| {
-                log::warn!("nsh-longbridge: `{css}` is no color");
+                log::warn!("nsh-ui: `{css}` is no color");
                 AdaptiveColor::TRANSPARENT
             }),
             ColorExpr::Fixed(c) => *c,

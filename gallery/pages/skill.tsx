@@ -5,7 +5,7 @@
 // the site's chrome; the tabs and the copy button are the library's.
 
 import { cleanup, Clipboard, openUrl, Scroll, signal, Text, View, type JSX } from "nsh";
-import { Button, Tabs, TabsList, TabsTrigger } from "nsh-longbridge";
+import { Button, Tabs, TabsList, TabsTrigger } from "nsh-ui";
 import { ArrowRight, ArrowUpRight } from "nsh-icon-lucide";
 import { componentPages } from "../catalog";
 import { navigate } from "../router";
@@ -16,7 +16,7 @@ import { columnWidth, contentWidth, narrow, tiny } from "../ui/screen";
 import { RELEASE, REPOSITORY, site } from "../ui/site";
 import { cardStyle, focusRing, ink } from "../ui/site-ui";
 
-const SKILL_SOURCE = `${REPOSITORY}/tree/main/skills/nsh-longbridge`;
+const SKILL_SOURCE = `${REPOSITORY}/tree/main/skills/nsh-ui`;
 const SKILLS_SITE = "https://skills.sh";
 
 interface Setup {
@@ -28,29 +28,29 @@ interface Setup {
 
 /** The install command for each package manager. */
 const managers: Setup[] = [
-  { id: "npx", text: "npx skills add longbridge/nsh-longbridge" },
-  { id: "pnpm", text: "pnpm dlx skills add longbridge/nsh-longbridge" },
-  { id: "bun", text: "bunx skills add longbridge/nsh-longbridge" },
+  { id: "npx", text: "npx skills add native-shell/nsh-ui" },
+  { id: "pnpm", text: "pnpm dlx skills add native-shell/nsh-ui" },
+  { id: "bun", text: "bunx skills add native-shell/nsh-ui" },
 ];
 
 // At the release, as `nsh add` installs the library (npm takes it by its tag on GitHub).
-const mcpArgs = ["-y", `github:longbridge/nsh-longbridge#${RELEASE}`];
+const mcpArgs = ["-y", `github:native-shell/nsh-ui#${RELEASE}`];
 const server = `npx ${mcpArgs.join(" ")}`;
 
 const clients: Setup[] = [
   {
     id: "Claude Code",
-    text: `claude mcp add nsh-longbridge -- ${server}`,
+    text: `claude mcp add nsh-ui -- ${server}`,
     hint: "Run this in your app's folder. Claude Code adds the server for you in this project only. Choose JSON to share it with your team.",
   },
   {
     id: "Codex",
-    text: `codex mcp add nsh-longbridge -- ${server}`,
+    text: `codex mcp add nsh-ui -- ${server}`,
     hint: "Codex adds the server to your user configuration (~/.codex/config.toml) for all projects.",
   },
   {
     id: "JSON",
-    text: JSON.stringify({ mcpServers: { "nsh-longbridge": { command: "npx", args: mcpArgs } } }, null, 2),
+    text: JSON.stringify({ mcpServers: { "nsh-ui": { command: "npx", args: mcpArgs } } }, null, 2),
     json: true,
     hint: "Use .mcp.json in the project root for Claude Code or .cursor/mcp.json for Cursor. If the file exists, merge the entry into mcpServers.",
   },
@@ -82,7 +82,7 @@ const covers: { title: string; body: () => JSX.Element }[] = [
     body: () => (
       <>
         It recognizes an app that uses the library, in TSX, Rust or both, and adds it when you ask:{" "}
-        <Mono>nsh add nsh-longbridge</Mono>.
+        <Mono>nsh add nsh-ui</Mono>.
       </>
     ),
   },
@@ -312,17 +312,17 @@ function Where() {
     <View class="gap-5">
       <View class="overflow-hidden" style={cardStyle()}>
         <Row label="This project" command="skills add">
-          <Path path=".agents/skills/nsh-longbridge/">
+          <Path path=".agents/skills/nsh-ui/">
             SKILL.md and its references/. Agents that read .agents/skills (Codex, Cursor and others) use it there.
           </Path>
-          <Path path=".claude/skills/nsh-longbridge">A link to it, for Claude Code.</Path>
+          <Path path=".claude/skills/nsh-ui">A link to it, for Claude Code.</Path>
           <Path path="skills-lock.json">
             The version installed. Commit it, and <Mono>npx skills install</Mono> restores the skill.
           </Path>
         </Row>
         <Row label="Every project" command="skills add -g" last>
-          <Path path="~/.agents/skills/nsh-longbridge/">SKILL.md and its references/.</Path>
-          <Path path="~/.claude/skills/nsh-longbridge">A link to it, for Claude Code.</Path>
+          <Path path="~/.agents/skills/nsh-ui/">SKILL.md and its references/.</Path>
+          <Path path="~/.claude/skills/nsh-ui">A link to it, for Claude Code.</Path>
         </Row>
       </View>
       <Text style={{ color: s().muted, fontSize: 14.5, lineHeight: 23 }}>

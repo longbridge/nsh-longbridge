@@ -1,7 +1,7 @@
 // A page with alerts that the app swaps for another and back, as a
 // router does: the alerts and their parts go together.
 import { mount, signal, Text, View } from "nsh";
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "nsh-longbridge";
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "nsh-ui";
 
 const page = signal("alerts");
 

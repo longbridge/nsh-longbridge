@@ -1,6 +1,6 @@
 // A menu filter that can be cleared without opening the choices.
 import { mount, signal, Text, View } from "nsh";
-import { DropdownMenu, DropdownMenuItem, FilterChip } from "nsh-longbridge";
+import { DropdownMenu, DropdownMenuItem, FilterChip } from "nsh-ui";
 
 function App() {
   const status = signal<string | null>("Open");

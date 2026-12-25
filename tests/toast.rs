@@ -23,15 +23,15 @@ use std::{
 
 use common::{bounds, start};
 use nsh_core::{MountItem, NodeId, Size as Viewport, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     DialogPlacement, ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content,
     dialog_title, dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
 };
-use nsh_testing::Headless;
 
 /// Shows what `make` shows when "Show" is pressed, writing down the
 /// answers; "Dismiss" dismisses every toast.
-fn app(make: fn(u32) -> nsh_longbridge::ToastBuilder, toaster_el: AnyElement) -> impl IntoElement {
+fn app(make: fn(u32) -> nsh_ui::ToastBuilder, toaster_el: AnyElement) -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let count = stored(0u32);
     view()
@@ -58,7 +58,7 @@ fn app(make: fn(u32) -> nsh_longbridge::ToastBuilder, toaster_el: AnyElement) ->
         .child(toaster_el)
 }
 
-fn saved(_: u32) -> nsh_longbridge::ToastBuilder {
+fn saved(_: u32) -> nsh_ui::ToastBuilder {
     toast("Event created")
         .description("Sunday at 9:00")
         .action("undo", "Undo")
@@ -122,7 +122,7 @@ fn dismiss_toast_closes_every_toast_without_an_answer() {
     app.wait_for("text:log:answer:none,answer:none").unwrap();
 }
 
-fn make_brief(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_brief(_: u32) -> nsh_ui::ToastBuilder {
     toast("Copied").duration(Some(Duration::from_millis(1000)))
 }
 
@@ -143,7 +143,7 @@ fn a_toast_goes_after_its_time() {
 }
 
 /// The first is loading; the next ones change it in place (same `id`).
-fn make_upload(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_upload(n: u32) -> nsh_ui::ToastBuilder {
     if n == 1 {
         toast("Uploading").id("upload").kind(ToastKind::Loading)
     } else {
@@ -234,7 +234,7 @@ fn a_loading_toast_changed_in_place_stops_turning() {
     assert_eq!(turning(&app), 0, "the success icon is still");
 }
 
-fn make_numbered(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_numbered(n: u32) -> nsh_ui::ToastBuilder {
     toast(format!("Toast {n}")).duration(None)
 }
 
@@ -339,7 +339,7 @@ fn on_a_phone_the_stack_spans_the_window() {
 /// "Taller" moves it to 120 from the top and 64 from the right.
 #[component]
 fn Offset() -> impl IntoElement {
-    let offset = signal(nsh_longbridge::ToastOffset {
+    let offset = signal(nsh_ui::ToastOffset {
         top: Some(72.0),
         ..Default::default()
     });
@@ -353,7 +353,7 @@ fn Offset() -> impl IntoElement {
     view()
         .child(inner)
         .child(button().child("Taller").on_press(move |_: &_| {
-            offset.set(nsh_longbridge::ToastOffset {
+            offset.set(nsh_ui::ToastOffset {
                 top: Some(120.0),
                 right: Some(64.0),
                 ..Default::default()
@@ -419,8 +419,8 @@ fn OverDialog() -> impl IntoElement {
                 .child(
                     dialog()
                         .open(move || Some(open.get()))
-                        .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
-                            if let nsh_longbridge::DialogEvent::OpenChange(next, _) = e {
+                        .on_open_change(move |e: &nsh_ui::DialogEvent| {
+                            if let nsh_ui::DialogEvent::OpenChange(next, _) = e {
                                 open.set(*next);
                             }
                         })
@@ -448,8 +448,8 @@ fn TwoOutletsInADialog() -> impl IntoElement {
             // may do.
             dialog()
                 .open(Some(true))
-                .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
-                    if let nsh_longbridge::DialogEvent::OpenChange(false, _) = e {
+                .on_open_change(move |e: &nsh_ui::DialogEvent| {
+                    if let nsh_ui::DialogEvent::OpenChange(false, _) = e {
                         open.set(false);
                     }
                 })
@@ -731,8 +731,8 @@ fn search(open: Signal<bool>) -> impl IntoElement {
     dialog()
         .open(move || Some(open.get()))
         .toasts(false)
-        .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
-            if let nsh_longbridge::DialogEvent::OpenChange(next, _) = e {
+        .on_open_change(move |e: &nsh_ui::DialogEvent| {
+            if let nsh_ui::DialogEvent::OpenChange(next, _) = e {
                 open.set(*next);
             }
         })
@@ -810,7 +810,7 @@ fn a_dialog_without_toasts_leaves_the_stack_below_it() {
     assert_eq!(copies(&app), 1, "drawn once");
 }
 
-fn make_named(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_named(_: u32) -> nsh_ui::ToastBuilder {
     toast("Event created")
         .description("Sunday at 9:00")
         .action("undo", "Undo")
@@ -943,7 +943,7 @@ fn a_second_toaster_draws_nothing() {
 /// TSX gets `toast` and `dismissToast` as functions.
 #[test]
 fn tsx_gets_toast_and_dismiss_toast() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     for declaration in [
@@ -968,7 +968,7 @@ fn tsx_gets_toast_and_dismiss_toast() {
     }
 }
 
-fn make_layered(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_layered(n: u32) -> nsh_ui::ToastBuilder {
     match n {
         1 => toast("Older")
             .action("undo", "Undo")
@@ -1060,7 +1060,7 @@ fn bar_look(styles: &Timed, bar: NodeId) -> (f32, f32) {
 
 const LONG: Duration = Duration::from_secs(20);
 
-fn make_archived(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_archived(_: u32) -> nsh_ui::ToastBuilder {
     toast("Archived")
         .id("archived")
         .action("undo", "Undo")
@@ -1145,7 +1145,7 @@ fn the_bar_stands_still_while_the_stack_is_expanded() {
     assert!((ms - left).abs() < 1.0, "over what is left: {ms} vs {left}");
 }
 
-fn make_moved(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_moved(_: u32) -> nsh_ui::ToastBuilder {
     toast("Moved")
         .action("undo", "Undo")
         .duration(Some(Duration::from_millis(1000)))
@@ -1287,7 +1287,7 @@ fn the_bar_runs_out_as_the_toast_goes() {
     );
 }
 
-fn make_mixed(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_mixed(n: u32) -> nsh_ui::ToastBuilder {
     let long = Some(LONG);
     match n {
         1 => toast("Copied").duration(long),
@@ -1395,7 +1395,7 @@ fn at_the_top_the_bar_is_on_the_top_edge() {
     assert_eq!(b.origin.y.0, alert.origin.y.0 + 1.0);
 }
 
-fn make_failed(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_failed(_: u32) -> nsh_ui::ToastBuilder {
     toast("Upload failed")
         .description("The file is too large")
         .kind(ToastKind::Error)
@@ -1467,7 +1467,7 @@ fn the_icon_message_and_buttons_are_spaced_on_the_scale() {
 }
 
 /// Two errors, then a loading toast changed in place to a success.
-fn make_iconed(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_iconed(n: u32) -> nsh_ui::ToastBuilder {
     match n {
         1 | 2 => toast(format!("Failed {n}"))
             .kind(ToastKind::Error)
@@ -1485,7 +1485,7 @@ fn Iconed() -> impl IntoElement {
     app(
         make_iconed,
         toaster()
-            .render_icon(|icon: &nsh_longbridge::ToastIcon| {
+            .render_icon(|icon: &nsh_ui::ToastIcon| {
                 text(format!("icon:{:?}", icon.kind)).text_size(px(4.0))
             })
             .into_element(),
@@ -1536,7 +1536,7 @@ fn tsx_draws_the_apps_icon() {
 fn Dismissing() -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let write = move |entry: String| log.update(|l| l.push(entry));
-    let shown = move |builder: nsh_longbridge::ToastBuilder| {
+    let shown = move |builder: nsh_ui::ToastBuilder| {
         let answer = builder.show();
         spawn(async move {
             let result = answer.await;
@@ -1574,14 +1574,14 @@ fn Dismissing() -> impl IntoElement {
         .child(text(move || format!("log:{}", log.get().join(","))))
         .child(
             toaster()
-                .on_dismiss(move |e: &nsh_longbridge::ToastDismiss| {
+                .on_dismiss(move |e: &nsh_ui::ToastDismiss| {
                     write(format!(
                         "dismiss:{}:{}",
                         e.id,
                         e.action.as_deref().unwrap_or("none")
                     ));
                 })
-                .on_auto_close(move |e: &nsh_longbridge::ToastAutoClose| {
+                .on_auto_close(move |e: &nsh_ui::ToastAutoClose| {
                     write(format!("autoclose:{}", e.id));
                 })
                 .into_element(),
@@ -1786,7 +1786,7 @@ fn a_toasters_close_button_false_wins_over_the_hosts_token() {
 
 /// Two toasts under a host that shows the "×": the first takes its own
 /// away (`closeButton: false`), the second leaves it to the host.
-fn make_own_close(n: u32) -> nsh_longbridge::ToastBuilder {
+fn make_own_close(n: u32) -> nsh_ui::ToastBuilder {
     let t = toast(if n == 1 { "Plain" } else { "Closable" }).duration(None);
     if n == 1 { t.close_button(false) } else { t }
 }
@@ -1817,7 +1817,7 @@ fn a_toasts_own_close_button_false_wins_over_the_hosts_token() {
     assert!(app.screen().matches("role:button[Close]").unwrap());
 }
 
-fn make_forced(_: u32) -> nsh_longbridge::ToastBuilder {
+fn make_forced(_: u32) -> nsh_ui::ToastBuilder {
     toast("Forced").close_button(true).duration(None)
 }
 

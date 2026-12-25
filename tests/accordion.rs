@@ -21,11 +21,11 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, accordion, accordion_item, accordion_panel, accordion_trigger,
     components::accordion::ACCORDION_BORDER, theme_scope,
 };
-use nsh_testing::Headless;
 
 #[derive(Clone, PartialEq, Props)]
 struct HarnessProps {

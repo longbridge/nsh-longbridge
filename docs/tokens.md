@@ -401,14 +401,14 @@ Rust `RadioGroupItemIndicator`; read by `RadioGroupItem`.
 ### Setting them from a host
 
 A host writes a convention by its name, not as a bare number. The tables above and
-[`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json),
-a machine-readable list of the same, are generated from the code (`NSH_LONGBRIDGE_WRITE=1 cargo test --test
+[`docs/host-conventions.json`](https://raw.githubusercontent.com/native-shell/nsh-ui/main/docs/host-conventions.json),
+a machine-readable list of the same, are generated from the code (`NSH_UI_WRITE=1 cargo test --test
 host_conventions` regenerates them; the test fails while they are out of date). The file is an object with a `name` (the
-list's title, `"nsh-longbridge host conventions"`) and `tokens`, an entry per token: its `name`, its `kind` (`switch` or
+list's title, `"nsh-ui host conventions"`) and `tokens`, an entry per token: its `name`, its `kind` (`switch` or
 `choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an UpperCamelCase `name`, the Rust
 variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components that read it (`read_by`). It has
 no version of its own: it is the library's at the commit or release tag it is read at, and what it holds only grows
-within `0.1.x` (the numbers below), so a host that pins a release reads the file at that release's tag.
+within a release line, `0.2.x` (the numbers below), so a host that pins a release reads the file at that release's tag.
 
 A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
 thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
@@ -430,7 +430,7 @@ string (`"1"`).
 
 - **Other languages** (a TSX package, a Swift or Kotlin host): write the numbers the tables give. The library ships
   no constants for them (NSH's registry exports no constants to TypeScript either); a host that wants named
-  constants generates them from [`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json).
+  constants generates them from [`docs/host-conventions.json`](https://raw.githubusercontent.com/native-shell/nsh-ui/main/docs/host-conventions.json).
 
 ## Resolution
 
@@ -476,7 +476,7 @@ token, with `var()` references, for apps to copy) and the token tables of the do
 A component takes the handle in its body and reads values in its bindings:
 
 ```rust
-let t = nsh_longbridge::theme();           // captures the current scope
+let t = nsh_ui::theme();           // captures the current scope
 view().bg(move || t.color(BUTTON_DEFAULT)).rounded(move || t.length(BUTTON_RADIUS))
 ```
 
@@ -516,7 +516,7 @@ It provides the scope in its own body instead:
 
 ```rust
 use std::sync::LazyLock;
-use nsh_longbridge::{ButtonVariant, ScopeTokens, button, provide_theme_scope};
+use nsh_ui::{ButtonVariant, ScopeTokens, button, provide_theme_scope};
 
 /// One table for every instance: parsed once, shared by all of them.
 static TOOLBAR: LazyLock<ScopeTokens> =
@@ -559,9 +559,38 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   and `color-mix()`. NSH reads every entry, so `setTheme` takes the file whole and an app's Tailwind classes see
   every token in it. No number token is named `font-*` (`font-weight-*` aside): NSH reads such a name in a theme
   file as a font family, so the controls' type is `text-control`, in Tailwind 4's `--text-*` namespace.
-- `themes/*.json`: presets, each ready to use as it is: the `longbridge`, `violet` and `blue` colors, and a `compact`
-  density. The default's colors are the `neutral` palette (black on white). A color preset sets the primary color, the
-  text on it, their sidebar counterparts and the charts, in light and dark, and nothing else; an app that starts from
-  one tunes the rest with its own tokens.
+- The items of the [style registry](#style-registry): the library's styles and color themes, each a theme file ready to
+  use as it is.
 - An app points `nsh.json`'s `"theme"` at its own file and writes only the tokens it changes; to use this library's
   tokens in its Tailwind classes, it copies their entries too.
+
+## Style registry
+
+The library's styles are items of a registry, as shadcn/ui's are, in shadcn's own format
+([`registry-item.json`](https://ui.shadcn.com/docs/registry/registry-item-json)). shadcn's registry hands an app the
+source of each component, drawn in the style it chose. Here the components are compiled into the app and draw
+themselves from tokens, so an item holds tokens only: it is a theme file with a name, a type and a description.
+
+An item is of one of two types, and each sets its own tokens only, so any style goes with any color theme:
+
+| `type` | Sets | Items |
+|---|---|---|
+| `registry:style` | Shape and size: lengths and numbers, in `cssVars.theme` | `compact` |
+| `registry:theme` | Colors, in `cssVars.light` and `cssVars.dark`, the same tokens in both | `longbridge`, `violet`, `blue` |
+
+With neither, an app has the library's defaults: the default sizes and the `neutral` palette (black on white). A color
+theme sets the primary color, the text on it, their sidebar counterparts and the charts; an app tunes the rest with its
+own tokens.
+
+- **Where they are.** `registry/<name>.json`, listed in `registry/registry.json`. The website serves both, at
+  `https://ui.nsh.dev/r/<name>.json` and `r/registry.json`.
+- **Using one.** NSH reads an item as it reads any theme file: save it in the app and name it in `nsh.json`'s `"theme"`.
+  To use a style with a color theme, put both items' `cssVars` in one file; the MCP server's `create_theme` does it
+  (`style`, `preset`), with the app's own tokens over them.
+- **Order.** The defaults, then the style, the color theme, and the app's own tokens; a `ThemeScope` is over them all.
+- **Adding one.** Write `registry/<name>.json` and its entry in `registry.json` (`cargo test --test tokens` holds the
+  two together), and add it to the pickers (`gallery/theme.ts`, `website/src/lib/theme-css.ts`). Where a style needs a
+  look no token reaches, add the token, with the look as it is for its default; a component never asks which style it is
+  drawn in. A host convention (above) is the host's to set, not a style's.
+- **Another registry.** Anyone can serve items of this format from their own address. An app takes one the same way: the
+  file is all there is to install.

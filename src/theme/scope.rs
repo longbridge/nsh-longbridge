@@ -138,12 +138,12 @@ impl Layer {
                         out.numbers.insert(name.as_str().into(), n);
                     }
                     None => log::warn!(
-                        "nsh-longbridge: scope token `{name}`: {value} is no color, length or number, ignored"
+                        "nsh-ui: scope token `{name}`: {value} is no color, length or number, ignored"
                     ),
                 }
             }
         } else if !tokens.is_null() {
-            log::warn!("nsh-longbridge: a scope's tokens are no object, ignored");
+            log::warn!("nsh-ui: a scope's tokens are no object, ignored");
         }
         out
     }

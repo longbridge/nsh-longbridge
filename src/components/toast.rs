@@ -1127,9 +1127,7 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
     cleanup(move || count.set(count.get() - 1));
     if !first {
         if cfg!(debug_assertions) {
-            log::warn!(
-                "nsh-longbridge: a second `Toaster` draws nothing: place one at the app's root"
-            );
+            log::warn!("nsh-ui: a second `Toaster` draws nothing: place one at the app's root");
         }
         return view().into_element();
     }

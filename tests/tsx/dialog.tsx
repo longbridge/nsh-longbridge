@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

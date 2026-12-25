@@ -24,12 +24,12 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::{DragOptions, Headless};
+use nsh_ui::{
     ScopeTokens, ScrollAreaOrientation, ScrollbarMode,
     foundation::scrollbar::{SCROLLBAR_THUMB, SCROLLBAR_THUMB_HOVER},
     scroll_area, theme_scope,
 };
-use nsh_testing::{DragOptions, Headless};
 
 /// A 300 × 200 vertical area over 1000 points with a button at its edge
 /// (under its bar), a 300-wide horizontal one over a 1200 × 50 row (no

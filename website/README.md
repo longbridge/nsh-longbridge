@@ -22,12 +22,16 @@ bun run site    # the whole Pages site into site/: the gallery's web build and t
   (`src/lib/gallery-sweep.ts`; the home page has the same sweep from `src/lib/client.ts`);
 - `404.html`;
 - the demos as `embed/<name>.html`;
+- the style registry (`registry/`) as `r/<name>.json`, listed in `r/registry.json`;
 - this page as `index.html`.
 
-`SITE_BASE` sets the base (default `/nsh-longbridge/`). `PUBLIC_SITE_URL` sets the origin used in the share links.
+`SITE_BASE` sets the base (default `/`). `PUBLIC_SITE_URL` sets the origin used in the share links (default `https://ui.nsh.dev`).
+
+Cloudflare Pages (project `nsh-ui`) builds each push to `main` with `scripts/cloudflare-build.sh`, output directory
+`website/site`, and serves it at [ui.nsh.dev](https://ui.nsh.dev). The script installs the build's tools first.
 
 To preview it as Pages serves it:
 
 ```sh
-node gallery/tools/serve.mjs website/site --port 8080 --prefix /nsh-longbridge/ --pages
+node gallery/tools/serve.mjs website/site --port 8080 --pages
 ```

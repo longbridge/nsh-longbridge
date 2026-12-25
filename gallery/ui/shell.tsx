@@ -18,7 +18,7 @@ import {
   Popover,
   ThemeScope,
   Tooltip,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronsUpDown } from "nsh-icon-lucide";
 import { catalog, componentPages, type PageEntry, pageById } from "../catalog";
 import { navigate, route, solo } from "../router";
@@ -68,8 +68,8 @@ function Project(props: { name: string; line: string; label?: string; current?: 
 }
 
 /**
- * The brand: "NSH / Longbridge". The mark and "NSH" lead to nsh.dev, the
- * family's site; "Longbridge" opens a menu of the family (this library, and
+ * The brand: "NSH / UI". The mark and "NSH" lead to nsh.dev, the
+ * family's site; "UI" opens a menu of the family (this library, and
  * Native Shell). Narrow, the mark stands for "NSH".
  */
 function BrandMenu() {
@@ -108,7 +108,7 @@ function BrandMenu() {
             role="button"
             accessibilityLabel={`${PRODUCT}, other projects`}
           >
-            <Text style={{ fontFamily: DISPLAY, color: site().ink, fontSize: 15, fontWeight: "500" }}>Longbridge</Text>
+            <Text style={{ fontFamily: DISPLAY, color: site().ink, fontSize: 15, fontWeight: "500" }}>UI</Text>
             <Glyph icon={ChevronsUpDown} size={14} class={ink(site().muted)} />
           </View>
         }
@@ -565,7 +565,7 @@ function Content() {
 
 /**
  * The tab's title on the web, as the site's build writes it into each page's
- * own file (`website/scripts/gallery-heads.ts`): "Button · NSH Longbridge",
+ * own file (`website/scripts/gallery-heads.ts`): "Button · NSH UI",
  * the name alone at home. It follows `route()`, so it changes in the same turn
  * as the address and each entry of the browser's history keeps its page's
  * title.

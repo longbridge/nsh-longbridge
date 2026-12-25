@@ -16,10 +16,8 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
-    ScopeTokens, components::progress::PROGRESS_INDICATOR, progress, theme_scope,
-};
 use nsh_testing::Headless;
+use nsh_ui::{ScopeTokens, components::progress::PROGRESS_INDICATOR, progress, theme_scope};
 
 /// The bar's track and indicator: its first child and that one's.
 fn parts(app: &Headless, label: &str) -> (NodeId, NodeId) {

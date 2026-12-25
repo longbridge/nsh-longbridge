@@ -5,7 +5,7 @@
 // stack them.
 
 import { Clipboard, Scroll, signal, Text, View, windowSize, type JSX } from "nsh";
-import { Badge, Button, Input, Separator, Slider, Tabs, TabsList, TabsTrigger, ThemeScope } from "nsh-longbridge";
+import { Badge, Button, Input, Separator, Slider, Tabs, TabsList, TabsTrigger, ThemeScope } from "nsh-ui";
 import { ChevronDown, ChevronRight, FileText } from "nsh-icon-lucide";
 import {
   appearance,

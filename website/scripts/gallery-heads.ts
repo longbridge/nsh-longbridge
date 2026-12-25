@@ -6,7 +6,7 @@
 // A page's head is what a link to it shows before any script runs (search
 // engines, chat and social previews), so it is written here, at build time,
 // with the same tags as the home page's (`src/layouts/Base.astro`): the title
-// "<page> · NSH Longbridge", the component's line from `src/lib/components.ts`
+// "<page> · NSH UI", the component's line from `src/lib/components.ts`
 // (else the site's description), the canonical address, the favicon, Open
 // Graph and the Twitter card. Once the app runs, its `Head` keeps the title in
 // step as the gallery moves between pages (`gallery/ui/shell.tsx`).

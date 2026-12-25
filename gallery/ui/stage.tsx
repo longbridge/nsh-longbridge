@@ -22,7 +22,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { ChartColumn, Check, FileText, LayoutDashboard, Package, Users } from "nsh-icon-lucide";
 import { scheme } from "../theme";
 import { presetLabel, PresetSwatches } from "./theme-picker";
@@ -380,7 +380,7 @@ export function Stage(props: { width?: number; presets?: boolean; below?: JSX.El
         <View class="w-full flex-row items-center justify-between" style={{ marginBottom: phone() ? 16 : 44 }}>
           <If when={!phone()}>
             <Text class="text-xs font-medium" style={{ color: "#ffffffb3" }}>
-              Live: every control in this window is NSH Longbridge
+              Live: every control in this window is NSH UI
             </Text>
           </If>
           <View class={phone() ? "flex-1 items-center" : undefined}>

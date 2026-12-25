@@ -18,7 +18,8 @@ use nsh_core::{
     Checked, Command, EventKind, EventPayload, MountItem, NodeId, PayloadValue, ViewStyle,
     prelude::*,
 };
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     IconName, InputGroupAlign, InputVariant, PressEvent, ScopeTokens, Size,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_BORDER_INVALID},
@@ -27,7 +28,6 @@ use nsh_longbridge::{
     icon, input, input_group, input_group_addon, input_group_button, input_group_password_toggle,
     textarea, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// A URL with a text addon, a key with a Copy button, a password with its
 /// toggle, a disabled field with a button, an invalid field.
@@ -403,7 +403,7 @@ fn Message() -> impl IntoElement {
                     .align(InputGroupAlign::BlockEnd)
                     .child(
                         input_group_button()
-                            .variant(nsh_longbridge::ButtonVariant::Default)
+                            .variant(nsh_ui::ButtonVariant::Default)
                             .icon_only(true)
                             .icon(IconName::ArrowRight)
                             .accessibility_label("Send"),
@@ -467,7 +467,7 @@ fn a_scope_reaches_the_addons_color() {
 /// TSX apps' declarations.
 #[test]
 fn tsx_gets_the_parts() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     for wanted in [
@@ -663,12 +663,12 @@ fn LateShown() -> impl IntoElement {
                 ),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &_| shown.set(Some(true)))
                 .child("Control"),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &_| shown.set(None))
                 .child("Release"),
         )

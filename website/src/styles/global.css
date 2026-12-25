@@ -1,5 +1,5 @@
 /* The home page's styles: the site's look (`--s-*`, from the gallery's
-   site colors), the library's look for the demos' posters (`--lb-*`), and the
+   site colors), the library's look for the demos' posters (`--ui-*`), and the
    page's motion, all of which stops with prefers-reduced-motion. The colors'
    values are written per appearance and preset by `theme-css.ts`. */
 
@@ -22,8 +22,8 @@
   --white-12: #ffffff1f; --white-15: #ffffff26; --white-18: #ffffff2e; --white-25: #ffffff40;
   /* Elevations used more than once. */
   --shadow-menu: 0 1px 2px var(--black-5), 0 12px 32px -8px var(--black-20);
-  --shadow-lb-card: 0 1px 3px var(--black-10), 0 1px 2px -1px var(--black-10);
-  --shadow-lb-control: 0 1px 2px var(--black-5);
+  --shadow-ui-card: 0 1px 3px var(--black-10), 0 1px 2px -1px var(--black-10);
+  --shadow-ui-control: 0 1px 2px var(--black-5);
   --shadow-sheet: 0 1px 1px var(--black-4), 0 4px 8px -2px var(--black-8), 0 18px 36px -10px var(--black-20), 0 48px 96px -24px var(--black-35);
   /* The main button's glass, nsh.dev's: the mark's green lit from the upper
      left, a bright line inside a deeper edge. The hero is dark in both
@@ -65,7 +65,7 @@ html.dark .logo--dark { display: block; }
 .site-header__end { gap: 6px; }
 /* The header and its menus measure as the gallery's (`gallery/ui/shell.tsx`),
    so nothing moves between the home page and the others.
-   The brand, "NSH / Longbridge": the family's mark and name (to nsh.dev),
+   The brand, "NSH / UI": the family's mark and name (to nsh.dev),
    a light slash, and the product, which opens the family's menu. */
 .site-header__start { gap: 0; }
 .brand { height: 32px; display: flex; align-items: center; gap: 9px; padding: 0 8px; border-radius: 9px; }
@@ -83,7 +83,7 @@ html.dark .logo--dark { display: block; }
 .icon-button--small { width: 24px; height: 24px; color: var(--s-muted); }
 .icon-button:hover, .theme-button:hover { background: var(--s-hover); }
 .theme-button { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 8px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--s-ink); }
-.swatch-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--lb-primary); box-shadow: inset 0 0 0 1px var(--black-12); background-image: var(--sheen); transition: background-color .3s var(--ease); }
+.swatch-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ui-primary); box-shadow: inset 0 0 0 1px var(--black-12); background-image: var(--sheen); transition: background-color .3s var(--ease); }
 html.dark .swatch-dot { box-shadow: inset 0 0 0 1px var(--white-15); }
 
 .segmented { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--s-inset); box-shadow: var(--s-inset-shadow), inset 0 0 0 1px var(--s-line); }
@@ -139,7 +139,7 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
 .densities { display: flex; gap: 12px; }
 .density__tile { width: 64px; height: 40px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; box-sizing: border-box; border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-border); }
 .density__tile i { display: block; border-radius: 99px; background: var(--s-input); }
-.density__tile i.on { background: var(--lb-primary); }
+.density__tile i.on { background: var(--ui-primary); }
 
 /* ---------------------------------------------------------------- hero */
 
@@ -253,12 +253,12 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
 .knob__head { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 500; color: var(--s-ink); }
 .knob__head code { font: 12px var(--mono); color: var(--s-muted); font-variant-numeric: tabular-nums; }
 .knob input { --at: 50%; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; }
-.knob input::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--lb-primary) var(--at), var(--lb-muted) var(--at)); }
-.knob input::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--lb-primary) var(--at), var(--lb-muted) var(--at)); }
-.knob input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--lb-background); border: 1px solid var(--lb-primary); box-shadow: 0 1px 3px var(--black-18); transition: box-shadow .15s; }
-.knob input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--lb-background); border: 1px solid var(--lb-primary); }
-.knob input:hover::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--lb-ring) 50%, transparent); }
-.preview { flex: 1; min-width: 0; background: var(--lb-muted); }
+.knob input::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--ui-primary) var(--at), var(--ui-muted) var(--at)); }
+.knob input::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--ui-primary) var(--at), var(--ui-muted) var(--at)); }
+.knob input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--ui-background); border: 1px solid var(--ui-primary); box-shadow: 0 1px 3px var(--black-18); transition: box-shadow .15s; }
+.knob input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ui-background); border: 1px solid var(--ui-primary); }
+.knob input:hover::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ui-ring) 50%, transparent); }
+.preview { flex: 1; min-width: 0; background: var(--ui-muted); }
 .preview--tokens { display: flex; align-items: center; justify-content: center; }
 .preview--tokens .demo, .preview--grid .demo { width: 100%; }
 @media (max-width: 891px) {
@@ -382,48 +382,48 @@ html.dark .swatch__fill { background-color: var(--sw-dark); box-shadow: inset 0 
    14px, 15 for 12px, 18 for 16px), centred in the height it takes; the posters
    do the same (the margins keep that height), so their glyphs land on the same
    pixels and the hero's poster can swap for its demo without a jump. */
-.lb { --r: var(--lb-radius); --h: var(--lb-control-height); --f: var(--lb-text-control); --sp: var(--lb-spacing);
-  font-family: var(--sans); font-size: var(--f); line-height: 1.43; color: var(--lb-card-foreground); text-align: left; }
-.lb-card { box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--sp) * 6); padding: calc(var(--sp) * 6) 0; border: 1px solid var(--lb-border); border-radius: calc(var(--r) + 4px); background: var(--lb-card); box-shadow: var(--shadow-lb-card); }
-.lb-card--lifted { box-shadow: 0 10px 15px -3px var(--black-10), 0 4px 6px -4px var(--black-10); }
-.lb-card__header, .lb-card__content, .lb-card__footer { padding: 0 calc(var(--sp) * 6); }
-.lb-card__header { display: grid; gap: 8px; }
-.lb-card__title { font-size: 16px; font-weight: 600; line-height: 18px; margin-block: -1px; }
-.lb-card__desc { font-size: 14px; line-height: 17px; margin-block: 1.5px; color: var(--lb-muted-foreground); }
-.lb-card__content { display: flex; flex-direction: column; }
-.lb-card__footer { display: flex; justify-content: flex-end; gap: 8px; }
+.ui { --r: var(--ui-radius); --h: var(--ui-control-height); --f: var(--ui-text-control); --sp: var(--ui-spacing);
+  font-family: var(--sans); font-size: var(--f); line-height: 1.43; color: var(--ui-card-foreground); text-align: left; }
+.ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--sp) * 6); padding: calc(var(--sp) * 6) 0; border: 1px solid var(--ui-border); border-radius: calc(var(--r) + 4px); background: var(--ui-card); box-shadow: var(--shadow-ui-card); }
+.ui-card--lifted { box-shadow: 0 10px 15px -3px var(--black-10), 0 4px 6px -4px var(--black-10); }
+.ui-card__header, .ui-card__content, .ui-card__footer { padding: 0 calc(var(--sp) * 6); }
+.ui-card__header { display: grid; gap: 8px; }
+.ui-card__title { font-size: 16px; font-weight: 600; line-height: 18px; margin-block: -1px; }
+.ui-card__desc { font-size: 14px; line-height: 17px; margin-block: 1.5px; color: var(--ui-muted-foreground); }
+.ui-card__content { display: flex; flex-direction: column; }
+.ui-card__footer { display: flex; justify-content: flex-end; gap: 8px; }
 .p-gap-5 { gap: 20px; } .p-gap-2 { gap: 8px; }
-.lb-field { display: grid; gap: 8px; min-width: 0; }
-.lb-label { font-size: var(--f); font-weight: 500; line-height: 17px; margin-block: -1.5px; }
-.lb-between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.lb-row { display: flex; align-items: center; gap: 8px; }
+.ui-field { display: grid; gap: 8px; min-width: 0; }
+.ui-label { font-size: var(--f); font-weight: 500; line-height: 17px; margin-block: -1.5px; }
+.ui-between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ui-row { display: flex; align-items: center; gap: 8px; }
 .tabular { font-variant-numeric: tabular-nums; }
-.lb-muted { color: var(--lb-muted-foreground); }
-.lb-input { box-sizing: border-box; height: var(--h); display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--lb-input); border-radius: calc(var(--r) - 2px); background: transparent; box-shadow: var(--shadow-lb-control); font-size: var(--f); line-height: 17px; white-space: nowrap; overflow: hidden; }
-html.dark .lb-input { background: color-mix(in oklab, var(--lb-input) 30%, transparent); }
-.lb-input--icon { justify-content: space-between; }
-.lb-placeholder { color: var(--lb-muted-foreground); }
-.lb-slider-row { height: 32px; display: flex; align-items: center; }
-.lb-slider { position: relative; flex: 1; height: 6px; border-radius: 99px; background: var(--lb-muted); }
-.lb-slider i { position: absolute; inset: 0 auto 0 0; width: round(var(--at), var(--dpx)); border-radius: 99px; background: var(--lb-primary); }
-.lb-slider b { position: absolute; top: 50%; left: round(var(--at), var(--dpx)); width: 16px; height: 16px; box-sizing: border-box; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--lb-background); border: 1px solid var(--lb-primary); box-shadow: 0 1px 3px var(--black-10); }
-.lb-switch { box-sizing: border-box; width: 32px; height: 18px; padding: 1px; border-radius: 99px; background: var(--lb-input); display: flex; flex: none; }
-.lb-switch.is-on { background: var(--lb-primary); justify-content: flex-end; }
-.lb-switch i { width: 16px; height: 16px; border-radius: 50%; background: var(--lb-background); }
-html.dark .lb-switch.is-on i { background: var(--lb-primary-foreground); }
-.lb-button { box-sizing: border-box; height: var(--h); display: inline-flex; align-items: center; padding: 0 16px; border-radius: calc(var(--r) - 2px); font-size: var(--f); font-weight: 500; line-height: 17px; background: var(--lb-primary); color: var(--lb-primary-foreground); white-space: nowrap; }
-.lb-button--outline { background: var(--lb-background); color: var(--lb-foreground); border: 1px solid var(--lb-border); box-shadow: var(--shadow-lb-control); }
-html.dark .lb-button--outline { background: color-mix(in oklab, var(--lb-input) 30%, transparent); border-color: var(--lb-input); }
-.lb-button.is-disabled { opacity: .5; }
+.ui-muted { color: var(--ui-muted-foreground); }
+.ui-input { box-sizing: border-box; height: var(--h); display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--ui-input); border-radius: calc(var(--r) - 2px); background: transparent; box-shadow: var(--shadow-ui-control); font-size: var(--f); line-height: 17px; white-space: nowrap; overflow: hidden; }
+html.dark .ui-input { background: color-mix(in oklab, var(--ui-input) 30%, transparent); }
+.ui-input--icon { justify-content: space-between; }
+.ui-placeholder { color: var(--ui-muted-foreground); }
+.ui-slider-row { height: 32px; display: flex; align-items: center; }
+.ui-slider { position: relative; flex: 1; height: 6px; border-radius: 99px; background: var(--ui-muted); }
+.ui-slider i { position: absolute; inset: 0 auto 0 0; width: round(var(--at), var(--dpx)); border-radius: 99px; background: var(--ui-primary); }
+.ui-slider b { position: absolute; top: 50%; left: round(var(--at), var(--dpx)); width: 16px; height: 16px; box-sizing: border-box; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ui-background); border: 1px solid var(--ui-primary); box-shadow: 0 1px 3px var(--black-10); }
+.ui-switch { box-sizing: border-box; width: 32px; height: 18px; padding: 1px; border-radius: 99px; background: var(--ui-input); display: flex; flex: none; }
+.ui-switch.is-on { background: var(--ui-primary); justify-content: flex-end; }
+.ui-switch i { width: 16px; height: 16px; border-radius: 50%; background: var(--ui-background); }
+html.dark .ui-switch.is-on i { background: var(--ui-primary-foreground); }
+.ui-button { box-sizing: border-box; height: var(--h); display: inline-flex; align-items: center; padding: 0 16px; border-radius: calc(var(--r) - 2px); font-size: var(--f); font-weight: 500; line-height: 17px; background: var(--ui-primary); color: var(--ui-primary-foreground); white-space: nowrap; }
+.ui-button--outline { background: var(--ui-background); color: var(--ui-foreground); border: 1px solid var(--ui-border); box-shadow: var(--shadow-ui-control); }
+html.dark .ui-button--outline { background: color-mix(in oklab, var(--ui-input) 30%, transparent); border-color: var(--ui-input); }
+.ui-button.is-disabled { opacity: .5; }
 /* The demos round a line of text's width up to a whole pixel, and what holds
    it grows with it (a button, the presence card, the bubble): so do these,
    where the browser can (calc-size). */
-.lb-button, .p-lines, .p-bubble { width: calc-size(max-content, round(up, size, 1px)); }
-.lb-tabs { box-sizing: border-box; height: var(--h); display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r); background: var(--lb-muted); color: var(--lb-muted-foreground); }
-.lb-tabs span { display: flex; align-items: center; padding: 0 9px; border-radius: calc(var(--r) - 3px); font-weight: 500; }
-.lb-tabs span.is-on { background: var(--lb-background); color: var(--lb-foreground); box-shadow: 0 1px 3px var(--black-10); }
-html.dark .lb-tabs span.is-on { background: color-mix(in oklab, var(--lb-input) 30%, transparent); }
-.lb-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid transparent; border-radius: 99px; font-size: calc(var(--f) - 2px); font-weight: 500; line-height: 16px; background: var(--lb-secondary); color: var(--lb-secondary-foreground); }
+.ui-button, .p-lines, .p-bubble { width: calc-size(max-content, round(up, size, 1px)); }
+.ui-tabs { box-sizing: border-box; height: var(--h); display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r); background: var(--ui-muted); color: var(--ui-muted-foreground); }
+.ui-tabs span { display: flex; align-items: center; padding: 0 9px; border-radius: calc(var(--r) - 3px); font-weight: 500; }
+.ui-tabs span.is-on { background: var(--ui-background); color: var(--ui-foreground); box-shadow: 0 1px 3px var(--black-10); }
+html.dark .ui-tabs span.is-on { background: color-mix(in oklab, var(--ui-input) 30%, transparent); }
+.ui-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid transparent; border-radius: 99px; font-size: calc(var(--f) - 2px); font-weight: 500; line-height: 16px; background: var(--ui-secondary); color: var(--ui-secondary-foreground); }
 
 /* The hero's poster: `HeroDemo` as it starts (the sheet, then its controls). */
 .p-hero { display: flex; flex-direction: column; align-items: center; padding: 40px 12px 28px; }
@@ -431,7 +431,7 @@ html.dark .lb-tabs span.is-on { background: color-mix(in oklab, var(--lb-input) 
 html.dark .p-hero__sheet { box-shadow: 0 0 0 1px var(--white-10), var(--shadow-sheet); }
 .p-hero__row { display: flex; gap: 16px; }
 .p-hero__row > * { flex: 1; }
-.lb-picker { gap: 8px; }
+.ui-picker { gap: 8px; }
 /* Frosted like the demo's bar (which blurs what is behind it); without it the
    pill shows the backdrop sharp and Chrome paints the swatches some 10% darker
    than the demo, which reads as a flash at the swap. */
@@ -463,11 +463,11 @@ html.dark .p-swatch i { background-color: var(--sw-dark); }
 .p-card { padding: 16px; gap: 0; box-shadow: 0 1px 2px var(--black-5), 0 4px 8px -2px var(--black-8), 0 16px 32px -8px var(--black-16), 0 32px 64px -16px var(--black-20); }
 .p-lines { display: grid; gap: 2px; }
 /* As the demo's cards: a title taking 16px, its description 20. */
-:is(.p-card .p-lines, .p-collected .lb-between) > b { font-size: 14px; line-height: 17px; margin-block: -0.5px; font-weight: 600; }
-:is(.p-card .p-lines, .p-collected) > small { font-size: 12px; line-height: 15px; margin-block: 2.5px; color: var(--lb-muted-foreground); }
+:is(.p-card .p-lines, .p-collected .ui-between) > b { font-size: 14px; line-height: 17px; margin-block: -0.5px; font-weight: 600; }
+:is(.p-card .p-lines, .p-collected) > small { font-size: 12px; line-height: 15px; margin-block: 2.5px; color: var(--ui-muted-foreground); }
 .p-presence { flex-direction: row; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; white-space: nowrap; }
 .p-avatars { display: flex; }
-.p-avatars img { flex: none; max-width: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--lb-background); }
+.p-avatars img { flex: none; max-width: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-background); }
 .p-avatars img + img { margin-left: -4px; }
 .p-amounts { width: min(260px, calc((100cqw - 440px) / 2 - 8px)); gap: 16px; }
 @container stage (min-width: 1100px) { .p-amounts { width: 280px; } }
@@ -476,13 +476,13 @@ html.dark .p-swatch i { background-color: var(--sw-dark); }
    column (from the nearest device pixel to k/30 of the width to the next), a
    pixel in from either side, `--bar` high (of 40). */
 .p-bars { position: relative; height: 40px; }
-.p-bars i { position: absolute; bottom: 0; left: calc(round(var(--k) * 100% / 30, var(--dpx)) + 1px); width: calc(round((var(--k) + 1) * 100% / 30, var(--dpx)) - round(var(--k) * 100% / 30, var(--dpx)) - 2px); height: max(2px, 40px - round(40px - var(--bar) * 1px, var(--dpx))); border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--lb-muted-foreground) 30%, transparent); }
-.p-bars i.is-in { background: var(--lb-primary); }
+.p-bars i { position: absolute; bottom: 0; left: calc(round(var(--k) * 100% / 30, var(--dpx)) + 1px); width: calc(round((var(--k) + 1) * 100% / 30, var(--dpx)) - round(var(--k) * 100% / 30, var(--dpx)) - 2px); height: max(2px, 40px - round(40px - var(--bar) * 1px, var(--dpx))); border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--ui-muted-foreground) 30%, transparent); }
+.p-bars i.is-in { background: var(--ui-primary); }
 .p-histogram__track { height: 16px; }
-.p-bubble { position: absolute; bottom: 24px; transform: translateX(-50%); padding: 4.5px 8px; border-radius: 6px; background: var(--lb-foreground); color: var(--lb-background); font-size: 12px; line-height: 15px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p-bubble { position: absolute; bottom: 24px; transform: translateX(-50%); padding: 4.5px 8px; border-radius: 6px; background: var(--ui-foreground); color: var(--ui-background); font-size: 12px; line-height: 15px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p-collected { width: 256px; gap: 12px; }
-.p-progress { display: block; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--lb-primary) 20%, transparent); overflow: hidden; }
-.p-progress i { display: block; height: 100%; background: var(--lb-primary); }
+.p-progress { display: block; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--ui-primary) 20%, transparent); overflow: hidden; }
+.p-progress i { display: block; height: 100%; background: var(--ui-primary); }
 @container stage (max-width: 559px) {
   .p-hero { padding: 24px 12px 20px; }
   .p-hero__sheet { width: calc(100cqw - 24px); }

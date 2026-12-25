@@ -1,0 +1,31 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "longbridge",
+  "type": "registry:theme",
+  "title": "Longbridge",
+  "description": "The Longbridge colors: teal in light, mint in dark.",
+  "cssVars": {
+    "light": {
+      "primary": "#00b8b8",
+      "primary-foreground": "#ffffff",
+      "chart-1": "oklch(0.86 0.06 195)",
+      "chart-2": "oklch(0.79 0.105 195)",
+      "chart-3": "oklch(0.709 0.12 195)",
+      "chart-4": "oklch(0.58 0.098 195)",
+      "chart-5": "oklch(0.45 0.076 195)",
+      "sidebar-primary": "#00b8b8",
+      "sidebar-primary-foreground": "#ffffff"
+    },
+    "dark": {
+      "primary": "#00f0b4",
+      "primary-foreground": "#070a13",
+      "chart-1": "oklch(0.91 0.08 167)",
+      "chart-2": "oklch(0.847 0.17 167)",
+      "chart-3": "oklch(0.73 0.145 167)",
+      "chart-4": "oklch(0.61 0.12 167)",
+      "chart-5": "oklch(0.5 0.095 167)",
+      "sidebar-primary": "#00f0b4",
+      "sidebar-primary-foreground": "#070a13"
+    }
+  }
+}

@@ -11,8 +11,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const SKILL = "skills/nsh-longbridge";
-const RAW = "https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/";
+const SKILL = "skills/nsh-ui";
+const RAW = "https://raw.githubusercontent.com/native-shell/nsh-ui/main/";
 
 const read = (path) => readFileSync(join(repo, path), "utf8");
 const external = (target) => /^(https?:|mailto:)/.test(target);

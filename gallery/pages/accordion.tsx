@@ -2,7 +2,7 @@
 // rich content, a card around each item and scoped tokens.
 
 import { signal, Text, View } from "nsh";
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger, Badge, Button, Switch, ThemeScope } from "nsh-longbridge";
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger, Badge, Button, Switch, ThemeScope } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

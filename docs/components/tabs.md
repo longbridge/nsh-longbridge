@@ -381,7 +381,7 @@ The same look on every platform; a phone app that wants the system's segmented c
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:tabs -->
@@ -470,7 +470,7 @@ Other tokens it reads: `spacing`, `text-control-*`, `font-weight-semibold`, `ico
 
 ```tsx
 import { signal } from "nsh";
-import { Card, CardContent, Tabs, TabsContent, TabsList, TabsTrigger } from "nsh-longbridge";
+import { Card, CardContent, Tabs, TabsContent, TabsList, TabsTrigger } from "nsh-ui";
 
 const tab = signal("account");
 
@@ -547,7 +547,7 @@ The icons named here are lucide names the library adds to `IconName` as needed.
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{tabs, tabs_content, tabs_list, tabs_trigger, Size, TabsVariant};
+use nsh_ui::{tabs, tabs_content, tabs_list, tabs_trigger, Size, TabsVariant};
 
 let tab = signal(SharedString::from("account"));
 

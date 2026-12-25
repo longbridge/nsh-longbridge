@@ -11,12 +11,12 @@ use std::time::Duration;
 
 use common::{bounds, fill, light, start};
 use nsh_core::{NodeId, platform::ColorScheme, prelude::*, tailwind::state};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, Size, ThemeAppearance,
     components::button::{BUTTON_BORDER_FOCUS, BUTTON_GHOST_FOREGROUND, BUTTON_OUTLINE},
     pagination, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// Ten pages, the app keeping the page; a second one forced to dark.
 #[component]

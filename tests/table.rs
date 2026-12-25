@@ -19,7 +19,8 @@ use common::{Styles, bounds, css, fill, light, start, start_styled, style};
 use nsh_core::{
     EllipsizeMode, FontVariant, MountItem, NodeId, element::TextSelectionEvent, prelude::*,
 };
-use nsh_longbridge::{
+use nsh_testing::{DragOptions, Headless};
+use nsh_ui::{
     ButtonVariant, ScopeTokens, Size, button, checkbox,
     components::table::{
         TABLE_BORDER, TABLE_HEAD_BORDER, TABLE_ROW_HOVER, TABLE_ROW_SELECTED, TABLE_STICKY_HEADER,
@@ -27,7 +28,6 @@ use nsh_longbridge::{
     dropdown_menu, dropdown_menu_item, progress, skeleton, table, table_body, table_caption,
     table_cell, table_footer, table_head, table_header, table_row, theme_scope, tooltip,
 };
-use nsh_testing::{DragOptions, Headless};
 
 /// An invoice table: a header, three rows (the second selected, a box in
 /// the first, a menu in the third), a footer and a caption; a button adds

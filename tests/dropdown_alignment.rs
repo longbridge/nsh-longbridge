@@ -18,12 +18,12 @@ use std::{
 use common::{bounds, length, start};
 use nsh_core::{MountItem, NodeId, Size as Viewport, geometry::Bounds, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, ScopeTokens, SelectItem, Size, button, combobox,
     components::input::padding_token, dropdown_menu, dropdown_menu_item,
     foundation::field::INPUT_BORDER_WIDTH, select, theme_scope,
 };
-use nsh_testing::Headless;
 
 const SIZES: [Size; 4] = [Size::Xs, Size::Sm, Size::Md, Size::Lg];
 

@@ -6,7 +6,7 @@ mod common;
 
 use common::{bounds, css, fill, light, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ScopeTokens, button, card, card_action, card_content, card_description, card_footer,
     card_header, card_title, theme::semantic::CARD, theme_scope,
 };

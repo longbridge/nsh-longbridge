@@ -1,6 +1,6 @@
 // The home page's sample: a component written with the library, and its
 // source as the page shows it beside the running one (its imports left out:
-// `signal` and `Text` from nsh, the rest from nsh-longbridge). The two below
+// `signal` and `Text` from nsh, the rest from nsh-ui). The two below
 // must stay the same code: `INVITE_SOURCE` is `InviteCard` as written here.
 
 import { signal, Text } from "nsh";
@@ -14,7 +14,7 @@ import {
   CardTitle,
   Input,
   Label,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 export { INVITE_FILE, INVITE_SOURCE } from "./sample-source";
 

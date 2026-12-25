@@ -2,9 +2,9 @@
 // the edits that make it depend on the library (`add_to_project`), as
 // README's "Install" says: `nsh.json` `"dependencies"` for a TSX app, the
 // crate in `Cargo.toml` for a Rust one. At a release (the served commit is a
-// tag `v<version>`, as `npx -y github:longbridge/nsh-longbridge#v0.1.0`
+// tag `v<version>`, as `npx -y github:native-shell/nsh-ui#v0.2.0`
 // installs it) the dependency takes that release from crates.io, as
-// `nsh add nsh-longbridge` writes it (`"^0.1.0"`); at any other commit, that
+// `nsh add nsh-ui` writes it (`"^0.2.0"`); at any other commit, that
 // commit from GitHub. A dependency that already follows the library's
 // releases (crates.io, or a GitHub tag) never becomes a commit.
 
@@ -13,24 +13,24 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { REPOSITORY, ROOT, ToolError, isObject } from "./data.mjs";
 
-const PACKAGE = "nsh-longbridge";
-const GITHUB = "longbridge/nsh-longbridge";
+const PACKAGE = "nsh-ui";
+const GITHUB = "native-shell/nsh-ui";
 const SHA = /^[0-9a-f]{7,40}$/;
 
 let served;
-/** The commit of the docs this server serves: `NSH_LONGBRIDGE_REV`; the
+/** The commit of the docs this server serves: `NSH_UI_REV`; the
  * commit npm installed (`npx -y github:…#<rev>` records it in the
  * `.package-lock.json` beside the package); or the checkout's `HEAD`.
  * `null` when none says. */
 export function servedRevision() {
   if (served !== undefined) return served;
   served = null;
-  const env = process.env.NSH_LONGBRIDGE_REV;
+  const env = process.env.NSH_UI_REV;
   if (env && SHA.test(env)) return (served = env);
   try {
     const lock = JSON.parse(readFileSync(join(ROOT, "..", ".package-lock.json"), "utf8"));
     for (const [path, entry] of Object.entries(lock.packages ?? {})) {
-      const rev = String(entry.resolved ?? "").match(/nsh-longbridge(?:\.git)?#([0-9a-f]{40})$/)?.[1];
+      const rev = String(entry.resolved ?? "").match(/nsh-ui(?:\.git)?#([0-9a-f]{40})$/)?.[1];
       if (rev && resolve(ROOT, "..", "..", path) === ROOT) return (served = rev);
     }
   } catch {
@@ -51,9 +51,9 @@ const RELEASE_TAG = /^v?(\d+\.\d+\.\d+)$/;
 
 let release;
 /** The release the served commit is, `{ tag, version }`, or `null`: a tag
- * that names the package's own version (`v0.1.0` for 0.1.0, as `nsh add`
- * requires of a version tag), given by `NSH_LONGBRIDGE_TAG`; the tag npm
- * installed from (`npx -y github:…#v0.1.0` keeps it in the installing
+ * that names the package's own version (`v0.2.0` for 0.2.0, as `nsh add`
+ * requires of a version tag), given by `NSH_UI_TAG`; the tag npm
+ * installed from (`npx -y github:…#v0.2.0` keeps it in the installing
  * `package.json`); or a tag at the checkout's commit. Only for a known
  * served commit. */
 export function servedRelease() {
@@ -71,7 +71,7 @@ export function servedRelease() {
     if (m && m[1] === version) release = { tag: String(tag).trim(), version };
     return release;
   };
-  const env = process.env.NSH_LONGBRIDGE_TAG;
+  const env = process.env.NSH_UI_TAG;
   if (env !== undefined) return take(env);
   // Installed by npm: the spec it was installed by, `…#<tag>`.
   if (existsSync(join(ROOT, "..", ".package-lock.json"))) {
@@ -127,7 +127,7 @@ export function versionNote(dir) {
   const rev = servedRevision();
   if (!pinned || !rev || sameRev(pinned.rev, rev)) return null;
   return [
-    `Note: this app pins nsh-longbridge at ${pinned.rev.slice(0, 12)} (${pinned.file}), but these docs are of ${rev.slice(0, 12)}.`,
+    `Note: this app pins nsh-ui at ${pinned.rev.slice(0, 12)} (${pinned.file}), but these docs are of ${rev.slice(0, 12)}.`,
     `Serve the matching docs: \`npx -y github:${GITHUB}#${pinned.rev}\` in the app's .mcp.json.`,
   ].join("\n");
 }
@@ -135,7 +135,7 @@ export function versionNote(dir) {
 // ---- Edits ----
 
 /** Whether the crates.io requirement `req` (a caret requirement, or a bare
- * version, which Cargo and nsh read as one: `0.1`, `^0.1.0`) takes
+ * version, which Cargo and nsh read as one: `0.2`, `^0.2.0`) takes
  * `version`. Any other requirement takes nothing here, and is replaced. */
 export function accepts(req, version) {
   const r = String(req).trim().match(/^\^?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
@@ -151,8 +151,8 @@ export function accepts(req, version) {
   return x === a && y === b && z === c;
 }
 
-/** The crates.io requirement a `Cargo.toml` entry's value states (`"0.1"`,
- * `{ version = "0.1" }`), or `null`: a Git or path dependency, or a table
+/** The crates.io requirement a `Cargo.toml` entry's value states (`"0.2"`,
+ * `{ version = "0.2" }`), or `null`: a Git or path dependency, or a table
  * this tool does not read. */
 function cargoRequirement(value) {
   const plain = value.match(/^"([^"]*)"\s*(#.*)?$/);
@@ -208,7 +208,7 @@ function cargoEdit(text, pin) {
 }
 
 /** `nsh.json` with the library in `"dependencies"` at `pin`, keeping its
- * indentation: a release as `nsh add nsh-longbridge` lists it, from
+ * indentation: a release as `nsh add nsh-ui` lists it, from
  * crates.io (`"^x.y.z"`), or a commit as `nsh add --rev` does (`{ github,
  * rev }`). At a release, a crates.io requirement that takes it stays; at a
  * commit, an entry that follows releases (a crates.io requirement, a
@@ -271,7 +271,7 @@ export function addToProject({ dir, rev, apply }) {
   if (!existsSync(app)) throw new ToolError(`No directory ${app}`);
   const target = rev ?? servedRevision();
   if (!target) {
-    throw new ToolError("The revision of these docs is not known (not installed from GitHub by npm, nor a checkout): pass rev, a commit of longbridge/nsh-longbridge");
+    throw new ToolError("The revision of these docs is not known (not installed from GitHub by npm, nor a checkout): pass rev, a commit of native-shell/nsh-ui");
   }
   if (!SHA.test(target)) throw new ToolError(`rev is a commit (hex): ${target}`);
   // The served release, unless another commit was asked for.
@@ -282,7 +282,7 @@ export function addToProject({ dir, rev, apply }) {
     throw new ToolError(`${app} has no nsh.json or Cargo.toml: create the app first (\`nsh new\`), then add the library`);
   }
   const out = [
-    `App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge ${tagged ? `${tagged.version} from crates.io (tag ${tagged.tag}, ${target})` : `at ${target}`}.`,
+    `App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-ui ${tagged ? `${tagged.version} from crates.io (tag ${tagged.tag}, ${target})` : `at ${target}`}.`,
     "",
   ];
   if (existsSync(join(app, "package.json"))) {
@@ -306,7 +306,7 @@ export function addToProject({ dir, rev, apply }) {
     }
     const wanted = f.kind === "cargo" ? edit.line : `"${PACKAGE}": ${JSON.stringify(edit.line)}`;
     if (edit.takes) {
-      out.push(`${shown}: already depends on nsh-longbridge at a requirement that takes this release (${wanted})`);
+      out.push(`${shown}: already depends on nsh-ui at a requirement that takes this release (${wanted})`);
       continue;
     }
     if (edit.kept) {
@@ -314,7 +314,7 @@ export function addToProject({ dir, rev, apply }) {
       continue;
     }
     if (edit.text === text) {
-      out.push(`${shown}: already depends on nsh-longbridge ${tagged ? "at this release" : "at this commit"} (${wanted})`);
+      out.push(`${shown}: already depends on nsh-ui ${tagged ? "at this release" : "at this commit"} (${wanted})`);
       continue;
     }
     edits.push({ path: f.path, text: edit.text });
@@ -329,11 +329,11 @@ export function addToProject({ dir, rev, apply }) {
   out.push("");
   if (mode === "tsx") {
     out.push(
-      `Then: nsh.lock pins what nsh resolves; \`${tagged ? `nsh add ${PACKAGE}@^${tagged.version}` : `nsh add github:${GITHUB} --rev ${target}`}\` makes the same edit and writes the lock. Import components from "nsh-longbridge": import { Button } from "nsh-longbridge";`,
+      `Then: nsh.lock pins what nsh resolves; \`${tagged ? `nsh add ${PACKAGE}@^${tagged.version}` : `nsh add github:${GITHUB} --rev ${target}`}\` makes the same edit and writes the lock. Import components from "nsh-ui": import { Button } from "nsh-ui";`,
     );
   } else {
     out.push(
-      `Then: \`use nsh_longbridge::*;\` in the Rust code (Cargo.lock pins the ${tagged ? "release" : "commit"} on the next build); TSX in the app imports from "nsh-longbridge" as well.${tagged ? ` In an app with nsh.json, \`nsh add ${PACKAGE}@^${tagged.version}\` also lists it in nsh.json "dependencies" and nsh.lock.` : ""}`,
+      `Then: \`use nsh_ui::*;\` in the Rust code (Cargo.lock pins the ${tagged ? "release" : "commit"} on the next build); TSX in the app imports from "nsh-ui" as well.${tagged ? ` In an app with nsh.json, \`nsh add ${PACKAGE}@^${tagged.version}\` also lists it in nsh.json "dependencies" and nsh.lock.` : ""}`,
     );
   }
   out.push(

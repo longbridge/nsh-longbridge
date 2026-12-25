@@ -14,7 +14,8 @@ use std::time::Duration;
 
 use common::{bounds, dark, light, start, start_dark, start_on, stroke};
 use nsh_core::{Command, NodeId, platform::Os, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     IconName, PressEvent, ScopeTokens, SelectionBarActionVariant, SelectionBarPlacement, Size,
     ThemeAppearance, button,
     components::{
@@ -24,7 +25,6 @@ use nsh_longbridge::{
     dialog, dialog_content, dialog_title, dropdown_menu, dropdown_menu_item, selection_bar,
     selection_bar_action, selection_bar_separator, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// A list whose selection a button grows, with the bar in the window: a
 /// log of what the bar and its actions report.
@@ -277,8 +277,8 @@ fn Guards() -> impl IntoElement {
         .child(
             dialog()
                 .open(move || Some(open.get()))
-                .on_open_change(move |e: &nsh_longbridge::DialogEvent| {
-                    if let nsh_longbridge::DialogEvent::OpenChange(o, _) = e {
+                .on_open_change(move |e: &nsh_ui::DialogEvent| {
+                    if let nsh_ui::DialogEvent::OpenChange(o, _) = e {
                         open.set(*o);
                     }
                 })

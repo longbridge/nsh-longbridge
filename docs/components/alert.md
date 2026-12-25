@@ -154,7 +154,7 @@ row grows with it, under the text: "Rows"); the alert does nothing extra.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:alert -->
@@ -202,7 +202,7 @@ Values are those of `nsh/base`'s default theme.
 ## Examples
 
 ```tsx
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } from "nsh-longbridge";
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } from "nsh-ui";
 
 <Alert icon="circle-check">
   <AlertTitle>Your changes have been saved</AlertTitle>
@@ -242,7 +242,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } 
 ```
 
 ```rust
-use nsh_longbridge::{
+use nsh_ui::{
     AlertVariant, ButtonVariant, IconName, Size, alert, alert_action, alert_description, alert_title, button,
 };
 

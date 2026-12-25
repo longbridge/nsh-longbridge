@@ -1,0 +1,31 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "nsh-ui",
+  "homepage": "https://ui.nsh.dev/",
+  "items": [
+    {
+      "name": "compact",
+      "type": "registry:style",
+      "title": "Compact",
+      "description": "Controls 28 points high instead of 32, for dense desktop windows."
+    },
+    {
+      "name": "longbridge",
+      "type": "registry:theme",
+      "title": "Longbridge",
+      "description": "The Longbridge colors: teal in light, mint in dark."
+    },
+    {
+      "name": "violet",
+      "type": "registry:theme",
+      "title": "Violet",
+      "description": "A violet primary color, with charts to match."
+    },
+    {
+      "name": "blue",
+      "type": "registry:theme",
+      "title": "Blue",
+      "description": "A blue primary color, with charts to match."
+    }
+  ]
+}

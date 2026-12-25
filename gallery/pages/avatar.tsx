@@ -1,7 +1,7 @@
 // The Avatar page: a team, the fallback, badges, groups, sizes.
 
 import { Text, View } from "nsh";
-import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Badge, Icon, type Size } from "nsh-longbridge";
+import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Badge, Icon, type Size } from "nsh-ui";
 import { Demo, Page, Row, Section } from "../ui/layout";
 import { Glyph } from "../ui/icons";
 import { TokensSection } from "../ui/tokens";

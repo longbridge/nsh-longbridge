@@ -7,7 +7,7 @@ mod common;
 
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, ScopeTokens, button,
     components::{
         button::{BUTTON_DEFAULT_FOREGROUND, BUTTON_OUTLINE_FOREGROUND},
@@ -105,8 +105,8 @@ fn InButtons() -> impl IntoElement {
 /// The button's text color at `kbd-button-opacity`.
 fn faint(token: Token<kind::Color>) -> Option<u32> {
     let tokens = nsh_base::Theme::default().into_tokens();
-    let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
-    let alpha = nsh_longbridge::theme::resolve_number_in(&tokens, &[], true, KBD_BUTTON_OPACITY);
+    let c = nsh_ui::theme::resolve_color_in(&tokens, &[], true, token);
+    let alpha = nsh_ui::theme::resolve_number_in(&tokens, &[], true, KBD_BUTTON_OPACITY);
     Some(nsh_core::Color::from(c.light.opacity(alpha)).0)
 }
 
