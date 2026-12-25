@@ -60,7 +60,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 |---|---|
 | Items and a function drawing each | `items: SelectItem[]` (`{ value, title, disabled?, group?, keywords? }`); a row's content by `renderItem` |
 | Groups with a label | The items' `group`: a header with the group's title |
-| The input with its trigger and clear buttons | `Combobox`'s `placeholder`, `showTrigger` (default `true`), `cleanable` (`nsh/base`'s name) |
+| The input with its trigger and clear buttons | `Combobox`'s `placeholder`, `triggerVisible` (default `true`), `cleanable` (`nsh/base`'s name) |
 | The content's side and alignment | `placement`, `align`, `contentClass` / `contentStyle` |
 | The empty state | `empty` (a slot; default: "No items found.") |
 | An item that makes the typed text a new value | `creatable` and `onCreate({ query })`: the library's row (Decisions 9) |
@@ -165,7 +165,8 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 | `invalid` | `invalid` | `boolean` | `false` | The app rejects the value: the field look's red edge and ring; screen readers say invalid |
 | `cleanable` | `cleanable` | `boolean` | `false` | A clear button while a value is set |
 | `creatable` | `creatable` | `boolean` | `false` | A last row, "Create “<query>”", while no item's title is the query: choosing it reports `onCreate` |
-| `showTrigger` | `show_trigger` | `boolean` | `true` | The chevron button at the end, hidden while the clear button shows. Read when made |
+| `triggerVisible` | `trigger_visible` | `boolean` | `true` | The chevron button at the end, hidden while the clear button shows; `false`: none (Decisions 16). Read when made |
+| `showTrigger` | `show_trigger` | `boolean` | `true` | **Deprecated**: use `triggerVisible`. It works as before; with both given, either one being `false` takes the chevron button away. Read when made |
 | `open` / `defaultOpen` | `open` / `default_open` | `boolean` | Uncontrolled / `false` | The list's open state |
 | `placement` | `placement` | `Placement` | `"bottom"` | Desktops: the side of the field |
 | `align` | `align` | `Align` | `"start"` | Desktops: the alignment along it |
@@ -655,3 +656,9 @@ Added with the chips' keys:
     the field look as if it lost the focus.
 15. **With `multiple`, no placeholder beside chips.** The chips say what is chosen; the placeholder after them read
     as a value of its own and took room from the input. It shows while nothing is chosen, as one value's does.
+16. **`triggerVisible`, formerly `showTrigger`.** A part's visibility is named after the part, `<part>Visible` where
+    that name is a slot (api-design.md N2). `trigger` is the library's name for a slot (L1): the element that opens
+    an overlay, on `Popover`, `Dialog` and `DatePicker`, another picker; and `nsh/base`'s `Combobox` takes this very
+    button as a slot, `triggerButton`. A boolean `trigger` here would give one name two shapes. `showTrigger` was
+    released before the rule; it keeps working, deprecated, until the next minor release (V3). The chevron needs both
+    to be `true`, their default. `tests/api.rs` lists the old name in `NAMES`.

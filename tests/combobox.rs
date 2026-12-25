@@ -645,6 +645,7 @@ fn tsx_gets_the_combobox() {
         "items?: (SelectItem)[];",
         "value?: (string)[] | null;",
         "empty?: JSX.Element",
+        "triggerVisible?: boolean;",
         "showTrigger?: boolean;",
         "creatable?: boolean;",
         "onQueryChange?:",
@@ -1541,4 +1542,129 @@ fn list_presentation_reaches_nsh_bases_presentation() {
     app.run_for(Duration::from_millis(600)).unwrap();
     let popup = popup_of(&app, "role:option[Astro]");
     assert!(size(&app, &format!("view:{popup}")).0 < 800.0);
+}
+
+/// A combobox with `triggerVisible` `new` and the deprecated `showTrigger`
+/// `old`, each left out for `None`.
+fn trigger_case(new: Option<bool>, old: Option<bool>) -> impl IntoElement {
+    let mut c = combobox()
+        .items(frameworks())
+        .accessibility_label("Framework");
+    if let Some(new) = new {
+        c = c.trigger_visible(new);
+    }
+    if let Some(old) = old {
+        c = c.show_trigger(old);
+    }
+    view().p(px(20.0)).w(px(320.0)).child(c)
+}
+
+#[component]
+fn TriggerLeftOut() -> impl IntoElement {
+    trigger_case(None, None)
+}
+
+#[component]
+fn TriggerNewFalse() -> impl IntoElement {
+    trigger_case(Some(false), None)
+}
+
+#[component]
+fn TriggerOldFalse() -> impl IntoElement {
+    trigger_case(None, Some(false))
+}
+
+#[component]
+fn TriggerOnlyNewFalse() -> impl IntoElement {
+    trigger_case(Some(false), Some(true))
+}
+
+#[component]
+fn TriggerOnlyOldFalse() -> impl IntoElement {
+    trigger_case(Some(true), Some(false))
+}
+
+#[component]
+fn TriggerBothTrue() -> impl IntoElement {
+    trigger_case(Some(true), Some(true))
+}
+
+/// Whether the field `name` names shows the chevron button: a square of the
+/// field's height less 8, as [`end_button`] finds it.
+fn has_trigger(app: &Headless, name: &str) -> bool {
+    let field = field_id(app, name);
+    let side = bounds(app, &field_of(app, name)).size.height.0 - 8.0;
+    app.screen().layout_nodes().into_iter().any(|n| {
+        n.parent == field
+            && !n.hidden
+            && n.bounds.size.width.0 == side
+            && n.bounds.size.height.0 == side
+    })
+}
+
+fn shows_trigger<C: Component<Props = ()>>() -> bool {
+    has_trigger(&start::<C>(true), "Framework")
+}
+
+/// `triggerVisible={false}` takes the chevron button away, the deprecated
+/// `showTrigger` as before, and beside each other either one does.
+#[test]
+fn either_name_takes_the_trigger_away() {
+    assert!(shows_trigger::<TriggerLeftOut>(), "left out: shown");
+    assert!(!shows_trigger::<TriggerNewFalse>(), "the new name alone");
+    assert!(!shows_trigger::<TriggerOldFalse>(), "the old name alone");
+    assert!(!shows_trigger::<TriggerOnlyNewFalse>(), "the new one false");
+    assert!(!shows_trigger::<TriggerOnlyOldFalse>(), "the old one false");
+    assert!(shows_trigger::<TriggerBothTrue>(), "both true");
+}
+
+/// Both names bound to signals the presses turn.
+#[component]
+fn TriggerToggled() -> impl IntoElement {
+    let new = signal(true);
+    let old = signal(true);
+    view()
+        .p(px(20.0))
+        .w(px(320.0))
+        .child(
+            combobox()
+                .items(frameworks())
+                .trigger_visible(move || new.get())
+                .show_trigger(move || old.get())
+                .accessibility_label("Framework"),
+        )
+        .child(
+            view()
+                .on_press(move || new.update(|on| *on = !*on))
+                .child(text("Turn new")),
+        )
+        .child(
+            view()
+                .on_press(move || old.update(|on| *on = !*on))
+                .child(text("Turn old")),
+        )
+}
+
+/// A combobox made with its chevron hides and shows it as either name
+/// changes.
+#[test]
+fn a_trigger_made_follows_both_names() {
+    let mut app = start::<TriggerToggled>(true);
+    assert!(has_trigger(&app, "Framework"));
+    for name in ["Turn new", "Turn old"] {
+        for on in [false, true] {
+            app.press(&format!("text:{name}")).unwrap();
+            app.run_for(Duration::from_millis(300)).unwrap();
+            assert_eq!(has_trigger(&app, "Framework"), on, "{name}");
+        }
+    }
+}
+
+/// From TSX, both names take the chevron away.
+#[test]
+fn from_tsx_either_name_takes_the_trigger_away() {
+    let app = common::start_tsx("tests/tsx/combobox_trigger.tsx", true);
+    assert!(has_trigger(&app, "Left out"));
+    assert!(!has_trigger(&app, "New name"));
+    assert!(!has_trigger(&app, "Old name"));
 }

@@ -27,17 +27,17 @@ const NAMES: &[(&str, &str, &str)] = &[
     (
         "Combobox",
         "showTrigger",
-        "shipped before the rules: a part's visibility is named after the part",
+        "deprecated (V3): `triggerVisible` replaces it, removed in the next minor release",
     ),
     (
         "DialogContent",
         "showCloseButton",
-        "shipped before the rules: a part's visibility is named after the part",
+        "deprecated (V3): `closeButton` replaces it, removed in the next minor release",
     ),
     (
         "SheetContent",
         "showCloseButton",
-        "`DialogContent`'s name for the same \"×\", kept in the modal family (a maintainer's decision)",
+        "deprecated (V3): `closeButton` replaces it, removed in the next minor release",
     ),
     (
         "SheetContent",

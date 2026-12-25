@@ -206,7 +206,7 @@ function TermsDialog() {
 function ShareDialog() {
   return (
     <Dialog trigger={<Button variant="outline"><Text>Share link</Text></Button>}>
-      <DialogContent showCloseButton={false} class="max-w-[448px]">
+      <DialogContent closeButton={false} class="max-w-[448px]">
         <DialogHeader>
           <DialogTitle>
             <Text>Share link</Text>
@@ -234,7 +234,7 @@ function SearchDialog() {
   const found = () => pages.filter((page) => page.toLowerCase().includes(query().toLowerCase()));
   return (
     <Dialog trigger={<Button variant="outline"><Text>Search the docs</Text></Button>}>
-      <DialogContent placement="top" showCloseButton={false} class="gap-3">
+      <DialogContent placement="top" closeButton={false} class="gap-3">
         <DialogHeader>
           <DialogTitle>
             <Text>Search the docs</Text>

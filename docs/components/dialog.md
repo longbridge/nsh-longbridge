@@ -57,7 +57,7 @@ Dialog                        root: the open state, a view holding the trigger (
       ├─ overlay              inset 0, `dialog-overlay` fill; presses: a close attempt ("backdropPress")
       ├─ layer                inset 0, centered, pointer-events box-none, bottom padded by the software keyboard
       │  └─ panel             the dialog's box: DialogHeader, content, DialogFooter, the close button; no taller than the window's room
-      │     └─ close          the "×" button at the top right (`showCloseButton`)
+      │     └─ close          the "×" button at the top right (`closeButton`)
       └─ toasts               the toast stack, while this is the topmost library dialog (toast.md, "Above dialogs")
 ```
 
@@ -89,7 +89,8 @@ Coming from a part-based API:
 |---|---|
 | `<Dialog><DialogTrigger asChild><Button>Open</Button></DialogTrigger><DialogContent>…</DialogContent></Dialog>` | `<Dialog trigger={<Button>Open</Button>}><DialogContent>…</DialogContent></Dialog>` |
 | `<DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>` | `<DialogClose>Cancel</DialogClose>` (a `Button`, `outline` by default) |
-| `<DialogContent showCloseButton={false}>`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter` | The same |
+| `<DialogContent showCloseButton={false}>` | `<DialogContent closeButton={false}>` (Decisions 19) |
+| `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter` | The same |
 | `DialogOverlay`, `DialogPortal` | `DialogContent`'s `overlayClass` / `overlayStyle`; no portal |
 | `onOpenChange={(open) => …}` | `onOpenChange={({ open, reason }) => …}` (NSH's event shape) |
 | `<DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>` | `<Dialog autoFocus={false}>` (`nsh/base`'s prop, on the root; Decisions 12) |
@@ -227,7 +228,8 @@ mode is not offered: a non-modal panel is a `Popover`.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
-| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
+| `closeButton` | `close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | **Deprecated**: use `closeButton`. It works as before; with both given, either one being `false` takes the "×" away |
 | `grabber` | `grabber` | `boolean` | `false` | A grabber at the panel's top, centered in its top padding: a short bar (`sheet-grabber`) saying the panel can be swiped down. Drawn only where it can: presented as a bottom sheet, in a `Dialog` whose `closeOnSwipe` lets the user swipe it closed. Decorative: screen readers close the dialog with Escape, back or the "×". `nsh/base`'s `Sheet`'s prop, as `SheetContent` takes it (Decisions 17) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
@@ -289,7 +291,7 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
 | panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; no taller than the window's room (see "Long content"), what it holds past that cut at its edge (`overflow: hidden`); corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
 | close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with the icon's end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then: "States"); corners `dialog-close-radius` (`radius-xs`, 2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`). A host may draw it as a small icon button (Decisions 18): `dialog-close-padding` (0) around the icon on each side, the icon staying where it is, and `dialog-close-hover` (transparent) filling it under the pointer and while held; `dialog-close-tooltip-visible` (0) names it in a tooltip |
-| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640 (`dialog-header-align` 1 or 2: always start-aligned or centered); beside the "×" (`showCloseButton`) it leaves the icon's 16 (`icon-size-md`) and `spacing × 2` (8) at its end, at both ends while centered |
+| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640 (`dialog-header-align` 1 or 2: always start-aligned or centered); beside the "×" (`closeButton`) it leaves the icon's 16 (`icon-size-md`) and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
 | `DialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end` | Narrower than 640: a column in reverse order (the first button at the bottom, each as wide as the panel), gap `dialog-footer-gap` (8); from 640: a row at the end. `dialog-footer-layout` 1, 2, 3: always a row at the end, a row of buttons sharing the width, a column; `dialog-footer-order` 1 reverses the order (Decisions 16) |
@@ -308,7 +310,7 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 - At the top, the panel's `class` / `style` still set its width and a smaller `max-h`; the dialog holds its height to
   the room below its top (see "Long content"). A software keyboard takes the layer's bottom, not the panel's top.
 - Full screen, the overlay is covered, so `closeOnBackdropPress` has nothing to press; keep the "×"
-  (`showCloseButton`) or a `DialogClose` on touch devices other than Android, which have no back button.
+  (`closeButton`) or a `DialogClose` on touch devices other than Android, which have no back button.
 
 - `sm:` is the window's width, as NSH's Tailwind breakpoints are (NSH supports `sm:` in classes; the library reads
   the window's width in a binding with the same 640).
@@ -560,12 +562,12 @@ const nameField = signal<InputRef>(); // read by the Label above it: kept in a s
 // Controlled, opened by the app, the first field focused once it is there.
 const open = signal(false);
 <Dialog open={open()} onOpenChange={({ open: next }) => open.set(next)} onOpen={() => nameField()?.focus()}>
-  <DialogContent showCloseButton={false}>…</DialogContent>
+  <DialogContent closeButton={false}>…</DialogContent>
 </Dialog>
 
 // At the top: a panel whose height follows its results keeps its top where it is.
 <Dialog trigger={<Button variant="outline">Search</Button>}>
-  <DialogContent placement="top" showCloseButton={false} class="p-0">
+  <DialogContent placement="top" closeButton={false} class="p-0">
     <Input placeholder="Search…" />
     {/* results */}
   </DialogContent>
@@ -785,7 +787,7 @@ Settled in review.
       guidelines name no rule), start-aligned, as Material 3's and Windows' dialogs are, or the window-width rule,
       shadcn/ui's `text-center sm:text-left`, the default.
     - The "×", `dialog-close-button-visible`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
-      dialogs and Apple's alerts close with their buttons. `showCloseButton={false}` takes the "×" away on a screen
+      dialogs and Apple's alerts close with their buttons. `closeButton={false}` takes the "×" away on a screen
       that has its own way out; `true`, the default, leaves it to the token: an app can leave out a part of a host's
       convention, never force it in (api-design.md D6).
 
@@ -843,3 +845,7 @@ Settled in review.
     ([tokens.md](../tokens.md), "Host conventions"): desktop apps name their icon buttons so, shadcn/ui does not,
     and a screen has no reason of its own to choose. A `SheetContent`'s "×" (and a list sheet's header's, as
     `DatePicker` draws it) takes the same look from `sheet-close-*`.
+19. **`closeButton`, formerly `showCloseButton`.** A part's visibility is named after the part (api-design.md N2), as
+    `Toaster`'s `closeButton` is, with the same meaning. `showCloseButton`, shadcn/ui's name, was released before
+    the rule; it keeps working, deprecated, until the next minor release (V3). The "×" needs both to be `true`, their
+    default, so an app that sets either one gets what it asks for. `tests/api.rs` lists the old name in `NAMES`.

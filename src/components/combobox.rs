@@ -133,7 +133,13 @@ pub struct ComboboxProps {
     #[prop(default)]
     pub creatable: Prop<bool>,
     /// The chevron button at the end, which opens and closes the list
-    /// (hidden while the clear button shows). Read when it is made.
+    /// (hidden while the clear button shows); `false`: none. Read when it is
+    /// made.
+    #[prop(default = true)]
+    pub trigger_visible: Prop<bool>,
+    /// Deprecated: use `triggerVisible`. It works as before; with both given,
+    /// either one being `false` takes the chevron button away. Read when it
+    /// is made.
     #[prop(default = true)]
     pub show_trigger: Prop<bool>,
     /// Open (controlled): the app sets it in `onOpenChange`. Left out, the
@@ -478,7 +484,8 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
 
     let chips = computed(move || multiple && current.with(|v| !v.is_empty()));
     let clear_shown = move || props.cleanable.get() && current.with(|v| !v.is_empty());
-    let trigger_shown = move || props.show_trigger.get() && !clear_shown();
+    let has_trigger = move || props.trigger_visible.get() && props.show_trigger.get();
+    let trigger_shown = move || has_trigger() && !clear_shown();
     let height = move || t.length(input::height_token(size()));
     let font_size = move || t.length(input::font_size_token(size()));
     let gap = move || t.length(SPACING) * 1.5;
@@ -535,7 +542,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     // Escape in the field closes a dialog around it at once; its list,
     // open, takes Escape first.
     dialog::escape_from_field(move || focused.get());
-    if props.show_trigger.get_untracked() {
+    if untracked(has_trigger) {
         root = root.trigger_button(
             button(
                 t,

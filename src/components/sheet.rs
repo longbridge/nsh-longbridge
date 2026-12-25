@@ -81,7 +81,7 @@ tokens! {
     SHEET_ANIMATE: Number = "sheet-animate" => |t| t.value(1.0),
     /// Whether a `SheetContent` shows the "×" at its top right (1) or not (0),
     /// for a host whose sheets close with their own buttons, a swipe or the
-    /// back gesture. A content's `showCloseButton`, `false`, takes it away.
+    /// back gesture. A content's `closeButton`, `false`, takes it away.
     SHEET_CLOSE_BUTTON_VISIBLE: Number = "sheet-close-button-visible" => |t| t.value(1.0),
     /// The radius of the panel's corners away from the window's edge: a
     /// bottom panel's top corners, a top panel's bottom ones, a side
@@ -324,6 +324,10 @@ pub struct SheetContentProps {
     /// The host's convention decides whether panels have one; a content can
     /// take it away, never add it.
     #[prop(default = true)]
+    pub close_button: Prop<bool>,
+    /// Deprecated: use `closeButton`. It works as before; with both given,
+    /// either one being `false` takes the "×" away.
+    #[prop(default = true)]
     pub show_close_button: Prop<bool>,
     /// A grabber at the panel's top, centered above the header (default
     /// false): a short bar (`sheet-grabber`) saying the panel can be
@@ -360,8 +364,10 @@ pub fn SheetContent(props: SheetContentProps, _cx: Scope<NoEvent>) -> impl IntoE
     provide_text_color();
     let t = theme();
     // A `SheetHeader` inside leaves the "×" its room.
-    let asked = props.show_close_button;
-    let shown = computed(move || asked.get() && t.number(SHEET_CLOSE_BUTTON_VISIBLE) != 0.0);
+    let (asked, asked_before) = (props.close_button, props.show_close_button);
+    let shown = computed(move || {
+        asked.get() && asked_before.get() && t.number(SHEET_CLOSE_BUTTON_VISIBLE) != 0.0
+    });
     provide_context(CloseShown(shown));
     let side = props.side;
     let close_parts = props_close(&props);

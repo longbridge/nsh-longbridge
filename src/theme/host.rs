@@ -370,16 +370,16 @@ host_conventions! {
             off "No underline on an accordion's title under the pointer",
             on "An accordion's title underlines under the pointer";
         /// `dialog-close-button-visible`: whether a dialog shows its "×"
-        /// (default `true`); `showCloseButton={false}` takes it away.
+        /// (default `true`); `closeButton={false}` takes it away.
         dialog_close_button_visible = true => DIALOG_CLOSE_BUTTON_VISIBLE,
             read by ["DialogContent"],
-            off "No \"×\", whatever `showCloseButton` says",
+            off "No \"×\", whatever `closeButton` says",
             on "The \"×\" at the top right";
         /// `sheet-close-button-visible`: whether a sheet shows its "×"
-        /// (default `true`); `showCloseButton={false}` takes it away.
+        /// (default `true`); `closeButton={false}` takes it away.
         sheet_close_button_visible = true => SHEET_CLOSE_BUTTON_VISIBLE,
             read by ["SheetContent"],
-            off "No \"×\", whatever `showCloseButton` says",
+            off "No \"×\", whatever `closeButton` says",
             on "The \"×\" at the top right";
         /// `dialog-close-tooltip-visible`: whether a dialog's "×" names
         /// itself in a tooltip under the pointer (default `false`).

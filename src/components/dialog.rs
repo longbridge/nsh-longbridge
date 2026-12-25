@@ -118,7 +118,7 @@ tokens! {
     DIALOG_FROM_PRESS_SCALE: Number = "dialog-from-press-scale" => |t| t.value(0.2),
     /// Whether a `DialogContent` shows the "×" at its top right (1) or not (0),
     /// for a host whose dialogs close with their buttons alone. A content's
-    /// `showCloseButton`, `false`, takes it away.
+    /// `closeButton`, `false`, takes it away.
     DIALOG_CLOSE_BUTTON_VISIBLE: Number = "dialog-close-button-visible" => |t| t.value(1.0),
     /// How a dialog's title and description align: 0 centered on a window
     /// narrower than 640 and start-aligned from 640, 1 start-aligned, 2
@@ -1229,6 +1229,10 @@ pub struct DialogContentProps {
     /// The host's convention decides whether panels have one; a content can
     /// take it away, never add it.
     #[prop(default = true)]
+    pub close_button: Prop<bool>,
+    /// Deprecated: use `closeButton`. It works as before; with both given,
+    /// either one being `false` takes the "×" away.
+    #[prop(default = true)]
     pub show_close_button: Prop<bool>,
     /// A grabber at the panel's top, centered in its top padding (default
     /// false): a short bar (`sheet-grabber`) saying the panel can be
@@ -1275,8 +1279,10 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
         children: props.children,
     };
     // A `DialogHeader` inside leaves the "×" its room.
-    let asked = props.show_close_button;
-    let shown = computed(move || asked.get() && t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0);
+    let (asked, asked_before) = (props.close_button, props.show_close_button);
+    let shown = computed(move || {
+        asked.get() && asked_before.get() && t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0
+    });
     provide_context(CloseShown(shown));
     let placed = Placed {
         placement: props.placement,
@@ -1321,7 +1327,7 @@ impl Placed {
 }
 
 /// Whether the content a part is in shows the "×" (`DialogContent`'s
-/// `showCloseButton`, `SheetContent`'s `closeButton`).
+/// and `SheetContent`'s `closeButton`).
 #[derive(Clone, Copy)]
 pub(crate) struct CloseShown(pub(crate) Memo<bool>);
 

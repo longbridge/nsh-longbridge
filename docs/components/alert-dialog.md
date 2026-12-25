@@ -33,7 +33,7 @@ and back, screen readers; see dialog.md "Built on"). What differs from `Dialog`:
 | Role | `dialog` | `alertdialog` (the modal's `role`) |
 | Press on the overlay | Closes (`closeOnBackdropPress`) | Never closes; still reported to `onCancel`. Not a prop |
 | Escape and back | Close (`closeOnEscape`), from a text field in it too (dialog.md Decisions 14) | Close (`closeOnEscape`, default true), reported as `"cancel"`; from a text field in it too |
-| Close button "×" | `showCloseButton` (default true) | None |
+| Close button "×" | `closeButton` (default true) | None |
 | Presented as a bottom sheet (`dialog-presentation`) | Docked at the window's bottom; `closeOnSwipe` and `grabber` let a swipe close it | Docked the same way; never closed by a swipe, and no grabber (Decisions 6) |
 | Focus as it opens | Not moved (dialog.md, NSH gaps 2) | On the `AlertDialogCancel`, else on the first `AlertDialogAction` that can take it; on none while the Cancel is disabled or loading, or with `autoFocus={false}` |
 | Buttons | `DialogClose` | `AlertDialogCancel` (outline) and `AlertDialogAction` (default), both `Button`s that close it |
@@ -80,7 +80,7 @@ While open, the trigger is `expanded`; a library `Button` keeps its hover fill t
 ### Implementation
 
 `AlertDialog` is `Dialog`'s root with the role and the overlay rule fixed; `AlertDialogContent` is
-`DialogContent` with `showCloseButton` false, the `size` and the narrower width; the other parts are their own
+`DialogContent` with `closeButton` false, the `size` and the narrower width; the other parts are their own
 components because their layout differs from `Dialog`'s (grid header, media, two-column footer at `sm`). They read
 the same `dialog-*` tokens, plus the few of their own below. `AlertDialogCancel` takes `DialogClose`'s props
 (`outline` by default) and `AlertDialogAction` `Button`'s; both draw the library's `Button` with a press of their own.

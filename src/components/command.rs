@@ -626,7 +626,7 @@ pub fn CommandDialog(props: CommandDialogProps, cx: Scope<DialogEvent>) -> impl 
     let class = props.class;
     let mut content = dialog_content()
         .placement(DialogPlacement::Top)
-        .show_close_button(false)
+        .close_button(false)
         .class(move || {
             Some(SharedString::from(match class.get() {
                 Some(app) => format!("{PANEL_CLASS} {app}"),

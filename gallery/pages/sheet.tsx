@@ -194,7 +194,7 @@ function SearchSheet() {
 function ActionsSheet() {
   return (
     <Sheet trigger={<Button variant="outline"><Text>Bottom</Text></Button>}>
-      <SheetContent side="bottom" showCloseButton={false}>
+      <SheetContent side="bottom" closeButton={false}>
         <SheetHeader>
           <SheetTitle>
             <Text>Share this page</Text>
