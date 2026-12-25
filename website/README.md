@@ -27,8 +27,8 @@ bun run site    # the whole Pages site into site/: the gallery's web build and t
 
 `SITE_BASE` sets the base (default `/`). `PUBLIC_SITE_URL` sets the origin used in the share links (default `https://ui.nsh.dev`).
 
-`.github/workflows/website.yml` builds it on `main` and deploys it to Cloudflare Pages (project `nsh-ui`), at
-[ui.nsh.dev](https://ui.nsh.dev).
+Cloudflare Pages (project `nsh-ui`) builds each push to `main` with `scripts/cloudflare-build.sh`, output directory
+`website/site`, and serves it at [ui.nsh.dev](https://ui.nsh.dev). The script installs the build's tools first.
 
 To preview it as Pages serves it:
 

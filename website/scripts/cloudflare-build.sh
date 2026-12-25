@@ -17,6 +17,12 @@ if ! printf '%s' "$nsh" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
   echo "Cargo.lock does not have one nsh-core: '$nsh'" >&2
   exit 1
 fi
+# A `[patch.crates-io]` needs the CLI of its commit, built from source (as
+# `.github/workflows/website.yml` does), which this build has no time for.
+if ! grep -A2 '^name = "nsh-core"$' "$repo/Cargo.lock" | grep -q '^source = "registry+'; then
+  echo "Cargo.lock's nsh-core is not a crates.io release" >&2
+  exit 1
+fi
 
 echo "› Rust"
 curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-unknown-unknown
@@ -39,6 +45,14 @@ pip install --quiet --target "$tools/libclang" libclang==18.1.1
 export LIBCLANG_PATH="$tools/libclang/clang/native"
 # The wheel is the library alone: clang's own headers are the SDK's.
 export BINDGEN_EXTRA_CLANG_ARGS="-isystem $(echo "$tools/$sdk"/lib/clang/*/include)"
+
+# As in the gallery's test workflow: nsh keeps the lockfile it finds in the
+# workspaces it generates. Without one, Cargo may take a newer `nsh-core` for
+# the icon nshms than the library's, and the app would link two of them.
+for workspace in rust rust-describe; do
+  mkdir -p "$repo/gallery/.nsh/$workspace"
+  cp "$repo/Cargo.lock" "$repo/gallery/.nsh/$workspace/Cargo.lock"
+done
 
 echo "› site"
 (cd "$repo/website" && bun install --frozen-lockfile)
