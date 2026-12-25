@@ -1,5 +1,7 @@
 # nsh-ui
 
+[![crates.io](https://img.shields.io/crates/v/nsh-ui.svg)](https://crates.io/crates/nsh-ui)
+
 The official UI library of [NSH](https://github.com/longbridge/nsh): styled components on `nsh/base`'s behavior, one
 Rust implementation for TSX and Rust apps.
 
