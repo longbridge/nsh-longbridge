@@ -562,7 +562,7 @@ pub(crate) fn draw_with(
             }
             match lit_edge(variant()) {
                 Some((border, highlight)) if !flat() => {
-                    shadow::lit_edge(t, t.color(border), t.color(highlight))
+                    shadow::lit_edge(t, t.color(border), t.color(highlight), join.axis())
                 }
                 _ => shadow::shadow(t, 0),
             }

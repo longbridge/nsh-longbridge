@@ -8,6 +8,7 @@
     "theme": {
       "button-radius": "9999px",
       "toggle-radius": "9999px",
+      "filter-chip-radius": "9999px",
       "button-outline-shadow": "0",
       "toggle-outline-shadow": "0",
       "input-shadow": "0",
@@ -57,6 +58,8 @@
       "button-destructive-border": "rgb(150 70 62 / 22%)",
       "button-destructive-highlight": "#ffffff",
       "button-link-foreground": "var(--foreground)",
+      "tabs-trigger-selected": "var(--background)",
+      "tabs-trigger-selected-border": "transparent",
       "tabs-metric-selected-foreground": "var(--foreground)",
       "tabs-outline-selected-foreground": "var(--foreground)",
       "badge-destructive": "var(--destructive)"
@@ -74,7 +77,7 @@
       "secondary-foreground": "#f2f5f3",
       "muted": "#1f2523",
       "muted-foreground": "#98a39d",
-      "accent": "#212726",
+      "accent": "#2e3633",
       "accent-foreground": "#f2f5f3",
       "destructive": "#ff8583",
       "destructive-foreground": "#3d0504",
@@ -105,6 +108,8 @@
       "button-destructive-border": "rgb(255 190 184 / 17%)",
       "button-destructive-highlight": "rgb(255 236 233 / 9%)",
       "button-link-foreground": "var(--foreground)",
+      "tabs-trigger-selected": "#343d39",
+      "tabs-trigger-selected-border": "#424c48",
       "tabs-metric-selected-foreground": "var(--foreground)",
       "tabs-outline-selected-foreground": "var(--foreground)",
       "badge-destructive": "var(--destructive)"

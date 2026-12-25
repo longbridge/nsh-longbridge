@@ -216,7 +216,8 @@ sets, for `default`, `secondary` and `destructive`:
 ```
 
 Both are inset shadows over the fill, so they take no room, and translucent colors suit any `primary`. `outline` keeps
-its own border and shadow; `ghost` and `link` have no fill to light. A disabled button has neither with
+its own border and shadow; `ghost` and `link` have no fill to light. In a `ButtonGroup` the edge runs along the group's
+two long sides only, so a separator between two items stays one line. A disabled button has neither with
 `button-presentation-disabled` 1. The keyboard's focus ring is drawn with them.
 
 ### Selected look

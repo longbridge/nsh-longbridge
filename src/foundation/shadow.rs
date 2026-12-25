@@ -5,6 +5,7 @@
 use nsh_core::{
     Color,
     element::{Style, StyleRefinement, color},
+    geometry::Axis,
     prelude::*,
 };
 
@@ -67,10 +68,19 @@ const SHEEN: f32 = 0.4;
 /// the same light fading down into the fill. Inset shadows, since a gradient
 /// cannot be a token and a border would take room: a theme that sets the
 /// colors does not resize the control. A transparent color draws nothing.
-pub fn lit_edge(t: Theme, border: AdaptiveColor, highlight: AdaptiveColor) -> Style {
+///
+/// `joined` is the direction of the group the control is joined in: the
+/// edge is then drawn along the group's two long sides only, since a line at
+/// each boundary would double the separator between two items.
+pub fn lit_edge(
+    t: Theme,
+    border: AdaptiveColor,
+    highlight: AdaptiveColor,
+    joined: Option<Axis>,
+) -> Style {
     let line = t.length(BORDER_WIDTH);
-    let inset = |y: Points, blur: f32, spread: Points, color: Color| BoxShadow {
-        offset_x: px(0.0),
+    let inset = |x: Points, y: Points, blur: f32, spread: Points, color: Color| BoxShadow {
+        offset_x: x,
         offset_y: y,
         blur: px(blur),
         spread,
@@ -79,18 +89,34 @@ pub fn lit_edge(t: Theme, border: AdaptiveColor, highlight: AdaptiveColor) -> St
     };
     let mut layers = Vec::new();
     if border != AdaptiveColor::TRANSPARENT {
-        layers.push(inset(px(0.0), 0.0, line, Color::from(color(border))));
+        let color = Color::from(color(border));
+        let none = px(0.0);
+        match joined {
+            None => layers.push(inset(none, none, 0.0, line, color)),
+            Some(Axis::Horizontal) => {
+                layers.push(inset(none, line, 0.0, none, color));
+                layers.push(inset(none, -line, 0.0, none, color));
+            }
+            Some(Axis::Vertical) => {
+                layers.push(inset(line, none, 0.0, none, color));
+                layers.push(inset(-line, none, 0.0, none, color));
+            }
+        }
     }
     if highlight != AdaptiveColor::TRANSPARENT {
-        // Below the edge when there is one, which covers its first line.
-        let under = if layers.is_empty() { px(0.0) } else { line };
+        // Below the edge when there is one along the top, which covers its
+        // first line.
+        let edged = !layers.is_empty() && joined != Some(Axis::Vertical);
+        let under = if edged { line } else { px(0.0) };
         layers.push(inset(
+            px(0.0),
             under + px(1.0),
             0.0,
             px(0.0),
             Color::from(color(highlight)),
         ));
         layers.push(inset(
+            px(0.0),
             px(8.0),
             12.0,
             px(-4.0),
