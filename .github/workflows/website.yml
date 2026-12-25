@@ -1,10 +1,10 @@
 # Builds the website (the Astro home page around the gallery's live demos, and
-# the gallery's web build for every component page) and publishes it on
-# Cloudflare Pages (ui.nsh.dev) from main. Pull requests don't build it: the merge would build the same
-# site again right after. They run the gallery's tests in a headless Chrome
-# instead (`gallery/tests`, `nsh test --target web`), with the nsh the site is
-# built with, set up by the same steps.
-name: Gallery Pages
+# the gallery's web build for every component page) and deploys it from main to
+# Cloudflare Pages, at ui.nsh.dev. Pull requests don't build it: the merge
+# would build the same site again right after. They run the gallery's tests in
+# a headless Chrome instead (`gallery/tests`, `nsh test --target web`), with
+# the nsh the site is built with, set up by the same steps.
+name: Website
 
 on:
   pull_request:
@@ -19,7 +19,7 @@ on:
       - "tests/**"
       - "Cargo.toml"
       - "Cargo.lock"
-      - ".github/workflows/gallery-pages.yml"
+      - ".github/workflows/website.yml"
   push:
     branches: [main]
     paths:
@@ -32,7 +32,7 @@ on:
       - "skills/**"
       - "Cargo.toml"
       - "Cargo.lock"
-      - ".github/workflows/gallery-pages.yml"
+      - ".github/workflows/website.yml"
   workflow_dispatch:
 
 permissions:
@@ -41,7 +41,7 @@ permissions:
 # A newer push to main replaces a run that hasn't finished: only the latest
 # site is worth deploying. A newer push to a pull request replaces its run.
 concurrency:
-  group: gallery-pages-${{ github.ref }}
+  group: website-${{ github.ref }}
   cancel-in-progress: true
 
 env:

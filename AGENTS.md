@@ -58,7 +58,7 @@ screenshots, index row.
   fix before its release, `[patch.crates-io]` in `Cargo.toml` takes the crates from that commit of nsh's repository
   until the release that carries it; the patch's comment says why and when it goes.
 - Run the gallery with the `nsh` CLI of that release, or while patched, built from the patch's commit, as
-  `.github/workflows/gallery-pages.yml` does: a release CLI builds the app with its own nsh crates, not the patched
+  `.github/workflows/website.yml` does: a release CLI builds the app with its own nsh crates, not the patched
   ones.
 - Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
   NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
