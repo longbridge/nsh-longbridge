@@ -326,12 +326,22 @@ and a test fails once an exception no longer applies. The next minor release rev
 
 A breaking change within `0.1.x` is made only as a maintainer's decision, recorded here with its migration. Recorded:
 
+- **The library is `nsh-ui`, formerly `nsh-longbridge` (V1: renaming the package).** The crate, the TSX module, the
+  Rust path, the agent skill and the MCP server take the new name, with no alias, as the maintainer decided; the
+  repository is `native-shell/nsh-ui`. No component, prop, event or token changes its name. `0.1.0`, of either crate,
+  still registers the module `nsh-longbridge`; the releases after it are `nsh-ui` throughout. Migration:
+  - The app's manifest: replace `nsh-longbridge` with `nsh-ui` in `nsh.json` `"dependencies"` (`nsh add nsh-ui`) and
+    in `Cargo.toml`, at a release after `0.1.0`; an app depends on one of the two, not both.
+  - TSX: `from "nsh-longbridge"` becomes `from "nsh-ui"`. Rust: `nsh_longbridge::` becomes `nsh_ui::`.
+  - Coding agents: install the skill again (`npx skills add native-shell/nsh-ui`) and remove `nsh-longbridge`; the MCP
+    server is `github:native-shell/nsh-ui`, and its environment variables start with `NSH_UI_`.
+  - An app that embeds the runtime of `embed/`: `NshLongbridge` becomes `NshUi`, on Android in `com.longbridge.nsh.ui`.
 - **Press events carry a `PressEvent` (E4, E5).** `Button`'s `onPress` (and so `AlertDialogAction`,
   `AlertDialogCancel` and `DialogClose`'s), `SelectionBarAction`'s and `InputGroupButton`'s, data-less until then,
   pass a `PressEvent`, together with the new `onPress(e)` of `Toggle` and `TabsTrigger`. TSX listeners are
   unchanged. Rust listeners take the event: `.on_press(move || ..)` becomes `.on_press(move |_: &_| ..)` (`move |_|
   ..` does not compile: the argument must be a reference), or `.on_press(move |e: &PressEvent| ..)` to read it;
-  with NSH's prelude glob-imported too, name `nsh_longbridge::PressEvent` by its path or rename it on import. The
+  with NSH's prelude glob-imported too, name `nsh_ui::PressEvent` by its path or rename it on import. The
   first exception to V1 within `0.1.x`; a press event added later has the payload from its first release. A Rust
   `match` on `ButtonEvent::Press`, `SelectionBarActionEvent::Press` or `InputGroupButtonEvent::Press` binds the
   payload: `ButtonEvent::Press(e)` (or `Press(_)`).

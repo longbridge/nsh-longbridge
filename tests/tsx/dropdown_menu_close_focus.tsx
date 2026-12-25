@@ -1,7 +1,7 @@
 // `DropdownMenu` from TSX: its `onCloseAutoFocus` gives the focus to
 // another view as it closes, instead of the trigger.
 import { mount, signal, Text, View, type ViewRef } from "nsh";
-import { Button, DropdownMenu, DropdownMenuItem } from "nsh-longbridge";
+import { Button, DropdownMenu, DropdownMenuItem } from "nsh-ui";
 
 function App() {
   const log = signal("log");

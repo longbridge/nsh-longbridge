@@ -11,13 +11,13 @@ use std::time::Duration;
 
 use common::{bounds, css, fill, light, size, start, start_styled, style};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, Size, TreeApi, TreeEntry, TreeItem,
     components::tree::{TREE_ITEM_HOVER, TREE_ITEM_SELECTED},
     foundation::menu::MENU_ITEM_FOCUS,
     theme_scope, tree,
 };
-use nsh_testing::Headless;
 
 /// src (lib.rs, ui (tree.rs)), docs (old.md disabled, guide.md),
 /// README.md.
@@ -39,7 +39,7 @@ fn file_items() -> Vec<TreeItem> {
 fn Files() -> impl IntoElement {
     let log = signal(Vec::<String>::new());
     let push = move |s: String| log.update(|l| l.push(s));
-    let r = component_ref::<nsh_longbridge::Tree>();
+    let r = component_ref::<nsh_ui::Tree>();
     on_key("f5", move |_| {
         if let Some(api) = r.api::<TreeApi>() {
             api.reveal_item("src/ui/tree.rs".into());

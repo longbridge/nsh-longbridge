@@ -277,7 +277,7 @@ keeps its hover fill then (button.md, "States").
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
 <!-- tokens:sheet -->
 | Token | Type | Derived default | Value |
@@ -326,7 +326,7 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
   `sheet-footer-layout: 2` with `sheet-footer-gap: 12`, `sheet-float-max-width: 560`; the grabber and the swipe are
   each sheet's (`grabber`, `closeOnSwipe`).
 - `sheet-footer-layout` is a choice ([tokens.md](../tokens.md), "Host conventions"), Rust `SheetFooterLayout`
-  (`nsh_longbridge::components::sheet`), with `dialog-footer-layout`'s numbers; its default is 3, the column a sheet
+  (`nsh_ui::components::sheet`), with `dialog-footer-layout`'s numbers; its default is 3, the column a sheet
   always had (Decisions 15). A `Dialog` or `AlertDialog` presented as a bottom sheet (`dialog-presentation`) lays
   out its footer by it too, and reads `sheet-radius`, the grabber's tokens and `sheet-float-*` (dialog.md
   "Presentation").
@@ -343,7 +343,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Button, Input, Label, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "nsh-longbridge";
+import { Button, Input, Label, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "nsh-ui";
 
 // Uncontrolled, at the right, opened by its trigger.
 <Sheet trigger={<Button variant="outline">Edit profile</Button>}>
@@ -374,7 +374,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, SheetEvent, button, sheet, sheet_close, sheet_content, sheet_description, sheet_footer,
     sheet_header, sheet_title,
 };

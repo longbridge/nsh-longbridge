@@ -184,7 +184,7 @@ TSX:
 import { signal } from "nsh";
 import { Icon } from "nsh-icon";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Monitor, Moon, Sun, Underline } from "nsh-icon-lucide";
-import { ToggleGroup, ToggleGroupItem } from "nsh-longbridge";
+import { ToggleGroup, ToggleGroupItem } from "nsh-ui";
 
 // One value, always one: a press on the pressed item asks for [], which the app ignores.
 const appearance = signal("system");
@@ -220,7 +220,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, ToggleVariant, toggle_group, toggle_group_item};
+use nsh_ui::{Size, ToggleVariant, toggle_group, toggle_group_item};
 
 let align = signal(SharedString::from("left"));
 

@@ -244,7 +244,7 @@ import { Text } from "nsh";
 import {
   Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage,
   BreadcrumbSeparator, Button, DropdownMenu, DropdownMenuItem,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 <Breadcrumb>
   <BreadcrumbList>
@@ -283,7 +283,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     breadcrumb, breadcrumb_item, breadcrumb_link, breadcrumb_list, breadcrumb_page,
     breadcrumb_separator,
 };

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// An MCP server (stdio) for coding agents building apps with nsh-longbridge.
+// An MCP server (stdio) for coding agents building apps with nsh-ui.
 // Besides looking up what the agent skill holds (the components, each one's
 // reference and full spec, the tokens, the themes and the rules), it acts on
 // the app: it checks code against the specs (`check_usage`), adds the
@@ -8,7 +8,7 @@
 // (`create_theme`), and says when the app pins another revision than the
 // docs served.
 //
-//   npx -y github:longbridge/nsh-longbridge#v0.1.0   (an app's .mcp.json; or #<commit>)
+//   npx -y github:native-shell/nsh-ui#v0.1.0   (an app's .mcp.json; or #<commit>)
 //   node mcp/server.mjs                               (in this repository)
 //
 // It reads only the files this repository already generates and checks
@@ -58,7 +58,7 @@ const TOOLS = [
   {
     name: "list_components",
     description:
-      "Every nsh-longbridge component with its parts and what it is for. Start here before building UI: use a library component wherever one fits.",
+      "Every nsh-ui component with its parts and what it is for. Start here before building UI: use a library component wherever one fits.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: () => `${components().length} components. get_component gives one's props, events, parts and examples.\n\n${componentList()}`,
   },
@@ -148,7 +148,7 @@ const TOOLS = [
   {
     name: "check_usage",
     description:
-      "Check code that uses nsh-longbridge against its specs before running it: TSX (JSX tags and their props, events and string values), Rust builder chains (setters, enum variants), or a theme file. Reports, with line numbers, every component, prop, event, value and token name the specs do not define, with the closest one that they do, and lists what it could not judge.",
+      "Check code that uses nsh-ui against its specs before running it: TSX (JSX tags and their props, events and string values), Rust builder chains (setters, enum variants), or a theme file. Reports, with line numbers, every component, prop, event, value and token name the specs do not define, with the closest one that they do, and lists what it could not judge.",
     inputSchema: {
       type: "object",
       properties: {
@@ -164,13 +164,13 @@ const TOOLS = [
   {
     name: "add_to_project",
     description:
-      "Make an NSH app depend on nsh-longbridge at the release of these docs, from crates.io (as `nsh add nsh-longbridge` lists it: \"^x.y.z\"), or at their commit from GitHub when they are of no release: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). At a release, a crates.io requirement that takes it is left as it is; without one, an app that already follows the library's releases (crates.io, or a GitHub tag) is left as it is. Returns the exact edits; apply: true writes them (only those files, idempotently).",
+      "Make an NSH app depend on nsh-ui at the release of these docs, from crates.io (as `nsh add nsh-ui` lists it: \"^x.y.z\"), or at their commit from GitHub when they are of no release: nsh.json \"dependencies\" for a TSX app, Cargo.toml for a Rust one (nsh.json \"rust\" crates, or a crate alone). At a release, a crates.io requirement that takes it is left as it is; without one, an app that already follows the library's releases (crates.io, or a GitHub tag) is left as it is. Returns the exact edits; apply: true writes them (only those files, idempotently).",
     inputSchema: {
       type: "object",
       properties: {
         dir: { type: "string", description: "The app's directory (default: the server's working directory)" },
         apply: { type: "boolean", description: "Write the edits (default: only return them)" },
-        rev: { type: "string", description: "Another commit of longbridge/nsh-longbridge to pin (default: the docs')" },
+        rev: { type: "string", description: "Another commit of native-shell/nsh-ui to pin (default: the docs')" },
       },
       additionalProperties: false,
     },
@@ -205,7 +205,7 @@ const TOOLS = [
   {
     name: "get_rules",
     description:
-      "The rules for building with nsh-longbridge: the library is the app's ui layer, forms are Fields, looks change through tokens, composition, testing. Read once before writing screens.",
+      "The rules for building with nsh-ui: the library is the app's ui layer, forms are Fields, looks change through tokens, composition, testing. Read once before writing screens.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: () =>
       read(join(SKILL, "SKILL.md"))
@@ -287,9 +287,9 @@ function handle(message) {
       return reply(id, {
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "nsh-longbridge", version, ...(servedRevision() ? { revision: servedRevision() } : {}) },
+        serverInfo: { name: "nsh-ui", version, ...(servedRevision() ? { revision: servedRevision() } : {}) },
         instructions:
-          "nsh-longbridge is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component, and run check_usage on the code you write. add_to_project adds the library to an app; create_theme makes its theme file.",
+          "nsh-ui is an NSH component library for TSX and Rust apps. Before building UI, call get_rules once, then list_components or search_components; never invent an API: look it up with get_component, and run check_usage on the code you write. add_to_project adds the library to an app; create_theme makes its theme file.",
       });
     }
     case "ping":
@@ -320,7 +320,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   try {
     handle(message);
   } catch (e) {
-    process.stderr.write(`nsh-longbridge mcp: ${e.stack ?? e}\n`);
+    process.stderr.write(`nsh-ui mcp: ${e.stack ?? e}\n`);
     fail(message.id, -32603, "Internal error");
   }
 });

@@ -2,7 +2,7 @@
 // with icons and an error, every state, a read-only order status.
 
 import { signal, Text, View } from "nsh";
-import { Button, Stepper, StepperItem } from "nsh-longbridge";
+import { Button, Stepper, StepperItem } from "nsh-ui";
 import { Demo, Page, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";
 import { TokensSection } from "../ui/tokens";

@@ -1,7 +1,7 @@
 // An accordion written in TSX: string titles and content, the app's value
 // shown as `open:…`.
 import { mount, signal, Text, View } from "nsh";
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh-longbridge";
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh-ui";
 
 const open = signal<string[]>([]);
 

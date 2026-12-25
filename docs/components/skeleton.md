@@ -91,7 +91,7 @@ No difference.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:skeleton -->
@@ -107,7 +107,7 @@ Values are those of `nsh/base`'s default theme.
 ## Examples
 
 ```tsx
-import { Skeleton } from "nsh-longbridge";
+import { Skeleton } from "nsh-ui";
 
 <View class="flex-row items-center gap-4" accessibilityLabel="Loading profile" accessibilityState={{ busy: true }}>
   <Skeleton class="size-12 rounded-full" />
@@ -119,7 +119,7 @@ import { Skeleton } from "nsh-longbridge";
 ```
 
 ```rust
-use nsh_longbridge::skeleton;
+use nsh_ui::skeleton;
 
 view().flex_row().items_center().gap_4()
     .child(skeleton().size_12().rounded_full())

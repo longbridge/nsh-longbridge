@@ -1,30 +1,33 @@
-# nsh-longbridge
+# nsh-ui
 
-A component library for [NSH](https://github.com/longbridge/nsh) apps: a neutral look on `nsh/base`'s behavior, one
-Rust implementation for TSX and Rust apps, customizable through design tokens.
+The official UI library of [NSH](https://github.com/longbridge/nsh): styled components on `nsh/base`'s behavior, one
+Rust implementation for TSX and Rust apps.
 
-See every component, and make a theme, in the [gallery](https://longbridge.github.io/nsh-longbridge/).
+Every look is a design token, so one theme file restyles every component. The default is neutral, black on white;
+[`themes/`](themes) has presets to start from, the Longbridge style among them, each optional.
+
+See every component, and make a theme, in the [gallery](https://native-shell.github.io/nsh-ui/).
 
 ## Install
 
 ```sh
-nsh add nsh-longbridge
+nsh add nsh-ui
 ```
 
 ```tsx
-import { Button } from "nsh-longbridge";
+import { Button } from "nsh-ui";
 
 <Button variant="outline">Save</Button>;
 ```
 
-`nsh add` takes the newest release from [crates.io](https://crates.io/crates/nsh-longbridge), lists it in `nsh.json`
-`"dependencies"` with that version as its requirement (`"nsh-longbridge": "^0.1.0"`) and pins it, with its checksum,
+`nsh add` takes the newest release from [crates.io](https://crates.io/crates/nsh-ui), lists it in `nsh.json`
+`"dependencies"` with that version as its requirement (`"nsh-ui": "^0.1.0"`) and pins it, with its checksum,
 in `nsh.lock`; `nsh update` moves it to the newest release the requirement accepts. In a Rust app (`nsh.json`
-`"rust"`), it also adds the crate to the app's `Cargo.toml` (`nsh-longbridge = "0.1.0"`); a Rust crate on its own
-depends on it as any crate (`nsh-longbridge = "0.1"`), and either `use nsh_longbridge::*`. An app's own crate requires
+`"rust"`), it also adds the crate to the app's `Cargo.toml` (`nsh-ui = "0.1.0"`); a Rust crate on its own
+depends on it as any crate (`nsh-ui = "0.1"`), and either `use nsh_ui::*`. An app's own crate requires
 nsh's crates by release (`nsh-core = "0.10"`), not by Git revision: the workspace `nsh` generates for the app takes the
 library's from crates.io, and a Git `nsh-core` beside them links two copies. A TSX app whose own Rust does not use the
-library needs no `nsh-longbridge` line in its `Cargo.toml`.
+library needs no `nsh-ui` line in its `Cargo.toml`.
 
 It requires NSH 0.10.1 or a later 0.10.x; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x`
 the public API only grows, but for a few recorded changes, each with its migration
@@ -41,28 +44,32 @@ Each NSH release line has a minor line of this library's releases of its own: NS
 line starts `0.2.0`. Each release is on crates.io and tagged `v<version>` (`v0.1.0`) in this repository. To take
 another than the newest:
 
-- the newest of a release line: a requirement, `nsh add nsh-longbridge@0.1` (`nsh.json` keeps `"0.1"`); a given
-  release: `nsh add nsh-longbridge@0.1.0`;
-- from this repository instead of crates.io: `nsh add github:longbridge/nsh-longbridge`, which takes the newest release
+- the newest of a release line: a requirement, `nsh add nsh-ui@0.1` (`nsh.json` keeps `"0.1"`); a given
+  release: `nsh add nsh-ui@0.1.0`;
+- from this repository instead of crates.io: `nsh add github:native-shell/nsh-ui`, which takes the newest release
   tag (NSH counts a tag whose name is a version, with or without the `v`), lists it with its tag and requirement
-  (`{ "github": "longbridge/nsh-longbridge", "tag": "v0.1.0", "version": "^0.1.0" }`) and pins the tag's commit in
+  (`{ "github": "native-shell/nsh-ui", "tag": "v0.1.0", "version": "^0.1.0" }`) and pins the tag's commit in
   `nsh.lock`; `--tag v0.1.0` takes a given release;
-- the default branch, ahead of the newest release: `nsh add github:longbridge/nsh-longbridge --rev main`, which
+- the default branch, ahead of the newest release: `nsh add github:native-shell/nsh-ui --rev main`, which
   `nsh.json` keeps as the rev; `nsh.lock` pins the commit it resolved to;
 - a commit: `--rev <commit>`.
 
 The default branch follows NSH's latest release. Under an older NSH, a release made for a newer one is refused
 (`nsh-core requires nsh 0.10; this is nsh 0.9.0`): add its row below instead. When the next NSH line starts, the 0.10
-row adds the library's line with its requirement (`nsh add nsh-longbridge@0.1`), so that `nsh update` still takes its
+row adds the library's line with its requirement (`nsh add nsh-ui@0.1`), so that `nsh update` still takes its
 patch releases.
 
 | NSH | This library | Add it with |
 |---|---|---|
-| 0.10 | `0.1.0` and its later `0.1.x` releases | `nsh add nsh-longbridge` |
-| 0.9.0 | `3111807`, the last commit for 0.9 (no release) | `nsh add github:longbridge/nsh-longbridge --rev 311180756a0d971617620b5c64c86b2e53e7554e` |
+| 0.10 | `0.1.0` and its later `0.1.x` releases | `nsh add nsh-ui` |
+| 0.9.0 | `3111807`, the last commit for 0.9 (no release), under the former name `nsh-longbridge` | `nsh add github:native-shell/nsh-ui --rev 311180756a0d971617620b5c64c86b2e53e7554e` |
 
-A Rust app requires the same release (`nsh-longbridge = "0.1"`), or for a commit, takes it from this repository
-(`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", rev = "…" }`), and requires nsh's crates of
+The library was named `nsh-longbridge` until after `0.1.0`: that release and every commit before the rename, the 0.9.0
+row's included, are imported as `nsh-longbridge` (`nsh_longbridge` in Rust), also `0.1.0` of the `nsh-ui` crate.
+[docs/api-design.md](docs/api-design.md) "Exceptions" has the migration.
+
+A Rust app requires the same release (`nsh-ui = "0.1"`), or for a commit, takes it from this repository
+(`nsh-ui = { git = "https://github.com/native-shell/nsh-ui", rev = "…" }`), and requires nsh's crates of
 that release line (`nsh-core = "0.10"`, or `"0.9"` for 0.9.0).
 
 On NSH 0.9.0, a theme file that copies this library's entries loses those written with `min()`, `max()` or `clamp()`
@@ -76,11 +83,11 @@ Coding agents building an app with this library get its skill, which works along
 use, how to compose, theme and test them.
 
 ```sh
-npx skills add longbridge/nsh-longbridge
+npx skills add native-shell/nsh-ui
 ```
 
 It installs into the project's `.agents/skills/` (and `.claude/skills/` for Claude Code); add `-g` to install it for
-every project in your home folder instead. [The Agent skill page](https://longbridge.github.io/nsh-longbridge/skill)
+every project in your home folder instead. [The Agent skill page](https://native-shell.github.io/nsh-ui/skill)
 has the rest: where each file goes and what the skill covers.
 
 An MCP server serves the same references on demand, and does what a skill cannot: it checks code against the specs,
@@ -90,7 +97,7 @@ to the release the app uses (`#v0.1.0`), or the commit:
 ```json
 {
   "mcpServers": {
-    "nsh-longbridge": { "command": "npx", "args": ["-y", "github:longbridge/nsh-longbridge#v0.1.0"] }
+    "nsh-ui": { "command": "npx", "args": ["-y", "github:native-shell/nsh-ui#v0.1.0"] }
   }
 }
 ```
@@ -106,8 +113,8 @@ to the release the app uses (`#v0.1.0`), or the commit:
 
 When the app's `Cargo.lock` or `nsh.lock` pins another commit than the docs served, every result says so, with the
 `npx` line that serves the matching docs. For agents that read the web,
-[llms.txt](https://longbridge.github.io/nsh-longbridge/llms.txt) indexes the references and
-[llms-full.txt](https://longbridge.github.io/nsh-longbridge/llms-full.txt), made when the site is built, holds them in
+[llms.txt](https://native-shell.github.io/nsh-ui/llms.txt) indexes the references and
+[llms-full.txt](https://native-shell.github.io/nsh-ui/llms-full.txt), made when the site is built, holds them in
 one file.
 
 ## Platforms

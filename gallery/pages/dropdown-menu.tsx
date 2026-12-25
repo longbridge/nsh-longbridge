@@ -20,7 +20,7 @@ import {
   type Placement,
   type Size,
   ThemeScope,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { Bookmark, FileText, Glyph, Star } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";

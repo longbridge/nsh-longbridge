@@ -2,7 +2,7 @@
 // while the menu is open: a timer swaps the trigger for another, or takes
 // it away and gives it back.
 import { mount, signal, Text, View } from "nsh";
-import { Button, DropdownMenu, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger } from "nsh-longbridge";
+import { Button, DropdownMenu, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger } from "nsh-ui";
 
 const alt = signal(false);
 const shown = signal(true);

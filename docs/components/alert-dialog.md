@@ -208,7 +208,7 @@ action nearest the thumb; a `sm` alert keeps them side by side (iOS's two-button
 ## Tokens
 
 It reads every `dialog-*` token (dialog.md "Tokens"). Its own, generated from the code's declarations
-(`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`; a test keeps it current), with `nsh/base`'s default theme:
+(`NSH_UI_WRITE=1 cargo test --test tokens`; a test keeps it current), with `nsh/base`'s default theme:
 
 <!-- tokens:alert-dialog -->
 | Token | Type | Derived default | Value |
@@ -233,7 +233,7 @@ It reads every `dialog-*` token (dialog.md "Tokens"). Its own, generated from th
 TSX:
 
 ```tsx
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, Button, Icon } from "nsh-longbridge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, Button, Icon } from "nsh-ui";
 
 <AlertDialog trigger={<Button variant="outline">Show dialog</Button>}>
   <AlertDialogContent>
@@ -269,7 +269,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 Rust:
 
 ```rust
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, alert_dialog, alert_dialog_action, alert_dialog_cancel, alert_dialog_content,
     alert_dialog_description, alert_dialog_footer, alert_dialog_header, alert_dialog_title, button,
 };

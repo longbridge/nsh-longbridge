@@ -1,17 +1,17 @@
 {
-  "name": "NSH Longbridge",
-  "id": "com.longbridge.nshlongbridge.gallery",
+  "name": "NSH UI",
+  "id": "dev.nsh.ui.gallery",
   "version": "0.1.0",
   "appearance": "system",
   "dependencies": {
-    "nsh-longbridge": {
+    "nsh-ui": {
       "path": ".."
     },
     "nsh-icon": "^0.2.2",
     "nsh-icon-lucide": "^0.2.2"
   },
   "window": {
-    "title": "NSH Longbridge",
+    "title": "NSH UI",
     "defaultSize": {
       "width": 1200,
       "height": 820

@@ -1,8 +1,8 @@
-//! NSH's embedding runtime for iOS and Android with `nsh-longbridge` linked in.
+//! NSH's embedding runtime for iOS and Android with `nsh-ui` linked in.
 //!
 //! The library's components are Rust, so they are compiled into the host: a
 //! package holds only the app's TSX, and its `import { Button } from
-//! "nsh-longbridge"` finds the component only in a runtime that registers the
+//! "nsh-ui"` finds the component only in a runtime that registers the
 //! library. The SDK NSH builds (`NativeShell.xcframework`, `nsh.aar`)
 //! registers `nsh/base` alone. This crate links NSH's platform crates and the
 //! library into one runtime of the same shape, with the same Swift and Java
@@ -14,8 +14,8 @@
 //! - Android: the `cdylib` is `libnsh.so` with `nsh-platform-android`'s JNI
 //!   symbols; it exports `nsh_app_ui_sets`, which the runtime looks up.
 //!
-//! It also exports the host profile (`nsh_lb_host_profile`, the JNI method
-//! of `NshLongbridge.hostProfile()`), which NSH's Swift and Java API do not
+//! It also exports the host profile (`nsh_ui_host_profile`, the JNI method
+//! of `NshUi.hostProfile()`), which NSH's Swift and Java API do not
 //! give an app.
 //!
 //! This is an interim crate: it fills gaps of NSH's SDK that NSH is closing
@@ -35,7 +35,7 @@ use nsh_core::element::Registry;
 fn ui_sets() -> Vec<Registry> {
     vec![
         nsh_base::registry(),
-        nsh_longbridge::registry(),
+        nsh_ui::registry(),
         nsh_icon::registry(),
         nsh_icon_lucide::registry(),
     ]
@@ -77,7 +77,7 @@ mod ios {
     /// exports only `_nsh_*`.
     // SAFETY: the name is this crate's own, unused by `nsh-platform-ios`.
     #[unsafe(no_mangle)]
-    extern "C" fn nsh_lb_host_profile() -> *mut c_char {
+    extern "C" fn nsh_ui_host_profile() -> *mut c_char {
         CString::new(super::host_profile_json())
             .map(CString::into_raw)
             .unwrap_or(std::ptr::null_mut())
@@ -93,12 +93,12 @@ nsh_android::ui_sets!(ui_sets());
 mod android {
     use nsh_android::jni::{JNIEnv, objects::JClass, sys::jstring};
 
-    /// `com.longbridge.nsh.lb.NshLongbridge.hostProfile()`: the host profile
+    /// `com.longbridge.nsh.ui.NshUi.hostProfile()`: the host profile
     /// ([`super::host_profile_json`]).
     // SAFETY: the name is the JNI name of a native method this crate's Java
     // class declares, with that method's signature.
     #[unsafe(no_mangle)]
-    extern "system" fn Java_com_longbridge_nsh_lb_NshLongbridge_hostProfile<'local>(
+    extern "system" fn Java_com_longbridge_nsh_ui_NshUi_hostProfile<'local>(
         env: JNIEnv<'local>,
         _: JClass<'local>,
     ) -> jstring {

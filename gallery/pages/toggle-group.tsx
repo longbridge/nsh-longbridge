@@ -2,7 +2,7 @@
 // words, several values, disabled.
 
 import { signal, Text, View } from "nsh";
-import { type Size, ToggleGroup, ToggleGroupItem } from "nsh-longbridge";
+import { type Size, ToggleGroup, ToggleGroupItem } from "nsh-ui";
 import {
   AlignCenter,
   AlignLeft,

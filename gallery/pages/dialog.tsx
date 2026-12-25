@@ -19,7 +19,7 @@ import {
   Textarea,
   ThemeScope,
   toast,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

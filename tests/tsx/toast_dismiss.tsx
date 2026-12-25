@@ -4,7 +4,7 @@
 // same handler closes the toast that call shows: by its `id`, and with
 // no `id` along with every other one.
 import { effect, mount, signal, Text, View } from "nsh";
-import { Button, Toaster, dismissToast, toast } from "nsh-longbridge";
+import { Button, Toaster, dismissToast, toast } from "nsh-ui";
 
 const IDS = ["pressed", "timed", "watched", "again", "other", "last"];
 

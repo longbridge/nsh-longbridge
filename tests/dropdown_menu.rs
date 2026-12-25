@@ -20,7 +20,8 @@ use std::{
 use common::{length, light, radius, start, start_on, start_styled};
 use nsh_base::OpenChangeReason;
 use nsh_core::{Checked, MountItem, NodeId, PointerEvents, platform::Os, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, DropdownMenuEvent, IconName, MenuItemVariant, ScopeTokens, Size,
     ThemeAppearance, button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item,
     dropdown_menu_label, dropdown_menu_radio_group, dropdown_menu_radio_item,
@@ -36,7 +37,6 @@ use nsh_longbridge::{
     theme::semantic::{BORDER_WIDTH, POPOVER, POPOVER_FOREGROUND},
     theme_scope, tooltip,
 };
-use nsh_testing::Headless;
 
 /// A menu with every kind of part, writing down what it reports.
 #[component]
@@ -794,7 +794,7 @@ fn a_scope_around_the_menu_reaches_its_popup_and_rows() {
         .unwrap()
         .unwrap();
     let base = nsh_base::Theme::default().into_tokens();
-    let dark = nsh_longbridge::theme::resolve_color_in(&base, &[], true, POPOVER).dark;
+    let dark = nsh_ui::theme::resolve_color_in(&base, &[], true, POPOVER).dark;
     assert_eq!(fill.background_color, Some(nsh_core::Color::from(dark).0));
     let row = screen
         .view_style("role:menuitem[Profile]")

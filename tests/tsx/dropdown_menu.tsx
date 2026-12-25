@@ -1,7 +1,7 @@
 // `DropdownMenu` from TSX with a library `Button` as its trigger: the
 // press opens and closes it, and an item chosen closes it.
 import { mount, Text, View } from "nsh";
-import { Button, DropdownMenu, DropdownMenuItem } from "nsh-longbridge";
+import { Button, DropdownMenu, DropdownMenuItem } from "nsh-ui";
 
 function App() {
   return (

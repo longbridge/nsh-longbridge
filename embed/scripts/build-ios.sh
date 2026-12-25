@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds NativeShell.xcframework with nsh-longbridge linked in, by the steps of
+# Builds NativeShell.xcframework with nsh-ui linked in, by the steps of
 # NSH's `cargo xtask ios-embed` (crates/xtask/src/ios.rs) with this crate as
 # the Rust part.
 #
@@ -40,7 +40,7 @@ SIM="iphonesimulator|iPhoneSimulator|aarch64-apple-ios-sim:arm64-apple-ios:-simu
 SLICES+=("$SIM")
 (( CATALYST )) && SLICES+=("macosx|MacOSX|aarch64-apple-ios-macabi:arm64-apple-ios:-macabi")
 
-# The Swift module: NSH's NativeShell.swift and this crate's NshLongbridge.swift.
+# The Swift module: NSH's NativeShell.swift and this crate's NshUi.swift.
 compile_swift() {  # sdk rust_target swift_prefix swift_suffix
   local sdk=$1 rust=$2 prefix=$3 suffix=${4:-}
   local dir=$WORK/swift/$rust sdk_path=$(xcrun --sdk $sdk --show-sdk-path)
@@ -58,7 +58,7 @@ compile_swift() {  # sdk rust_target swift_prefix swift_suffix
     -emit-module-path $dir/${prefix}${suffix}.swiftmodule \
     -emit-module-interface-path $dir/${prefix}${suffix}.swiftinterface \
     -I $IOS_CRATE/include -I $ROOT/swift/include \
-    $IOS_CRATE/swift/NativeShell.swift $ROOT/swift/NshLongbridge.swift \
+    $IOS_CRATE/swift/NativeShell.swift $ROOT/swift/NshUi.swift \
     -o $dir/libNativeShellSwift.a
 }
 

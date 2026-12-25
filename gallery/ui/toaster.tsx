@@ -4,7 +4,7 @@
 // `toast-close-button-visible` in the gallery's theme.
 
 import { signal } from "nsh";
-import { Toaster } from "nsh-longbridge";
+import { Toaster } from "nsh-ui";
 
 /** The `Toaster`'s `timer`: left out (`undefined`), on or off. */
 export const toasterTimer = signal<boolean | undefined>(undefined);

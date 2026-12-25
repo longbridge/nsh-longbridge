@@ -10,7 +10,8 @@ mod common;
 use common::{bounds, css, fill, light, start, start_styled, style};
 use nsh_core::{BorderStyle, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     EmptyMediaVariant, IconName, ScopeTokens, button, card, card_content,
     components::empty::{
         EMPTY_BORDER, EMPTY_DESCRIPTION_FOREGROUND, EMPTY_MEDIA, EMPTY_MEDIA_FOREGROUND,
@@ -19,7 +20,6 @@ use nsh_longbridge::{
     theme::semantic::FOREGROUND,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 /// An empty state with every part, filling a 600 × 400 area.
 fn every_part(id: &'static str) -> impl IntoElement {

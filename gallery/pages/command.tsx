@@ -3,7 +3,7 @@
 // sizes, the empty list.
 
 import { keymap, signal, Text, View } from "nsh";
-import { Button, Command, CommandDialog, type CommandItem, Kbd, type Size, ThemeScope } from "nsh-longbridge";
+import { Button, Command, CommandDialog, type CommandItem, Kbd, type Size, ThemeScope } from "nsh-ui";
 import { Calendar, FileText, Glyph, Search, Star } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";

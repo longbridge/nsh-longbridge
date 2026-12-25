@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
   Tooltip,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { Demo, Page, Row, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";
 import { TokensSection } from "../ui/tokens";

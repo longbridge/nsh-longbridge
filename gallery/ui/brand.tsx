@@ -1,6 +1,6 @@
 // The gallery's brand: NSH's mark (an arch of green glass over a
 // bead, nsh.dev's logo, in its light and dark colorings) and the family's
-// name, which the header follows with the product's: "NSH / Longbridge".
+// name, which the header follows with the product's: "NSH / UI".
 
 import { Image, Text, View } from "nsh";
 import logoDark from "../brand/nsh-logo-dark.svg";
@@ -25,7 +25,7 @@ export function Logo(props: { size?: number; dark?: boolean }) {
 
 /**
  * The family's mark and name, "NSH", as the header shows it before the
- * product ("NSH / Longbridge"): Figtree, semibold. `name`: false for the
+ * product ("NSH / UI"): Figtree, semibold. `name`: false for the
  * mark alone (a narrow header).
  */
 export function Brand(props: { scale?: number; dark?: boolean; name?: boolean }) {
@@ -42,4 +42,4 @@ export function Brand(props: { scale?: number; dark?: boolean; name?: boolean })
 }
 
 /** The product's name, the second half of the header's brand. */
-export const PRODUCT = "NSH Longbridge";
+export const PRODUCT = "NSH UI";

@@ -98,7 +98,7 @@ the app's call (for example only when `platform.desktop`); the component does no
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:kbd -->
@@ -129,7 +129,7 @@ denser `spacing` shrinks it along with everything else.
 
 ```tsx
 import { keymap } from "nsh";
-import { Kbd, KbdGroup } from "nsh-longbridge";
+import { Kbd, KbdGroup } from "nsh-ui";
 
 <KbdGroup>
   <Kbd>{keymap.label("mod")}</Kbd>
@@ -149,7 +149,7 @@ Each child of a cap sits in a text that takes the cap's text styles.
 
 ```rust
 use nsh_core::element::key_label;
-use nsh_longbridge::{kbd, kbd_group};
+use nsh_ui::{kbd, kbd_group};
 
 kbd_group()
     .child(kbd().child(key_label("mod")))

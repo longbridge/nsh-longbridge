@@ -2,7 +2,7 @@
 //! filter matches it (ignoring case), as byte ranges of the title on its
 //! character boundaries, across case folds that change a text's length.
 
-use nsh_longbridge::foundation::text_match::{
+use nsh_ui::foundation::text_match::{
     Occurrences, Part, first_match, match_ranges, matches, runs, split,
 };
 

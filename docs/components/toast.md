@@ -387,7 +387,7 @@ matches them.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:toast -->
@@ -458,7 +458,7 @@ Values are those of `nsh/base`'s default theme.
 TSX:
 
 ```tsx
-import { Button, Toaster, dismissToast, toast } from "nsh-longbridge";
+import { Button, Toaster, dismissToast, toast } from "nsh-ui";
 
 // Once, at the root of the app.
 <Toaster />
@@ -505,7 +505,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{ToastKind, toast, toaster};
+use nsh_ui::{ToastKind, toast, toaster};
 
 // At the root.
 view().flex_1().child(app_content()).child(toaster())

@@ -1,14 +1,14 @@
 # The NSH runtime for iOS and Android apps with this library linked in: the
 # same `NativeShell.xcframework` and `nsh.aar` NSH builds, whose packages can
-# also import `nsh-longbridge`. See README.md.
+# also import `nsh-ui`. See README.md.
 [package]
-name = "nsh-longbridge-embed"
-description = "NSH's embedding runtime for iOS and Android with nsh-longbridge linked in."
+name = "nsh-ui-embed"
+description = "NSH's embedding runtime for iOS and Android with nsh-ui linked in."
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
-repository = "https://github.com/longbridge/nsh-longbridge"
+repository = "https://github.com/native-shell/nsh-ui"
 publish = false
 
 # A workspace of its own: the library's `cargo test` and Clippy never build
@@ -29,7 +29,7 @@ crate-type = ["cdylib"]
 dev = ["nsh-platform-ios/dev", "nsh-android/dev"]
 
 [dependencies]
-nsh-longbridge = { path = ".." }
+nsh-ui = { path = ".." }
 # The icon modules the library's examples and gallery import.
 nsh-icon = "0.2.5"
 nsh-icon-lucide = "0.2.5"

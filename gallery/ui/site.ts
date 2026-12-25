@@ -33,7 +33,7 @@ export const siteWidth = () => Math.min(1280, windowSize().width - 2 * gutter())
  */
 export const stageColors = () => stagePalette(colorOf("primary", scheme()), scheme());
 
-export const REPOSITORY = "https://github.com/longbridge/nsh-longbridge";
+export const REPOSITORY = "https://github.com/native-shell/nsh-ui";
 export const NSH_SITE = "https://nsh.dev";
 /** The library's release tag at the version this build is of (`v0.1.0`),
  * which npm takes the MCP server by: the version is the crate's

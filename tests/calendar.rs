@@ -16,7 +16,8 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     CalendarValue, Date, Matcher, ScopeTokens, Size, calendar, card, card_content,
     chrono::NaiveDate,
     components::{
@@ -31,7 +32,6 @@ use nsh_longbridge::{
     theme::semantic::RING,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -92,7 +92,7 @@ fn a_press_picks_a_day() {
 #[test]
 fn a_range_takes_two_presses_and_reports_once() {
     // The range calendar has no value, so it shows today's month.
-    let month = nsh_longbridge::chrono::Local::now()
+    let month = nsh_ui::chrono::Local::now()
         .date_naive()
         .format("%Y-%m")
         .to_string();
@@ -413,7 +413,7 @@ fn Today() -> impl IntoElement {
 #[test]
 fn today_has_its_square() {
     let app = start::<Today>(true);
-    let today = nsh_longbridge::chrono::Local::now()
+    let today = nsh_ui::chrono::Local::now()
         .date_naive()
         .format("%Y-%m-%d")
         .to_string();
@@ -502,9 +502,9 @@ fn it_has_no_fill_inside_a_card() {
 #[component]
 fn InPopover() -> impl IntoElement {
     view().pt(px(40.0)).pl(px(40.0)).items_start().child(
-        nsh_longbridge::popover()
+        nsh_ui::popover()
             .default_open(true)
-            .trigger(nsh_longbridge::button().child("Pick"))
+            .trigger(nsh_ui::button().child("Pick"))
             .child(
                 calendar()
                     .test_id("popped")
@@ -533,7 +533,7 @@ fn Named() -> impl IntoElement {
                 .default_value(Date::Single(Some(d(2026, 10, 14)))),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(|_: &_| {
                     labels::set_translator(|label| match label {
                         Label::Month10 => Some("Oktober".into()),

@@ -108,7 +108,7 @@ No difference. The highlight takes no presses (`pointer-events: none`); the word
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:shimmer -->
@@ -128,7 +128,7 @@ curve is fixed (constant speed): NSH tokens cannot hold a curve.
 ## Examples
 
 ```tsx
-import { Shimmer } from "nsh-longbridge";
+import { Shimmer } from "nsh-ui";
 
 <Shimmer class="text-sm">Thinking…</Shimmer>
 
@@ -140,7 +140,7 @@ import { Shimmer } from "nsh-longbridge";
 ```
 
 ```rust
-use nsh_longbridge::shimmer;
+use nsh_ui::shimmer;
 
 shimmer()
     .children("Thinking…")

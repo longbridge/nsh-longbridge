@@ -401,10 +401,10 @@ Rust `RadioGroupItemIndicator`; read by `RadioGroupItem`.
 ### Setting them from a host
 
 A host writes a convention by its name, not as a bare number. The tables above and
-[`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json),
-a machine-readable list of the same, are generated from the code (`NSH_LONGBRIDGE_WRITE=1 cargo test --test
+[`docs/host-conventions.json`](https://raw.githubusercontent.com/native-shell/nsh-ui/main/docs/host-conventions.json),
+a machine-readable list of the same, are generated from the code (`NSH_UI_WRITE=1 cargo test --test
 host_conventions` regenerates them; the test fails while they are out of date). The file is an object with a `name` (the
-list's title, `"nsh-longbridge host conventions"`) and `tokens`, an entry per token: its `name`, its `kind` (`switch` or
+list's title, `"nsh-ui host conventions"`) and `tokens`, an entry per token: its `name`, its `kind` (`switch` or
 `choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an UpperCamelCase `name`, the Rust
 variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components that read it (`read_by`). It has
 no version of its own: it is the library's at the commit or release tag it is read at, and what it holds only grows
@@ -430,7 +430,7 @@ string (`"1"`).
 
 - **Other languages** (a TSX package, a Swift or Kotlin host): write the numbers the tables give. The library ships
   no constants for them (NSH's registry exports no constants to TypeScript either); a host that wants named
-  constants generates them from [`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json).
+  constants generates them from [`docs/host-conventions.json`](https://raw.githubusercontent.com/native-shell/nsh-ui/main/docs/host-conventions.json).
 
 ## Resolution
 
@@ -476,7 +476,7 @@ token, with `var()` references, for apps to copy) and the token tables of the do
 A component takes the handle in its body and reads values in its bindings:
 
 ```rust
-let t = nsh_longbridge::theme();           // captures the current scope
+let t = nsh_ui::theme();           // captures the current scope
 view().bg(move || t.color(BUTTON_DEFAULT)).rounded(move || t.length(BUTTON_RADIUS))
 ```
 
@@ -516,7 +516,7 @@ It provides the scope in its own body instead:
 
 ```rust
 use std::sync::LazyLock;
-use nsh_longbridge::{ButtonVariant, ScopeTokens, button, provide_theme_scope};
+use nsh_ui::{ButtonVariant, ScopeTokens, button, provide_theme_scope};
 
 /// One table for every instance: parsed once, shared by all of them.
 static TOOLBAR: LazyLock<ScopeTokens> =

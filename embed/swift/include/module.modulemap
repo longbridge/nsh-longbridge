@@ -1,4 +1,4 @@
-module NshLongbridgeC {
-    header "nsh_lb.h"
+module NshUiC {
+    header "nsh_ui.h"
     export *
 }

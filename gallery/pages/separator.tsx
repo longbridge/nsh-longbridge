@@ -2,7 +2,7 @@
 // in a list.
 
 import { Text, View } from "nsh";
-import { Separator } from "nsh-longbridge";
+import { Separator } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

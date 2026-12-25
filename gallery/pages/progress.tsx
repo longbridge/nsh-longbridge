@@ -2,7 +2,7 @@
 // bar, other heights and colors.
 
 import { signal, Text, View } from "nsh";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Progress } from "nsh-longbridge";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Progress } from "nsh-ui";
 import { Demo, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

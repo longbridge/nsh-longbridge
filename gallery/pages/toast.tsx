@@ -17,7 +17,7 @@ import {
   RadioGroupItem,
   toast,
   type ToastKind,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { numberOf, resetTokens, setToken } from "../theme";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";

@@ -471,7 +471,7 @@ The buttons in the footer take `control-height-touch-*` on touch screens by them
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:dialog -->
@@ -534,7 +534,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, type InputRef, Label } from "nsh-longbridge";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, type InputRef, Label } from "nsh-ui";
 
 const name = signal("Pedro Duarte");
 const nameField = signal<InputRef>(); // read by the Label above it: kept in a signal
@@ -598,7 +598,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, DialogEvent, button, dialog, dialog_close, dialog_content, dialog_description, dialog_footer,
     dialog_header, dialog_title,
 };

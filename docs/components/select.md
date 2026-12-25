@@ -373,7 +373,7 @@ them. Its own tokens are what a select adds. The table is generated (`<!-- token
 
 ```tsx
 import { signal, Text, View } from "nsh";
-import { Icon, Select, type SelectItem } from "nsh-longbridge";
+import { Icon, Select, type SelectItem } from "nsh-ui";
 
 const fruits: SelectItem[] = [
   { value: "apple", title: "Apple", group: "Fruits" },
@@ -472,7 +472,7 @@ const owner = signal<string | null>(null);
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{select, SelectItem, Size};
+use nsh_ui::{select, SelectItem, Size};
 
 let fruit = signal(None::<SharedString>);
 
@@ -505,7 +505,7 @@ select()
 
 `SelectItem` and `SelectEntry` are `nsh/base`'s types, re-exported by this library (with `SelectValue`, the `value`
 prop's type). The library's generated TypeScript declarations declare `SelectItem` and `SelectEntry` themselves (the
-same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge`.
+same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-ui`.
 
 ## NSH gaps
 

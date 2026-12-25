@@ -1,5 +1,5 @@
 {
-  "name": "nsh-longbridge host conventions",
+  "name": "nsh-ui host conventions",
   "tokens": [
     {
       "name": "menu-item-icon-visible",

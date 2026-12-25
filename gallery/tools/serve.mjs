@@ -1,6 +1,6 @@
 // A local preview of the gallery's web build as the site serves it, the
-// pages at paths (`/nsh-longbridge/combobox`): `node tools/serve.mjs <dir>
-// [--port 8080] [--prefix /nsh-longbridge/]`, where `<dir>` is what
+// pages at paths (`/nsh-ui/combobox`): `node tools/serve.mjs <dir>
+// [--port 8080] [--prefix /nsh-ui/]`, where `<dir>` is what
 // `nsh package --target web` wrote (the folder holding index.html). Node's
 // own modules only. A path under the prefix with no file behind it gets
 // index.html, and every index.html served gets `<base href="<prefix>">` at the
@@ -24,7 +24,7 @@ const root = resolve(args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.st
 const port = Number(opt("--port", "8080"));
 const pages = args.includes("--pages");
 const zipped = new Map();
-const prefix = `/${opt("--prefix", "/nsh-longbridge/").replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
+const prefix = `/${opt("--prefix", "/nsh-ui/").replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
 
 const types = {
   ".html": "text/html; charset=utf-8",

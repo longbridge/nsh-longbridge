@@ -216,7 +216,7 @@ No bottom-sheet form: `nsh/base` keeps a popover anchored everywhere, and phone 
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme. The first six are the popup surface's (`foundation::popup`), which
 the menus read too; the rest are `Popover`'s own.
 
@@ -247,7 +247,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Button, Input, type InputRef, Label, Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "nsh-longbridge";
+import { Button, Input, type InputRef, Label, Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "nsh-ui";
 
 const width = signal<InputRef>(); // read by the Label above it: kept in a signal
 const open = signal(false);
@@ -281,7 +281,7 @@ Rust:
 
 ```rust
 use nsh_core::{overlay::Placement, prelude::*};
-use nsh_longbridge::{ButtonVariant, button, popover, popover_description, popover_header, popover_title};
+use nsh_ui::{ButtonVariant, button, popover, popover_description, popover_header, popover_title};
 
 popover()
     .placement(Placement::Bottom)

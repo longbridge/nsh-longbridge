@@ -2,7 +2,7 @@
 // components use them, and how an app adds its own.
 
 import { Text, View } from "nsh";
-import { Badge, Button, Icon, type IconName, type Size } from "nsh-longbridge";
+import { Badge, Button, Icon, type IconName, type Size } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { columnWidth, contentWidth } from "../ui/screen";
 

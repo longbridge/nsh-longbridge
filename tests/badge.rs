@@ -6,7 +6,7 @@ mod common;
 
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     BadgePresentation, BadgeVariant, IconName, ScopeTokens, badge,
     components::badge::{
         BADGE_DEFAULT, BADGE_DESTRUCTIVE, BADGE_DOT_FOREGROUND, BADGE_INFO, BADGE_INFO_FOREGROUND,

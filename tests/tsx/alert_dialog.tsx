@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

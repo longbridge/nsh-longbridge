@@ -16,8 +16,8 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::theme::{Token, kind};
 use nsh_testing::Headless;
+use nsh_ui::theme::{Token, kind};
 
 /// `C` on an 800 × 600 window of a Mac (`desktop`) or an iPhone, with a
 /// clock the test moves.
@@ -57,7 +57,7 @@ pub fn start_rtl<C: Component<Props = ()>>() -> Headless {
 /// The TSX app at `entry` (from the crate's root), with `nsh/base` and
 /// the library as its UI sets, as [`start`] makes it.
 pub fn start_tsx(entry: &str, desktop: bool) -> Headless {
-    let sets = vec![nsh_base::registry(), nsh_longbridge::registry()];
+    let sets = vec![nsh_base::registry(), nsh_ui::registry()];
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(entry);
     let bundle = nsh_testing::compile_tsx(&path, &sets).unwrap();
     let mut config = EngineConfig {
@@ -100,7 +100,7 @@ pub fn fill(app: &Headless, selector: &str) -> Option<u32> {
 /// appearance, as a fill reads.
 pub fn light(token: Token<kind::Color>) -> Option<u32> {
     let tokens = nsh_base::Theme::default().into_tokens();
-    let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
+    let c = nsh_ui::theme::resolve_color_in(&tokens, &[], true, token);
     Some(nsh_core::Color::from(c.light).0).filter(|c| c & 0xff != 0)
 }
 
@@ -108,7 +108,7 @@ pub fn light(token: Token<kind::Color>) -> Option<u32> {
 /// pointer.
 pub fn length(token: Token<kind::Length>) -> f32 {
     let tokens = nsh_base::Theme::default().into_tokens();
-    nsh_longbridge::theme::resolve_number_in(&tokens, &[], true, token)
+    nsh_ui::theme::resolve_number_in(&tokens, &[], true, token)
 }
 
 /// Every view's style as the host last got it, by node.
@@ -188,7 +188,7 @@ pub fn start_dark<C: Component<Props = ()>>() -> (Headless, Strokes) {
 /// The TSX app at `entry` as [`start_tsx`] makes it on a desktop, in the
 /// dark appearance, with the color each drawing strokes in.
 pub fn start_tsx_dark(entry: &str) -> (Headless, Strokes) {
-    let sets = vec![nsh_base::registry(), nsh_longbridge::registry()];
+    let sets = vec![nsh_base::registry(), nsh_ui::registry()];
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(entry);
     let bundle = nsh_testing::compile_tsx(&path, &sets).unwrap();
     let mut config = EngineConfig {
@@ -233,7 +233,7 @@ pub fn stroke(app: &Headless, strokes: &Strokes, selector: &str) -> Color {
 /// appearance.
 pub fn dark(token: Token<kind::Color>) -> Color {
     let tokens = nsh_base::Theme::default().into_tokens();
-    let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
+    let c = nsh_ui::theme::resolve_color_in(&tokens, &[], true, token);
     Color::from(c.dark)
 }
 

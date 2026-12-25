@@ -11,7 +11,8 @@ use std::time::Duration;
 
 use common::{css, length, light, size, start, start_styled, watch_styles};
 use nsh_core::{NodeId, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     HourCycle, ScopeTokens, Size, TimeOfDay, TimePrecision, button,
     chrono::NaiveTime,
     components::time_field::TIME_FIELD_SEGMENT_FOCUS,
@@ -22,7 +23,6 @@ use nsh_longbridge::{
     },
     theme_scope, time_field,
 };
-use nsh_testing::Headless;
 
 fn at(h: u32, m: u32, s: u32) -> TimeOfDay {
     TimeOfDay(NaiveTime::from_hms_opt(h, m, s).unwrap())

@@ -15,12 +15,12 @@ use std::{
 
 use common::{fill, light, size, start};
 use nsh_core::{Checked, MountItem, NodeId, ViewStyle, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     IconName, PressEvent, ScopeTokens, Size, ToggleVariant,
     components::toggle::{TOGGLE_HOVER, TOGGLE_OUTLINE_HOVER, TOGGLE_PRESSED},
     icon, theme_scope, toggle,
 };
-use nsh_testing::Headless;
 
 /// A controlled toggle, an outline one, a disabled pressed one and one
 /// with a word, each size.
@@ -405,7 +405,7 @@ fn edge(app: &Headless, label: &str) -> u32 {
 
 #[test]
 fn the_outline_fill_and_the_pressed_edge_are_tokens() {
-    use nsh_longbridge::components::toggle::TOGGLE_OUTLINE_BORDER;
+    use nsh_ui::components::toggle::TOGGLE_OUTLINE_BORDER;
     let app = start::<OutlineStates>(true);
     // As before the tokens: no fill while off, the outline edge either way.
     assert_eq!(fill(&app, "role:button[off]"), None);

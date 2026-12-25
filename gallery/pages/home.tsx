@@ -21,7 +21,7 @@ import { TokenDemo } from "../ui/token-demo";
 import { about, kindColors, kinds, pageKind } from "../ui/kinds";
 import { cssColor } from "../theme";
 
-const INSTALL = "nsh add nsh-longbridge";
+const INSTALL = "nsh add nsh-ui";
 
 const phone = () => siteWidth() < 600;
 
@@ -304,7 +304,7 @@ function Footer() {
         <View class="gap-2" style={{ maxWidth: 460 }}>
           <View class="flex-row items-center gap-2">
             <Logo size={20} />
-            <Text style={{ color: s().ink, fontSize: 14, fontWeight: "640", letterSpacing: -0.3 }}>NSH Longbridge</Text>
+            <Text style={{ color: s().ink, fontSize: 14, fontWeight: "640", letterSpacing: -0.3 }}>NSH UI</Text>
           </View>
           <Text style={{ color: s().muted, fontSize: 13.5, lineHeight: 21 }}>Components and design tokens for NSH apps.</Text>
           <Text style={{ color: s().muted, fontSize: 13.5, lineHeight: 21 }}>

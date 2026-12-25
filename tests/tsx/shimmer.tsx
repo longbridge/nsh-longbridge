@@ -2,7 +2,7 @@
 // the library. A literal child and a signal's value both reach the words
 // and their highlight's copy; a press changes the signal.
 import { mount, signal, View } from "nsh";
-import { Shimmer } from "nsh-longbridge";
+import { Shimmer } from "nsh-ui";
 
 function App() {
   const status = signal("Thinking…");

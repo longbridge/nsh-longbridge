@@ -34,13 +34,13 @@ use nsh_core::{
     animation::{AnimationOp, AnimationProp, MathOp, NodeId as AnimNode, Operand, Output},
     prelude::*,
 };
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, ScopeTokens, SheetEvent, ThemeAppearance, button, components::sheet::SHEET,
     input, sheet, sheet_close, sheet_content, sheet_description, sheet_footer, sheet_header,
     sheet_title, theme_scope,
 };
-use nsh_longbridge::{SelectItem, select, textarea};
-use nsh_testing::Headless;
+use nsh_ui::{SelectItem, select, textarea};
 
 /// A sheet at `side` opened by its trigger, writing down its events.
 fn basic(side: Placement) -> impl IntoElement {

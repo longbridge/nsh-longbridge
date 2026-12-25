@@ -20,7 +20,8 @@ use nsh_core::{
     Size as Viewport, platform::Os, prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     FieldErrors, FieldLegendVariant, FieldOrientation, InputGroupAlign, SelectItem, Size,
     SliderValue, button, checkbox, combobox,
     components::field::{FIELD_CHOICE_CARD_CHECKED, FIELD_LABEL_FOREGROUND_INVALID},
@@ -30,7 +31,6 @@ use nsh_longbridge::{
     input, input_group, input_group_addon, popover, radio_group, radio_group_item, select, slider,
     switch,
 };
-use nsh_testing::Headless;
 
 /// A vertical field, a horizontal one with content and a switch, a
 /// horizontal checkbox field, an invalid one and a disabled one.
@@ -677,7 +677,7 @@ fn a_tsx_field_error_with_a_null_child_makes_nothing() {
 /// shape (what validation libraries give).
 #[test]
 fn tsx_gets_the_field_parts() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     let props = |name: &str| {

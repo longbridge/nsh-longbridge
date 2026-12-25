@@ -17,7 +17,8 @@ use nsh_core::{
     MountItem, NodeId, Size as Viewport, ViewStyle, geometry::Axis, platform::Os, prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::{DragOptions, Headless};
+use nsh_ui::{
     ScopeTokens, SliderBubble, SliderFormat, SliderMark, SliderScale, SliderValue,
     components::slider::{
         SLIDER_HISTOGRAM_BAR, SLIDER_HISTOGRAM_BAR_ACTIVE, SLIDER_MARK, SLIDER_MARK_ACTIVE,
@@ -25,7 +26,6 @@ use nsh_longbridge::{
     },
     slider, theme_scope,
 };
-use nsh_testing::{DragOptions, Headless};
 
 fn shown(value: SliderValue) -> String {
     match value {
@@ -357,7 +357,7 @@ fn a_scope_slider_range_reaches_the_range() {
 /// this library too) and the slider's props.
 #[test]
 fn tsx_gets_the_value_type() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     let start = ts
@@ -401,7 +401,7 @@ fn at(id: NodeId) -> String {
 #[component]
 fn Parts() -> impl IntoElement {
     let price = signal((20.0, 60.0));
-    let wide = |child: nsh_longbridge::SliderElement| view().w(px(200.0)).child(child);
+    let wide = |child: nsh_ui::SliderElement| view().w(px(200.0)).child(child);
     view()
         .flex_col()
         .items_start()
@@ -782,10 +782,10 @@ fn the_histogram_and_marks_meet_the_thumbs_on_touch_screens() {
 /// each 200 wide.
 #[component]
 fn Crowded() -> impl IntoElement {
-    nsh_longbridge::set_translator(|label| {
-        (label == nsh_longbridge::labels::Label::ValueRange).then(|| "{start} to {end}".into())
+    nsh_ui::set_translator(|label| {
+        (label == nsh_ui::labels::Label::ValueRange).then(|| "{start} to {end}".into())
     });
-    let wide = |child: nsh_longbridge::SliderElement| view().w(px(200.0)).child(child);
+    let wide = |child: nsh_ui::SliderElement| view().w(px(200.0)).child(child);
     view()
         .flex_col()
         .items_start()
@@ -888,7 +888,7 @@ fn LateParts() -> impl IntoElement {
                 .accessibility_label("Late"),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &_| bubble.set(SliderBubble::Always))
                 .child("Show"),
         )

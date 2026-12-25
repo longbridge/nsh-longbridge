@@ -22,7 +22,8 @@ use nsh_core::{
     element::{ComponentRef, component_ref},
     prelude::*,
 };
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     DataTableCell, DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn,
     DataTableEvent, DataTablePress, DataTableRows, DataTableSelection, DataTableSort,
     DataTableSortDirection, ScopeTokens, ThemeAppearance,
@@ -34,7 +35,6 @@ use nsh_longbridge::{
     theme::semantic::RING,
     theme_scope,
 };
-use nsh_testing::Headless;
 
 fn column(key: &str, title: &str) -> DataTableColumn {
     let mut c = DataTableColumn::default();
@@ -698,12 +698,12 @@ fn quote_table(
     label: &'static str,
     boxed: bool,
     own: bool,
-    api: ComponentRef<nsh_longbridge::DataTable>,
+    api: ComponentRef<nsh_ui::DataTable>,
 ) -> impl IntoElement {
     let mut change = column("change", "Change");
     change.positive_class = Some("text-green-600".into());
     change.negative_class = Some("text-red-600".into());
-    change.align = nsh_longbridge::DataTableAlign::End;
+    change.align = nsh_ui::DataTableAlign::End;
     let table = data_table()
         .component_ref(&api)
         .app_class(Some("h-[160px]".into()))
@@ -727,8 +727,8 @@ fn quote_table(
 
 #[component]
 fn Quotes() -> impl IntoElement {
-    let plain = component_ref::<nsh_longbridge::DataTable>();
-    let boxed = component_ref::<nsh_longbridge::DataTable>();
+    let plain = component_ref::<nsh_ui::DataTable>();
+    let boxed = component_ref::<nsh_ui::DataTable>();
     let fitted = signal(String::new());
     view()
         .w(px(700.0))
@@ -736,10 +736,10 @@ fn Quotes() -> impl IntoElement {
         .child(quote_table("Boxed quotes", true, false, boxed))
         .child(quote_table("Own quotes", true, true, component_ref()))
         .child(
-            nsh_longbridge::button()
-                .on_press(move |_: &nsh_longbridge::PressEvent| {
-                    let fit = |r: ComponentRef<nsh_longbridge::DataTable>| {
-                        r.api::<nsh_longbridge::DataTableApi>()
+            nsh_ui::button()
+                .on_press(move |_: &nsh_ui::PressEvent| {
+                    let fit = |r: ComponentRef<nsh_ui::DataTable>| {
+                        r.api::<nsh_ui::DataTableApi>()
                             .and_then(|api| api.fit_column("symbol".into()).ok())
                             .map_or(0.0, |w| w.0)
                     };

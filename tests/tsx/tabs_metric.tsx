@@ -1,5 +1,5 @@
 import { mount, signal, Text, View } from "nsh";
-import { Tabs, TabsList, TabsTrigger } from "nsh-longbridge";
+import { Tabs, TabsList, TabsTrigger } from "nsh-ui";
 
 function App() {
   const queue = signal("pending");

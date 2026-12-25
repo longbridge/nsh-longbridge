@@ -19,7 +19,7 @@ import {
   type Size,
   Spinner,
   Textarea,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

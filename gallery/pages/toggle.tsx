@@ -2,7 +2,7 @@
 // toggles with words.
 
 import { signal, Text, View, type JSX } from "nsh";
-import { type Size, Toggle, type ToggleVariant } from "nsh-longbridge";
+import { type Size, Toggle, type ToggleVariant } from "nsh-ui";
 import { Bold, Bookmark, Glyph, Heart, Italic, Star, Strikethrough, Underline } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";

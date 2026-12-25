@@ -1,8 +1,8 @@
 # Embedding in iOS and Android apps
 
 NSH's embedding runtime for iOS and Android with this library linked in: `NativeShell.xcframework` and `nsh.aar`,
-whose packages can also `import { Button } from "nsh-longbridge"`. They are packed as NSH packs its own: static, with
-NSH's Swift and Java API and one added type, `NshLongbridge`. What was built and run is arm64
+whose packages can also `import { Button } from "nsh-ui"`. They are packed as NSH packs its own: static, with
+NSH's Swift and Java API and one added type, `NshUi`. What was built and run is arm64
 ("[What was verified](#what-was-verified)").
 
 ## Interim
@@ -18,18 +18,18 @@ closing:
    copied release profiles go with it.
 3. **The host profile from Swift and Java**, `NshTrust.hostProfile` and `NshTrust.getHostProfile()`
    ([longbridge/nsh#6540](https://github.com/longbridge/nsh/pull/6540), merged for 0.11). `swift/`, `java/` and
-   `NshLongbridge` go with it.
+   `NshUi` go with it.
 
 Once the library builds against an NSH that has them, what stays is `Cargo.toml`, a `src/lib.rs` that lists the UI
-sets, one script that runs NSH's xtask, and this README. `NshLongbridge` is not an API the library keeps: an app that
+sets, one script that runs NSH's xtask, and this README. `NshUi` is not an API the library keeps: an app that
 uses it moves to `NshTrust` then.
 
 ## Why
 
 The library's components are Rust ([docs/language.md](../docs/language.md)), so they are compiled into the host. A
 package holds only the app's TSX: a host that does not link and register the library cannot load a package that
-imports it (`could not load module 'nsh-longbridge'`), and refuses a signed one that requires it
-(``it needs `nsh-longbridge` 0.1.0 or a compatible newer version, which the host does not link``).
+imports it (`could not load module 'nsh-ui'`), and refuses a signed one that requires it
+(``it needs `nsh-ui` 0.1.0 or a compatible newer version, which the host does not link``).
 
 A Rust host registers the library's UI set itself. An iOS or Android app written in Swift or Kotlin takes NSH as a
 prebuilt SDK, which registers `nsh/base` alone. This crate links NSH's platform crates and the library into one
@@ -41,8 +41,8 @@ not changed.
 | Path | What |
 |---|---|
 | `Cargo.toml`, `src/lib.rs`, `build.rs` | The crate: registers the UI sets, exports the host profile |
-| `swift/` | `NshLongbridge` in Swift, compiled into the `NativeShell` module with NSH's own source |
-| `java/` | `com.longbridge.nsh.lb.NshLongbridge`, added to the aar's `classes.jar` |
+| `swift/` | `NshUi` in Swift, compiled into the `NativeShell` module with NSH's own source |
+| `java/` | `com.longbridge.nsh.ui.NshUi`, added to the aar's `classes.jar` |
 | `scripts/build-ios.sh`, `scripts/build-android.sh` | Build the xcframework and the aar, by the steps of NSH's `cargo xtask ios-embed` and `android-embed` |
 | `scripts/sync-profile.py` | Copies NSH's release profiles into `Cargo.toml` |
 | `scripts/nsh-crate-dir.py` | Finds NSH's Swift, C and Java sources in Cargo's checkout |
@@ -52,7 +52,7 @@ checks its NSH commit (`tests/embed.rs`). Nothing builds it or runs `scripts/syn
 whoever moves the library to another NSH does both, by the steps of
 "[Moving to another NSH](#moving-to-another-nsh)", and whoever changes this crate builds it and runs it in a simulator.
 
-The runtime registers `nsh/base`, `nsh-longbridge`, `nsh-icon` and `nsh-icon-lucide` (`ui_sets()` in `src/lib.rs`).
+The runtime registers `nsh/base`, `nsh-ui`, `nsh-icon` and `nsh-icon-lucide` (`ui_sets()` in `src/lib.rs`).
 A host that runs the same packages on another platform registers the same sets there; a package that imports a
 Rust nshm the runtime lacks does not load.
 
@@ -87,11 +87,11 @@ JAVA_HOME=<a JDK 17> scripts/build-android.sh --abi arm64-v8a
 
 The scripts do what NSH's xtask does, with this crate as the Rust part:
 
-- iOS: `swiftc` compiles the `NativeShell` module (NSH's `NativeShell.swift` and `swift/NshLongbridge.swift`);
+- iOS: `swiftc` compiles the `NativeShell` module (NSH's `NativeShell.swift` and `swift/NshUi.swift`);
   `cargo rustc --release --crate-type staticlib` builds the runtime; `ld -r` makes it one object exporting only
   `_nsh_*`; `libtool` joins the two into the framework's static library; `xcodebuild -create-xcframework` packs the
   slices.
-- Android: `javac` compiles NSH's Java runtime and `NshLongbridge.java`; `cargo build --release` with the NDK's
+- Android: `javac` compiles NSH's Java runtime and `NshUi.java`; `cargo build --release` with the NDK's
   toolchain builds `libnsh.so`; the script checks its 16 KB alignment, packed relocations and exported symbols, and
   packs the aar with NSH's manifest and R8 rules.
 
@@ -118,27 +118,27 @@ The scripts do what NSH's xtask does, with this crate as the Rust part:
 
 A host describes what it offers packages as a host profile: its runtime version, the Rust nshm it links and the
 runtime parts built in. The service a host fetches packages from needs it to choose a package the host can run. NSH's
-Swift and Java API do not give an app its profile, so this runtime adds `NshLongbridge`:
+Swift and Java API do not give an app its profile, so this runtime adds `NshUi`:
 
 ```swift
 import NativeShell
 
-NshLongbridge.hostProfile      // the profile, as JSON
-NshLongbridge.runtimeVersion   // "0.10.1"
+NshUi.hostProfile      // the profile, as JSON
+NshUi.runtimeVersion   // "0.10.1"
 ```
 
 ```kotlin
-import com.longbridge.nsh.lb.NshLongbridge
+import com.longbridge.nsh.ui.NshUi
 
-NshLongbridge.hostProfile()      // the profile, as JSON
-NshLongbridge.runtimeVersion()   // "0.10.1"
+NshUi.hostProfile()      // the profile, as JSON
+NshUi.runtimeVersion()   // "0.10.1"
 ```
 
 ```json
 {
   "runtime": "0.10.1",
   "nshm": [
-    { "name": "nsh-longbridge", "version": "0.1.0" },
+    { "name": "nsh-ui", "version": "0.1.0" },
     { "name": "nsh-icon", "version": "0.2.5" },
     { "name": "nsh-icon-lucide", "version": "0.2.5" }
   ],
@@ -212,7 +212,7 @@ the packages run on.
 - **One `nsh-core`.** The library and the icon modules require nsh's crates from crates.io, the platform crates come
   from nsh's repository: `[patch.crates-io]` points the first at the second. Without it two copies are linked and
   their types do not match.
-- **Only `_nsh_*` is exported on iOS.** A C function this crate adds starts with `nsh_` (`nsh_lb_host_profile`), or
+- **Only `_nsh_*` is exported on iOS.** A C function this crate adds starts with `nsh_` (`nsh_ui_host_profile`), or
   the framework hides it from the Swift module.
 - **Swift additions are compiled into the `NativeShell` module.** NSH's C module is imported internally, so another
   module cannot call its functions; `swift/include` holds this crate's own module map.
@@ -231,11 +231,11 @@ On an Apple M4 Mac, with NSH 0.10.0 (the commit tagged `v0.10.0`), Xcode 27.3 an
 with `aapt2` and `d8`; no Xcode project, no Gradle):
 
 - A bundle that imports the library loads and draws `Button`, `Checkbox`, `Switch`, `Tabs`, `Input`, `Dialog`,
-  `DropdownMenu` and `Toaster`. NSH's own SDK fails on the same bundle with `could not load module 'nsh-longbridge'`.
-- `NshLongbridge` returns the host profile on both.
+  `DropdownMenu` and `Toaster`. NSH's own SDK fails on the same bundle with `could not load module 'nsh-ui'`.
+- `NshUi` returns the host profile on both.
 - `setThemeOverrides` changes colors (light and dark), `radius`, `menu-presentation` and `toast-placement`;
   `uiScale` scales the page.
-- A signed package that requires `nsh-longbridge` and `nsh-icon` is verified and opened; NSH's own SDK refuses it.
+- A signed package that requires `nsh-ui` and `nsh-icon` is verified and opened; NSH's own SDK refuses it.
 - On Android, taps and typing through the emulator's input: a button, a checkbox, a switch, the keyboard.
 - The aar's manifest and R8 rules are byte for byte those of NSH's aar; `libnsh.so` passes the xtask's ELF checks.
 
@@ -245,7 +245,7 @@ Android API 36 arm64 emulator:
 
 - A bundle built by the 0.10.1 CLI that imports the library loads and draws `Button`, `Checkbox`, `Switch`, `Input`,
   `Tabs`, `Toaster` and `Dialog`; on Android, taps press a button and turn a switch on.
-- `NshLongbridge` returns the host profile, `runtime` 0.10.1, on both; `setThemeOverrides` (colors, `radius`) and the
+- `NshUi` returns the host profile, `runtime` 0.10.1, on both; `setThemeOverrides` (colors, `radius`) and the
   UI scale apply.
 - The iOS host links, for the simulator and the device, without naming `Network.framework`.
 - Not repeated at 0.10.1: the signed package, NSH's own SDK on the same bundle, `menu-presentation` and

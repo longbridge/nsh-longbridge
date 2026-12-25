@@ -139,7 +139,7 @@ nothing; the moving segment is drawn only.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:progress -->
@@ -169,7 +169,7 @@ TSX:
 
 ```tsx
 import { signal, Text } from "nsh";
-import { Progress } from "nsh-longbridge";
+import { Progress } from "nsh-ui";
 
 const uploaded = signal(13);
 
@@ -191,7 +191,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::progress;
+use nsh_ui::progress;
 
 let uploaded = signal(13.0_f32);
 

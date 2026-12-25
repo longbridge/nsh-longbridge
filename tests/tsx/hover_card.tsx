@@ -2,7 +2,7 @@
 // press itself, before the trigger slot's view) opens it on a touch screen
 // and follows the pointer on a desktop; a button in it is not its trigger.
 import { mount, signal, Text, View } from "nsh";
-import { Button, HoverCard } from "nsh-longbridge";
+import { Button, HoverCard } from "nsh-ui";
 
 function App() {
   const pressed = signal(0);

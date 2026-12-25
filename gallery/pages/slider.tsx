@@ -3,7 +3,7 @@
 // vertical sliders, states.
 
 import { signal, Text, View } from "nsh";
-import { Input, Label, Slider } from "nsh-longbridge";
+import { Input, Label, Slider } from "nsh-ui";
 import { Glyph, Sun, Volume2 } from "../ui/icons";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";

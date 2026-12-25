@@ -154,7 +154,7 @@ import { keymap, Text, View } from "nsh";
 import {
   ContextMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
   DropdownMenuSubTrigger,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 <ContextMenu
   contentClass="w-52"
@@ -180,7 +180,7 @@ import {
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     MenuItemVariant, context_menu, dropdown_menu_item, dropdown_menu_separator,
 };
 

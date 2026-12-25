@@ -3,7 +3,7 @@
 // field of a form.
 
 import { signal, Text, View } from "nsh";
-import { Button, Field, FieldDescription, FieldLabel, Input, NumberInput, type Size } from "nsh-longbridge";
+import { Button, Field, FieldDescription, FieldLabel, Input, NumberInput, type Size } from "nsh-ui";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

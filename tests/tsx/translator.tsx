@@ -3,7 +3,7 @@
 // "Twice" calls it twice in one press: the last call (back to English)
 // wins over the first, whose answers come a JS turn later.
 import { effect, mount, signal, View } from "nsh";
-import { Button, setTranslator } from "nsh-longbridge";
+import { Button, setTranslator } from "nsh-ui";
 
 function App() {
   const german = signal(false);

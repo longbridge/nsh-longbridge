@@ -6,10 +6,10 @@ mod common;
 
 use common::{Styles, css, fill, light, size, start, start_styled, style};
 use nsh_core::{platform::Lifecycle, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, components::skeleton::SKELETON, foundation::motion, skeleton, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// A bare skeleton, a sized one, a round one, one in a scope.
 #[component]

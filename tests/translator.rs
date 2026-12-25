@@ -5,15 +5,15 @@ mod common;
 
 use nsh_core::{Size as Viewport, element::declarations, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     IconName, button,
     labels::{self, Label},
 };
-use nsh_testing::Headless;
 
 #[test]
 fn tsx_gets_set_translator_over_the_label_keys() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = declarations(&registry, &[]);
     assert!(

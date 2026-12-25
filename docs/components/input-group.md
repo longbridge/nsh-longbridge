@@ -206,7 +206,7 @@ No hover on the frame (fields have none). Transitions take `duration`, none with
 The frame reads the `input-*` tokens (foundation's field look, [Input's table](input.md#tokens)); buttons read
 Button's (`button-ghost-hover`, `button-ring`, ...). The group adds:
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:input-group -->
@@ -227,7 +227,7 @@ TSX:
 import { keymap, signal } from "nsh";
 import {
   Icon, Input, InputGroup, InputGroupAddon, InputGroupButton, InputGroupPasswordToggle, Kbd, Spinner, Textarea,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 // A password with its eye
 <InputGroup>
@@ -289,7 +289,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     InputGroupAlign, IconName, input, input_group, input_group_addon, input_group_password_toggle,
 };
 

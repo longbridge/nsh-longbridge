@@ -102,7 +102,7 @@ No difference.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
 <!-- tokens:spinner -->
 | Token | Type | Derived default | Value |
@@ -120,7 +120,7 @@ everywhere, change the `size` or the text color where it sits.
 ## Examples
 
 ```tsx
-import { Spinner, Button } from "nsh-longbridge";
+import { Spinner, Button } from "nsh-ui";
 
 <View class="flex-row items-center gap-2">
   <Spinner size="sm" />
@@ -131,7 +131,7 @@ import { Spinner, Button } from "nsh-longbridge";
 ```
 
 ```rust
-use nsh_longbridge::{spinner, Size};
+use nsh_ui::{spinner, Size};
 
 view().flex_row().items_center().gap_2()
     .child(spinner().size(Size::Sm))

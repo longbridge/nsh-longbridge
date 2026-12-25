@@ -115,7 +115,7 @@ and the platform's behavior; what an app used to React DayPicker writes here:
 | `itemClass` / `itemStyle` | `item_class` / `item_style` | | | Each item (a day cell, a weekday, a toggle, Previous / Next, a month, a year): `itemStyle` merged after the library's and wins; `itemClass` after the library's generated classes. States are `nsh/base`'s variants (Built on) |
 
 `CalendarValue`, `DateMatcher` and `CalendarEntry` are `nsh/base`'s TypeScript types; the library's generated
-declarations declare them too (the same types), so a TSX app imports them from `nsh-longbridge`, as `Select`'s
+declarations declare them too (the same types), so a TSX app imports them from `nsh-ui`, as `Select`'s
 `SelectItem`.
 
 ### Events
@@ -171,7 +171,7 @@ One rule for every date component of this library ([DatePicker](date-picker.md) 
   `chrono::NaiveTime` (no zone, as the strings). The values are `nsh/base`'s enums, re-exported by this library:
   `Date::Single(Option<NaiveDate>)` / `Date::Range(Option<NaiveDate>, Option<NaiveDate>)` (with `From<NaiveDate>`
   and `From<(NaiveDate, NaiveDate)>`), DatePicker's `DateTime` the same over `NaiveDateTime`. The library re-exports
-  `chrono` (`nsh_longbridge::chrono`), the version `nsh/base` uses, so a Rust app builds dates with the same crate.
+  `chrono` (`nsh_ui::chrono`), the version `nsh/base` uses, so a Rust app builds dates with the same crate.
 - **Today** is the device's local date (`nsh/base`'s, from the engine's clock and the local offset), the same in
   TSX and Rust.
 
@@ -190,7 +190,7 @@ Years and day numbers are written in ASCII digits. A TSX app translates the name
 
 ```ts
 import { locale } from "nsh";
-import { setTranslator } from "nsh-longbridge";
+import { setTranslator } from "nsh-ui";
 
 const month = new Intl.DateTimeFormat(locale(), { month: "long" });
 const short = new Intl.DateTimeFormat(locale(), { month: "short" });
@@ -359,7 +359,7 @@ TSX:
 
 ```tsx
 import { signal, Text, View } from "nsh";
-import { Calendar, type CalendarValue } from "nsh-longbridge";
+import { Calendar, type CalendarValue } from "nsh-ui";
 
 const day = signal<CalendarValue>("2026-11-26");
 
@@ -401,7 +401,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{CalendarValue, Date, Matcher, calendar, chrono::NaiveDate};
+use nsh_ui::{CalendarValue, Date, Matcher, calendar, chrono::NaiveDate};
 
 let day = signal(Date::from(NaiveDate::from_ymd_opt(2026, 11, 26).unwrap()));
 

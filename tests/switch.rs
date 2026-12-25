@@ -17,10 +17,8 @@ use nsh_core::{
     transition::{self, Live},
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
-    ScopeTokens, Size, switch, table, table_body, table_cell, table_row, theme_scope,
-};
 use nsh_testing::Headless;
+use nsh_ui::{ScopeTokens, Size, switch, table, table_body, table_cell, table_row, theme_scope};
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {

@@ -1,7 +1,7 @@
 // Screenshots of the gallery's web build through Chrome's DevTools protocol
 // (Node's own WebSocket, no packages). Serve the build with `tools/serve.mjs`,
 // then shoot a page by its path, with the theme in the query
-// (`http://127.0.0.1:8080/nsh-longbridge/button?preset=blue&appearance=dark`;
+// (`http://127.0.0.1:8080/nsh-ui/button?preset=blue&appearance=dark`;
 // the site's root is the home page): `node tools/shot.mjs <url> <out.png>
 // [--dark] [--size 1280x860] [--wait 6000] [--click x,y]... [--hover x,y]
 // [--key Tab]... [--frames 3] [--times 2000,4500] [--reduce-motion]` (points in CSS pixels;

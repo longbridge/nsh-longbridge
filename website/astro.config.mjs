@@ -4,11 +4,11 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
-const configured = process.env.PUBLIC_SITE_BASE || '/nsh-longbridge/';
+const configured = process.env.PUBLIC_SITE_BASE || '/nsh-ui/';
 const BASE = configured === '/' ? '/' : `/${configured.replace(/^\/+|\/+$/g, '')}/`;
 
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://longbridge.github.io',
+  site: process.env.PUBLIC_SITE_URL || 'https://native-shell.github.io',
   base: BASE,
   outDir: process.env.SITE_OUT_DIR || './dist',
   output: 'static',

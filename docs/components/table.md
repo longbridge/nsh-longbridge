@@ -303,7 +303,7 @@ transition over `duration` (`transition-colors`), none with reduced motion. The 
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme. `Table` owns these; [DataTable](data-table.md) reads them for its rows,
 titles and cells, and declares only what it alone has.
 
@@ -346,7 +346,7 @@ TSX:
 
 ```tsx
 import { Scroll, signal, Text, View } from "nsh";
-import { Badge, Checkbox, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "nsh-longbridge";
+import { Badge, Checkbox, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "nsh-ui";
 
 const invoices = [
   { id: "INV001", status: "Paid", method: "Credit Card", amount: "$250.00" },
@@ -438,7 +438,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, table, table_body, table_caption, table_cell, table_head, table_header, table_row};
+use nsh_ui::{Size, table, table_body, table_caption, table_cell, table_head, table_header, table_row};
 
 table()
     .size(Size::Sm)

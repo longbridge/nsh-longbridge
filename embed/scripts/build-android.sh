@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Builds nsh.aar with nsh-longbridge linked in, by the steps of NSH's
+# Builds nsh.aar with nsh-ui linked in, by the steps of NSH's
 # `cargo xtask android-embed` (crates/xtask/src/android.rs): libnsh.so is this
-# crate, and classes.jar gains com.longbridge.nsh.lb.NshLongbridge.
+# crate, and classes.jar gains com.longbridge.nsh.ui.NshUi.
 #
 # Usage: scripts/build-android.sh [--dev] [--abi arm64-v8a]...
 #   --abi   build this ABI only; repeat for several (default: arm64-v8a armeabi-v7a x86_64)
@@ -87,7 +87,7 @@ check_elf() {
   fi
   print -r -- $headers | grep -qE '^ *ANDROID_RELA?\b' || { echo "$1: relocations are not packed" >&2; exit 1 }
   local symbols=$($TOOLCHAIN/bin/llvm-nm -D --defined-only $1)
-  for symbol in JNI_OnLoad nsh_app_ui_sets Java_com_longbridge_nsh_Native_create Java_com_longbridge_nsh_lb_NshLongbridge_hostProfile; do
+  for symbol in JNI_OnLoad nsh_app_ui_sets Java_com_longbridge_nsh_Native_create Java_com_longbridge_nsh_ui_NshUi_hostProfile; do
     print -r -- $symbols | grep -q " $symbol\$" || { echo "$1 does not export $symbol" >&2; exit 1 }
   done
 }

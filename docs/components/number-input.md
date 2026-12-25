@@ -204,7 +204,7 @@ does not reach screen readers yet (NSH gaps 1): a `FieldError` describing the fi
 
 The field reads the `input-*` tokens ([Input](input.md#tokens)), the affixes `input-group-addon-foreground` and
 `input-group-gap` ([InputGroup](input-group.md#tokens)), the buttons' hover `button-ghost-hover`. Its own token is
-below. Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it
+below. Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it
 current.
 
 <!-- tokens:number-input -->
@@ -225,7 +225,7 @@ TSX:
 
 ```tsx
 import { signal, Text } from "nsh";
-import { Field, FieldDescription, FieldLabel, NumberInput } from "nsh-longbridge";
+import { Field, FieldDescription, FieldLabel, NumberInput } from "nsh-ui";
 
 function Quantity() {
   const quantity = signal<number | null>(1);
@@ -267,7 +267,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::number_input;
+use nsh_ui::number_input;
 
 fn quantity() -> impl IntoElement {
     let quantity = signal(Some(1.0));

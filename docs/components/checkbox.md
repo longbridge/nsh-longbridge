@@ -208,7 +208,7 @@ All of it is `nsh/base`'s:
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:checkbox -->
@@ -253,7 +253,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Checkbox } from "nsh-longbridge";
+import { Checkbox } from "nsh-ui";
 
 const agreed = signal(false);
 const items = signal<string[]>(["mentions"]);
@@ -284,7 +284,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, checkbox};
+use nsh_ui::{Size, checkbox};
 
 let agreed = signal(false);
 

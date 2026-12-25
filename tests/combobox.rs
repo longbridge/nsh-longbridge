@@ -23,7 +23,8 @@ use nsh_core::{
     tailwind::state,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     Combobox, ComboboxApi, SelectItem, combobox,
     components::{
         button::BUTTON_GHOST_HOVER,
@@ -33,7 +34,6 @@ use nsh_longbridge::{
     foundation::field::{INPUT_BORDER_FOCUS, INPUT_RADIUS},
     label,
 };
-use nsh_testing::Headless;
 
 fn frameworks() -> Vec<SelectItem> {
     vec![
@@ -90,7 +90,7 @@ fn Boxes() -> impl IntoElement {
         .child(
             combobox()
                 .items(frameworks())
-                .size(nsh_longbridge::Size::Sm)
+                .size(nsh_ui::Size::Sm)
                 .accessibility_label("Small"),
         )
         .child(text(move || {
@@ -446,7 +446,7 @@ fn Chips() -> impl IntoElement {
         .child(
             combobox()
                 .multiple(true)
-                .size(nsh_longbridge::Size::Sm)
+                .size(nsh_ui::Size::Sm)
                 .items(frameworks())
                 .default_value(vec![SharedString::from("remix")])
                 .accessibility_label("Sm"),
@@ -634,7 +634,7 @@ fn the_list_is_capped_and_the_popup_shrinks_to_it() {
 /// TSX apps' declarations: the props, the slot and the item type.
 #[test]
 fn tsx_gets_the_combobox() {
-    let registry = nsh_longbridge::registry();
+    let registry = nsh_ui::registry();
     assert_eq!(registry.undocumented(), Vec::<String>::new());
     let ts = nsh_core::element::declarations(&registry, &[]);
     let start = ts
@@ -1473,8 +1473,8 @@ fn chips_picked_after_mount_are_padded_in_like_the_first() {
 fn presented(presentation: u8) -> impl IntoElement {
     // Narrower than the window: the popup is as wide as the field.
     view().w(px(240.0)).child(
-        nsh_longbridge::theme_scope()
-            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-list-presentation", presentation))
+        nsh_ui::theme_scope()
+            .tokens(nsh_ui::ScopeTokens::new().set("menu-list-presentation", presentation))
             .child(
                 combobox()
                     .items(frameworks())

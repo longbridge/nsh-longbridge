@@ -15,7 +15,8 @@ use nsh_core::{
     geometry::{Along, Axis, point},
     prelude::*,
 };
-use nsh_longbridge::{
+use nsh_testing::{DragOptions, Headless};
+use nsh_ui::{
     ScopeTokens,
     components::resizable::{
         RESIZABLE_HANDLE, RESIZABLE_HANDLE_INDICATOR, RESIZABLE_HANDLE_INDICATOR_LENGTH_ACTIVE,
@@ -24,7 +25,6 @@ use nsh_longbridge::{
     },
     resizable_panel, resizable_panel_group, theme_scope,
 };
-use nsh_testing::{DragOptions, Headless};
 
 /// The sizes, rounded, as the app shows them.
 fn shown(sizes: &[Points]) -> String {

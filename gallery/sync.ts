@@ -17,10 +17,10 @@
 import { batch, effect, untracked } from "nsh";
 import { type Appearance, appearance, colorPreset, colorPresets, densityPreset, densityPresets, edits } from "./theme";
 
-const KEY = "nsh-longbridge:theme";
+const KEY = "nsh-ui:theme";
 
 /** The channel's name, which the website uses too. */
-export const CHANNEL = "nsh-longbridge";
+export const CHANNEL = "nsh-ui";
 
 interface Shared {
   preset: string;

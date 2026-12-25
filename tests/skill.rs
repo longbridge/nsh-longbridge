@@ -1,9 +1,9 @@
-//! The agent skill in `skills/nsh-longbridge/`: its references are generated
+//! The agent skill in `skills/nsh-ui/`: its references are generated
 //! from the docs, so they cannot drift from the specs; every component has
 //! one; and its links resolve inside the installed skill, which holds only
-//! `skills/nsh-longbridge/`.
+//! `skills/nsh-ui/`.
 //!
-//! `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill` rewrites the generated
+//! `NSH_UI_WRITE=1 cargo test --test skill` rewrites the generated
 //! references instead of checking them.
 
 use std::{
@@ -12,10 +12,10 @@ use std::{
 };
 
 /// The skill's directory, as installed.
-const SKILL: &str = "skills/nsh-longbridge";
+const SKILL: &str = "skills/nsh-ui";
 
 /// Where a link to a document the skill does not hold goes.
-const REPO: &str = "https://github.com/longbridge/nsh-longbridge/blob/main/";
+const REPO: &str = "https://github.com/native-shell/nsh-ui/blob/main/";
 
 /// The sections of a component's spec its reference keeps: what an app
 /// needs to choose and use it. The others (Built on, Variants and sizes,
@@ -41,7 +41,7 @@ fn root() -> PathBuf {
 }
 
 fn writing() -> bool {
-    std::env::var_os("NSH_LONGBRIDGE_WRITE").is_some()
+    std::env::var_os("NSH_UI_WRITE").is_some()
 }
 
 fn read(path: &str) -> String {
@@ -50,7 +50,7 @@ fn read(path: &str) -> String {
 
 fn header(source: &str) -> String {
     format!(
-        "<!-- Generated from {source} by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`: \
+        "<!-- Generated from {source} by `NSH_UI_WRITE=1 cargo test --test skill`: \
          edit that file, not this one. -->\n\n"
     )
 }
@@ -472,7 +472,7 @@ fn the_references_are_current() {
     }
     assert!(
         stale.is_empty(),
-        "{SKILL}/references/ has files no doc generates: {stale:?}; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+        "{SKILL}/references/ has files no doc generates: {stale:?}; run `NSH_UI_WRITE=1 cargo test --test skill`"
     );
     let mut outdated = Vec::new();
     for (name, text) in &references {
@@ -485,7 +485,7 @@ fn the_references_are_current() {
     }
     assert!(
         outdated.is_empty(),
-        "{SKILL}/references/ is out of date: {outdated:?}; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+        "{SKILL}/references/ is out of date: {outdated:?}; run `NSH_UI_WRITE=1 cargo test --test skill`"
     );
 }
 
@@ -510,7 +510,7 @@ fn every_component_has_a_reference() {
     }
     assert!(
         missing.is_empty(),
-        "not in the skill: {missing:?}; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+        "not in the skill: {missing:?}; run `NSH_UI_WRITE=1 cargo test --test skill`"
     );
 }
 
@@ -529,14 +529,14 @@ fn the_skill_has_a_name_and_a_description() {
             .map(|v| v.trim().trim_matches(['\'', '"']).to_owned())
             .unwrap_or_default()
     };
-    assert_eq!(field("name"), "nsh-longbridge");
+    assert_eq!(field("name"), "nsh-ui");
     assert!(
         field("description").len() > 40,
         "SKILL.md's frontmatter needs a description"
     );
 }
 
-/// The installed skill is `skills/nsh-longbridge/` alone: a relative link
+/// The installed skill is `skills/nsh-ui/` alone: a relative link
 /// leaving it, or to a file or heading it does not have, is broken.
 #[test]
 fn links_resolve_inside_the_skill() {
@@ -611,30 +611,29 @@ fn the_helpers_read_markdown() {
 const LLMS: &str = "website/public";
 
 /// The files the site serves, raw, for links from `llms.txt`.
-const RAW: &str = "https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/";
+const RAW: &str = "https://raw.githubusercontent.com/native-shell/nsh-ui/main/";
 
 /// `llms.txt` (llmstxt.org): what the library is, how an agent gets it, and
 /// a link to each component's reference with what it is for.
 fn llms_txt() -> String {
-    let rows: Vec<(String, String, String)> =
-        read("skills/nsh-longbridge/references/components.md")
-            .lines()
-            .filter_map(|line| {
-                let cells: Vec<&str> = line.strip_prefix("| [`")?.split(" | ").collect();
-                let (name, rest) = cells[0].split_once("`](")?;
-                let file = rest.split(')').next()?;
-                Some((name.to_owned(), file.to_owned(), cells.get(1)?.to_string()))
-            })
-            .collect();
+    let rows: Vec<(String, String, String)> = read("skills/nsh-ui/references/components.md")
+        .lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.strip_prefix("| [`")?.split(" | ").collect();
+            let (name, rest) = cells[0].split_once("`](")?;
+            let file = rest.split(')').next()?;
+            Some((name.to_owned(), file.to_owned(), cells.get(1)?.to_string()))
+        })
+        .collect();
     assert!(!rows.is_empty(), "components.md has no rows");
     // The MCP server at the release these files are of, which npm takes by its tag.
     let mut short = format!(
-        "# nsh-longbridge\n\n\
-         > A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, one Rust \
+        "# nsh-ui\n\n\
+         > NSH's official UI library: styled components on nsh/base's behavior, restyled through tokens, one Rust \
          implementation for TSX and Rust apps.\n\n\
-         Install: `nsh add nsh-longbridge` (from crates.io, for TSX and Rust apps), or the `nsh-longbridge` crate \
-         from crates.io (a Rust crate on its own). Coding agents: `npx skills add longbridge/nsh-longbridge` \
-         installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge#v{}`) serves the same references \
+         Install: `nsh add nsh-ui` (from crates.io, for TSX and Rust apps), or the `nsh-ui` crate \
+         from crates.io (a Rust crate on its own). Coding agents: `npx skills add native-shell/nsh-ui` \
+         installs the skill; the MCP server (`npx -y github:native-shell/nsh-ui#v{}`) serves the same references \
          on demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: \
          look each name up in its reference.\n\n\
          ## Docs\n\n",
@@ -652,7 +651,7 @@ fn llms_txt() -> String {
     }
     short.push_str(&format!(
         "\n## Optional\n\n\
-         - [Everything in one file](https://longbridge.github.io/nsh-longbridge/llms-full.txt): the rules and every reference\n\
+         - [Everything in one file](https://native-shell.github.io/nsh-ui/llms-full.txt): the rules and every reference\n\
          - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
          - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n\
          - [Host conventions]({RAW}docs/host-conventions.json): the tokens a host sets for its platform's conventions, each value named, as JSON\n"
@@ -670,7 +669,7 @@ fn llms_txt_is_current() {
     } else {
         assert!(
             std::fs::read_to_string(&path).unwrap_or_default() == text,
-            "{LLMS}/llms.txt is out of date; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+            "{LLMS}/llms.txt is out of date; run `NSH_UI_WRITE=1 cargo test --test skill`"
         );
     }
 }

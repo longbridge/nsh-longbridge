@@ -24,10 +24,10 @@ bun run site    # the whole Pages site into site/: the gallery's web build and t
 - the demos as `embed/<name>.html`;
 - this page as `index.html`.
 
-`SITE_BASE` sets the base (default `/nsh-longbridge/`). `PUBLIC_SITE_URL` sets the origin used in the share links.
+`SITE_BASE` sets the base (default `/nsh-ui/`). `PUBLIC_SITE_URL` sets the origin used in the share links.
 
 To preview it as Pages serves it:
 
 ```sh
-node gallery/tools/serve.mjs website/site --port 8080 --prefix /nsh-longbridge/ --pages
+node gallery/tools/serve.mjs website/site --port 8080 --prefix /nsh-ui/ --pages
 ```

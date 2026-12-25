@@ -7,7 +7,7 @@
 // `website/src/components/Posters.astro`, from the same data (`hero-data.ts`).
 
 import { type JSX, Text, View } from "nsh";
-import { Avatar, AvatarGroup, Card, CardDescription, CardTitle, Progress, Slider } from "nsh-longbridge";
+import { Avatar, AvatarGroup, Card, CardDescription, CardTitle, Progress, Slider } from "nsh-ui";
 import { AMOUNT_MAX, AMOUNT_STEP, amounts, DUE, money, percent, presence, viewers } from "./hero-data";
 import { floatShadow } from "./stage";
 

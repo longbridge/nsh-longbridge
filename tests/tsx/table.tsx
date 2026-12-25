@@ -11,7 +11,7 @@ import {
   TableCell,
   TableRow,
   Tooltip,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

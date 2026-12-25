@@ -896,7 +896,7 @@ pub(crate) fn root_moving(
                     });
                 } else if label.get_untracked().is_none() && cfg!(debug_assertions) {
                     log::warn!(
-                        "nsh-longbridge: a dialog without a title and without `accessibilityLabel` has no name for screen readers"
+                        "nsh-ui: a dialog without a title and without `accessibilityLabel` has no name for screen readers"
                     );
                 }
                 if alert {
@@ -907,7 +907,7 @@ pub(crate) fn root_moving(
                     if answers.is_empty() {
                         if cfg!(debug_assertions) {
                             log::warn!(
-                                "nsh-longbridge: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
+                                "nsh-ui: an AlertDialog without AlertDialogCancel or AlertDialogAction closes by Escape and the app only"
                             );
                         }
                     } else if auto_focus.get_untracked()

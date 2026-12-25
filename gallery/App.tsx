@@ -1,4 +1,4 @@
-// The gallery of nsh-longbridge: every component, the theme editor and the
+// The gallery of nsh-ui: every component, the theme editor and the
 // foundation, built with the library itself.
 
 import { mount, platform } from "nsh";

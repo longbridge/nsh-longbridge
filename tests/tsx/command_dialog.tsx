@@ -1,7 +1,7 @@
 // `CommandDialog` from TSX, opened by the app's button: its `Command` is
 // made a commit after the dialog, and the field still takes the focus.
 import { mount, signal, Text, View } from "nsh";
-import { Button, Command, CommandDialog, type CommandItem } from "nsh-longbridge";
+import { Button, Command, CommandDialog, type CommandItem } from "nsh-ui";
 
 const items: CommandItem[] = [
   { id: "calendar", label: "Calendar", group: "Suggestions" },

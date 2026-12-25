@@ -8,8 +8,8 @@ mod common;
 
 use nsh_core::{Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{InputCaretEvent, InputVariant, Size, TextareaEvent, textarea};
 use nsh_testing::Headless;
+use nsh_ui::{InputCaretEvent, InputVariant, Size, TextareaEvent, textarea};
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {
@@ -265,7 +265,7 @@ fn LateValue() -> impl IntoElement {
                 .accessibility_label("Late"),
         )
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &_| loaded.set(Some("Notes".into())))
                 .child("Load"),
         )

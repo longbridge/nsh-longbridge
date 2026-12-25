@@ -614,7 +614,7 @@ fn set_table(mut ask: impl FnMut(Label) -> Result<Option<String>, String>) {
             Ok(text) => text.map(|text| (label, SharedString::from(text))),
             Err(error) => {
                 log::warn!(
-                    "nsh-longbridge: the translator failed for `{}`: {error}",
+                    "nsh-ui: the translator failed for `{}`: {error}",
                     label.key()
                 );
                 None

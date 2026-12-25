@@ -19,14 +19,14 @@ use std::{
 use common::{Styles, css, light, size, watch_styles};
 use nsh_core::{NodeId, Size as Viewport, ViewStyle, geometry::Axis, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ButtonVariant, ScopeTokens, SelectItem, button, button_group, button_group_separator,
     button_group_text, components::button_group::BUTTON_GROUP_SEPARATOR, dropdown_menu,
     dropdown_menu_item, input, popover, select, theme_scope,
 };
-use nsh_testing::Headless;
 
-fn outline(name: &'static str) -> nsh_longbridge::ButtonElement {
+fn outline(name: &'static str) -> nsh_ui::ButtonElement {
     button()
         .variant(ButtonVariant::Outline)
         .accessibility_label(name)

@@ -16,7 +16,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubTrigger,
   type Size,
-} from "nsh-longbridge";
+} from "nsh-ui";
 import { Demo, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

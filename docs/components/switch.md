@@ -191,7 +191,7 @@ All of it is `nsh/base`'s:
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:switch -->
@@ -227,7 +227,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Switch } from "nsh-longbridge";
+import { Switch } from "nsh-ui";
 
 const airplane = signal(false);
 
@@ -247,7 +247,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, switch};
+use nsh_ui::{Size, switch};
 
 let airplane = signal(false);
 

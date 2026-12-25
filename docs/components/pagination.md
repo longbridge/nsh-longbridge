@@ -175,7 +175,7 @@ TSX:
 
 ```tsx
 import { signal, Text } from "nsh";
-import { Pagination } from "nsh-longbridge";
+import { Pagination } from "nsh-ui";
 
 const page = signal(2);
 
@@ -194,7 +194,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, pagination};
+use nsh_ui::{Size, pagination};
 
 let page = signal(2u32);
 

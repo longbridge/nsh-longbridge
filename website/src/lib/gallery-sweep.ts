@@ -8,7 +8,7 @@ import { nebulaColors } from './nebula-colors';
 import { presets } from './theme-css';
 import { endSweep, prepareSweep, sweepTheme } from './theme-sweep';
 
-const KEY = 'nsh-longbridge:theme';
+const KEY = 'nsh-ui:theme';
 /** The longest the menu may take to close, in ms. */
 const MENU = 500;
 

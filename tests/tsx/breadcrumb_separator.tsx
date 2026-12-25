@@ -1,7 +1,7 @@
 // A separator whose children come and go: a slash while `slash` is on,
 // the chevron otherwise.
 import { mount, signal, Text, View } from "nsh";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button } from "nsh-longbridge";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button } from "nsh-ui";
 
 const slash = signal(false);
 

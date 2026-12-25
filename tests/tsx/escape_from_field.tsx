@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
   Textarea,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 function App() {
   return (

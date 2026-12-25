@@ -23,7 +23,8 @@ use nsh_core::{
     prelude::*,
     tailwind::state,
 };
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     IconName, PressEvent, ScopeTokens, Size, TabsListOverflow, TabsVariant,
     components::tabs::{
         TABS_CLOSE_HOVER, TABS_COUNT_FOREGROUND, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED,
@@ -37,7 +38,6 @@ use nsh_longbridge::{
     },
     icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// Controlled tabs (the last one disabled) with a change counter, and
 /// uncontrolled ones.
@@ -2113,7 +2113,7 @@ fn LateTab() -> impl IntoElement {
         .w(px(320.0))
         .child(tabs().default_value("overview").child(list))
         .child(
-            nsh_longbridge::button()
+            nsh_ui::button()
                 .on_press(move |_: &PressEvent| shown.set(true))
                 .child("Insert"),
         )

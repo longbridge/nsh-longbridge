@@ -16,10 +16,10 @@ use nsh_core::{
     prelude::*,
 };
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     ScopeTokens, Size, button, card, foundation::motion, spinner, theme::semantic, theme_scope,
 };
-use nsh_testing::Headless;
 
 /// Spinners of each size, one without, one with a label, and one inside a
 /// small button.

@@ -419,7 +419,7 @@ The menu look's tokens are declared once, in `foundation::menu` (`tokens!`), and
 Combobox and Command; a theme that changes `menu-item-focus` changes them all. The surface's tokens are
 Popover's (`popover-border`, `popover-radius`, `popover-shadow`, `popover-offset`, `popover-animate`), read directly: a
 theme that changes `popover-radius` changes popovers, menus and Select's list together. Values are those of
-`nsh/base`'s default theme. Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`);
+`nsh/base`'s default theme. Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`);
 a test keeps it current.
 
 <!-- tokens:menu -->
@@ -530,7 +530,7 @@ import {
   Badge, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
   DropdownMenuSubTrigger, Kbd,
-} from "nsh-longbridge";
+} from "nsh-ui";
 
 const showStatusBar = signal(true);
 const position = signal("bottom");
@@ -621,7 +621,7 @@ The icons named here (`settings`, `log-out`, `ellipsis`) are lucide names the li
 
 ```rust
 use nsh_core::{element::key_label, prelude::*};
-use nsh_longbridge::{
+use nsh_ui::{
     button, dropdown_menu, dropdown_menu_checkbox_item, dropdown_menu_item, dropdown_menu_separator,
     dropdown_menu_shortcut, dropdown_menu_sub, dropdown_menu_sub_trigger, ButtonVariant, MenuItemVariant,
 };

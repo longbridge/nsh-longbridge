@@ -348,7 +348,7 @@ announced as the active descendant like any row.
 The field reads the `input-*` tokens ([Input](input.md#tokens)), the rows and surface the `menu-*` and `popover-*`
 tokens ([DropdownMenu](dropdown-menu.md#tokens), [Popover](popover.md#tokens)), the headers Select's
 `menu-label-*`, the buttons' hover `button-ghost-hover`. Its own tokens are below. Generated from the code's
-declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
 <!-- tokens:combobox -->
 | Token | Type | Derived default | Value |
@@ -375,7 +375,7 @@ declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps i
 
 ```tsx
 import { signal, Text } from "nsh";
-import { Combobox, type SelectItem } from "nsh-longbridge";
+import { Combobox, type SelectItem } from "nsh-ui";
 
 const frameworks: SelectItem[] = [
   { value: "next", title: "Next.js" },
@@ -468,7 +468,7 @@ const recent = signal<string[]>(["sin", "hnd"]);
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{SelectItem, Size, combobox};
+use nsh_ui::{SelectItem, Size, combobox};
 
 let framework = signal(Vec::<SharedString>::new());
 

@@ -1,7 +1,7 @@
 // `Slider` from TSX: the bubble's text from the app's `formatValue`, a JS
 // function the library asks ahead of the value reaching it.
 import { mount, signal, View } from "nsh";
-import { Slider } from "nsh-longbridge";
+import { Slider } from "nsh-ui";
 
 function App() {
   const price = signal(250);

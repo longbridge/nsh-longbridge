@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use nsh_longbridge::{
+use nsh_ui::{
     AccordionTriggerIconSide, DatePickerIconSide, DialogFooterLayout, DialogFooterOrder,
     DialogHeaderAlign, HostConvention, HostConventions, ListPresentation, MenuItemCheckSide,
     MenuItemIconSide, MenuPresentation, NumberInputControls, RadioGroupItemIndicator, SelectCover,
@@ -75,17 +75,17 @@ fn a_switch_goes_to_its_value_and_back() {
 // The generated files: `docs/host-conventions.json`, the manifest, and the
 // tables of `docs/tokens.md` "Host conventions", made from
 // `HostConventions::decls()`.
-// `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` rewrites them.
+// `NSH_UI_WRITE=1 cargo test --test host_conventions` rewrites them.
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
 fn writing() -> bool {
-    std::env::var_os("NSH_LONGBRIDGE_WRITE").is_some()
+    std::env::var_os("NSH_UI_WRITE").is_some()
 }
 
-const OUT_OF_DATE: &str = "run `NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions`";
+const OUT_OF_DATE: &str = "run `NSH_UI_WRITE=1 cargo test --test host_conventions`";
 
 /// `path` holds `content`, or is rewritten to when writing.
 fn check_file(path: &Path, content: &str) {
@@ -124,8 +124,7 @@ fn q(s: &str) -> String {
 
 fn manifest() -> String {
     let decls = HostConventions::decls();
-    let mut out =
-        String::from("{\n  \"name\": \"nsh-longbridge host conventions\",\n  \"tokens\": [\n");
+    let mut out = String::from("{\n  \"name\": \"nsh-ui host conventions\",\n  \"tokens\": [\n");
     for (i, d) in decls.iter().enumerate() {
         out += "    {\n";
         out += &format!("      \"name\": {},\n", q(d.token));

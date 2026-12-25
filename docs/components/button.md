@@ -258,7 +258,7 @@ A theme sets a touch-only value with `<name>-touch` (for example `button-height-
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:button -->
@@ -319,7 +319,7 @@ Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon
 TSX:
 
 ```tsx
-import { Button } from "nsh-longbridge";
+import { Button } from "nsh-ui";
 
 <Button onPress={save}>Save</Button>
 <Button variant="outline" icon="plus">New file</Button>
@@ -344,7 +344,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{ButtonVariant, IconName, PressEvent, Size, button};
+use nsh_ui::{ButtonVariant, IconName, PressEvent, Size, button};
 
 button()
     .variant(ButtonVariant::Outline)

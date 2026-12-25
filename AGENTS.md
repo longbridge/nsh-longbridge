@@ -1,7 +1,7 @@
-# Working on nsh-longbridge
+# Working on nsh-ui
 
-A component library for NSH apps: this library's look on `nsh/base`'s behavior, one Rust implementation for TSX and
-Rust apps. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
+NSH's official UI library: styled components on `nsh/base`'s behavior, one Rust implementation for TSX and Rust apps,
+in whichever style an app's tokens give it. These notes are for contributors and coding agents alike. `CLAUDE.md` imports only this file: keep it short,
 and leave the detail to the documents it points to.
 
 ## Where things are
@@ -13,7 +13,7 @@ and leave the detail to the documents it points to.
 - `themes/`: `default.json` (generated) and the presets.
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
-- `skills/nsh-longbridge/`: the agent skill for apps that use the library.
+- `skills/nsh-ui/`: the agent skill for apps that use the library.
 - `embed/`: NSH's embedding runtime for iOS and Android apps with the library linked in, a Cargo workspace of its own
   with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)). Interim:
   its README's "Interim" lists what goes as NSH's SDK closes the gaps it fills.
@@ -61,7 +61,7 @@ screenshots, index row.
   ones.
 - Each NSH release line has a minor line of the library's own (NSH 0.10: `0.1.x`); a pull request that moves to a new
   NSH release line starts the next minor (`0.2.0`), adds a row for the previous line to the README's "NSH versions"
-  table, with its library line and the requirement that adds it (`nsh add nsh-longbridge@0.1`, so that `nsh update`
+  table, with its library line and the requirement that adds it (`nsh add nsh-ui@0.1`, so that `nsh update`
   still takes its patch releases; for a line without a release, the commit the pull request's merge has as its parent
   on `main`, checked just before merging, as `--rev` from GitHub), moves the newest row to the new line, and updates
   the skill's Install rule to match.
@@ -73,7 +73,7 @@ screenshots, index row.
 
 ## Releasing
 
-A release is published to crates.io from a commit on `main`, which `nsh add nsh-longbridge` takes:
+A release is published to crates.io from a commit on `main`, which `nsh add nsh-ui` takes:
 
 1. A pull request sets the version in `Cargo.toml`, `package.json` (the MCP server's; `cargo test --test mcp` checks
    they match) and `embed/Cargo.toml`, and the lock files with them.
@@ -94,14 +94,14 @@ unrelated cleanup.
 - `cargo fmt --check` and `cargo clippy --all-targets --locked -- -D warnings`, as CI runs them.
 - `cargo test --test api`, `cargo test --test tokens`, `cargo test --test skill`, and the tests of the components a
   change touches (`cargo test --test <component>`). CI runs `cargo test --locked`, every test file.
-  `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` regenerates the token tables and `themes/default.json`.
-- The agent skill's references (`skills/nsh-longbridge/references/`) are generated from the specs, the component
-  index and `docs/tokens.md`: a change to them is followed by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`.
-  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes. The same test
+  `NSH_UI_WRITE=1 cargo test --test tokens` regenerates the token tables and `themes/default.json`.
+- The agent skill's references (`skills/nsh-ui/references/`) are generated from the specs, the component
+  index and `docs/tokens.md`: a change to them is followed by `NSH_UI_WRITE=1 cargo test --test skill`.
+  `skills/nsh-ui/SKILL.md` is written by hand; update it when a rule it states changes. The same test
   regenerates `website/public/llms.txt` from them; the site's build makes `llms-full.txt`
   (`website/scripts/llms-full.mjs`).
 - The MCP server (`mcp/`, run by `npx` through `package.json`) reads those files, the specs' API tables and the
-  theme files as they are. `cargo test --test mcp` runs it with Node (required; `NSH_LONGBRIDGE_SKIP_NODE=1` skips
+  theme files as they are. `cargo test --test mcp` runs it with Node (required; `NSH_UI_SKIP_NODE=1` skips
   it): every component, token table, preset and the rules; `check_usage` against every prop, event and value of the
   registry and every example of the specs; `add_to_project` and `create_theme` on temporary apps. A spec's API table
   that `check_usage` misreads fails it.

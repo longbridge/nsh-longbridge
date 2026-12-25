@@ -1,7 +1,7 @@
 // The Skeleton page: a feed loading, a profile, a card, a table.
 
 import { signal, Text, View } from "nsh";
-import { Button, Card, CardContent, CardHeader, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "nsh-longbridge";
+import { Button, Card, CardContent, CardHeader, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

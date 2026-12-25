@@ -8,7 +8,7 @@ mod common;
 
 use common::{bounds, css, start};
 use nsh_core::{geometry::Axis, prelude::*};
-use nsh_longbridge::{
+use nsh_ui::{
     IconName, ScopeTokens, Size, badge, button, description_details, description_item,
     description_list, description_term, theme::semantic::FOREGROUND,
     theme::semantic::MUTED_FOREGROUND, theme_scope,

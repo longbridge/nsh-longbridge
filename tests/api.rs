@@ -98,7 +98,7 @@ fn read(path: &str) -> String {
 }
 
 fn specs() -> Vec<Arc<ComponentSpec>> {
-    nsh_longbridge::registry().specs()
+    nsh_ui::registry().specs()
 }
 
 fn handler(event: &str) -> String {
@@ -166,7 +166,7 @@ fn index() -> BTreeMap<String, String> {
 /// S2 (part of it): every export is documented in TypeScript.
 #[test]
 fn every_export_is_documented() {
-    let missing = nsh_longbridge::registry().undocumented();
+    let missing = nsh_ui::registry().undocumented();
     assert!(missing.is_empty(), "no doc comment: {missing:?}");
 }
 
@@ -350,7 +350,7 @@ fn names_follow_the_rules() {
 /// interface of its own (`#[args(event)]`), never a bare value.
 #[test]
 fn payloads_are_objects() {
-    let declarations = nsh_core::element::declarations(&nsh_longbridge::registry(), &[]);
+    let declarations = nsh_core::element::declarations(&nsh_ui::registry(), &[]);
     let mut wrong = Vec::new();
     for c in specs() {
         for e in &c.events {
@@ -529,7 +529,7 @@ fn shared_props_have_one_type() {
 /// N5: the library's own string unions are camel case words.
 #[test]
 fn enum_values_are_camel_case() {
-    let ours = nsh_core::element::declarations(&nsh_longbridge::registry(), &[]);
+    let ours = nsh_core::element::declarations(&nsh_ui::registry(), &[]);
     let base = nsh_core::element::declarations(&nsh_base::registry(), &[]);
     let mut wrong = Vec::new();
     for line in ours.lines() {
@@ -610,13 +610,13 @@ fn tokens_are_named_for_their_component() {
         }
     }
     owners.extend(["input", "popover", "menu", "scrollbar"].map(String::from));
-    let tiers: Vec<&str> = nsh_longbridge::theme::seeds::TOKENS
+    let tiers: Vec<&str> = nsh_ui::theme::seeds::TOKENS
         .iter()
-        .chain(nsh_longbridge::theme::semantic::TOKENS)
+        .chain(nsh_ui::theme::semantic::TOKENS)
         .map(|t| t.name)
         .collect();
     let mut wrong = Vec::new();
-    for t in nsh_longbridge::theme::registry() {
+    for t in nsh_ui::theme::registry() {
         // A text tier's line height is Tailwind 4's `--text-*--line-height`:
         // the tier's name, `--line-height`.
         let name = match t.name.strip_suffix("--line-height") {

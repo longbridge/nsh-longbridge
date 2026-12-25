@@ -2,7 +2,7 @@
 // that scrolls both ways, when the bars show, and a look of the app's own.
 
 import { Text, View } from "nsh";
-import { ScrollArea, Separator } from "nsh-longbridge";
+import { ScrollArea, Separator } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

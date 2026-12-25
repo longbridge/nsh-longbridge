@@ -163,7 +163,7 @@ Every field look token is Input's (`input-radius`, `input-border*`, `input-backg
 `input-placeholder-foreground`, `input-ring*`, `input-shadow`, `input-font-size-*`, `input-padding-x-*`):
 [Input's Tokens](input.md#tokens) (decided in review: shared, no `textarea-*` copies). Textarea's own:
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 
 <!-- tokens:textarea -->
 | Token | Type | Derived default | Value |
@@ -181,7 +181,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Label, Textarea, type TextareaRef } from "nsh-longbridge";
+import { Label, Textarea, type TextareaRef } from "nsh-ui";
 
 function Feedback() {
   const text = signal("");
@@ -212,7 +212,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Textarea, label, textarea};
+use nsh_ui::{Textarea, label, textarea};
 
 fn feedback() -> impl IntoElement {
     let text = signal(String::new());

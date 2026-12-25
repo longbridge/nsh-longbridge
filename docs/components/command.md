@@ -156,7 +156,7 @@ headings; Decisions 9 on its type).
 ### `CommandItem` and `CommandEntry`
 
 `nsh/base`'s types, re-exported by this library (as `SelectItem`); the generated TypeScript declarations declare them
-too, so a TSX app imports them from `nsh-longbridge`.
+too, so a TSX app imports them from `nsh-ui`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -314,7 +314,7 @@ adds. The table is generated (`<!-- tokens:command -->`).
 
 ```tsx
 import { keymap, signal } from "nsh";
-import { Command, CommandDialog, type CommandItem } from "nsh-longbridge";
+import { Command, CommandDialog, type CommandItem } from "nsh-ui";
 
 const items: CommandItem[] = [
   { id: "calendar", label: "Calendar", group: "Suggestions" },
@@ -373,7 +373,7 @@ Rows with an icon, results from a server, a theme that is checked:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{CommandItem, DialogEvent, command, command_dialog};
+use nsh_ui::{CommandItem, DialogEvent, command, command_dialog};
 
 let open = signal(false);
 let items = vec![

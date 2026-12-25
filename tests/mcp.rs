@@ -6,7 +6,7 @@
 //! `llms-full.txt`, which Node (or Bun) makes when the site is built.
 //!
 //! Node is required: without it these tests fail, unless
-//! `NSH_LONGBRIDGE_SKIP_NODE=1` says to skip them.
+//! `NSH_UI_SKIP_NODE=1` says to skip them.
 
 use std::{
     collections::BTreeMap,
@@ -31,8 +31,8 @@ fn root() -> &'static Path {
 /// Whether Node runs here: `false` only when the tests are told to skip
 /// it; otherwise a missing Node fails the test.
 fn node() -> bool {
-    if std::env::var_os("NSH_LONGBRIDGE_SKIP_NODE").is_some_and(|v| v == "1") {
-        eprintln!("NSH_LONGBRIDGE_SKIP_NODE=1: the MCP server is not tested");
+    if std::env::var_os("NSH_UI_SKIP_NODE").is_some_and(|v| v == "1") {
+        eprintln!("NSH_UI_SKIP_NODE=1: the MCP server is not tested");
         return false;
     }
     let found = Command::new("node")
@@ -41,7 +41,7 @@ fn node() -> bool {
         .is_ok_and(|o| o.status.success());
     assert!(
         found,
-        "the MCP server's tests need Node 18 or later (`node` on PATH); set NSH_LONGBRIDGE_SKIP_NODE=1 to skip them"
+        "the MCP server's tests need Node 18 or later (`node` on PATH); set NSH_UI_SKIP_NODE=1 to skip them"
     );
     true
 }
@@ -53,7 +53,7 @@ fn session_in(dir: &Path, requests: &[Value]) -> Option<Vec<Value>> {
 }
 
 /// As [`session_in`], the server told that the commit it serves is the
-/// release `tag` (`NSH_LONGBRIDGE_TAG`), or no release.
+/// release `tag` (`NSH_UI_TAG`), or no release.
 fn session_with(dir: &Path, tag: Option<&str>, requests: &[Value]) -> Option<Vec<Value>> {
     if !node() {
         return None;
@@ -62,10 +62,10 @@ fn session_with(dir: &Path, tag: Option<&str>, requests: &[Value]) -> Option<Vec
     command
         .arg(root().join("mcp/server.mjs"))
         .current_dir(dir)
-        .env("NSH_LONGBRIDGE_REV", REV);
+        .env("NSH_UI_REV", REV);
     match tag {
-        Some(tag) => command.env("NSH_LONGBRIDGE_TAG", tag),
-        None => command.env_remove("NSH_LONGBRIDGE_TAG"),
+        Some(tag) => command.env("NSH_UI_TAG", tag),
+        None => command.env_remove("NSH_UI_TAG"),
     };
     let mut child = command
         .stdin(Stdio::piped())
@@ -120,7 +120,7 @@ fn one(name: &str, arguments: Value) -> Option<(String, bool)> {
 
 /// A fresh, empty directory for one test.
 fn temp(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nsh-longbridge-mcp-{}-{tag}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nsh-ui-mcp-{}-{tag}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -129,8 +129,7 @@ fn temp(tag: &str) -> PathBuf {
 /// Each component's reference file, from the index.
 fn references() -> Vec<(String, String)> {
     let index =
-        std::fs::read_to_string(root().join("skills/nsh-longbridge/references/components.md"))
-            .unwrap();
+        std::fs::read_to_string(root().join("skills/nsh-ui/references/components.md")).unwrap();
     index
         .lines()
         .filter_map(|line| {
@@ -155,7 +154,7 @@ fn it_answers_the_protocol_and_lists_its_tools() {
     // The notification gets no answer.
     assert_eq!(answers.len(), 4);
     assert_eq!(answers[0]["result"]["protocolVersion"], "2025-06-18");
-    assert_eq!(answers[0]["result"]["serverInfo"]["name"], "nsh-longbridge");
+    assert_eq!(answers[0]["result"]["serverInfo"]["name"], "nsh-ui");
     assert_eq!(answers[0]["result"]["serverInfo"]["revision"], REV);
     let tools: Vec<&str> = answers[1]["result"]["tools"]
         .as_array()
@@ -208,8 +207,7 @@ fn it_serves_every_components_reference_and_spec() {
         // Titles may space their words ("# Input Group").
         assert!(reference.starts_with("# "), "{name}");
         let source =
-            std::fs::read_to_string(root().join("skills/nsh-longbridge/references").join(file))
-                .unwrap();
+            std::fs::read_to_string(root().join("skills/nsh-ui/references").join(file)).unwrap();
         assert!(source.ends_with(reference), "{name}");
         let (spec, _) = text(&answers[2 * i + 2]);
         let source = std::fs::read_to_string(root().join("docs/components").join(file)).unwrap();
@@ -246,7 +244,7 @@ fn it_finds_parts_searches_and_serves_tokens_presets_and_rules() {
     assert!(text(&answers[6]).1);
     assert!(text(&answers[7]).0.contains("default, "));
     let rules = text(&answers[8]).0;
-    assert!(rules.starts_with("# nsh-longbridge"));
+    assert!(rules.starts_with("# nsh-ui"));
     assert!(!rules.contains("references/"));
     assert!(rules.contains("`list_components`"));
     assert!(rules.contains("`get_tokens`"));
@@ -420,7 +418,7 @@ fn literal_values(ts: &str, declarations: &BTreeMap<String, String>) -> Option<V
 }
 
 fn declarations() -> BTreeMap<String, String> {
-    let ours = nsh_core::element::declarations(&nsh_longbridge::registry(), &[]);
+    let ours = nsh_core::element::declarations(&nsh_ui::registry(), &[]);
     let base = nsh_core::element::declarations(&nsh_base::registry(), &[]);
     let mut out = BTreeMap::new();
     for line in base.lines().chain(ours.lines()) {
@@ -456,10 +454,10 @@ fn check_usage_accepts_every_registered_prop_event_and_value() {
         })
         .collect();
     let declarations = declarations();
-    let mut tsx = String::from("import * as ui from \"nsh-longbridge\";\n");
-    let mut rust = String::from("use nsh_longbridge::*;\nfn f() {\n");
+    let mut tsx = String::from("import * as ui from \"nsh-ui\";\n");
+    let mut rust = String::from("use nsh_ui::*;\nfn f() {\n");
     let mut elements = 0;
-    for c in nsh_longbridge::registry().specs() {
+    for c in nsh_ui::registry().specs() {
         if !index.contains(&c.export) && c.export != "ThemeScope" {
             continue;
         }
@@ -556,7 +554,7 @@ fn check_usage_accepts_the_specs_examples_and_the_themes() {
 
 #[test]
 fn check_usage_reports_invented_names_with_the_closest_ones() {
-    let tsx = r##"import { Button, Select, SelectTrigger, ThemeScope } from "nsh-longbridge";
+    let tsx = r##"import { Button, Select, SelectTrigger, ThemeScope } from "nsh-ui";
 import { View } from "nsh";
 const items = signal<SelectItem[]>([]);
 export function App() {
@@ -570,7 +568,7 @@ export function App() {
     </View>
   );
 }"##;
-    let rust = r#"use nsh_longbridge::*;
+    let rust = r#"use nsh_ui::*;
 fn view() -> impl IntoElement {
     button().variant(ButtonVariant::Outlined).on_pres(|_| {}).w_full();
     ScopeTokens::new().set("radiuss", 2);
@@ -594,7 +592,7 @@ fn view() -> impl IntoElement {
         "line 7: <Button>: no prop `onClick` (closest: `onPress`)",
         "line 7: `bg-primay`: no token `primay` (closest: `bg-primary`)",
         "line 8: <Select>: no prop `onValueChange` (closest: `onChange`)",
-        "line 9: <SelectTrigger>: no such component in nsh-longbridge",
+        "line 9: <SelectTrigger>: no such component in nsh-ui",
         "line 10: tokens: button-radiuss is not a token (closest: button-radius)",
         "line 11: --button-defualt: button-defualt is not a token (closest: button-default)",
         "line 11: token(\"primray\"): primray is not a token (closest: primary)",
@@ -626,7 +624,7 @@ fn view() -> impl IntoElement {
 #[test]
 fn check_usage_distinguishes_parts_and_static_values_from_comments_and_expressions() {
     let tsx = r#"// token("tyop")
-import { Button, Tabs as T, TabsTrigger, TabsList } from "nsh-longbridge"
+import { Button, Tabs as T, TabsTrigger, TabsList } from "nsh-ui"
 <Button size={"medium"} />;
 <Button size={wide ? "lg" : "sm"} />;
 <TabsList value="bad" />;
@@ -634,7 +632,7 @@ import { Button, Tabs as T, TabsTrigger, TabsList } from "nsh-longbridge"
 <T.List />;
 <ButtonTypo />;
 <Button clickCount={1} />;"#;
-    let rust = r##"use nsh_longbridge::*;
+    let rust = r##"use nsh_ui::*;
 // button().on_pres(f);
 let message: Option<String> = Some(r#"Size::Wrong button().on_pres(f)"#.into());
 label.set("hello");
@@ -689,8 +687,8 @@ fn add_to_project_edits_a_tsx_app() {
     let written: Value =
         serde_json::from_str(&std::fs::read_to_string(app.join("nsh.json")).unwrap()).unwrap();
     assert_eq!(
-        written["dependencies"]["nsh-longbridge"],
-        json!({"github": "longbridge/nsh-longbridge", "rev": REV})
+        written["dependencies"]["nsh-ui"],
+        json!({"github": "native-shell/nsh-ui", "rev": REV})
     );
     assert_eq!(written["dependencies"]["nsh-icon"], "^0.2");
     let (again, _) = text(&answers[2]);
@@ -725,9 +723,8 @@ fn add_to_project_edits_a_rust_app_and_a_crate() {
     ]) else {
         return;
     };
-    let line = format!(
-        "nsh-longbridge = {{ git = \"https://github.com/longbridge/nsh-longbridge\", rev = \"{REV}\" }}"
-    );
+    let line =
+        format!("nsh-ui = {{ git = \"https://github.com/native-shell/nsh-ui\", rev = \"{REV}\" }}");
     let (applied, error) = text(&answers[0]);
     assert!(!error, "{applied}");
     assert_eq!(
@@ -753,7 +750,7 @@ fn add_to_project_edits_a_rust_app_and_a_crate() {
     }
 }
 
-/// At a release, the app takes it from crates.io, as `nsh add nsh-longbridge`
+/// At a release, the app takes it from crates.io, as `nsh add nsh-ui`
 /// lists it, and the hints name it; a tag that is not the package's
 /// version, or another commit asked for, is no release.
 #[test]
@@ -763,7 +760,7 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
     let app = temp("release-tsx");
     std::fs::write(
         app.join("nsh.json"),
-        json!({"name": "Demo", "dependencies": {"nsh-longbridge": {"github": "longbridge/nsh-longbridge", "rev": OTHER}}})
+        json!({"name": "Demo", "dependencies": {"nsh-ui": {"github": "native-shell/nsh-ui", "rev": OTHER}}})
             .to_string(),
     )
     .unwrap();
@@ -786,27 +783,27 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
     let (applied, error) = text(&answers[0]);
     assert!(!error, "{applied}");
     assert!(
-        applied.contains(&format!("nsh add nsh-longbridge@^{version}")),
+        applied.contains(&format!("nsh add nsh-ui@^{version}")),
         "{applied}"
     );
     assert!(
-        applied.contains(&format!("github:longbridge/nsh-longbridge#{tag}")),
+        applied.contains(&format!("github:native-shell/nsh-ui#{tag}")),
         "{applied}"
     );
     let written: Value =
         serde_json::from_str(&std::fs::read_to_string(app.join("nsh.json")).unwrap()).unwrap();
     assert_eq!(
-        written["dependencies"]["nsh-longbridge"],
+        written["dependencies"]["nsh-ui"],
         json!(format!("^{version}"))
     );
     assert_eq!(
         std::fs::read_to_string(rust.join("Cargo.toml")).unwrap(),
-        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"^{version}\"\n")
+        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = \"^{version}\"\n")
     );
     assert!(
         text(&answers[2])
             .0
-            .contains("already depends on nsh-longbridge at this release")
+            .contains("already depends on nsh-ui at this release")
     );
     let (other, _) = text(&answers[3]);
     assert!(other.contains(&format!("rev = \"{OTHER}\"")), "{other}");
@@ -826,7 +823,7 @@ fn add_to_project_takes_the_release_the_docs_are_of() {
 }
 
 /// At a release, a crates.io requirement that takes it stays as the app
-/// wrote it (`nsh add nsh-longbridge@0.1`, or the `"0.1.0"` `nsh add` puts
+/// wrote it (`nsh add nsh-ui@0.1`, or the `"0.1.0"` `nsh add` puts
 /// in a Rust app's crate); one that does not, and a GitHub tag, take the
 /// release from crates.io.
 #[test]
@@ -840,13 +837,10 @@ fn add_to_project_keeps_a_requirement_that_takes_the_release() {
     let newer = format!("{major}.{}", minor.parse::<u32>().unwrap() + 1);
     let mut kept = vec![];
     for (name, config) in [
-        (
-            "takes-line",
-            json!({"dependencies": {"nsh-longbridge": line}}),
-        ),
+        ("takes-line", json!({"dependencies": {"nsh-ui": line}})),
         (
             "takes-caret",
-            json!({"dependencies": {"nsh-longbridge": format!("^{version}")}}),
+            json!({"dependencies": {"nsh-ui": format!("^{version}")}}),
         ),
     ] {
         let app = temp(name);
@@ -857,14 +851,12 @@ fn add_to_project_keeps_a_requirement_that_takes_the_release() {
     for (name, cargo) in [
         (
             "takes-cargo",
-            format!(
-                "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"{version}\"\n"
-            ),
+            format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = \"{version}\"\n"),
         ),
         (
             "takes-table",
             format!(
-                "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ version = \"{line}\", default-features = false }}\n"
+                "[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = {{ version = \"{line}\", default-features = false }}\n"
             ),
         ),
     ] {
@@ -875,13 +867,13 @@ fn add_to_project_keeps_a_requirement_that_takes_the_release() {
     let tsx = temp("takes-newer");
     std::fs::write(
         tsx.join("nsh.json"),
-        json!({"dependencies": {"nsh-longbridge": {"github": "longbridge/nsh-longbridge", "tag": tag, "version": format!("^{version}")}}}).to_string(),
+        json!({"dependencies": {"nsh-ui": {"github": "native-shell/nsh-ui", "tag": tag, "version": format!("^{version}")}}}).to_string(),
     )
     .unwrap();
     let krate = temp("takes-git");
     std::fs::write(
         krate.join("Cargo.toml"),
-        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {{ version = \"{newer}\" }}\nlog = \"0.4\"\n"),
+        format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = {{ version = \"{newer}\" }}\nlog = \"0.4\"\n"),
     )
     .unwrap();
     let mut requests: Vec<Value> = kept
@@ -911,7 +903,7 @@ fn add_to_project_keeps_a_requirement_that_takes_the_release() {
     for ((app, file, original), answer) in kept.iter().zip(&answers) {
         let (said, error) = text(answer);
         assert!(
-            !error && said.contains("already depends on nsh-longbridge"),
+            !error && said.contains("already depends on nsh-ui"),
             "{said}"
         );
         assert_eq!(&std::fs::read_to_string(app.join(file)).unwrap(), original);
@@ -919,13 +911,13 @@ fn add_to_project_keeps_a_requirement_that_takes_the_release() {
     let written: Value =
         serde_json::from_str(&std::fs::read_to_string(tsx.join("nsh.json")).unwrap()).unwrap();
     assert_eq!(
-        written["dependencies"]["nsh-longbridge"],
+        written["dependencies"]["nsh-ui"],
         json!(format!("^{version}"))
     );
     assert_eq!(
         std::fs::read_to_string(krate.join("Cargo.toml")).unwrap(),
         format!(
-            "[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = \"^{version}\"\nlog = \"0.4\"\n"
+            "[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = \"^{version}\"\nlog = \"0.4\"\n"
         )
     );
     for dir in kept.into_iter().map(|(app, ..)| app).chain([tsx, krate]) {
@@ -941,12 +933,12 @@ fn add_to_project_keeps_an_app_that_follows_releases() {
     let version = format!("^{}", env!("CARGO_PKG_VERSION"));
     let entries = [
         json!(version),
-        json!({"github": "longbridge/nsh-longbridge", "tag": "v0.1.0", "version": version}),
-        json!({"github": "longbridge/nsh-longbridge", "version": version}),
+        json!({"github": "native-shell/nsh-ui", "tag": "v0.1.0", "version": version}),
+        json!({"github": "native-shell/nsh-ui", "version": version}),
     ];
     for entry in entries {
         let app = temp("follows");
-        let config = json!({"dependencies": {"nsh-longbridge": entry}}).to_string();
+        let config = json!({"dependencies": {"nsh-ui": entry}}).to_string();
         std::fs::write(app.join("nsh.json"), &config).unwrap();
         let Some((kept, error)) = one("add_to_project", json!({"dir": app, "apply": true})) else {
             return;
@@ -959,13 +951,12 @@ fn add_to_project_keeps_an_app_that_follows_releases() {
         let _ = std::fs::remove_dir_all(app);
     }
     for entry in [
-        "{ git = \"https://github.com/longbridge/nsh-longbridge\", tag = \"v0.1.0\" }",
+        "{ git = \"https://github.com/native-shell/nsh-ui\", tag = \"v0.1.0\" }",
         "\"0.1\"",
         "{ version = \"0.1\", default-features = false }",
     ] {
         let krate = temp("follows-rust");
-        let cargo =
-            format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-longbridge = {entry}\n");
+        let cargo = format!("[package]\nname = \"app\"\n\n[dependencies]\nnsh-ui = {entry}\n");
         std::fs::write(krate.join("Cargo.toml"), &cargo).unwrap();
         let Some((kept, error)) = one("add_to_project", json!({"dir": krate, "apply": true}))
         else {
@@ -988,7 +979,7 @@ fn every_result_notes_an_app_pinning_another_revision() {
     std::fs::write(
         app.join("Cargo.lock"),
         format!(
-            "version = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"nsh-longbridge\"\nversion = \"0.1.0\"\nsource = \"git+https://github.com/longbridge/nsh-longbridge?rev={}#{OTHER}\"\n",
+            "version = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"nsh-ui\"\nversion = \"0.1.0\"\nsource = \"git+https://github.com/native-shell/nsh-ui?rev={}#{OTHER}\"\n",
             &OTHER[..7]
         ),
     )
@@ -997,12 +988,12 @@ fn every_result_notes_an_app_pinning_another_revision() {
     std::fs::write(tsx.join("nsh.json"), "{}\n").unwrap();
     std::fs::write(
         tsx.join("nsh.lock"),
-        json!({"version": 2, "packages": [{"name": "nsh-longbridge", "version": "0.1.0",
-               "source": "git+https://github.com/longbridge/nsh-longbridge?rev=x", "commit": OTHER}]})
+        json!({"version": 2, "packages": [{"name": "nsh-ui", "version": "0.1.0",
+               "source": "git+https://github.com/native-shell/nsh-ui?rev=x", "commit": OTHER}]})
         .to_string(),
     )
     .unwrap();
-    let note = format!("npx -y github:longbridge/nsh-longbridge#{OTHER}");
+    let note = format!("npx -y github:native-shell/nsh-ui#{OTHER}");
     let Some(answers) = session_in(
         &app,
         &[
@@ -1226,7 +1217,7 @@ fn the_package_holds_what_the_server_reads() {
     ] {
         assert!(files.contains(&needed), "{needed}");
     }
-    assert_eq!(package["bin"]["nsh-longbridge-mcp"], "mcp/server.mjs");
+    assert_eq!(package["bin"]["nsh-ui-mcp"], "mcp/server.mjs");
     let cargo = std::fs::read_to_string(root().join("Cargo.toml")).unwrap();
     let version = format!("version = \"{}\"", package["version"].as_str().unwrap());
     assert!(
@@ -1250,8 +1241,8 @@ fn llms_full_txt_holds_every_reference() {
         .unwrap();
     assert!(status.success());
     let full = std::fs::read_to_string(&out).unwrap();
-    assert!(full.starts_with("# nsh-longbridge\n"));
-    assert_eq!(full.matches("# nsh-longbridge\n").count(), 1);
+    assert!(full.starts_with("# nsh-ui\n"));
+    assert_eq!(full.matches("# nsh-ui\n").count(), 1);
     let references = references();
     // The rules, the index, theming and each component.
     assert_eq!(full.matches("\n---\n\n# ").count(), references.len() + 2);

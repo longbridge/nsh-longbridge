@@ -4,8 +4,8 @@
 
 use nsh_core::{Color, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{FieldRef, Input, ScopeTokens, Textarea, input, label, textarea, theme_scope};
 use nsh_testing::Headless;
+use nsh_ui::{FieldRef, Input, ScopeTokens, Textarea, input, label, textarea, theme_scope};
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {

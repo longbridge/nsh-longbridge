@@ -323,7 +323,7 @@ Named per tokens.md. These are every knob of the field look; Textarea reads the 
 like), so changing `input-border` in a theme changes both; to change one, use a `ThemeScope` or `class`. For a token
 whose pointer and touch values differ, an app changes the touch value alone with `<name>-touch`.
 
-Generated from the code's declarations (`foundation::field`; `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a
+Generated from the code's declarations (`foundation::field`; `NSH_UI_WRITE=1 cargo test --test tokens`); a
 test keeps it current. Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:input -->
@@ -371,7 +371,7 @@ TSX:
 
 ```tsx
 import { signal, View } from "nsh";
-import { Input, type InputRef, Label } from "nsh-longbridge";
+import { Input, type InputRef, Label } from "nsh-ui";
 
 function EmailField() {
   const email = signal("");
@@ -406,7 +406,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Input, Size, input, label};
+use nsh_ui::{Input, Size, input, label};
 
 fn email_field() -> impl IntoElement {
     let email = signal(String::new());
@@ -435,7 +435,7 @@ An app that needs the rest of the host element (`selectedRange`, `onCaretMove`, 
 with styles of its own for now; whether TSX exports the field look (`fieldLook`) is decided after P1 is built.
 
 This library's `Input` and `nsh/base`'s `Input` share a name; an app using both aliases one, per conventions.md
-(`import { Input as BaseInput } from "nsh/base"`). Likewise in Rust, `nsh_longbridge::input` and nsh-core's
+(`import { Input as BaseInput } from "nsh/base"`). Likewise in Rust, `nsh_ui::input` and nsh-core's
 `element::input` share a name: do not glob-import both.
 
 ## NSH gaps

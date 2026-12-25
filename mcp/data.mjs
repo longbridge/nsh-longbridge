@@ -9,11 +9,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const SKILL = join(ROOT, "skills/nsh-longbridge");
+export const SKILL = join(ROOT, "skills/nsh-ui");
 export const REFERENCES = join(SKILL, "references");
 export const SPECS = join(ROOT, "docs/components");
 export const THEMES = join(ROOT, "themes");
-export const REPOSITORY = "https://github.com/longbridge/nsh-longbridge";
+export const REPOSITORY = "https://github.com/native-shell/nsh-ui";
 
 // Only errors deliberately written for the caller go into tool results.
 export class ToolError extends Error {}

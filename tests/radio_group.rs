@@ -6,8 +6,8 @@
 
 use nsh_core::{Checked, Color, NodeId, Size as Viewport, platform::Os, prelude::*};
 use nsh_engine::EngineConfig;
-use nsh_longbridge::{ScopeTokens, Size, radio_group, radio_group_item, theme_scope};
 use nsh_testing::Headless;
+use nsh_ui::{ScopeTokens, Size, radio_group, radio_group_item, theme_scope};
 
 fn start<C: Component<Props = ()>>(desktop: bool) -> Headless {
     let mut config = EngineConfig {

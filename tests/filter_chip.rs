@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::prelude::*;
-use nsh_longbridge::{
+use nsh_ui::{
     ScopeTokens,
     components::filter_chip::{FILTER_CHIP, FILTER_CHIP_APPLIED, FILTER_CHIP_HOVER},
     filter_chip, popover, theme_scope,

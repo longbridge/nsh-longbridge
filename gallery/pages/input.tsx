@@ -2,7 +2,7 @@
 // clear button and the ring against a container's edge.
 
 import { signal, Text, View } from "nsh";
-import { Button, Input, type InputRef, Label, type Size } from "nsh-longbridge";
+import { Button, Input, type InputRef, Label, type Size } from "nsh-ui";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

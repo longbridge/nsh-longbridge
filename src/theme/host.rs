@@ -232,7 +232,7 @@ macro_rules! host_conventions {
         /// convention is a new field (`non_exhaustive`).
         ///
         /// ```
-        /// # use nsh_longbridge::HostConventions;
+        /// # use nsh_ui::HostConventions;
         /// let web = HostConventions::default().menu_shortcut_visible(false);
         /// assert_eq!(web.to_tokens(), [("menu-shortcut-visible", "0")]);
         /// ```

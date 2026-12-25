@@ -66,7 +66,7 @@ No difference. Not enlarged on touch screens and no hit slop (nothing to press).
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:separator -->
@@ -80,7 +80,7 @@ Values are those of `nsh/base`'s default theme.
 ## Examples
 
 ```tsx
-import { Separator } from "nsh-longbridge";
+import { Separator } from "nsh-ui";
 
 <View class="gap-4">
   <Text>Primitives</Text>
@@ -95,7 +95,7 @@ import { Separator } from "nsh-longbridge";
 
 ```rust
 use nsh_core::geometry::Axis;
-use nsh_longbridge::separator;
+use nsh_ui::separator;
 
 view().gap_4()
     .child(text("Primitives"))

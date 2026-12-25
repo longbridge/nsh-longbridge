@@ -151,7 +151,7 @@ does nothing extra.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:empty -->
@@ -183,7 +183,7 @@ Values are those of `nsh/base`'s default theme.
 
 ```tsx
 import { View } from "nsh";
-import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon } from "nsh-longbridge";
+import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon } from "nsh-ui";
 
 <Empty>
   <EmptyHeader>
@@ -217,7 +217,7 @@ import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia,
 ```
 
 ```rust
-use nsh_longbridge::{
+use nsh_ui::{
     ButtonVariant, EmptyMediaVariant, IconName, button, empty, empty_content, empty_description, empty_header,
     empty_media, empty_title, icon,
 };

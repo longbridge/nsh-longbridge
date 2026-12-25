@@ -12,13 +12,13 @@ use std::time::Duration;
 
 use common::start;
 use nsh_core::{Checked, Command, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     Checkbox, FieldRef, SelectItem, Switch, checkbox, combobox,
     foundation::field::{self, FieldState},
     input, label, radio_group, radio_group_item, select, slider, switch, textarea, toggle_group,
     toggle_group_item,
 };
-use nsh_testing::Headless;
 
 /// The props of [`TestField`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -496,7 +496,7 @@ fn current_finds_the_enclosing_field() {
 /// TSX apps' declarations: the refs a label takes, each with `focus()`.
 #[test]
 fn tsx_labels_take_every_controls_ref() {
-    let ts = nsh_core::element::declarations(&nsh_longbridge::registry(), &[]);
+    let ts = nsh_core::element::declarations(&nsh_ui::registry(), &[]);
     assert!(
         ts.contains(
             "htmlFor?: InputRef | TextareaRef | SelectRef | ComboboxRef | CheckboxRef | SwitchRef | DatePickerRef | NumberInputRef;"

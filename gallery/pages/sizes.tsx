@@ -2,7 +2,7 @@
 // pointer and on touch screens, icon sizes, spacing, lines and focus.
 
 import { signal, Text, View } from "nsh";
-import { Button, Checkbox, Input, type Size, Switch } from "nsh-longbridge";
+import { Button, Checkbox, Input, type Size, Switch } from "nsh-ui";
 import { formatValue, numberOf } from "../theme";
 import { Page, Section } from "../ui/layout";
 import { narrow } from "../ui/screen";

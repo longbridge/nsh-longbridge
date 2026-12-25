@@ -166,7 +166,7 @@ export function createTheme({ name, preset, tokens: given = {} }) {
     }
   }
   const cssVars = Object.fromEntries(Object.entries(vars).filter(([, v]) => Object.keys(v).length));
-  const theme = { name: name ?? (preset ? `nsh-longbridge ${preset}, edited` : "app theme"), cssVars };
+  const theme = { name: name ?? (preset ? `nsh-ui ${preset}, edited` : "app theme"), cssVars };
   const after = checkTheme(theme);
   if (after.length) throw new ToolError(after.map((problem) => problem.text).join("\n"));
   return { theme, notes };

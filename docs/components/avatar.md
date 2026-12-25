@@ -196,7 +196,7 @@ inside an avatar can be reached: put what can be pressed beside it.
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:avatar -->
@@ -243,7 +243,7 @@ TSX:
 
 ```tsx
 import { Text, View } from "nsh";
-import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Button, DropdownMenu } from "nsh-longbridge";
+import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Button, DropdownMenu } from "nsh-ui";
 
 <Avatar src={user.photoUrl} name={user.name} />
 <Avatar name="Ada Lovelace" size="lg" />                                   {/* "AL" */}
@@ -282,7 +282,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{Size, avatar, avatar_badge, avatar_group, avatar_group_count};
+use nsh_ui::{Size, avatar, avatar_badge, avatar_group, avatar_group_count};
 
 avatar().src(photo_url).name("Ada Lovelace").size(Size::Lg)
 

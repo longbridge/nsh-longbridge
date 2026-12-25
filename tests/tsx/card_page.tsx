@@ -1,7 +1,7 @@
 // A page of cards with actions, which the app swaps for another and back,
 // as a router does: the cards and their actions go together.
 import { mount, signal, Text, View } from "nsh";
-import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle } from "nsh-longbridge";
+import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle } from "nsh-ui";
 
 const page = signal("cards");
 

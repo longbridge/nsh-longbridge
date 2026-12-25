@@ -35,13 +35,13 @@ use nsh_core::{
     prelude::*,
     tailwind::state,
 };
-use nsh_longbridge::{
+use nsh_testing::{Headless, TouchAction, TouchPointer};
+use nsh_ui::{
     ButtonVariant, DialogEvent, DialogPlacement, PressEvent, ScopeTokens, ThemeAppearance, button,
     components::dialog::DIALOG, dialog, dialog_close, dialog_content, dialog_description,
     dialog_footer, dialog_header, dialog_title, input, popover, theme_scope,
 };
-use nsh_longbridge::{SelectItem, combobox, select, textarea};
-use nsh_testing::{Headless, TouchAction, TouchPointer};
+use nsh_ui::{SelectItem, combobox, select, textarea};
 
 /// A dialog opened by its trigger, writing down its events.
 #[component]

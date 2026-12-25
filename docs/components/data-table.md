@@ -253,7 +253,7 @@ TSX:
 
 ```tsx
 import { signal, Text } from "nsh";
-import { Badge, DataTable, type DataTableColumn, type DataTableSort } from "nsh-longbridge";
+import { Badge, DataTable, type DataTableColumn, type DataTableSort } from "nsh-ui";
 
 type Payment = { id: string; status: string; email: string; amount: number };
 
@@ -304,7 +304,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{DataTableAlign, DataTableColumn, DataTableEvent, DataTableRows, Size, data_table};
+use nsh_ui::{DataTableAlign, DataTableColumn, DataTableEvent, DataTableRows, Size, data_table};
 
 // `DataTableColumn` is `nsh/base`'s (`#[non_exhaustive]`): made from its default, its fields set.
 fn column(key: &str, title: &str, sortable: bool) -> DataTableColumn {

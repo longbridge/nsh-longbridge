@@ -182,7 +182,7 @@ With reduced motion, and while `accordion-animate` is 0, the chevron turns and t
 
 ## Tokens
 
-Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens`); a test keeps it current.
+Generated from the code's declarations (`NSH_UI_WRITE=1 cargo test --test tokens`); a test keeps it current.
 Values are those of `nsh/base`'s default theme.
 
 <!-- tokens:accordion -->
@@ -217,7 +217,7 @@ TSX:
 
 ```tsx
 import { signal } from "nsh";
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh-longbridge";
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh-ui";
 
 const open = signal<string[]>(["shipping"]);
 
@@ -246,7 +246,7 @@ Rust:
 
 ```rust
 use nsh_core::prelude::*;
-use nsh_longbridge::{accordion, accordion_item, accordion_panel, accordion_trigger};
+use nsh_ui::{accordion, accordion_item, accordion_panel, accordion_trigger};
 
 let open = signal(vec![SharedString::from("shipping")]);
 

@@ -2,7 +2,7 @@
 // wrapped line, and a scope that stills it.
 
 import { effect, signal, Text, untracked, View } from "nsh";
-import { Button, Card, CardContent, Shimmer, Spinner, ThemeScope } from "nsh-longbridge";
+import { Button, Card, CardContent, Shimmer, Spinner, ThemeScope } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 

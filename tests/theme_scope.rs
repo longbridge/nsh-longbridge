@@ -9,12 +9,12 @@ use std::sync::LazyLock;
 
 use common::{css, fill, light, start};
 use nsh_core::{NodeId, prelude::*};
-use nsh_longbridge::{
+use nsh_testing::Headless;
+use nsh_ui::{
     BadgeVariant, ScopeTokens, ThemeAppearance, badge, button,
     components::badge::{BADGE_DEFAULT, BADGE_SECONDARY},
     provide_theme_scope, provide_theme_scope_with, theme_scope,
 };
-use nsh_testing::Headless;
 
 const BLUE: &str = "#2563eb";
 const ROSE: &str = "#e11d48";
@@ -202,7 +202,7 @@ fn it_forces_an_appearance_or_keeps_the_one_around_it() {
     let app = start::<Forced>(true);
     let dark = |token| {
         let tokens = nsh_base::Theme::default().into_tokens();
-        let c = nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, token);
+        let c = nsh_ui::theme::resolve_color_in(&tokens, &[], true, token);
         Some(nsh_core::Color::from(c.dark).0)
     };
     assert_eq!(fill(&app, "dark"), dark(BADGE_DEFAULT));
@@ -237,7 +237,7 @@ fn a_changed_table_reaches_what_read_it() {
 thread_local! {
     /// The theme [`Kept`] provided, kept past its subtree (on the engine's
     /// thread).
-    static KEPT: std::cell::Cell<Option<nsh_longbridge::theme::Theme>> = const { std::cell::Cell::new(None) };
+    static KEPT: std::cell::Cell<Option<nsh_ui::theme::Theme>> = const { std::cell::Cell::new(None) };
 }
 
 /// What [`TakenDown`]'s "Read" button read from the kept theme: `radius`,
@@ -265,7 +265,7 @@ fn Kept() -> impl IntoElement {
 /// [`Kept`], a button taking it down, and one reading the kept theme.
 #[component]
 fn TakenDown() -> impl IntoElement {
-    use nsh_longbridge::theme::{
+    use nsh_ui::theme::{
         seeds::{DURATION, RADIUS},
         semantic::PRIMARY,
     };
@@ -296,7 +296,7 @@ fn TakenDown() -> impl IntoElement {
 fn a_theme_read_after_its_scope_is_gone_reads_the_app_tokens() {
     use std::sync::atomic::Ordering;
 
-    use nsh_longbridge::theme::{
+    use nsh_ui::theme::{
         seeds::{DURATION, RADIUS},
         semantic::PRIMARY,
     };
@@ -323,11 +323,11 @@ fn a_theme_read_after_its_scope_is_gone_reads_the_app_tokens() {
     assert_eq!(radius, px(common::length(RADIUS)));
     assert_eq!(
         duration,
-        nsh_longbridge::theme::resolve_number_in(&tokens, &[], true, DURATION)
+        nsh_ui::theme::resolve_number_in(&tokens, &[], true, DURATION)
     );
     assert_eq!(
         primary,
-        nsh_longbridge::theme::resolve_color_in(&tokens, &[], true, PRIMARY)
+        nsh_ui::theme::resolve_color_in(&tokens, &[], true, PRIMARY)
     );
     assert_eq!(forced, None);
 }

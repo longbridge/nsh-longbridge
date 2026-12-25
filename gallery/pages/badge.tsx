@@ -1,7 +1,7 @@
 // The Badge page: variants, icons, counts and statuses in their places.
 
 import { Text, View } from "nsh";
-import { Badge, type BadgeVariant, Icon } from "nsh-longbridge";
+import { Badge, type BadgeVariant, Icon } from "nsh-ui";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
