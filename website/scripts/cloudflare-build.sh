@@ -54,6 +54,12 @@ for workspace in rust rust-describe; do
   cp "$repo/Cargo.lock" "$repo/gallery/.nsh/$workspace/Cargo.lock"
 done
 
+# nsh links the web runtime with fat LTO over one codegen unit, which takes 7
+# to 14 minutes here by the machine a build gets, too near the 20 it has.
+# These keep it well under, for a somewhat larger `nsh.wasm`.
+export CARGO_PROFILE_WEB_LTO=thin
+export CARGO_PROFILE_WEB_CODEGEN_UNITS=16
+
 echo "› site"
 (cd "$repo/website" && bun install --frozen-lockfile)
 sh "$repo/website/scripts/build-site.sh"
