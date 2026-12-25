@@ -1,7 +1,8 @@
 //! `Button` in a headless engine: presses and their data, the
 //! focus coming and going, the disabled, loading, selected and expanded
 //! states, what screen readers get, pointer and touch sizes and the press
-//! area, the gap between an icon and its label at each size, a scope's
+//! area, the gap between an icon and its label at each size, the horizontal
+//! padding with and without an icon and the tokens that set it, a scope's
 //! tokens reaching its look, and its children: a string in the `label`
 //! part, an element (an icon) as it is, beside it.
 
@@ -193,6 +194,118 @@ fn the_icon_label_gap_is_4_at_xs_and_sm_and_8_at_md_and_lg() {
         let (icon, label) = (edge(parts[0]), edge(parts[1]));
         assert_eq!(label.0 - icon.1, gap, "{size}");
     }
+}
+
+/// At each size a plain button, one with an icon before its label, one
+/// with an icon after it and a loading one: by default, under a theme that
+/// takes nothing off the padding beside an icon, and under one that takes
+/// off an amount of its own at each size.
+#[component]
+fn IconPaddings() -> impl IntoElement {
+    let row = |theme: &'static str| {
+        view().flex_row().flex_wrap().items_start().children(
+            [
+                (Size::Xs, "xs"),
+                (Size::Sm, "sm"),
+                (Size::Md, "md"),
+                (Size::Lg, "lg"),
+            ]
+            .into_iter()
+            .flat_map(move |(size, name)| {
+                let one = move |kind: &str| {
+                    button()
+                        .size(size)
+                        .accessibility_label(format!("{theme} {name} {kind}"))
+                        .child("New file")
+                };
+                [
+                    one("plain"),
+                    one("icon").icon(IconName::Plus),
+                    one("iconEnd").icon_end(IconName::ChevronDown),
+                    one("loading").loading(true),
+                ]
+            }),
+        )
+    };
+    let reductions = |[xs, sm, md, lg]: [&'static str; 4]| {
+        ScopeTokens::new()
+            .set("button-with-icon-padding-x-reduction-xs", xs)
+            .set("button-with-icon-padding-x-reduction-sm", sm)
+            .set("button-with-icon-padding-x-reduction-md", md)
+            .set("button-with-icon-padding-x-reduction-lg", lg)
+    };
+    view()
+        .child(row("default"))
+        .child(
+            theme_scope()
+                .tokens(reductions(["0px"; 4]))
+                .child(row("zero")),
+        )
+        .child(
+            theme_scope()
+                .tokens(reductions(["1px", "3px", "5px", "7px"]))
+                .child(row("own")),
+        )
+        .child(
+            theme_scope()
+                .tokens(reductions(["10px", "12px", "40px", "24px"]))
+                .child(row("over")),
+        )
+}
+
+/// The space between the button `name`'s edges and what is in it, at its
+/// start and its end.
+fn paddings(app: &Headless, name: &str) -> (f32, f32) {
+    let selector = format!("role:button[{name}]");
+    let span = |selector: &str| {
+        let b = app.screen().layout(selector).unwrap().unwrap().bounds;
+        (b.origin.x.0, b.origin.x.0 + b.size.width.0)
+    };
+    let root = span(&selector);
+    let parts = parts(app, &selector);
+    let first = span(&format!("view:{}", parts.first().unwrap()));
+    let last = span(&format!("view:{}", parts.last().unwrap()));
+    (first.0 - root.0, root.1 - last.1)
+}
+
+/// Asserts each size's padding on both sides under `theme`: `plain`
+/// without an icon, `with_icon` with one at either end or loading.
+fn assert_paddings(theme: &str, plain: [f32; 4], with_icon: [f32; 4]) {
+    let app = start::<IconPaddings>(true);
+    for (i, size) in ["xs", "sm", "md", "lg"].into_iter().enumerate() {
+        for (kind, padding) in [
+            ("plain", plain[i]),
+            ("icon", with_icon[i]),
+            ("iconEnd", with_icon[i]),
+            ("loading", with_icon[i]),
+        ] {
+            let name = format!("{theme} {size} {kind}");
+            assert_eq!(paddings(&app, &name), (padding, padding), "{name}");
+        }
+    }
+}
+
+#[test]
+fn an_icon_takes_2_2_4_and_8_off_the_padding_by_default() {
+    assert_paddings("default", [8.0, 12.0, 16.0, 24.0], [6.0, 10.0, 12.0, 16.0]);
+}
+
+#[test]
+fn with_no_reduction_a_button_with_an_icon_is_padded_as_a_plain_one() {
+    let plain = [8.0, 12.0, 16.0, 24.0];
+    assert_paddings("zero", plain, plain);
+}
+
+#[test]
+fn each_size_takes_its_own_reduction() {
+    assert_paddings("own", [8.0, 12.0, 16.0, 24.0], [7.0, 9.0, 11.0, 17.0]);
+}
+
+/// A negative padding would push the icon and the label past the button's
+/// edges.
+#[test]
+fn a_reduction_larger_than_the_padding_leaves_none() {
+    assert_paddings("over", [8.0, 12.0, 16.0, 24.0], [0.0; 4]);
 }
 
 /// The same button outside and inside a scope that changes `primary`.

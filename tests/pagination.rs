@@ -2,7 +2,8 @@
 //! and states, a press reporting the page, the current page's outline and
 //! the others' ghost look (in a forced appearance too), the ends dimmed,
 //! item heights on a pointer and on a touch screen, Previous's and
-//! Next's padding and gap as a Button's with an icon at each size, and a
+//! Next's padding and gap as a Button's with an icon at each size (and as a
+//! plain one's under a theme that takes nothing off beside an icon), and a
 //! focused page's edge on a touch screen.
 
 mod common;
@@ -239,6 +240,34 @@ fn previous_and_next_take_a_button_with_an_icons_padding_and_gap() {
         assert_eq!(word.0 - row.0, padding, "{name}: Next's padding");
         assert_eq!(chevron.0 - word.1, gap, "{name}: Next's gap");
         assert_eq!(row.1 - chevron.1, padding, "{name}: Next's end padding");
+    }
+}
+
+/// The pagers of [`Sizes`] under a theme whose buttons have one padding with
+/// and without an icon.
+#[component]
+fn UnreducedSizes() -> impl IntoElement {
+    theme_scope()
+        .tokens(
+            ScopeTokens::new()
+                .set("button-with-icon-padding-x-reduction-xs", "0px")
+                .set("button-with-icon-padding-x-reduction-sm", "0px")
+                .set("button-with-icon-padding-x-reduction-md", "0px")
+                .set("button-with-icon-padding-x-reduction-lg", "0px"),
+        )
+        .child(Sizes::element(()))
+}
+
+#[test]
+fn previous_and_next_follow_the_buttons_icon_padding_reduction() {
+    let app = start::<UnreducedSizes>(true);
+    for (name, padding) in [("xs", 8.0), ("sm", 12.0), ("md", 16.0), ("lg", 24.0)] {
+        for word in ["Previous", "Next"] {
+            let (row, parts) = step(&app, name, word);
+            let (row, first, last) = (span(&app, row), span(&app, parts[0]), span(&app, parts[1]));
+            assert_eq!(first.0 - row.0, padding, "{name}: {word}'s padding");
+            assert_eq!(row.1 - last.1, padding, "{name}: {word}'s end padding");
+        }
     }
 }
 
