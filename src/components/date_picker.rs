@@ -937,17 +937,17 @@ fn preset_class(t: Theme, app: Option<SharedString>) -> SharedString {
         class = class.color(state, "bg", fill);
         class = class.color(state, "text", text);
     }
-    // The keyboard's preset: beside the calendar the ring outside it, over
-    // its neighbours (they touch); in the sheet its outline's edge turns
-    // `ring` (`focus_ring`'s rule: a touch screen's focus is the edge
-    // alone).
+    // The keyboard's preset: beside the calendar the ring inside it, as the
+    // next preset would cover part of one outside (they touch); in the
+    // sheet its outline's edge turns `ring` (`focus_ring`'s rule: a touch
+    // screen's focus is the edge alone).
     if sheet {
         class = class
             .color("", "border", t.color(BUTTON_OUTLINE_BORDER))
             .color("focus-visible", "border", t.color(RING));
     } else if pointer() {
         class = class
-            .push("focus-visible:z-10")
+            .push("ring-inset")
             .length("focus-visible", "ring", t.length(RING_WIDTH))
             .color("focus-visible", "ring", t.color(BUTTON_RING));
     }

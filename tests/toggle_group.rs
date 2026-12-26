@@ -490,3 +490,48 @@ fn an_invalid_group_says_so() {
             .invalid
     );
 }
+
+/// A joined row with a pressed item in the middle.
+#[component]
+fn Joined() -> impl IntoElement {
+    toggle_group()
+        .variant(ToggleVariant::Outline)
+        .default_value(vec![SharedString::from("B")])
+        .accessibility_label("Days")
+        .children(["A", "B", "C", "D"].map(|name| {
+            toggle_group_item()
+                .value(name)
+                .accessibility_label(name)
+                .child(text(name))
+                .into_element()
+        }))
+}
+
+/// Joined, a focused item draws its ring inside its edge, so the item after
+/// it (drawn over it, pressed or not) covers none of it, and screen readers
+/// meet the items in the order they are written whichever is focused.
+#[test]
+fn a_joined_items_focus_ring_is_inside_and_keeps_the_order() {
+    let (mut app, styles) = common::start_styled::<Joined>(true);
+    // The group's stop is its pressed item.
+    common::tab(&mut app);
+    for name in ["B", "C", "D", "A"] {
+        let id = app.screen().id(&format!("role:button[{name}]")).unwrap();
+        let ring = common::focus_ring(&styles, id).expect(name);
+        assert!(ring.inset, "{name}: {ring:?}");
+        assert_eq!(common::button_order(&app), ["A", "B", "C", "D"], "{name}");
+        app.press_key("ArrowRight").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+    }
+}
+
+/// Apart, each item is a whole toggle: its ring is outside, as alone.
+#[test]
+fn an_item_aparts_focus_ring_is_outside() {
+    let (mut app, styles) = common::start_styled::<Shapes>(true);
+    common::tab(&mut app);
+    common::tab(&mut app);
+    let id = app.screen().id("role:button[Apart a]").unwrap();
+    let ring = common::focus_ring(&styles, id).expect("a ring");
+    assert!(!ring.inset, "{ring:?}");
+}

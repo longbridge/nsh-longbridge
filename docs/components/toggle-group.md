@@ -120,7 +120,7 @@ the items of a row always match.
 | Item | Toggle's look for the group's `variant` and `size` (heights, type, icons, colors, focus ring, press sink, padding `toggle-padding-x-<size>`); it does not shrink. An icon alone sits in a square: an item apart is one, as a lone Toggle; a joined item keeps the space between its dividers as wide as it is tall (an outline item draws its edges outside it), so every segment of an icon row is the same (gpui-kit's Design Guides: icon-only controls are square) |
 | Joined (`spacing` 0) | Items touch. Corners: none, but the first item's start corners and the last item's end corners (`toggle-radius`, 8): the group reads as one shape (gpui-kit's Design Guides: a segmented control's end segments follow the container's corners, its middle segments are square). Outline: no edge at an item's start but the first's, so each boundary has one line; the group carries the `xs` shadow (`toggle-outline-shadow`), the items none |
 | Apart (`spacing` > 0) | Each item is a whole Toggle: its own corners, edge and shadow |
-| Focus | A focused item is raised above its neighbors, so its ring is not covered |
+| Focus | Joined, a focused item's ring is drawn inside its edge (`ring-inset`, conventions.md "Drawing"), so no neighbor covers it (Decisions 6); apart, outside it, as a lone Toggle's |
 
 Corners and edges follow the layout direction (start and end): in a right-to-left layout the first item is on the
 right.
@@ -131,7 +131,7 @@ Sizes: Toggle's (24 / 28 / 32 / 36, touch 32 / 36 / 40 / 48), Button's heights.
 
 The items take Toggle's states (rest, hover, pressed down, on, focus-visible, disabled), with the group's variant. On
 a joined outline group, a focused item turns the edges it draws `toggle-border-focus` (not the start line, which is
-its neighbor's), and its ring, raised above the neighbors, goes around all of it. A pressed item turns the edges it
+its neighbor's), and its ring is inside the item, of the width and color it has alone. A pressed item turns the edges it
 draws `toggle-pressed-border` the same way: its start line stays its neighbor's color, which shows only when a theme
 sets `toggle-pressed-border` apart from `toggle-outline-border`. The group itself has
 no state but `disabled`, which disables its items (each at `opacity-disabled`), and `invalid`.
@@ -148,7 +148,7 @@ While the group is `invalid` (its own, or its [Field](field.md)'s), the edges of
 | Item height | `toggle-height-<size>` | The touch heights |
 | Hit area | The item | Below `touch-target` (44): a vertical hit slop only, as Toggle's in a joined group (horizontal slop would take the neighbor's presses); with `spacing` the slop reaches sideways at most half the gap |
 | Hover | Yes | No |
-| Focus | The ring | The edge only |
+| Focus | The ring, inside the edge in a joined group | The edge only |
 
 ## Accessibility
 
@@ -287,3 +287,7 @@ Settled in the P3 review:
 5. **`invalid` is on the group, not on a `Toggle`.** A lone toggle holds no form value; a group in a form does (a
    required choice), and reports it as a field does: the look on its items, the state on its root. The tokens are
    Toggle's (`toggle-border-invalid`, `toggle-ring-invalid`), as every other part of an item's look.
+6. **A joined item's ring is inside it, not raised over its neighbors.** A `zIndex` that changes with the focus moves
+   the item last among its siblings, for screen readers and for Tab ([ButtonGroup](button-group.md)'s NSH gaps 4).
+   A ring outside an item that is not raised loses its end side under the next item. So it is inside, as in a
+   `ButtonGroup`.

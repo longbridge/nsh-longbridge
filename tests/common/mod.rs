@@ -326,6 +326,20 @@ pub fn focus_ring(styles: &Styles, node: NodeId) -> Option<nsh_core::BoxShadow> 
         .cloned()
 }
 
+/// The names of the buttons on the screen, in the order screen readers meet
+/// them.
+pub fn button_order(app: &Headless) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut rest = vec![app.screen().accessibility(None).unwrap().unwrap()];
+    while let Some(node) = rest.pop() {
+        if node.role == Some(AccessibilityRole::Button) {
+            names.push(node.name);
+        }
+        rest.extend(node.children.into_iter().rev());
+    }
+    names
+}
+
 /// The parent of the node `selector` names.
 pub fn parent_of(app: &Headless, selector: &str) -> NodeId {
     let id = app.screen().id(selector).unwrap();

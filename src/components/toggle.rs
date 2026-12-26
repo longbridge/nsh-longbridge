@@ -375,8 +375,7 @@ pub(crate) fn draw(
                         }
                     };
                     let s = focus_ring(s, t, ring, None);
-                    // The edge, where there is one; raised over its neighbors so
-                    // the ring is not covered.
+                    // The edge, where there is one.
                     s.border_color(move || {
                         if !outline() {
                             AdaptiveColor::TRANSPARENT
@@ -386,8 +385,12 @@ pub(crate) fn draw(
                             t.color(TOGGLE_BORDER_FOCUS)
                         }
                     })
-                    .z_index(10)
                 })
+                // A joined item's ring is drawn inside its edge: outside, the
+                // next item would cover part of it. It is not raised over
+                // its neighbors: a `zIndex` that comes with the focus moves
+                // it last in the order of Tab and screen readers.
+                .style_when(joined, |s| s.ring_inset())
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
                 .app_class(place_class);
             let root = reports.listen(root, || false);

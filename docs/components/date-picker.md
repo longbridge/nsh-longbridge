@@ -330,7 +330,7 @@ The field takes the field look's states (Input's table): rest, focus-visible (`i
 | Open (`expanded:`) | Edge `input-border-focus`, no ring, even while focus-visible (Select's Decisions 2) |
 | A half range | The calendar shows its start and the preview (Calendar's states); closing drops it, the value unchanged |
 | Preset hover / press | A menu row's highlight, `menu-item-focus` (outline hover in the sheet); touch: the press as hover |
-| Preset focus-visible | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
+| Preset focus-visible | Beside the calendar, the focus ring inside it (`button-ring`, `ring-inset`), as its neighbours touch it; in the sheet, its edge in `ring` |
 | Segment edited | `date-picker-segment-focus` fill and its foreground |
 | Pending (`confirm`) | The calendar, the fields and the lit preset show the pending value; the field still shows the committed one |
 | Nothing to apply (`confirm`) | Apply disabled (`opacity-disabled`): no date, a range without its end, or a field shown invalid |

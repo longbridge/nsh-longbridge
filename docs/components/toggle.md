@@ -47,7 +47,8 @@ and the focus coming and going (`onPress(e)`, `onFocus`, `onBlur`), which `nsh/b
   color read `pressed` (not `nsh/base`'s projected `aria-pressed:`, which holds only while not disabled, so a disabled
   pressed toggle would look off: Checkbox's NSH gap 2).
 - Hover is the root's `hover:` refinement; the press sink is `foundation::press_by(scale-active)` (0.97) on the root; the focus ring is
-  `foundation::focus_ring` (the edge turns `toggle-border-focus` in the outline variant).
+  `foundation::focus_ring` (the edge turns `toggle-border-focus` in the outline variant), `ring_inset` in a joined
+  group. No `zIndex` goes with the focus: it would move the toggle last in the order of Tab and screen readers.
 - String children are wrapped in `label` parts; an element child (an icon) is placed as it is, beside them
   (Button's Parts and G1). The toggle provides `icon-size-<size>` as the icon size
   (`provide_icon_size`: the library's `Icon` among the children follows it) and its text color (conventions'

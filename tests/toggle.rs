@@ -420,3 +420,39 @@ fn the_outline_fill_and_the_pressed_edge_are_tokens() {
     assert_eq!(Some(edge(&app, "Scoped off")), light(TOGGLE_OUTLINE_BORDER));
     assert_eq!(Some(edge(&app, "Scoped on")), common::css("#2563eb"));
 }
+
+/// Four toggles side by side, each its own Tab stop.
+#[component]
+fn Row() -> impl IntoElement {
+    view()
+        .flex_row()
+        .gap(px(8.0))
+        .children(["A", "B", "C", "D"].map(|name| {
+            toggle()
+                .accessibility_label(name)
+                .child(text(name))
+                .into_element()
+        }))
+}
+
+/// Tab goes through the toggles in the order they are written, around the
+/// end, and screen readers meet them in that order whichever is focused: a
+/// focused one raised over its neighbors (a `zIndex`) would move last.
+#[test]
+fn the_focus_keeps_the_order_of_toggles_side_by_side() {
+    let (mut app, styles) = common::start_styled::<Row>(true);
+    let names = ["A", "B", "C", "D"];
+    let mut order = Vec::new();
+    for _ in 0..8 {
+        common::tab(&mut app);
+        assert_eq!(common::button_order(&app), names);
+        for name in names {
+            let id = app.screen().id(&format!("role:button[{name}]")).unwrap();
+            if let Some(ring) = common::focus_ring(&styles, id) {
+                assert!(!ring.inset, "{name} stands alone: {ring:?}");
+                order.push(name);
+            }
+        }
+    }
+    assert_eq!(order, ["A", "B", "C", "D", "A", "B", "C", "D"]);
+}
