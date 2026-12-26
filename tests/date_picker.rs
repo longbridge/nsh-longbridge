@@ -1840,3 +1840,28 @@ fn the_sheets_title_falls_back_to_the_placeholder() {
             .unwrap()
     );
 }
+
+/// The keyboard's preset draws its ring inside its row, so the preset under
+/// it (they touch) covers none of it, and screen readers meet the presets in
+/// the order they are given whichever is focused.
+#[test]
+fn a_focused_presets_ring_is_inside_and_keeps_the_order() {
+    let (mut app, styles) = start_styled::<PresetKeysPicker>(true);
+    open(&mut app, "Period");
+    app.press_key("shift+tab").unwrap();
+    let names = ["First week", "Second week", "Third week"];
+    for name in names {
+        app.run_for(Duration::from_millis(100)).unwrap();
+        let id = app.screen().id(&format!("role:button[{name}]")).unwrap();
+        let ring = common::focus_ring(&styles, id).expect(name);
+        assert!(ring.inset, "{name}: {ring:?}");
+        let mut order = common::button_order(&app);
+        order.retain(|n| names.iter().any(|name| n.starts_with(name)));
+        assert_eq!(order.len(), 3, "{order:?}");
+        assert!(
+            order.iter().zip(names).all(|(n, name)| n.starts_with(name)),
+            "{name}: {order:?}"
+        );
+        app.press_key("ArrowDown").unwrap();
+    }
+}

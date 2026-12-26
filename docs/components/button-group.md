@@ -271,12 +271,11 @@ button_group()
    a group's child from a deeper descendant, so an app's own component in a group passes the group on to the library
    items it makes: right for one that makes a single item, wrong for one that makes a structure of its own (keep
    such a component out of a group, or its items direct children).
-4. **A raised item leaves the Tab order.** A focused item is not raised over its neighbors (as a joined
-   [ToggleGroup](toggle-group.md) item is): NSH moves a view whose `zIndex` changes to the end of its parent's native
-   children, which is also the order Tab follows, so a raised button would send Tab from the first item past its
-   neighbors. A toggle group is one Tab stop and does not meet it. The ring is drawn inside the item's edge instead
-   (States). If a `zIndex` changed only the stacking, a focused item could be raised and its ring drawn outside, as
-   alone.
+4. **A raised item leaves the order of Tab and screen readers.** A focused item is not raised over its neighbors: NSH
+   moves a view whose `zIndex` changes to the end of its parent's native children, which is also the order Tab and
+   screen readers follow, so a raised button would send Tab from the first item past its neighbors. The ring is drawn
+   inside the item's edge instead (States), as a joined [ToggleGroup](toggle-group.md) item's is. If a `zIndex` changed
+   only the stacking, a focused item could be raised and its ring drawn outside, as alone.
 
 ## Decisions
 
